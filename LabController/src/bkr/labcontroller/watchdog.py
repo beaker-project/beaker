@@ -95,7 +95,7 @@ class Watchdog(ProxyHelper):
         if self.conf.get("WATCHDOG_SCRIPT"):
             job = lxml.etree.fromstring(ensure_binary(
                     self.get_my_recipe(dict(recipe_id=recipe_id))))
-            recipe = job.find('recipeSet/guestrecipe')
+            recipe = job.find('recipeSet/recipe/guestrecipe')
             if recipe is None:
                 recipe = job.find('recipeSet/recipe')
             for task in recipe.iterfind('task'):
