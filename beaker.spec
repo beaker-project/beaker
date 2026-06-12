@@ -29,7 +29,7 @@ Version:        29.1
 Release:        1%{?dist}
 Summary:        Full-stack software and hardware integration testing system
 Group:          Applications/Internet
-License:        GPLv2+ and BSD
+License:        GPL-2.0-or-later
 URL:            https://beaker-project.org/
 
 Source0:        https://github.com/beaker-project/beaker/archive/%{name}-%{upstream_version}.tar.gz
@@ -514,7 +514,6 @@ chmod go-w %{_localstatedir}/log/%{name}/*.log >/dev/null 2>&1 || :
 %dir %{_sysconfdir}/%{name}
 %doc documentation/_build/text/whats-new/
 %{server_sitelib}/bkr/server/
-%{server_sitelib}/beaker_server-*-nspkg.pth
 %{server_sitelib}/beaker_server-*.egg-info/
 %{_bindir}/beaker-init
 %{_bindir}/beaker-usage-reminder
@@ -556,7 +555,6 @@ chmod go-w %{_localstatedir}/log/%{name}/*.log >/dev/null 2>&1 || :
 %if %{with server}
 %files integration-tests
 %{server_sitelib}/bkr/inttest/
-%{server_sitelib}/beaker_integration_tests-*-nspkg.pth
 %{server_sitelib}/beaker_integration_tests-*.egg-info/
 %{_datadir}/beaker-integration-tests
 %endif
@@ -566,11 +564,9 @@ chmod go-w %{_localstatedir}/log/%{name}/*.log >/dev/null 2>&1 || :
 %doc Client/client.conf.example
 %if %{with python3}
 %{python3_sitelib}/bkr/client/
-%{python3_sitelib}/%{name}_client-*-nspkg.pth
 %{python3_sitelib}/%{name}_client-*.egg-info/
 %else
 %{python2_sitelib}/bkr/client/
-%{python2_sitelib}/beaker_client-*-nspkg.pth
 %{python2_sitelib}/beaker_client-*.egg-info/
 %endif
 %{_bindir}/beaker-wizard
@@ -615,11 +611,9 @@ chmod go-w %{_localstatedir}/log/%{name}/*.log >/dev/null 2>&1 || :
 
 %if %{with python3}
 %{python3_sitelib}/bkr/labcontroller/
-%{python3_sitelib}/beaker_lab_controller-*-nspkg.pth
 %{python3_sitelib}/beaker_lab_controller-*.egg-info/
 %else
 %{python2_sitelib}/bkr/labcontroller/
-%{python2_sitelib}/beaker_lab_controller-*-nspkg.pth
 %{python2_sitelib}/beaker_lab_controller-*.egg-info/
 %endif
 
