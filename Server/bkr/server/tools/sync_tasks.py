@@ -4,11 +4,13 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-__requires__=['TurboGears']
+import sys
+
+if sys.version_info[0] == 2:
+    __requires__ = ['TurboGears']
 
 import pwd
 import os
-import sys
 import lxml.etree as ET
 import logging
 from optparse import OptionParser

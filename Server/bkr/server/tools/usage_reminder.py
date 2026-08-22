@@ -8,9 +8,11 @@
 # parallel. This semi-supported hack using __requires__ is the workaround.
 # http://bugs.python.org/setuptools/issue139
 # (Fedora/EPEL has python-cherrypy2 = 2.3 and python-cherrypy = 3)
-__requires__ = ['CherryPy < 3.0']
-
 import sys
+
+if sys.version_info[0] == 2:
+    __requires__ = ['CherryPy < 3.0']
+
 from datetime import datetime, timedelta
 from sqlalchemy.sql import and_, or_, func
 from bkr.common import __version__

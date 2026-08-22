@@ -8,12 +8,14 @@
 # parallel. This semi-supported hack using __requires__ is the workaround.
 # http://bugs.python.org/setuptools/issue139
 # (Fedora/EPEL has python-cherrypy2 = 2.3 and python-cherrypy = 3)
-__requires__ = ['TurboGears']
+import sys
+
+if sys.version_info[0] == 2:
+    __requires__ = ['TurboGears']
 
 from bkr.common import __version__
 __description__ = 'Generate and upload an image for iPXE booting to OpenStack Glance'
 
-import sys
 import os
 from optparse import OptionParser, SUPPRESS_HELP
 import logging
