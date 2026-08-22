@@ -323,7 +323,7 @@ class MigrationTest(unittest.TestCase):
             # may be left over from 0.16
             'lab_controller_data_center',
         ]
-        expected_tables = metadata.tables.keys()
+        expected_tables = list(metadata.tables.keys())
         expected_tables.append('alembic_version')  # it exists, just not in metadata
         actual_tables = self.migration_metadata.tables.keys()
         for ignored_table in ignored_tables:
