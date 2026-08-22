@@ -11,6 +11,7 @@ import sqlalchemy
 from bkr.server import config
 from bkr.server.database import metadata
 from bkr.common import __version__
+from bkr.common.helpers import ensure_str
 from bkr.server.tools.init import upgrade_db, downgrade_db, check_db, doit, init_db
 from sqlalchemy import UnicodeText
 from sqlalchemy.orm import create_session
@@ -34,6 +35,10 @@ def has_initial_sublist(larger, prefix):
             return False
     return True
 
+
+
+def sql_dump(filename):
+    return ensure_str(pkg_resources.resource_string('bkr.inttest.server', filename))
 
 class MigrationTest(unittest.TestCase):
     maxDiff = None
@@ -65,8 +70,7 @@ class MigrationTest(unittest.TestCase):
 
     def test_check_db(self):
         with self.migration_engine.connect() as connection:
-            connection.execute(pkg_resources.resource_string('bkr.inttest.server',
-                                                             'database-dumps/21.sql'))
+            connection.execute(sql_dump('database-dumps/21.sql'))
         self.assertTrue(check_db(self.migration_metadata, '171c07fb4970'))
         self.assertFalse(check_db(self.migration_metadata, 'head'))
         upgrade_db(self.migration_metadata)
@@ -97,8 +101,7 @@ class MigrationTest(unittest.TestCase):
         # The downgrade process itself will do nothing in this case because we
         # are already on the right version.
         with self.migration_engine.connect() as connection:
-            connection.execute(pkg_resources.resource_string('bkr.inttest.server',
-                                                             'database-dumps/21.sql'))
+            connection.execute(sql_dump('database-dumps/21.sql'))
         downgrade_db(self.migration_metadata, '21')
         self.assertTrue(check_db(self.migration_metadata, '171c07fb4970'))
         # Should also accept minor versions
@@ -142,8 +145,7 @@ class MigrationTest(unittest.TestCase):
                                  'in IntegrationTests/src/bkr/inttest/server/database-dumps'
                                  % major_version_to_test)
         with self.migration_engine.connect() as connection:
-            connection.execute(pkg_resources.resource_string(
-                'bkr.inttest.server', dump_filename))
+            connection.execute(sql_dump(dump_filename))
         downgrade_db(self.migration_metadata, major_version_to_test)
         # The dump is frozen at its release revision, so the schema only
         # matches the model once the later migrations have been applied.
@@ -152,8 +154,7 @@ class MigrationTest(unittest.TestCase):
 
     def test_full_upgrade(self):
         with self.migration_engine.connect() as connection:
-            connection.execute(pkg_resources.resource_string('bkr.inttest.server',
-                                                             'database-dumps/0.11.sql'))
+            connection.execute(sql_dump('database-dumps/0.11.sql'))
         upgrade_db(self.migration_metadata)
         self.check_migrated_schema()
 
@@ -161,8 +162,7 @@ class MigrationTest(unittest.TestCase):
         # The point is to test that the complete *downgrade* sequence is valid,
         # by then upgrading again and making sure we still have a correct schema.
         with self.migration_engine.connect() as connection:
-            connection.execute(pkg_resources.resource_string('bkr.inttest.server',
-                                                             'database-dumps/0.11.sql'))
+            connection.execute(sql_dump('database-dumps/0.11.sql'))
         upgrade_db(self.migration_metadata)
         downgrade_db(self.migration_metadata, 'base')
         upgrade_db(self.migration_metadata)
@@ -170,113 +170,97 @@ class MigrationTest(unittest.TestCase):
 
     def test_from_012(self):
         with self.migration_engine.connect() as connection:
-            connection.execute(pkg_resources.resource_string('bkr.inttest.server',
-                                                             'database-dumps/0.12.sql'))
+            connection.execute(sql_dump('database-dumps/0.12.sql'))
         upgrade_db(self.migration_metadata)
         self.check_migrated_schema()
 
     def test_from_013(self):
         with self.migration_engine.connect() as connection:
-            connection.execute(pkg_resources.resource_string('bkr.inttest.server',
-                                                             'database-dumps/0.13.sql'))
+            connection.execute(sql_dump('database-dumps/0.13.sql'))
         upgrade_db(self.migration_metadata)
         self.check_migrated_schema()
 
     def test_from_014(self):
         with self.migration_engine.connect() as connection:
-            connection.execute(pkg_resources.resource_string('bkr.inttest.server',
-                                                             'database-dumps/0.14.sql'))
+            connection.execute(sql_dump('database-dumps/0.14.sql'))
         upgrade_db(self.migration_metadata)
         self.check_migrated_schema()
 
     def test_from_015(self):
         with self.migration_engine.connect() as connection:
-            connection.execute(pkg_resources.resource_string('bkr.inttest.server',
-                                                             'database-dumps/0.15.sql'))
+            connection.execute(sql_dump('database-dumps/0.15.sql'))
         upgrade_db(self.migration_metadata)
         self.check_migrated_schema()
 
     def test_from_016(self):
         with self.migration_engine.connect() as connection:
-            connection.execute(pkg_resources.resource_string('bkr.inttest.server',
-                                                             'database-dumps/0.16.sql'))
+            connection.execute(sql_dump('database-dumps/0.16.sql'))
         upgrade_db(self.migration_metadata)
         self.check_migrated_schema()
 
     def test_from_017(self):
         with self.migration_engine.connect() as connection:
-            connection.execute(pkg_resources.resource_string('bkr.inttest.server',
-                                                             'database-dumps/0.17.sql'))
+            connection.execute(sql_dump('database-dumps/0.17.sql'))
         upgrade_db(self.migration_metadata)
         self.check_migrated_schema()
 
     def test_from_19(self):
         with self.migration_engine.connect() as connection:
-            connection.execute(pkg_resources.resource_string('bkr.inttest.server',
-                                                             'database-dumps/19.sql'))
+            connection.execute(sql_dump('database-dumps/19.sql'))
         upgrade_db(self.migration_metadata)
         self.check_migrated_schema()
 
     def test_from_20(self):
         with self.migration_engine.connect() as connection:
-            connection.execute(pkg_resources.resource_string('bkr.inttest.server',
-                                                             'database-dumps/20.sql'))
+            connection.execute(sql_dump('database-dumps/20.sql'))
         upgrade_db(self.migration_metadata)
         self.check_migrated_schema()
 
     def test_from_21(self):
         with self.migration_engine.connect() as connection:
-            connection.execute(pkg_resources.resource_string('bkr.inttest.server',
-                                                             'database-dumps/21.sql'))
+            connection.execute(sql_dump('database-dumps/21.sql'))
         upgrade_db(self.migration_metadata)
         self.check_migrated_schema()
 
     def test_from_22(self):
         with self.migration_engine.connect() as connection:
-            connection.execute(pkg_resources.resource_string('bkr.inttest.server',
-                                                             'database-dumps/22.sql'))
+            connection.execute(sql_dump('database-dumps/22.sql'))
         upgrade_db(self.migration_metadata)
         self.check_migrated_schema()
 
     def test_from_23(self):
         with self.migration_engine.connect() as connection:
-            connection.execute(pkg_resources.resource_string('bkr.inttest.server',
-                                                             'database-dumps/23.sql'))
+            connection.execute(sql_dump('database-dumps/23.sql'))
         upgrade_db(self.migration_metadata)
         self.check_migrated_schema()
 
     def test_from_24(self):
         with self.migration_engine.connect() as connection:
-            connection.execute(pkg_resources.resource_string('bkr.inttest.server',
-                                                             'database-dumps/24.sql'))
+            connection.execute(sql_dump('database-dumps/24.sql'))
         upgrade_db(self.migration_metadata)
         self.check_migrated_schema()
 
     def test_from_25(self):
         with self.migration_engine.connect() as connection:
-            connection.execute(pkg_resources.resource_string('bkr.inttest.server',
-                                                             'database-dumps/25.sql'))
+            connection.execute(sql_dump('database-dumps/25.sql'))
         upgrade_db(self.migration_metadata)
         self.check_migrated_schema()
 
     def test_from_26(self):
         with self.migration_engine.connect() as connection:
-            connection.execute(pkg_resources.resource_string('bkr.inttest.server',
-                                                             'database-dumps/26.sql'))
+            connection.execute(sql_dump('database-dumps/26.sql'))
         upgrade_db(self.migration_metadata)
         self.check_migrated_schema()
 
     def test_from_27(self):
         with self.migration_engine.connect() as connection:
-            connection.execute(pkg_resources.resource_string('bkr.inttest.server',
-                                                             'database-dumps/27.sql'))
+            connection.execute(sql_dump('database-dumps/27.sql'))
         upgrade_db(self.migration_metadata)
         self.check_migrated_schema()
 
     def test_already_upgraded(self):
         with self.migration_engine.connect() as connection:
-            connection.execute(pkg_resources.resource_string('bkr.inttest.server',
-                                                             'database-dumps/0.17.sql'))
+            connection.execute(sql_dump('database-dumps/0.17.sql'))
         upgrade_db(self.migration_metadata)
         # Upgrading an already-upgraded database should be a no-op.
         upgrade_db(self.migration_metadata)
@@ -289,32 +273,28 @@ class MigrationTest(unittest.TestCase):
 
     def test_redhat_production_20160120(self):
         with self.migration_engine.connect() as connection:
-            connection.execute(pkg_resources.resource_string('bkr.inttest.server',
-                                                             'database-dumps/redhat-production-20160120.sql'))
+            connection.execute(sql_dump('database-dumps/redhat-production-20160120.sql'))
         upgrade_db(self.migration_metadata)
         self.check_migrated_schema()
         downgrade_db(self.migration_metadata, 'base')
 
     def test_redhat_production_20140820(self):
         with self.migration_engine.connect() as connection:
-            connection.execute(pkg_resources.resource_string('bkr.inttest.server',
-                                                             'database-dumps/redhat-production-20140820.sql'))
+            connection.execute(sql_dump('database-dumps/redhat-production-20140820.sql'))
         upgrade_db(self.migration_metadata)
         self.check_migrated_schema()
         downgrade_db(self.migration_metadata, 'base')
 
     def test_redhat_production_20130304(self):
         with self.migration_engine.connect() as connection:
-            connection.execute(pkg_resources.resource_string('bkr.inttest.server',
-                                                             'database-dumps/redhat-production-20130304.sql'))
+            connection.execute(sql_dump('database-dumps/redhat-production-20130304.sql'))
         upgrade_db(self.migration_metadata)
         self.check_migrated_schema()
         downgrade_db(self.migration_metadata, 'base')
 
     def test_redhat_production_20120216(self):
         with self.migration_metadata.bind.connect() as connection:
-            connection.execute(pkg_resources.resource_string('bkr.inttest.server',
-                                                             'database-dumps/redhat-production-20120216.sql'))
+            connection.execute(sql_dump('database-dumps/redhat-production-20120216.sql'))
         raise unittest.SkipTest('Database migrations are not implemented '
                                 'far enough into the past yet')
         upgrade_db(self.migration_metadata)
@@ -528,8 +508,7 @@ class MigrationTest(unittest.TestCase):
     def test_migrate_system_groups_to_pools(self):
         with self.migration_metadata.bind.connect() as connection:
             # create the DB schema for beaker 19
-            connection.execute(pkg_resources.resource_string('bkr.inttest.server',
-                                                             'database-dumps/19.sql'))
+            connection.execute(sql_dump('database-dumps/19.sql'))
             # populate synthetic data into relevant tables
             connection.execute(
                 'INSERT INTO system(id, fqdn, date_added, owner_id, type, status, kernel_type_id) VALUES (1, "test.fqdn.name", "2015-01-01", 1, 1, 1, 1)')
@@ -587,8 +566,7 @@ class MigrationTest(unittest.TestCase):
     def test_migrate_system_access_policies_to_custom_access_policies(self):
         with self.migration_metadata.bind.connect() as connection:
             # create the DB schema for beaker 19
-            connection.execute(pkg_resources.resource_string('bkr.inttest.server',
-                                                             'database-dumps/19.sql'))
+            connection.execute(sql_dump('database-dumps/19.sql'))
             # populate synthetic data into relevant tables
             connection.execute(
                 'INSERT INTO system(id, fqdn, date_added, owner_id, type, status, kernel_type_id) VALUES (1, "test.fqdn.name", "2015-01-01", 1, 1, 1, 1)')
@@ -631,8 +609,7 @@ class MigrationTest(unittest.TestCase):
     def test_delete_orphaned_system_access_policies(self):
         with self.migration_metadata.bind.connect() as connection:
             # populate empty database
-            connection.execute(pkg_resources.resource_string('bkr.inttest.server',
-                                                             'database-dumps/20.sql'))
+            connection.execute(sql_dump('database-dumps/20.sql'))
             # access policy 1 is referenced, access policy 2 is an orphan
             connection.execute("INSERT INTO system_access_policy (id) VALUES (1)")
             connection.execute("INSERT INTO system_access_policy_rule "
@@ -657,8 +634,7 @@ class MigrationTest(unittest.TestCase):
     def test_delete_duplicate_osmajor_install_options(self):
         with self.migration_metadata.bind.connect() as connection:
             # populate empty database
-            connection.execute(pkg_resources.resource_string('bkr.inttest.server',
-                                                             'database-dumps/20.sql'))
+            connection.execute(sql_dump('database-dumps/20.sql'))
             # RedHatEnterpriseLinux6 has duplicate rows in osmajor_install_options,
             # RedHatEnterpriseLinux7 just has one row
             connection.execute(
@@ -696,8 +672,7 @@ class MigrationTest(unittest.TestCase):
     def test_clear_removed_users_from_groups(self):
         with self.migration_metadata.bind.connect() as connection:
             # populate empty database
-            connection.execute(pkg_resources.resource_string('bkr.inttest.server',
-                                                             'database-dumps/21.sql'))
+            connection.execute(sql_dump('database-dumps/21.sql'))
             # bob is in the colonel group
             connection.execute(
                 "INSERT INTO tg_user (user_id, user_name, display_name, email_address, disabled, removed) "
@@ -725,8 +700,7 @@ class MigrationTest(unittest.TestCase):
     def test_clear_removed_users_from_access_policies(self):
         with self.migration_metadata.bind.connect() as connection:
             # populate empty database
-            connection.execute(pkg_resources.resource_string('bkr.inttest.server',
-                                                             'database-dumps/21.sql'))
+            connection.execute(sql_dump('database-dumps/21.sql'))
             # fred is in a custom access policy (1) and a pool access policy (2)
             connection.execute(
                 "INSERT INTO tg_user (user_id, user_name, display_name, email_address, disabled, removed) "
@@ -770,8 +744,7 @@ class MigrationTest(unittest.TestCase):
         group_name = u'my_ldap_group'
         with self.migration_metadata.bind.connect() as connection:
             # populate empty database
-            connection.execute(pkg_resources.resource_string('bkr.inttest.server',
-                                                             'database-dumps/21.sql'))
+            connection.execute(sql_dump('database-dumps/21.sql'))
             connection.execute(
                 "INSERT INTO tg_group (group_name, ldap) "
                 "VALUES ('%s', 1)" % group_name)
@@ -787,8 +760,7 @@ class MigrationTest(unittest.TestCase):
     def test_clear_meaningless_system_activities(self):
         with self.migration_metadata.bind.connect() as connection:
             # populate empty database
-            connection.execute(pkg_resources.resource_string('bkr.inttest.server',
-                                                             'database-dumps/20.sql'))
+            connection.execute(sql_dump('database-dumps/20.sql'))
             connection.execute(
                 'INSERT INTO system(id, fqdn, date_added, owner_id, type, status, kernel_type_id) VALUES (1, "test.fqdn.name", "2015-12-15", 1, 1, 1, 1)')
             connection.execute("INSERT INTO activity "
@@ -807,8 +779,7 @@ class MigrationTest(unittest.TestCase):
     def test_migrate_recipe_set_comments_and_waived_from_nacked(self):
         with self.migration_metadata.bind.connect() as connection:
             # populate empty database
-            connection.execute(pkg_resources.resource_string('bkr.inttest.server',
-                                                             'database-dumps/21.sql'))
+            connection.execute(sql_dump('database-dumps/21.sql'))
             # job owned by admin, with a recipe set which has been nacked and commented
             connection.execute(
                 "INSERT INTO job (owner_id, retention_tag_id, dirty_version, clean_version) "
@@ -835,8 +806,7 @@ class MigrationTest(unittest.TestCase):
     def test_migrate_recipe_reviewed_status_from_nacked(self):
         with self.migration_metadata.bind.connect() as connection:
             # populate empty database
-            connection.execute(pkg_resources.resource_string('bkr.inttest.server',
-                                                             'database-dumps/21.sql'))
+            connection.execute(sql_dump('database-dumps/21.sql'))
             # job owned by admin, with a recipe set which has been acked
             connection.execute(
                 "INSERT INTO job (owner_id, retention_tag_id, dirty_version, clean_version) "
@@ -860,11 +830,9 @@ class MigrationTest(unittest.TestCase):
     def test_populate_installation_from_recipe_resource(self):
         with self.migration_metadata.bind.connect() as connection:
             # Populate empty database
-            connection.execute(pkg_resources.resource_string('bkr.inttest.server',
-                                                             'database-dumps/22.sql'))
+            connection.execute(sql_dump('database-dumps/22.sql'))
             # Populate test data for migration
-            connection.execute(pkg_resources.resource_string('bkr.inttest.server',
-                                                             'bz991245-migration-setup.sql'))
+            connection.execute(sql_dump('bz991245-migration-setup.sql'))
         # Run migration
         upgrade_db(self.migration_metadata)
         # Check that installation has been populated for recipe 1 (system_resource)
@@ -928,11 +896,9 @@ class MigrationTest(unittest.TestCase):
     def test_delete_recipe_task_results_for_deleted_job(self):
         with self.migration_metadata.bind.connect() as connection:
             # populate empty database
-            connection.execute(pkg_resources.resource_string('bkr.inttest.server',
-                                                             'database-dumps/22.sql'))
+            connection.execute(sql_dump('database-dumps/22.sql'))
             # populate test jobs
-            connection.execute(pkg_resources.resource_string('bkr.inttest.server',
-                                                             'bz1322700-and-bz1337790-migration-setup.sql'))
+            connection.execute(sql_dump('bz1322700-and-bz1337790-migration-setup.sql'))
         # run migration
         upgrade_db(self.migration_metadata)
         # Job one's recipe task results should not be deleted
@@ -958,8 +924,7 @@ class MigrationTest(unittest.TestCase):
     def test_Installing_status_is_mapped_on_downgrade(self):
         with self.migration_metadata.bind.connect() as connection:
             # populate empty database
-            connection.execute(pkg_resources.resource_string('bkr.inttest.server',
-                                                             'database-dumps/22.sql'))
+            connection.execute(sql_dump('database-dumps/22.sql'))
             upgrade_db(self.migration_metadata)
             # create a job in Installing state
             connection.execute(
@@ -989,8 +954,7 @@ class MigrationTest(unittest.TestCase):
     def test_command_queue_separated_from_activity(self):
         with self.migration_metadata.bind.connect() as connection:
             # populate empty database
-            connection.execute(pkg_resources.resource_string('bkr.inttest.server',
-                                                             'database-dumps/23.sql'))
+            connection.execute(sql_dump('database-dumps/23.sql'))
             # set up a test command
             connection.execute(
                 "INSERT INTO system (id, fqdn, date_added, owner_id, type, status, kernel_type_id) "
@@ -1091,7 +1055,7 @@ class MigrationTest(unittest.TestCase):
         with self.migration_metadata.bind.connect() as connection:
             # create the DB schema for beaker 23
             connection.execute(
-                pkg_resources.resource_string('bkr.inttest.server', 'database-dumps/23.sql'))
+                sql_dump('database-dumps/23.sql'))
 
             # insert synthetic data into tg_user
             connection.execute(
@@ -1115,7 +1079,7 @@ class MigrationTest(unittest.TestCase):
         with self.migration_metadata.bind.connect() as connection:
             # create the DB schema for beaker 23
             connection.execute(
-                pkg_resources.resource_string('bkr.inttest.server', 'database-dumps/23.sql'))
+                sql_dump('database-dumps/23.sql'))
             # existing job with a reservation request
             connection.execute(
                 "INSERT INTO job (id, owner_id, retention_tag_id, dirty_version, clean_version) "
@@ -1140,7 +1104,7 @@ class MigrationTest(unittest.TestCase):
     def test_remove_task_arch_and_osmajor_exclude_orphans_duplicates(self):
         with self.migration_metadata.bind.connect() as connection:
             connection.execute(
-                pkg_resources.resource_string('bkr.inttest.server', 'database-dumps/23.sql'))
+                sql_dump('database-dumps/23.sql'))
             # The idea to test all the combinations of orphans
             # that either side of arch, task, osmajor is NULL hence orphaned.
             # as well as duplicates.
@@ -1170,10 +1134,8 @@ class MigrationTest(unittest.TestCase):
     def test_abort_commands_without_lab_controller(self):
         with self.migration_metadata.bind.connect() as connection:
             # populate empty database
-            connection.execute(pkg_resources.resource_string('bkr.inttest.server',
-                                                             'database-dumps/23.sql'))
-            connection.execute(pkg_resources.resource_string('bkr.inttest.server',
-                                                             'bz1362371-migration-setup.sql'))
+            connection.execute(sql_dump('database-dumps/23.sql'))
+            connection.execute(sql_dump('bz1362371-migration-setup.sql'))
 
         upgrade_db(self.migration_metadata)
 
@@ -1208,7 +1170,7 @@ class MigrationTest(unittest.TestCase):
     def test_values_are_preserved_after_migration(self):
         with self.migration_metadata.bind.connect() as connection:
             connection.execute(
-                pkg_resources.resource_string('bkr.inttest.server', 'database-dumps/24.sql'))
+                sql_dump('database-dumps/24.sql'))
             # inserting data into openstack_region requires a lab controller
             connection.execute("INSERT INTO lab_controller(id, fqdn, disabled, user_id) "
                                "VALUES(1, 'lab.controller', 0, 1);")
@@ -1239,7 +1201,7 @@ class MigrationTest(unittest.TestCase):
         # be marked as deleted.
         with self.migration_metadata.bind.connect() as connection:
             connection.execute(
-                pkg_resources.resource_string('bkr.inttest.server', 'database-dumps/24.sql'))
+                sql_dump('database-dumps/24.sql'))
             connection.execute(
                 "INSERT INTO job (owner_id, retention_tag_id, dirty_version, clean_version, deleted) "
                 "VALUES (1, 1, '', '', '2017-07-27 14:28:20')")
@@ -1252,7 +1214,7 @@ class MigrationTest(unittest.TestCase):
     def test_deleted_jobs_with_logs_are_not_purged(self):
         with self.migration_metadata.bind.connect() as connection:
             connection.execute(
-                pkg_resources.resource_string('bkr.inttest.server', 'database-dumps/24.sql'))
+                sql_dump('database-dumps/24.sql'))
             # We have a job which beaker-log-delete claims to have purged the
             # logs for (deleted timestamp is set) but there are actually still
             # logs left in it.
@@ -1285,7 +1247,7 @@ class MigrationTest(unittest.TestCase):
     def test_downgrading_task_exclusive_osmajors_converts_to_excluded_osmajors(self):
         with self.migration_metadata.bind.connect() as connection:
             connection.execute(
-                pkg_resources.resource_string('bkr.inttest.server', 'database-dumps/24.sql'))
+                sql_dump('database-dumps/24.sql'))
             connection.execute("INSERT INTO osmajor (osmajor) "
                                "VALUES ('Fedora26'), ('Fedora27'), ('CentOS7')")
         # Upgrade to 25
@@ -1310,7 +1272,7 @@ class MigrationTest(unittest.TestCase):
     def test_downgrading_task_exclusive_arches_converts_to_excluded_arches(self):
         with self.migration_metadata.bind.connect() as connection:
             connection.execute(
-                pkg_resources.resource_string('bkr.inttest.server', 'database-dumps/24.sql'))
+                sql_dump('database-dumps/24.sql'))
         # Upgrade to 25
         upgrade_db(self.migration_metadata)
         # We have a task which is exclusive to s390(x)
@@ -1338,7 +1300,7 @@ class MigrationTest(unittest.TestCase):
     def test_system_scheduler_status(self):
         with self.migration_metadata.bind.connect() as connection:
             connection.execute(
-                pkg_resources.resource_string('bkr.inttest.server', 'database-dumps/24.sql'))
+                sql_dump('database-dumps/24.sql'))
             # System 1 is removed
             connection.execute(
                 "INSERT INTO system (id, fqdn, date_added, owner_id, type, status, kernel_type_id) "
@@ -1381,7 +1343,7 @@ class MigrationTest(unittest.TestCase):
     def test_queued_recipe_has_installation_column_after_upgrade(self):
         with self.migration_metadata.bind.connect() as connection:
             connection.execute(
-                pkg_resources.resource_string('bkr.inttest.server', 'database-dumps/24.sql'))
+                sql_dump('database-dumps/24.sql'))
             # add a queued job
             connection.execute(
                 "INSERT INTO osmajor (osmajor) "
@@ -1432,7 +1394,7 @@ class MigrationTest(unittest.TestCase):
     def test_queue_admin_group_is_granted_permission(self):
         with self.migration_metadata.bind.connect() as connection:
             connection.execute(
-                pkg_resources.resource_string('bkr.inttest.server', 'database-dumps/24.sql'))
+                sql_dump('database-dumps/24.sql'))
             connection.execute(
                 "INSERT INTO tg_group (group_id, group_name, display_name, membership_type, created) "
                 "VALUES (41, 'queue_admin', 'queue_admin', 'normal', '2010-05-17 17:23:47')")
@@ -1496,7 +1458,7 @@ class MigrationTest(unittest.TestCase):
     def test_upgrade_will_not_insert_duplicate_installation_rows(self):
         with self.migration_metadata.bind.connect() as connection:
             connection.execute(
-                pkg_resources.resource_string('bkr.inttest.server', 'database-dumps/24.sql'))
+                sql_dump('database-dumps/24.sql'))
             # add a queued job
             connection.execute(
                 "INSERT INTO osmajor (osmajor) "
@@ -1539,7 +1501,7 @@ class MigrationTest(unittest.TestCase):
     def test_scheduled_recipe_has_installation_column_after_upgrade(self):
         with self.migration_metadata.bind.connect() as connection:
             connection.execute(
-                pkg_resources.resource_string('bkr.inttest.server', 'database-dumps/25.sql'))
+                sql_dump('database-dumps/25.sql'))
             # add a queued job
             connection.execute(
                 "INSERT INTO osmajor (id, osmajor) "
@@ -1610,7 +1572,7 @@ class MigrationTest(unittest.TestCase):
     def test_scheduled_recipe_has_installation_column_after_upgrade_when_cancelled(self):
         with self.migration_metadata.bind.connect() as connection:
             connection.execute(
-                pkg_resources.resource_string('bkr.inttest.server', 'database-dumps/25.sql'))
+                sql_dump('database-dumps/25.sql'))
             # add a queued job
             connection.execute(
                 "INSERT INTO osmajor (id, osmajor) "

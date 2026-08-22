@@ -10,6 +10,8 @@ import pkg_resources
 import subprocess
 import logging
 
+from bkr.common.helpers import ensure_str
+
 log = logging.getLogger(__name__)
 
 class CommandError(Exception):
@@ -30,6 +32,8 @@ def run_command(script_filename, executable_filename, args=None, ignore_stderr=F
         cmdline = [sys.executable, script] + (args or [])
     p = subprocess.Popen(cmdline, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     out, err = p.communicate()
+    out = ensure_str(out)
+    err = ensure_str(err)
     if p.returncode:
         raise CommandError(cmdline, p.returncode, err)
     if not ignore_stderr:

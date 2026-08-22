@@ -7,6 +7,7 @@
 import email
 import re
 import uuid
+from bkr.common.helpers import ensure_str
 from bkr.server.database import session
 from bkr.server.model import Arch, TaskResult
 from bkr.server.util import absolute_url
@@ -50,7 +51,7 @@ class BrokenSystemNotificationTest(DatabaseTestCase):
         self.assertEqual(msg['X-Vendor'], 'Acorn')
         self.assertEqual(msg['X-Type'], 'Machine')
         self.assertEqual(msg.get_all('X-Arch'), ['i386', 'x86_64'])
-        self.assertEqual(msg.get_payload(decode=True),
+        self.assertEqual(ensure_str(msg.get_payload(decode=True)),
                 'Beaker has automatically marked system \n'
                 'home-one <%sview/home-one> \n'
                 'as broken, due to:\n\n'
@@ -141,7 +142,7 @@ class SystemReservationNotificationTest(DatabaseTestCase):
       Recipe Whiteboard: Christmas Attack Zone
 **  **  **  **  **  **  **  **  **  **  **  **  **  **  **  **  **  **""" \
             % dict(base=get_server_base(), recipeid=recipe.id, jobid=job.id)
-        actual_mail_body = msg.get_payload(decode=True)
+        actual_mail_body = ensure_str(msg.get_payload(decode=True))
         self.assertEqual(actual_mail_body, expected_mail_body)
 
     def test_reserved_openstack_instance(self):
@@ -199,7 +200,7 @@ class SystemReservationNotificationTest(DatabaseTestCase):
       Recipe Whiteboard: Everything Sunny All the Time Always
 **  **  **  **  **  **  **  **  **  **  **  **  **  **  **  **  **  **""" \
             % dict(base=get_server_base(), recipeid=recipe.id, jobid=job.id)
-        actual_mail_body = msg.get_payload(decode=True)
+        actual_mail_body = ensure_str(msg.get_payload(decode=True))
         self.assertMultiLineEqual(actual_mail_body, expected_mail_body)
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1136748
@@ -298,7 +299,7 @@ class JobCompletionNotificationTest(DatabaseTestCase):
         sender, rcpts, raw_msg = captured_mails[0]
         msg = email.message_from_string(raw_msg)
         job_link = u'<%sjobs/%d>' % (get_server_base(), job.id)
-        first_line = msg.get_payload(decode=True).splitlines()[0]
+        first_line = ensure_str(msg.get_payload(decode=True)).splitlines()[0]
         self.assertTrue(job_link in first_line,
                 'Job link %r should appear in first line %r'
                     % (job_link, first_line))
@@ -316,7 +317,7 @@ class JobCompletionNotificationTest(DatabaseTestCase):
         sender, rcpts, raw_msg = captured_mails[0]
         msg = email.message_from_string(raw_msg)
         recipe_link = u'<%srecipes/%d' % (get_server_base(), recipe.id)
-        recipe_line = msg.get_payload(decode=True).splitlines()[2]
+        recipe_line = ensure_str(msg.get_payload(decode=True)).splitlines()[2]
         self.assertIn(recipe_link, recipe_line)
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=720041
@@ -345,7 +346,7 @@ class JobCompletionNotificationTest(DatabaseTestCase):
         self.assertEqual(len(captured_mails), 1)
         sender, rcpts, raw_msg = captured_mails[0]
         msg = email.message_from_string(raw_msg)
-        self.assertNotIn('Distro(', msg.get_payload(decode=True))
+        self.assertNotIn('Distro(', ensure_str(msg.get_payload(decode=True)))
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1136748
     def test_job_completion_notification_off(self):
@@ -527,6 +528,6 @@ Hi %s,
                 current_date,
                 self.user.user_name,
                 email_content)
-        actual_mail_body = msg.get_payload(decode=True)
+        actual_mail_body = ensure_str(msg.get_payload(decode=True))
         self.assertEqual(actual_mail_body, expected_mail_body)
         self.assertEqual(msg['X-Beaker-Notification'], 'usage-report')
