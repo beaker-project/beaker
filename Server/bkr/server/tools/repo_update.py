@@ -8,7 +8,10 @@
 # parallel. This semi-supported hack using __requires__ is the workaround.
 # http://bugs.python.org/setuptools/issue139
 # (Fedora/EPEL has python-cherrypy2 = 2.3 and python-cherrypy = 3)
-__requires__ = ['CherryPy < 3.0']
+import sys
+
+if sys.version_info[0] == 2:
+    __requires__ = ['CherryPy < 3.0']
 
 from bkr.common import __version__
 from bkr.log import log_to_stream
@@ -17,7 +20,6 @@ from bkr.server.util import load_config_or_exit, run_createrepo
 from optparse import OptionParser
 from bkr.server.config import get
 import os
-import sys
 import dnf
 import requests
 import logging
