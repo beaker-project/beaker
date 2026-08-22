@@ -24,6 +24,7 @@ from sqlalchemy.orm.attributes import NEVER_SET
 from sqlalchemy.orm.collections import attribute_mapped_collection
 from sqlalchemy.orm.exc import NoResultFound
 from sqlalchemy.ext.associationproxy import association_proxy
+from bkr.common.helpers import ensure_text
 from bkr.server.util import url
 from bkr.server import config
 from bkr.server.config import get
@@ -1692,7 +1693,7 @@ class System(DeclarativeMappedObject, ActivityMixin):
             .subquery()
         count = self.dyn_recipes.join(Recipe.distro_tree, DistroTree.distro)\
             .filter(and_(
-                Distro.tags.contains(reliable_distro_tag.decode('utf8')),
+                Distro.tags.contains(ensure_text(reliable_distro_tag)),
                 Recipe.start_time >
                     func.ifnull(status_change_subquery.as_scalar(), self.date_added),
                 Recipe.finish_time > nonsuspicious_aborted_recipe_subquery.as_scalar().correlate(None)))\
