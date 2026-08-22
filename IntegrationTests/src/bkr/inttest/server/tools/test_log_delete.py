@@ -10,7 +10,10 @@ import errno
 import shutil
 import tempfile
 import sys
-import mock
+try:
+    from unittest import mock
+except ImportError:
+    import mock
 from sqlalchemy.sql import and_
 from bkr.common import __version__
 from bkr.server.model import (LogRecipe, Job, RenderedKickstart,
@@ -242,7 +245,7 @@ class RemoteLogDeletionTest(DatabaseTestCase):
                 self.force_local_archive_server:
             # XXX This assumes we are running against apache, and allows
             # WebDAV to delete stuff.
-            os.chmod(self.recipe_logs_dir, 02777)
+            os.chmod(self.recipe_logs_dir, 0o2777)
             orig_umask = os.umask(000)
             self.addCleanup(os.umask, orig_umask)
 

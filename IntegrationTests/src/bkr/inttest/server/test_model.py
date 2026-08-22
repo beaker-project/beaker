@@ -14,9 +14,15 @@ import pkg_resources
 import shutil
 import lxml.etree
 from decimal import Decimal
-from mock import patch
+try:
+    from unittest.mock import patch
+except ImportError:
+    from mock import patch
 import inspect
-import kid
+try:
+    import kid
+except ImportError:
+    kid = None
 from six import assertRegex
 from bkr.server.database import session
 from bkr.server.installopts import InstallOptions
@@ -40,7 +46,6 @@ from sqlalchemy.sql import not_
 from sqlalchemy.exc import OperationalError, IntegrityError
 import netaddr
 from bkr.inttest import data_setup, DatabaseTestCase, get_server_base
-import turbogears
 import os
 import dnf
 import tempfile
@@ -2349,6 +2354,7 @@ class VirtResourceTest(DatabaseTestCase):
         session.begin()
         self.addCleanup(session.rollback)
 
+    @unittest.skipIf(kid is None, 'kid is not available on Python 3')
     def test_link(self):
         recipe = data_setup.create_recipe()
         data_setup.create_job_for_recipes([recipe])

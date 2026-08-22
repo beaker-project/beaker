@@ -9,6 +9,7 @@ import jinja2
 import difflib
 import six
 from six.moves import urllib
+from bkr.common.helpers import ensure_str
 from sqlalchemy.orm.exc import NoResultFound
 
 from bkr.inttest import data_setup, get_server_base
@@ -73,8 +74,8 @@ def create_rhel62_server_x86_64(lab_controller):
         return rhel62_server_x86_64
 
 def compare_expected(name, recipe_id, actual):
-    expected = pkg_resources.resource_string('bkr.inttest',
-            'server/kickstarts/%s.expected' % name)
+    expected = ensure_str(pkg_resources.resource_string('bkr.inttest',
+            'server/kickstarts/%s.expected' % name))
     # Unfortunately there are a few things that vary for each test run,
     # so we have to substitute them:
     vars = {

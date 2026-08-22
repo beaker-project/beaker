@@ -7,11 +7,12 @@
 import pkg_resources
 import datetime
 from decimal import Decimal
-from bkr.server.database import session
+from bkr.server.database import session, session_connection
 from sqlalchemy.sql import text
 from bkr.server.model import System, RecipeTask, Cpu, SystemStatus, \
     SystemActivity, TaskPriority, RecipeSetActivity, VirtResource, \
     GuestResource
+from bkr.common.helpers import ensure_str
 from bkr.inttest import data_setup, DatabaseTestCase
 
 class ReportingQueryTest(DatabaseTestCase):
@@ -35,8 +36,9 @@ class ReportingQueryTest(DatabaseTestCase):
         session.flush()
 
     def execute_reporting_query(self, name):
-        sql = pkg_resources.resource_string('bkr.server', 'reporting-queries/%s.sql' % name)
-        return session.connection(System).execute(text(sql))
+        sql = ensure_str(pkg_resources.resource_string('bkr.server',
+                'reporting-queries/%s.sql' % name))
+        return session_connection(System).execute(text(sql))
 
     def test_wait_duration_by_resource(self):
         system_recipe = data_setup.create_recipe()
