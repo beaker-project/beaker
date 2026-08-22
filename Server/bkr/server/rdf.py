@@ -11,6 +11,7 @@ import rdflib.term
 from rdflib.term import URIRef, Literal, BNode
 from bkr.server.util import absolute_url
 
+import six
 from six.moves import urllib
 
 
@@ -24,13 +25,14 @@ INV = Namespace('https://fedorahosted.org/beaker/rdfschema/inventory#')
 # (python int has platform-dependent width, and python long has unbounded width).
 # So we fix up the mapping table used by rdflib, but it's private data 
 # so this is a nasty hack :-(
-def _fixup(item):
-    (py_type, (conversion, datatype)) = item
-    if py_type is long:
-        datatype = XSD.integer
-    return (py_type, (conversion, datatype))
-rdflib.term._PythonToXSD = map(_fixup, rdflib.term._PythonToXSD)
-del _fixup
+if six.PY2:
+    def _fixup(item):
+        (py_type, (conversion, datatype)) = item
+        if py_type is long:
+            datatype = XSD.integer
+        return (py_type, (conversion, datatype))
+    rdflib.term._PythonToXSD = map(_fixup, rdflib.term._PythonToXSD)
+    del _fixup
 
 def bind_namespaces(graph):
     """
