@@ -20,7 +20,7 @@ from sqlalchemy.orm.exc import NoResultFound
 from bkr.common import __version__
 from bkr.server.model import DistroTree, System, User, Recipe, \
         install_options_for_distro
-from bkr.server.util import load_config_or_exit
+from bkr.server.util import load_config_or_exit, ensure_text
 from bkr.server.installopts import InstallOptions
 from bkr.server.kickstart import generate_kickstart, template_env, add_to_template_searchpath
 from bkr.server.bexceptions import DatabaseLookupError
@@ -55,8 +55,8 @@ def main(*args):
     parser.add_option('-p', '--kernel-options-post', metavar='OPTIONS', default='',
         help='Kernel options post')
     options, args = parser.parse_args(*args)
-    ks_meta = options.ks_meta.decode(sys.getfilesystemencoding())
-    koptions_post = options.kernel_options_post.decode(sys.getfilesystemencoding())
+    ks_meta = ensure_text(options.ks_meta, sys.getfilesystemencoding())
+    koptions_post = ensure_text(options.kernel_options_post, sys.getfilesystemencoding())
     template_dir = options.template_dir
     if template_dir:
         add_to_template_searchpath(template_dir)
@@ -71,7 +71,7 @@ def main(*args):
 
     load_config_or_exit()
     with session.begin():
-        user = User.by_user_name(options.user.decode(sys.getfilesystemencoding()))
+        user = User.by_user_name(ensure_text(options.user, sys.getfilesystemencoding()))
         ks_appends = None
         recipe = None
         distro_tree = None
@@ -84,7 +84,7 @@ def main(*args):
             except NoResultFound:
                 raise RuntimeError("Distro tree id '%s' does not exist" % options.distro_tree_id)
         if options.system:
-            fqdn = options.system.decode(sys.getfilesystemencoding())
+            fqdn = ensure_text(options.system, sys.getfilesystemencoding())
             try:
                 system = System.by_fqdn(fqdn, user)
             except DatabaseLookupError:
