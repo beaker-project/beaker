@@ -181,11 +181,7 @@ if systemd_unit_dir():
         (systemd_tmpfiles_dir(), ['tmpfiles.d/beaker-server.conf']),
         ('/run/beaker', []),
     ])
-else:
-    data_files.extend([
-        ('/etc/init.d', ['init.d/beakerd']),
-        ('/var/run/beaker', []),
-    ])
+
 setup(
     name='beaker-server',
     namespace_packages = ['bkr'],
