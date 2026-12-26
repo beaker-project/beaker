@@ -20,6 +20,7 @@ from bkr.server.model import OSMajor
 from bkr.server.util import load_config_or_exit, run_createrepo
 from optparse import OptionParser
 from bkr.server.config import get
+import hashlib
 import os
 import dnf
 import requests
@@ -89,9 +90,11 @@ class RepoSyncer(dnf.Base):
     # Verify the remote package's checksum against the local copy
     def verify_checksum(self, package, dest_path):
         (chksum_type, chksum) = package.returnIdSum()
-        real_sum = dnf.yum.misc.checksum(chksum_type, dest_path,
-                                         datasize=package._size)
-        return real_sum == chksum
+        digest = hashlib.new(chksum_type)
+        with open(dest_path, 'rb') as f:
+            for chunk in iter(lambda: f.read(1024 * 1024), b''):
+                digest.update(chunk)
+        return digest.hexdigest() == chksum
 
     def sync(self):
         # First check if the harness repo exists.
