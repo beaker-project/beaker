@@ -89,7 +89,7 @@ $python_command /tmp/anamon --recipe-id @RECIPEID@ --xmlrpc-url 'http://lab.test
 # no snippet data for RHVH_pre
 # no snippet data for system_pre
 cd /tmp
-fetch - http://lab.test-kickstart.invalid/distros/rhvh//Packages/redhat-virtualization-host-image-update.noarch.rpm | rpm2cpio - | cpio -divu
+fetch - http://lab.test-kickstart.invalid/distros/rhvh/Packages/redhat-virtualization-host-image-update.noarch.rpm | rpm2cpio - | cpio -divu
 squashfs=$(find|grep squashfs|grep -v meta)
 ln -s $squashfs /tmp/squashfs
 %end

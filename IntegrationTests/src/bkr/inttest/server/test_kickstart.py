@@ -18,6 +18,7 @@ import lxml.etree
 import pkg_resources
 import six
 
+from bkr.common.helpers import ensure_binary, ensure_str
 from bkr.inttest import data_setup, get_server_base, Process
 from bkr.inttest.kickstart_helpers import (
     create_rhel62, create_rhel62_server_x86_64, create_x86_64_automated, create_lab_controller,
@@ -71,13 +72,13 @@ class HTTPKickstartTest(unittest.TestCase):
             {{ snippet }}
             fetch - {{ url }}""")
             result = template.render(context)
-            f.write(result)
+            f.write(ensure_binary(result))
             f.flush()
 
             out, err = subprocess.Popen(
                 ['/bin/sh', f.name], stdout=subprocess.PIPE,
                 stderr=subprocess.STDOUT).communicate()
-        self.assertIn(expected_file_contents, out)
+        self.assertIn(expected_file_contents, ensure_str(out))
 
 
 # Not inheriting from DatabaseTestCase here because we have class-level setup,
@@ -599,7 +600,7 @@ class KickstartTest(unittest.TestCase):
             cls.rhvh_x86_64 = data_setup.create_distro_tree(
                 distro=cls.rhvh, variant=u'RHVH', arch=u'x86_64',
                 lab_controllers=[cls.lab_controller],
-                urls=[u'http://lab.test-kickstart.invalid/distros/rhvh/'])
+                urls=[u'http://lab.test-kickstart.invalid/distros/rhvh'])
 
             rhvh_osmajor = cls.rhvh_x86_64.distro.osversion.osmajor
             OSMajorInstallOptions(osmajor=rhvh_osmajor, arch=cls.rhvh_x86_64.arch,
@@ -1534,7 +1535,7 @@ python-glanceclient
 
     def test_job_group_clear_text_password(self):
         # set clear text password
-        root_password = 'blappy7'
+        root_password = 'blappy7gloopy'
         group = data_setup.create_group(group_name='group1',
                                         root_password=root_password)
         group.add_member(self.user)

@@ -11,6 +11,7 @@ from bkr.inttest import Process
 from six import assertRegex
 from bkr.server.database import session
 from bkr.common import __version__
+from bkr.common.helpers import ensure_str
 from bkr.server.tools.sync_tasks import TaskLibrarySync
 from bkr.server.model import Task
 from bkr.inttest import get_server_base, DatabaseTestCase
@@ -49,10 +50,10 @@ class TestTaskLibrarySync(DatabaseTestCase):
                              stderr=subprocess.PIPE)
         # sending 'y' is not required with --force, but
         # saves a new if..else block
-        out, err = p.communicate('y')
-        self.assertEqual('', err)
+        out, err = p.communicate(b'y')
+        self.assertEqual(b'', err)
 
-        return out
+        return ensure_str(out)
 
     def assertRegexpMatchesIn(self, text, items):
         for item in items:
