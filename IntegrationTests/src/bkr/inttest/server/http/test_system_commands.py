@@ -4,9 +4,10 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
+import datetime
 import requests
 from bkr.server.database import session
-from bkr.server.model import SystemStatus
+from bkr.server.model import Command, CommandStatus, SystemStatus
 from bkr.inttest import data_setup, get_server_base, DatabaseTestCase
 from bkr.inttest.server.requests_utils import login as requests_login, post_json
 
@@ -58,3 +59,44 @@ class SystemCommandsHTTPTest(DatabaseTestCase):
         self.check_cannot_run_command('clear_netboot', self.unprivileged,
                 'unprivileged', self.system,
                 'You do not have permission to control this system')
+
+    def check_filter(self, query, expected_actions):
+        response = requests.get(get_server_base() +
+                'systems/%s/commands/' % self.system.fqdn,
+                params={'q': query}, headers={'Accept': 'application/json'})
+        response.raise_for_status()
+        self.assertEqual([entry['action'] for entry in response.json()['entries']],
+                expected_actions)
+
+    def test_can_filter_commands_by_start_time(self):
+        with session.begin():
+            self.system.command_queue.extend([
+                Command(action=u'interrupt', service=u'testdata',
+                    status=CommandStatus.queued),
+                Command(action=u'off', service=u'testdata',
+                    status=CommandStatus.completed,
+                    start_time=datetime.datetime(2016, 9, 7, 0, 0, 1),
+                    finish_time=datetime.datetime(2016, 9, 7, 0, 0, 2)),
+                Command(action=u'on', service=u'testdata',
+                    status=CommandStatus.completed,
+                    start_time=datetime.datetime(2016, 9, 6, 0, 0, 1),
+                    finish_time=datetime.datetime(2016, 9, 6, 0, 0, 2)),
+            ])
+        self.check_filter('start_time:2016-09-06', ['on'])
+
+    def test_can_filter_commands_by_finish_time(self):
+        with session.begin():
+            self.system.command_queue.extend([
+                Command(action=u'interrupt', service=u'testdata',
+                    status=CommandStatus.running,
+                    start_time=datetime.datetime(2015, 12, 7, 0, 0, 0)),
+                Command(action=u'off', service=u'testdata',
+                    status=CommandStatus.completed,
+                    start_time=datetime.datetime(2015, 12, 6, 0, 0, 2),
+                    finish_time=datetime.datetime(2015, 12, 7, 0, 0, 0)),
+                Command(action=u'on', service=u'testdata',
+                    status=CommandStatus.completed,
+                    start_time=datetime.datetime(2015, 12, 6, 0, 0, 1),
+                    finish_time=datetime.datetime(2015, 12, 6, 0, 0, 2)),
+            ])
+        self.check_filter('finish_time:2015-12-06', ['on'])

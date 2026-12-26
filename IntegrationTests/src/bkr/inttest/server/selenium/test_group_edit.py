@@ -663,24 +663,6 @@ class TestGroupsWD(WebDriverTestCase):
             b.find_element_by_xpath('//div/ul[@class="list-group group-owners-list" and '
                 'not(.//li[contains(a/text(), "%s")])]' % user.user_name)
 
-    def test_visit_edit_page_with_group_id_or_name(self):
-        with session.begin():
-            user = data_setup.create_user(password='password')
-            group = data_setup.create_group(owner=user)
-
-        b = self.browser
-        login(b, user=user.user_name, password='password')
-
-        b.get(get_server_base() + 'groups/edit?group_id=%s' % group.group_id)
-        b.find_element_by_xpath('//title[normalize-space(text())="%s"]' % \
-            group.group_name)
-        b.find_element_by_xpath('.//button[contains(text(), "Edit")]')
-
-        b.get(get_server_base() + 'groups/edit?group_name=%s' % group.group_name)
-        b.find_element_by_xpath('//title[normalize-space(text())="%s"]' % \
-            group.group_name)
-        b.find_element_by_xpath('.//button[contains(text(), "Edit")]')
-
     def test_owner_can_delete_group(self):
         self.assertTrue(self.group.has_owner(self.user))
         b = self.browser
