@@ -2120,14 +2120,12 @@ class Recipe(TaskBase, ActivityMixin):
         # Delete all the task result rows as well.
         # We need to delete the logs first because of the foreign key constraint.
         session.flush()
-        # sqlalchemy can't produce DELETE... JOIN queries yet:
-        # https://bitbucket.org/zzzeek/sqlalchemy/issues/959/support-mysql-delete-from-join
-        # so we just fake it with the prefixes parameter:
-        # http://stackoverflow.com/a/34854513/120202
-        query = delete(RecipeTaskResult.__table__.join(RecipeTask),
-                       prefixes=[RecipeTaskResult.__table__.name]) \
-            .where(RecipeTask.recipe_id == self.id)
-        session_connection(RecipeTaskResult).execute(query)
+        task_ids = [task_id for task_id, in
+                    session.query(RecipeTask.id).filter(RecipeTask.recipe_id == self.id)]
+        if task_ids:
+            query = delete(RecipeTaskResult.__table__) \
+                .where(RecipeTaskResult.recipe_task_id.in_(task_ids))
+            session_connection(RecipeTaskResult).execute(query)
 
     def task_repo(self):
         return ('beaker-tasks', absolute_url('/repos/%s' % self.id,
