@@ -218,7 +218,7 @@ def auth_required(f):
             if request.method in ['GET', 'HEAD'] and not request_wants_json():
                 forward_url = request.path
                 if request.query_string:
-                    forward_url += '?' + request.query_string
+                    forward_url += '?' + ensure_str(request.query_string)
                 return redirect(absolute_url('/login', forward_url=forward_url))
             raise Unauthorised401("Authenticated user required")
         return f(*args, **kwds)
