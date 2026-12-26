@@ -867,7 +867,7 @@ class SystemSearch(Search):
                 relations = mycolumn.relations
                 # Make sure not to deal with Collections as we can't alias those
                 tables_to_alias = self._get_mapped_objects(relations)
-                aliased_table = map(lambda x: aliased(x), tables_to_alias)
+                aliased_table = [aliased(table) for table in tables_to_alias]
                 if len(aliased_table) > 1:
                     for at in aliased_table:
                         if get_alias_target(at) == mycolumn.target_table:
