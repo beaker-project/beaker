@@ -9,11 +9,6 @@ import time
 import logging
 from selenium import webdriver
 from selenium.common.exceptions import ErrorInResponseException
-import xmlrpclib
-from urlparse import urljoin
-from bkr.common.xmlrpc2 import CookieTransport
-from bkr.common.xmlrpc2 import SafeCookieTransport
-from bkr.inttest import get_server_base
 from bkr.inttest import Process
 from bkr.inttest import DatabaseTestCase
 import pkg_resources
@@ -67,17 +62,6 @@ class WebDriverTestCase(DatabaseTestCase):
         driver.set_window_position(0, 0)
         driver.set_window_size(1920, 1200)
         return driver
-
-class XmlRpcTestCase(DatabaseTestCase):
-
-    @classmethod
-    def get_server(cls):
-        endpoint = urljoin(get_server_base(), 'RPC2')
-        transport = endpoint.startswith('https:') and \
-                SafeCookieTransport(use_datetime=True) or \
-                CookieTransport(use_datetime=True)
-        return xmlrpclib.ServerProxy(endpoint, transport=transport,
-                allow_none=True, use_datetime=True)
 
 processes = []
 

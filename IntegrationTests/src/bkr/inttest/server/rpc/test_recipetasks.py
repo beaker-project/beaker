@@ -9,7 +9,7 @@ from bkr.server.database import session
 from bkr.server.model import TaskStatus, TaskResult
 from bkr.inttest import data_setup
 from bkr.inttest.assertions import assert_datetime_within
-from bkr.inttest.server.selenium import XmlRpcTestCase
+from bkr.inttest.server.rpc import XmlRpcTestCase
 
 class RecipeTasksXmlRpcTest(XmlRpcTestCase):
 

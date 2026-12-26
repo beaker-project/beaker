@@ -8,13 +8,10 @@ import crypt
 import email
 import re
 
-import datetime
-from six import assertRaisesRegex
-import xmlrpclib
 from bkr.server.database import session
 
 from bkr.inttest import data_setup, get_server_base, mail_capture_thread
-from bkr.inttest.server.selenium import WebDriverTestCase, XmlRpcTestCase
+from bkr.inttest.server.selenium import WebDriverTestCase
 from bkr.inttest.server.webdriver_utils import (login, logout, check_group_search_results,
                                                 BootstrapSelect)
 from bkr.server.model import Group, Activity, GroupMembershipType
@@ -814,21 +811,3 @@ class TestGroupsWD(WebDriverTestCase):
         with session.begin():
             session.expire_all()
             self.assertIn(user, self.inverted_group.users)
-
-
-class GroupXmlRpcTest(XmlRpcTestCase):
-
-    def setUp(self):
-        with session.begin():
-            self.owner = data_setup.create_user(password=u'owner')
-            self.group = data_setup.create_group(owner=self.owner)
-
-    # https://bugzilla.redhat.com/show_bug.cgi?id=1497881
-    def test_cannot_add_deleted_account_as_member(self):
-        with session.begin():
-            deleted_user = data_setup.create_user()
-            deleted_user.removed = datetime.datetime.utcnow()
-        server = self.get_server()
-        server.auth.login_password(self.owner.user_name, u'owner')
-        with assertRaisesRegex(self, xmlrpclib.Fault, 'Cannot add deleted user .* to group'):
-            server.groups.modify(self.group.group_name, {'add_member': deleted_user.user_name})

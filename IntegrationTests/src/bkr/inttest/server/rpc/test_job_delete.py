@@ -6,10 +6,10 @@
 
 import unittest
 import logging
-import xmlrpclib
+from six.moves import xmlrpc_client
 from bkr.server.database import session
 
-from bkr.inttest.server.selenium import XmlRpcTestCase
+from bkr.inttest.server.rpc import XmlRpcTestCase
 from bkr.inttest import data_setup
 
 class TestJobDelete(XmlRpcTestCase):

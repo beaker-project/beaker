@@ -4,8 +4,8 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-import xmlrpclib
-from bkr.inttest.server.selenium import XmlRpcTestCase
+from six.moves import xmlrpc_client
+from bkr.inttest.server.rpc import XmlRpcTestCase
 
 class NonexistentXmlRpcMethodTest(XmlRpcTestCase):
 
@@ -17,6 +17,6 @@ class NonexistentXmlRpcMethodTest(XmlRpcTestCase):
         try:
             self.server.flimflam()
             self.fail('should raise')
-        except xmlrpclib.Fault as e:
+        except xmlrpc_client.Fault as e:
             self.assertEqual(e.faultString,
                     'XML-RPC method flimflam not implemented by this server')

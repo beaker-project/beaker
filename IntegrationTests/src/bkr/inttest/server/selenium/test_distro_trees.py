@@ -8,11 +8,10 @@ import urlparse
 import requests
 from datetime import datetime, timedelta
 from bkr.server.database import session
-from bkr.inttest.server.selenium import XmlRpcTestCase, WebDriverTestCase
+from bkr.inttest.server.selenium import WebDriverTestCase
 from bkr.inttest.server.webdriver_utils import login, delete_and_confirm, \
         wait_for_animation, check_distro_search_results
 from bkr.inttest import data_setup, get_server_base, with_transaction
-from bkr.server.model import LabControllerDistroTree
 
 def go_to_distro_tree_view(browser, distro_tree):
     browser.get('%sdistrotrees/%s' % (get_server_base(), distro_tree.id))
@@ -153,43 +152,6 @@ class DistroTreeViewTest(WebDriverTestCase):
         b.find_element_by_xpath("//div[@id='images']//td[text()='initrd']")
         b.find_element_by_xpath("//div[@id='images']//tr[2]//td[text()='default']")
         b.find_element_by_xpath("//div[@id='images']//td[text()='pxeboot/initrd']")
-
-class DistroTreesFilterXmlRpcTest(XmlRpcTestCase):
-
-    def setUp(self):
-        self.server = self.get_server()
-
-    def test_filtering_by_lab_controller(self):
-        with session.begin():
-            good_lc = data_setup.create_labcontroller()
-            bad_lc = data_setup.create_labcontroller()
-            distro_tree_in = data_setup.create_distro_tree()
-            distro_tree_out = data_setup.create_distro_tree()
-            session.flush()
-            distro_tree_in.lab_controller_assocs[:] = [LabControllerDistroTree(
-                    lab_controller=good_lc, url=u'http://notimportant')]
-            distro_tree_out.lab_controller_assocs[:] = [LabControllerDistroTree(
-                    lab_controller=bad_lc, url=u'http://notimportant')]
-        distro_trees = self.server.distrotrees.filter({'labcontroller': good_lc.fqdn})
-        self.assertTrue(distro_tree_in.id in [d['distro_tree_id'] for d in distro_trees], distro_trees)
-        self.assertTrue(distro_tree_out.id not in [d['distro_tree_id'] for d in distro_trees], distro_trees)
-
-    # https://bugzilla.redhat.com/show_bug.cgi?id=839820
-    def test_xml_filter(self):
-        with session.begin():
-            distro_trees_in = [
-                data_setup.create_distro_tree(distro_tags=[u'MYTAG1']),
-                data_setup.create_distro_tree(distro_tags=[u'MYTAG2']),
-            ]
-            distro_tree_out = data_setup.create_distro_tree(distro_tags=[u'MYTAG3'])
-        distro_trees = self.server.distrotrees.filter({'xml': '''
-            <or>
-                <distro_tag value="MYTAG1" />
-                <distro_tag value="MYTAG2" />
-            </or>
-            '''})
-        returned_ids = set(dt['distro_tree_id'] for dt in distro_trees)
-        self.assertEqual(returned_ids, set(dt.id for dt in distro_trees_in))
 
 class DistroTreeSearch(WebDriverTestCase):
 
