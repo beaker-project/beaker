@@ -127,9 +127,7 @@ combineTag = combine_tag
 
 def combine_attr(olddoc, newdoc, attr_name):
     # Take the attr from the first olddoc and set it to the newdoc.
-    # py3 _attrs are None instead of {}
-    if (newdoc._attrs is None or attr_name not in newdoc._attrs
-            and (olddoc._attrs and attr_name in olddoc._attrs)):
+    if not newdoc.hasAttribute(attr_name) and olddoc.hasAttribute(attr_name):
         newdoc.setAttribute(attr_name, olddoc.getAttribute(attr_name))
 
 
@@ -249,6 +247,7 @@ stdin."""
                 combine_attr(doc.getElementsByTagName("job")[0], combined, "retention_tag")
                 combine_attr(doc.getElementsByTagName("job")[0], combined, "product")
                 combine_attr(doc.getElementsByTagName("job")[0], combined, "user")
+                combine_attr(doc.getElementsByTagName("job")[0], combined, "group")
                 # Add all recipeSet(s) to combined job.
                 for recipeSet in doc.getElementsByTagName("recipeSet"):
                     combined.appendChild(recipeSet)
