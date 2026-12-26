@@ -327,6 +327,48 @@ class UserHTTPTest(DatabaseTestCase):
             self.assertEqual(len(user.sshpubkeys), 1)
             self.assertEqual(user.sshpubkeys[0].ident, ident)
 
+    def post_ssh_public_key(self, user, key):
+        s = requests.Session()
+        requests_login(s)
+        return s.post(get_server_base() + 'users/%s/ssh-public-keys/' % user.user_name,
+                      headers={'Content-Type': 'text/plain'}, data=key)
+
+    # https://bugzilla.redhat.com/show_bug.cgi?id=830475
+    def test_ssh_key_trailing_whitespace_is_stripped(self):
+        with session.begin():
+            user = data_setup.create_user()
+        response = self.post_ssh_public_key(user, 'ssh-rsa AAAAw00t me@example.com  \n\n')
+        response.raise_for_status()
+        with session.begin():
+            session.expire_all()
+            self.assertEqual(user.sshpubkeys[-1].ident, u'me@example.com')
+
+    # https://bugzilla.redhat.com/show_bug.cgi?id=830475
+    def test_multiple_ssh_keys_not_accepted(self):
+        with session.begin():
+            user = data_setup.create_user()
+        response = self.post_ssh_public_key(user,
+                'ssh-rsa AAAAw00t me@example.com\nssh-rsa AAAAlol another key')
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.text, 'SSH public keys may not contain newlines')
+
+    # https://bugzilla.redhat.com/show_bug.cgi?id=1175584
+    def test_duplicate_ssh_key_not_accepted(self):
+        with session.begin():
+            user = data_setup.create_user()
+            user.sshpubkeys.append(SSHPubKey(u'ssh-rsa', u'uniquekey', u'domain@example.com'))
+        response = self.post_ssh_public_key(user, 'ssh-rsa uniquekey different_domain@xample.com')
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.text, 'Duplicate SSH public key')
+
+    # https://bugzilla.redhat.com/show_bug.cgi?id=830475
+    def test_invalid_ssh_key_not_accepted(self):
+        with session.begin():
+            user = data_setup.create_user()
+        response = self.post_ssh_public_key(user, 'gibberish')
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.text, 'Invalid SSH public key')
+
     def test_does_not_add_ssh_public_key_with_too_long_fields(self):
         with session.begin():
             user = data_setup.create_user()

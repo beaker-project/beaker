@@ -208,6 +208,26 @@ class JobUploadTest(XmlRpcTestCase):
         except xmlrpc_client.Fault as e:
             self.assertIn('notexist is not a valid user name', e.faultString)
 
+    def test_ks_meta_syntax_error(self):
+        with self.assertRaises(xmlrpc_client.Fault) as context:
+            self.server.jobs.upload('''
+                <job>
+                    <whiteboard>job with ksmeta syntax error</whiteboard>
+                    <recipeSet>
+                        <recipe ks_meta="'">
+                            <distroRequires>
+                                <distro_name op="=" value="BlueShoeLinux5-5" />
+                            </distroRequires>
+                            <hostRequires/>
+                            <task name="/distribution/check-install"/>
+                        </recipe>
+                    </recipeSet>
+                </job>
+                ''')
+        self.assertIn('Error parsing ks_meta: No closing quotation',
+                context.exception.faultString)
+
+
 class JobFilterTest(XmlRpcTestCase):
 
     def setUp(self):
