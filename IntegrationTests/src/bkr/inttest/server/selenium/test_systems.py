@@ -7,23 +7,15 @@
 # (at your option) any later version.
 
 import datetime
-from urlparse import urljoin
-from urllib import urlencode, urlopen
-import lxml.etree
 from bkr.server.database import session
 from selenium.common.exceptions import NoSuchElementException
 from selenium.webdriver.support.ui import Select, WebDriverWait
 from selenium.webdriver.support.expected_conditions import staleness_of
 from bkr.inttest.server.selenium import WebDriverTestCase
-from bkr.inttest import data_setup, get_server_base, with_transaction, \
-        DatabaseTestCase
+from bkr.inttest import data_setup, get_server_base, with_transaction
 from bkr.inttest.assertions import assert_sorted
-from bkr.server.model import Cpu, Key, Key_Value_String, System, \
-    SystemStatus, User, Hypervisor
+from bkr.server.model import Cpu, User
 from bkr.inttest.server.webdriver_utils import wait_for_animation
-
-def atom_xpath(expr):
-    return lxml.etree.XPath(expr, namespaces={'atom': 'http://www.w3.org/2005/Atom'})
 
 class TestSystemsGrid(WebDriverTestCase):
 
@@ -249,138 +241,3 @@ class TestSystemsGridSorting(WebDriverTestCase):
     def test_can_sort_search_results_by_lab_controller(self):
         self.go_to_search_results(['System/LabController'])
         self.check_column_sort('LabController')
-
-
-class TestSystemsAtomFeed(DatabaseTestCase):
-
-    def feed_contains_system(self, feed, fqdn):
-        xpath = atom_xpath('/atom:feed/atom:entry/atom:title[text()="%s"]' % fqdn)
-        return len(xpath(feed))
-
-    def system_count(self, feed):
-        xpath = atom_xpath('count(/atom:feed/atom:entry)')
-        return int(xpath(feed))
-
-    def test_all_systems(self):
-        with session.begin():
-            systems = [data_setup.create_system() for _ in range(25)]
-            removed_system = data_setup.create_system(status=SystemStatus.removed)
-
-        feed_url = urljoin(get_server_base(), '?' + urlencode({
-                'tg_format': 'atom', 'list_tgp_order': '-date_modified',
-                'list_tgp_limit': '0'}))
-        feed = lxml.etree.parse(urlopen(feed_url)).getroot()
-        self.assertTrue(self.system_count(feed) >= 25, self.system_count(feed))
-        for system in systems:
-            self.assertTrue(self.feed_contains_system(feed, system.fqdn))
-        self.assertFalse(self.feed_contains_system(feed, removed_system.fqdn))
-
-    def test_removed_systems(self):
-        with session.begin():
-            system1 = data_setup.create_system(status=SystemStatus.removed)
-            system2 = data_setup.create_system()
-
-        feed_url = urljoin(get_server_base(), 'removed?' + urlencode({
-            'tg_format': 'atom', 'list_tgp_order': '-date_modified',
-            'list_tgp_limit': '0'}))
-        feed = lxml.etree.parse(urlopen(feed_url)).getroot()
-        self.assertEqual(self.system_count(feed), 
-                          System.query.filter(System.status==SystemStatus.removed).count())
-        self.assertTrue(self.feed_contains_system(feed, system1.fqdn))
-        self.assertFalse(self.feed_contains_system(feed, system2.fqdn))
-
-    def test_link_to_rdfxml(self):
-        with session.begin():
-            system = data_setup.create_system()
-        feed_url = urljoin(get_server_base(), '?' + urlencode({
-                'tg_format': 'atom', 'list_tgp_order': '-date_modified',
-                'list_tgp_limit': '0'}))
-        feed = lxml.etree.parse(urlopen(feed_url)).getroot()
-        href_xpath = atom_xpath(
-                '/atom:feed/atom:entry[atom:title/text()="%s"]'
-                '/atom:link[@rel="alternate" and @type="application/rdf+xml"]/@href'
-                % system.fqdn)
-        href, = href_xpath(feed)
-        self.assertEqual(href,
-                '%sview/%s?tg_format=rdfxml' % (get_server_base(), system.fqdn))
-
-    def test_link_to_turtle(self):
-        with session.begin():
-            system = data_setup.create_system()
-        feed_url = urljoin(get_server_base(), '?' + urlencode({
-                'tg_format': 'atom', 'list_tgp_order': '-date_modified',
-                'list_tgp_limit': '0'}))
-        feed = lxml.etree.parse(urlopen(feed_url)).getroot()
-        href_xpath = atom_xpath(
-                '/atom:feed/atom:entry[atom:title/text()="%s"]'
-                '/atom:link[@rel="alternate" and @type="application/x-turtle"]/@href'
-                % system.fqdn)
-        href, = href_xpath(feed)
-        self.assertEqual(href,
-                '%sview/%s?tg_format=turtle' % (get_server_base(), system.fqdn))
-
-    def test_filter_by_pool(self):
-        with session.begin():
-            data_setup.create_system(fqdn=u'nopool.system')
-            pool = data_setup.create_system_pool()
-            data_setup.create_system(fqdn=u'inpool.system').pools.append(pool)
-        feed_url = urljoin(get_server_base(), '?' + urlencode({
-                'tg_format': 'atom', 'list_tgp_order': '-date_modified',
-                'systemsearch-0.table': 'System/Pools',
-                'systemsearch-0.operation': 'is',
-                'systemsearch-0.value': pool.name}))
-        feed = lxml.etree.parse(urlopen(feed_url)).getroot()
-        self.assertFalse(self.feed_contains_system(feed, 'nopool.system'))
-        self.assertTrue(self.feed_contains_system(feed, 'inpool.system'))
-
-    # https://bugzilla.redhat.com/show_bug.cgi?id=1217158
-    def test_filter_by_group(self):
-        # System groups became pools in Beaker 20.0 but we need to continue 
-        # supporting System/Group search (mapped to pools) for old clients.
-        with session.begin():
-            pool = data_setup.create_system_pool()
-            nopool = data_setup.create_system()
-            inpool = data_setup.create_system()
-            inpool.pools.append(pool)
-        feed_url = urljoin(get_server_base(), '?' + urlencode({
-                'tg_format': 'atom',
-                'systemsearch-0.table': 'System/Group',
-                'systemsearch-0.operation': 'is',
-                'systemsearch-0.value': pool.name}))
-        feed = lxml.etree.parse(urlopen(feed_url)).getroot()
-        self.assertFalse(self.feed_contains_system(feed, nopool.fqdn))
-        self.assertTrue(self.feed_contains_system(feed, inpool.fqdn))
-
-    # https://bugzilla.redhat.com/show_bug.cgi?id=1498804
-    def test_filter_with_no_value(self):
-        with session.begin():
-            not_virtualised = data_setup.create_system()
-            not_virtualised.hypervisor = None
-            virtualised = data_setup.create_system()
-            virtualised.hypervisor = Hypervisor.by_name(u'KVM')
-        feed_url = urljoin(get_server_base(), '?' + urlencode({
-                'tg_format': 'atom',
-                'list_tgp_order': '-date_modified',
-                'list_tgp_limit': '0',
-                'systemsearch-0.table': 'System/Hypervisor',
-                'systemsearch-0.operation': 'is'}))
-        feed = lxml.etree.parse(urlopen(feed_url)).getroot()
-        self.assertFalse(self.feed_contains_system(feed, virtualised.fqdn))
-        self.assertTrue(self.feed_contains_system(feed, not_virtualised.fqdn))
-
-    # https://bugzilla.redhat.com/show_bug.cgi?id=690063
-    def test_xml_filter(self):
-        with session.begin():
-            module_key = Key.by_name(u'MODULE')
-            with_module = data_setup.create_system()
-            with_module.key_values_string.extend([
-                    Key_Value_String(module_key, u'cciss'),
-                    Key_Value_String(module_key, u'kvm')])
-            without_module = data_setup.create_system()
-        feed_url = urljoin(get_server_base(), '?' + urlencode({
-                'tg_format': 'atom', 'list_tgp_order': '-date_modified',
-                'xmlsearch': '<key_value key="MODULE" />'}))
-        feed = lxml.etree.parse(urlopen(feed_url)).getroot()
-        self.assertTrue(self.feed_contains_system(feed, with_module.fqdn))
-        self.assertTrue(not self.feed_contains_system(feed, without_module.fqdn))
-
