@@ -6,6 +6,7 @@
 import datetime
 import requests
 from six import assertCountEqual, text_type
+from six.moves.urllib.parse import unquote
 from bkr.inttest import data_setup, get_server_base, DatabaseTestCase
 from bkr.inttest.server.requests_utils import login as requests_login, \
         patch_json, post_json
@@ -694,3 +695,33 @@ class GroupHTTPTest(DatabaseTestCase):
 # There are no callers of the group XMLRPC methods left in Beaker itself, but 
 # we still support the XMLRPC methods for older client versions and other 
 # people's scripts, etc.
+
+class GroupRedirectHTTPTest(DatabaseTestCase):
+    """
+    Old group URLs which redirect to the current ones.
+    """
+
+    def setUp(self):
+        with session.begin():
+            self.user = data_setup.create_user(password=u'password')
+            self.group = data_setup.create_group(owner=self.user)
+
+    def check_redirect(self, path, expected, **kwargs):
+        response = kwargs.pop('session', requests).get(get_server_base() + path,
+                allow_redirects=False, **kwargs)
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(unquote(response.headers['Location']),
+                get_server_base() + expected)
+
+    def test_groups_mine_redirects_to_search(self):
+        s = requests.Session()
+        requests_login(s, user=self.user.user_name, password='password')
+        self.check_redirect('groups/mine',
+                'groups/?q=member.user_name:%s' % self.user.user_name, session=s)
+
+    def test_visit_edit_page_with_group_id_or_name(self):
+        expected = 'groups/%s' % self.group.group_name
+        self.check_redirect('groups/edit', expected,
+                params={'group_id': self.group.group_id})
+        self.check_redirect('groups/edit', expected,
+                params={'group_name': self.group.group_name})

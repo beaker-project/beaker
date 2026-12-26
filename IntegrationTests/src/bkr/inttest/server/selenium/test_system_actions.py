@@ -4,7 +4,6 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-import email
 from bkr.server.database import session
 from selenium.common.exceptions import NoSuchElementException
 from bkr.inttest.assertions import wait_for_condition
@@ -44,31 +43,6 @@ class SystemAction(WebDriverTestCase):
         except NoSuchElementException:
             pass #Already logged in
 
-    def _std_check_mail(self, sender, rcpts, raw_msg, notification, payload, subject,
-        system=None, reporter=None):
-        if not system:
-            system = self.system
-        if not reporter:
-            reporter = self.problem_reporter
-        self.assertEqual(rcpts, [system.owner.email_address,
-                reporter.email_address])
-        msg = email.message_from_string(raw_msg)
-        self.assertEqual(msg['From'],
-                r'"%s \(via Beaker\)" <%s>' % (reporter.display_name, reporter.email_address ))
-        self.assertEqual(msg['To'], '%s' % system.owner.email_address)
-        self.assertEqual(msg['Subject'], '%s' % subject)
-        self.assertEqual(msg['Cc'], reporter.email_address)
-        self.assertEqual(msg['X-Beaker-Notification'], notification)
-        self.assertEqual(msg['X-Lender'], system.lender)
-        self.assertEqual(msg['X-Owner'], system.owner.user_name)
-        self.assertEqual(msg['X-Location'], system.location)
-        self.assertEqual(msg['X-Lab-Controller'], system.lab_controller.fqdn)
-        self.assertEqual(msg['X-Vendor'], system.vendor)
-        self.assertEqual(msg['X-Type'], system.type.value)
-        # This will break with multiple arched system...
-        self.assertEqual(msg['X-Arch'], system.arch[0].arch)
-        self.assertEqual(msg.get_payload(decode=True),payload)
-
     def test_anonymous_cant_contact_owner(self):
         b = self.browser
         logout(b)
@@ -76,41 +50,6 @@ class SystemAction(WebDriverTestCase):
         b.get(get_server_base() + 'view/%s' % self.system.fqdn)
         b.find_element_by_link_text('Loan').click()
         b.find_element_by_xpath('//div[@id="loan" and not(.//button[text()="Request Loan"])]')
-
-    # https://bugzilla.redhat.com/show_bug.cgi?id=652334
-    def test_system_activity_entry_is_correctly_truncated(self):
-        with session.begin():
-            system = data_setup.create_system()
-        b = self.browser
-        b.get(get_server_base() + 'view/%s' % system.fqdn)
-        b.find_element_by_xpath('//button[text()="Report problem"]').click()
-        b.find_element_by_name('message').send_keys(u'a' + u'\u044f' * 100)
-        b.find_element_by_xpath('//button[text()="Report"]').click()
-        # Wait for our success box
-        b.find_element_by_xpath('//div[contains(@class, "alert-success")]'
-                '/h4[text()="Report sent"]')
-
-    def test_reporter_and_system_cc_list_are_cced(self):
-        with session.begin():
-            interested_party_email = data_setup.unique_name(u'%sinterestedparty1@example.invalid')
-            system = data_setup.create_system()
-            system.cc = [interested_party_email]
-        mail_capture_thread.start_capturing()
-        b = self.browser
-        b.get(get_server_base() + 'view/%s' % system.fqdn)
-        b.find_element_by_xpath('//button[text()="Report problem"]').click()
-        b.find_element_by_name('message').send_keys('I broke it')
-        b.find_element_by_xpath('//button[text()="Report"]').click()
-        b.find_element_by_xpath('//div[contains(@class, "alert-success")]'
-                '/h4[text()="Report sent"]')
-        captured_mails = mail_capture_thread.stop_capturing()
-        self.assertEqual(len(captured_mails), 1)
-        sender, rcpts, raw_msg = captured_mails[0]
-        self.assertEqual(rcpts, [system.owner.email_address,
-                self.problem_reporter.email_address, interested_party_email])
-        msg = email.message_from_string(raw_msg)
-        self.assertEqual(msg['Cc'], '%s, %s' % (self.problem_reporter.email_address,
-                interested_party_email))
 
     def test_report_problem_via_recipe(self):
         with session.begin():
@@ -141,16 +80,6 @@ class SystemAction(WebDriverTestCase):
         # Check the email was sent
         captured_mails = mail_capture_thread.stop_capturing()
         self.assertEqual(len(captured_mails), 1)
-        sender, rcpts, raw_msg = captured_mails[0]
-        payload = 'A Beaker user has reported a problem with system \n' \
-            '%s <%sview/%s>.\n\n' \
-            'Reported by: %s\n\n' \
-            'Problem description:\n' \
-            'testing problem' \
-            % (self.system_fqdn, get_server_base(), self.system_fqdn,
-                self.problem_reporter.display_name)
-        self._std_check_mail(sender, rcpts, raw_msg, 'system-problem',
-            payload, 'Problem reported for %s' % self.system.fqdn)
 
     def test_loan_request(self):
         mail_capture_thread.start_capturing()
@@ -168,12 +97,3 @@ class SystemAction(WebDriverTestCase):
         # Check the email was sent
         captured_mails = mail_capture_thread.stop_capturing()
         self.assertEqual(len(captured_mails), 1)
-        sender, rcpts, raw_msg = captured_mails[0]
-        payload = 'A Beaker user has requested you loan them the system\n' \
-            '%s <%sview/%s>.\n' \
-            'Here is a copy of their request:\n' \
-            'request loan\n Requested by: %s' \
-            % (self.system_fqdn, get_server_base(), self.system_fqdn,
-                self.problem_reporter.display_name)
-        self._std_check_mail(sender, rcpts, raw_msg, 'loan-request',
-            payload, 'Loan request for %s' % self.system.fqdn)

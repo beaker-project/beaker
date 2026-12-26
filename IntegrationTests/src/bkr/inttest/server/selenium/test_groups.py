@@ -62,19 +62,6 @@ class GroupsGridTest(WebDriverTestCase):
         b.find_element_by_class_name('grid-filter').submit()
         check_group_search_results(b, present=[group], absent=[other_group])
 
-    def test_groups_mine_redirects_to_search(self):
-        with session.begin():
-            user = data_setup.create_user(password=u'password')
-            my_group = data_setup.create_group()
-            my_group.add_member(user)
-        b = self.browser
-        login(b, user=user.user_name, password='password')
-        b.get(get_server_base() + 'groups/mine')
-        b.find_element_by_xpath('//h1[text()="Groups"]')
-        self.assertEqual(
-            b.find_element_by_class_name('search-query').get_attribute('value'),
-            'member.user_name:%s' % user.user_name)
-
     # https://bugzilla.redhat.com/show_bug.cgi?id=1220610
     def test_can_search_inverted_groups_by_member_username(self):
         with session.begin():
