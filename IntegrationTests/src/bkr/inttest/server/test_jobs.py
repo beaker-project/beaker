@@ -5,14 +5,10 @@
 # (at your option) any later version.
 
 import datetime
-import unittest
 import lxml.etree
 import pkg_resources
 from six import assertRaisesRegex
-try:
-    from turbogears import testutil
-except ImportError:
-    testutil = None
+from bkr.common.helpers import ensure_str
 from bkr.server.database import session
 from bkr.server.bexceptions import BX
 from bkr.inttest import data_setup, with_transaction, DatabaseTestCase, get_server_base
@@ -22,8 +18,6 @@ class TestJobsController(DatabaseTestCase):
     maxDiff = None
 
     def setUp(self):
-        if testutil is None:
-            raise unittest.SkipTest('process_xmljob tests need TurboGears')
         session.begin()
         from bkr.server.rpc.jobs import Jobs
         self.controller = Jobs()
@@ -31,12 +25,10 @@ class TestJobsController(DatabaseTestCase):
                 email_address=u'test-job-owner@example.com')
         group = data_setup.create_group(group_name='somegroup')
         group.add_member(self.user)
-        testutil.set_identity_user(self.user)
         data_setup.create_product(product_name=u'the_product')
         session.flush()
 
     def tearDown(self):
-        testutil.set_identity_user(None)
         session.rollback()
 
     def test_uploading_job_without_recipeset_raises_exception(self):
@@ -73,9 +65,9 @@ class TestJobsController(DatabaseTestCase):
         # so that this test doesn't have to go through the web layer...
         complete_job_xml = pkg_resources.resource_string('bkr.inttest', 'complete-job.xml')
         xmljob = lxml.etree.fromstring(complete_job_xml)
-        job = testutil.call(self.controller.process_xmljob, xmljob, self.user)
-        roundtripped_xml = lxml.etree.tostring(job.to_xml(clone=True), pretty_print=True, encoding='utf8')
-        self.assertMultiLineEqual(roundtripped_xml, complete_job_xml)
+        job = self.controller.process_xmljob(xmljob, self.user)
+        roundtripped_xml = ensure_str(lxml.etree.tostring(job.to_xml(clone=True), pretty_print=True, encoding='utf8'))
+        self.assertMultiLineEqual(roundtripped_xml, ensure_str(complete_job_xml))
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=911515
     def test_job_with_custom_distro_without_optional_attributes_can_be_roundtripped(self):
@@ -100,8 +92,8 @@ class TestJobsController(DatabaseTestCase):
                     </job>
                 '''
         xmljob = lxml.etree.fromstring(complete_job_xml)
-        job = testutil.call(self.controller.process_xmljob, xmljob, self.user)
-        roundtripped_xml = lxml.etree.tostring(job.to_xml(clone=True), pretty_print=True, encoding='utf8')
+        job = self.controller.process_xmljob(xmljob, self.user)
+        roundtripped_xml = ensure_str(lxml.etree.tostring(job.to_xml(clone=True), pretty_print=True, encoding='utf8'))
         self.assertIn('<tree url="ftp://dummylab.example.com/distros/MyCustomLinux1.0/Server/i386/os/"/>', roundtripped_xml)
         self.assertIn('<initrd url="pxeboot/initrd"/>', roundtripped_xml)
         self.assertIn('<kernel url="pxeboot/vmlinuz"/>', roundtripped_xml)
@@ -132,8 +124,8 @@ class TestJobsController(DatabaseTestCase):
                     </job>
                 '''
         xmljob = lxml.etree.fromstring(complete_job_xml)
-        job = testutil.call(self.controller.process_xmljob, xmljob, self.user)
-        roundtripped_xml = lxml.etree.tostring(job.to_xml(clone=True), pretty_print=True, encoding='utf8')
+        job = self.controller.process_xmljob(xmljob, self.user)
+        roundtripped_xml = ensure_str(lxml.etree.tostring(job.to_xml(clone=True), pretty_print=True, encoding='utf8'))
         self.assertIn(
                 '<tree url="ftp://dummylab.example.com/distros/MyCustomLinux1.0/Server/aarch64/os/"/>',
                 roundtripped_xml
@@ -147,7 +139,7 @@ class TestJobsController(DatabaseTestCase):
     def test_complete_job_results(self):
         complete_job_xml = pkg_resources.resource_string('bkr.inttest', 'complete-job.xml')
         xmljob = lxml.etree.fromstring(complete_job_xml)
-        job = testutil.call(self.controller.process_xmljob, xmljob, self.user)
+        job = self.controller.process_xmljob(xmljob, self.user)
         session.flush()
 
         # Complete the job, filling in values to match what's hardcoded in 
@@ -186,11 +178,11 @@ class TestJobsController(DatabaseTestCase):
         recipe.tasks[0].results[0].id = 2
         recipe.tasks[1].results[0].id = 3
 
-        expected_results_xml = pkg_resources.resource_string('bkr.inttest', 'complete-job-results.xml')
+        expected_results_xml = ensure_str(pkg_resources.resource_string('bkr.inttest', 'complete-job-results.xml'))
         expected_results_xml = expected_results_xml.replace(
                 '${BEAKER_SERVER_BASE_URL}', get_server_base())
-        actual_results_xml = lxml.etree.tostring(job.to_xml(clone=False),
-                pretty_print=True, encoding='utf8')
+        actual_results_xml = ensure_str(lxml.etree.tostring(job.to_xml(clone=False),
+                pretty_print=True, encoding='utf8'))
         self.assertMultiLineEqual(expected_results_xml, actual_results_xml)
 
     def test_does_not_fail_when_whiteboard_empty(self):
@@ -255,11 +247,11 @@ class TestJobsController(DatabaseTestCase):
         with open(complete_job_xml, 'r') as f:
             contents = f.read()
             xmljob = lxml.etree.fromstring(contents)
-        job = testutil.call(self.controller.process_xmljob, xmljob, self.user)
+        job = self.controller.process_xmljob(xmljob, self.user)
         tree = job.to_xml(clone=True)
         self.assertEqual(2, len(tree.xpath('*[namespace-uri()]')))
         self.assertEqual('<b:option xmlns:b="http://example.com/bar">--foobar arbitrary</b:option>',
-                         lxml.etree.tostring(tree.xpath('*[namespace-uri()]')[0], encoding='utf8'))
+                         ensure_str(lxml.etree.tostring(tree.xpath('*[namespace-uri()]')[0], encoding='utf8')))
         self.assertEqual(u'<f:test xmlns:f="http://example.com/foo">unicode text: heißer Шис</f:test>'.encode('utf8'),
                          lxml.etree.tostring(tree.xpath('*[namespace-uri()]')[1], encoding='utf8'))
 
