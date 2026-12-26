@@ -75,12 +75,12 @@ Repo Layout
       Anything to be run as a cron job on the lab controller goes in here.
       Currently contains a single script that expires distros.
 
-    + `init.d/`  
-      Contains the init scripts for the individual lab controller processes.
+    + `systemd/`  
+      Contains the systemd units for the individual lab controller processes.
 
     + `src/bkr/labcontroller/`  
       Modules that act as entry points for the main processes listed in
-      init.d/, as well as related modules.
+      systemd/, as well as related modules.
 
     + `src/bkr/labcontroller/power-scripts/`  
       Contains scripts responsible for power cycling test machines.
