@@ -17,7 +17,7 @@ import cgi
 from bkr.common import __version__
 from bkr.log import log_to_stream
 from bkr.server.model import Product
-from bkr.server.util import load_config_or_exit
+from bkr.server.util import load_config_or_exit, ensure_text
 import lxml.etree
 import json
 import requests
@@ -48,13 +48,8 @@ def update_products_from_xml(xml_file):
     xml = lxml.etree.parse(xml_file)
     with session.begin():
         for element in xml.xpath('//cpe'):
-            # lxml returns text as str if it's ASCII, else unicode...
-            if isinstance(element.text, str):
-                cpe = element.text.decode('ascii')
-            else:
-                cpe = element.text
-            if cpe:
-                Product.lazy_create(name=cpe)
+            if element.text:
+                Product.lazy_create(name=ensure_text(element.text))
 
 def update_products_from_json(json_file):
     entries = json.load(json_file)
