@@ -86,7 +86,9 @@ jobs:
       - name: Checkout submodules
         run: |
           git config --global --add safe.directory '*'
-          git submodule update --init --recursive
+          for i in 1 2 3; do
+            timeout 120 git submodule update --init --recursive && break
+          done
 
       - name: Wait for database
         run: |
@@ -301,7 +303,9 @@ jobs:
       - name: Checkout submodules
         run: |
           git config --global --add safe.directory '*'
-          git submodule update --init --recursive
+          for i in 1 2 3; do
+            timeout 120 git submodule update --init --recursive && break
+          done
 
       - name: Wait for database
         run: |
