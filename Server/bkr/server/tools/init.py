@@ -61,7 +61,7 @@ def check_db(metadata, target_version):
 def init_db(metadata):
     logger.info('Creating tables in empty database')
     if metadata != tg_metadata:
-        metadata.tables = tg_metadata.tables.copy()
+        metadata.tables = type(tg_metadata.tables)(tg_metadata.tables)
     metadata.create_all()
 
     logger.info('Stamping database with Alembic "head" revision')
