@@ -454,6 +454,8 @@ class OSMajor(DeclarativeMappedObject):
             version = 999
         elif version:
             version = int(version)
+        else:
+            version = float('inf')
         return (name.lower(), version)
 
     @property
