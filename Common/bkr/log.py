@@ -8,6 +8,8 @@
 import syslog
 import logging
 
+from bkr.common.helpers import ensure_str
+
 
 def log_to_stream(stream, level=logging.WARNING):
     """
@@ -45,9 +47,7 @@ class SysLogHandler(logging.Handler):
 
     def emit(self, record):
         priority = self._level_to_priority.get(record.levelno, syslog.LOG_WARNING)
-        msg = self.format(record)
-        if isinstance(msg, unicode):
-            msg = msg.encode('utf8')
+        msg = ensure_str(self.format(record))
         msg = msg.replace('\x00', r'\x00')
         for i, line in enumerate(msg.splitlines()):
             if i > 0:
