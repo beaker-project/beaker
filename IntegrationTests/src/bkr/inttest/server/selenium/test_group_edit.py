@@ -4,9 +4,7 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-import crypt
 import email
-import re
 
 from bkr.server.database import session
 
@@ -29,7 +27,6 @@ class TestGroupsWD(WebDriverTestCase):
 
         self.browser = self.get_browser()
         self.clear_password = 'gyfrinachol'
-        self.hashed_password = '$1$NaCl$O34mAzBXtER6obhoIodu8.'
 
     def go_to_group_page(self, group=None, tab=None):
         if group is None:
@@ -126,18 +123,6 @@ class TestGroupsWD(WebDriverTestCase):
         for keyword in [action, group.group_name]:
             self.assertTrue(keyword in msg_payload, (keyword, msg_payload))
 
-    def test_too_short_password_rejected(self):
-        b = self.browser
-        login(b, user=self.user.user_name, password='password')
-        self.go_to_group_page(tab='Root Password')
-        tab = b.find_element_by_id('rootpassword')
-        tab.find_element_by_name('root_password').send_keys('s3cr3t')
-        tab.find_element_by_tag_name('form').submit()
-        # Number of req chars was changed in RPM, however RHEL is using older one
-        # RHEL requires 7, Fedora requires 8 at this moment
-        self.assertTrue(re.search('The group root password is shorter than . characters',
-                                 tab.find_element_by_class_name('alert-error').text))
-
     def test_dictionary_password_rejected(self):
         b = self.browser
         login(b, user=self.user.user_name, password='password')
@@ -148,47 +133,6 @@ class TestGroupsWD(WebDriverTestCase):
         self.assertIn('The group root password fails the dictionary check - '
                       'it is based on a dictionary word',
                       tab.find_element_by_class_name('alert-error').text)
-
-    def test_set_hashed_password(self):
-        b = self.browser
-        login(b, user=self.user.user_name, password='password')
-        self.go_to_group_page(tab='Root Password')
-        tab = b.find_element_by_id('rootpassword')
-        tab.find_element_by_name('root_password').send_keys(self.hashed_password)
-        tab.find_element_by_tag_name('form').submit()
-        new_hash = tab.find_element_by_xpath('p[1]/code').text
-        self.assertTrue(crypt.crypt(self.clear_password, new_hash) == self.hashed_password)
-
-    def test_set_plaintext_password(self):
-        b = self.browser
-        login(b, user=self.user.user_name, password='password')
-        self.go_to_group_page(tab='Root Password')
-        tab = b.find_element_by_id('rootpassword')
-        tab.find_element_by_name('root_password').send_keys(self.clear_password)
-        tab.find_element_by_tag_name('form').submit()
-        clear_pass = tab.find_element_by_xpath('p[1]/code').text
-        self.assertEqual(clear_pass, self.clear_password)
-
-        # check if the change has been recorded in the acitivity table
-        with session.begin():
-            self.assertEqual(self.group.activity[-1].action, u'Changed')
-            self.assertEqual(self.group.activity[-1].field_name, u'Root Password')
-            self.assertEqual(self.group.activity[-1].old_value, '*****')
-            self.assertEqual(self.group.activity[-1].new_value, '*****')
-            self.assertEqual(self.group.activity[-1].service, u'HTTP')
-
-        # no change should be recorded if the same password is supplied
-        group_activities = len([x for x in self.group.activity if
-                                x.field_name == 'Root Password'])
-        self.go_to_group_page(tab='Root Password')
-        tab = b.find_element_by_id('rootpassword')
-        tab.find_element_by_name('root_password').send_keys(clear_pass)
-        tab.find_element_by_tag_name('form').submit()
-        tab.find_element_by_xpath('p[contains(text(), "The group root password is")]')
-        with session.begin():
-            session.refresh(self.group)
-            self.assertEqual(group_activities, len([x for x in self.group.activity if
-                                                     x.field_name == 'Root Password']))
 
     #https://bugzilla.redhat.com/show_bug.cgi?id=1020091
     def test_password_visibility_members(self):
@@ -226,18 +170,6 @@ class TestGroupsWD(WebDriverTestCase):
         self.assertEqual(tab.find_element_by_xpath("p[1]").text,
                           "No group root password set. "
                           "Group jobs will use the root password preferences of the submitting user.")
-
-    def test_can_edit_owned_group(self):
-        b = self.browser
-        login(b, user=self.user.user_name, password='password')
-        self.go_to_group_page(tab='Root Password')
-        tab = b.find_element_by_id('rootpassword')
-        tab.find_element_by_name('root_password').send_keys(u'blapppy7')
-        tab.find_element_by_tag_name('form').submit()
-        tab.find_element_by_xpath('p[contains(text(), "The group root password is")]')
-        with session.begin():
-            session.expire_all()
-            self.assertEqual('blapppy7', self.group.root_password)
 
     def test_cannot_edit_unowned_group(self):
         with session.begin():
@@ -476,39 +408,6 @@ class TestGroupsWD(WebDriverTestCase):
             session.refresh(group)
             self.assertEqual(group.group_name, new_group_name)
             self.assertEqual(group.display_name, new_display_name)
-
-    # https://bugzilla.redhat.com/show_bug.cgi?id=967799
-    def test_edit_group_name_duplicate(self):
-        with session.begin():
-            user = data_setup.create_user(password='password')
-            group1 = data_setup.create_group(owner=user)
-            group2 = data_setup.create_group(owner=user)
-
-        b = self.browser
-        login(b, user=user.user_name, password='password')
-
-        self.go_to_group_page(group2)
-        self._edit_group_details(group1.group_name, group2.display_name)
-        self.assertIn('Group %s already exists' % group1.group_name,
-                               b.find_element_by_class_name('alert-error').text)
-
-    def test_cannot_rename_protected_group(self):
-        with session.begin():
-            admin_user = data_setup.create_admin(password='password')
-            admin_group = Group.by_name(u'admin')
-        b = self.browser
-
-        login(b, user=admin_user.user_name, password='password')
-        new_display_name = 'New Display Name for Group FBZ 2'
-        new_group_name = 'FBZ-2-new'
-
-        # edit
-        b.get(get_server_base() + 'groups/edit?group_id=%d' % admin_group.group_id)
-        self._edit_group_details(new_group_name, new_display_name)
-
-        # check
-        self.assertIn('Cannot rename protected group',
-            b.find_element_by_class_name('alert-error').text)
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=960359
     def test_edit_group_description(self):

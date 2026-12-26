@@ -4,6 +4,7 @@
 # (at your option) any later version.
 
 import datetime
+import re
 import requests
 from six import assertCountEqual, text_type
 from six.moves.urllib.parse import unquote
@@ -164,6 +165,78 @@ class GroupHTTPTest(DatabaseTestCase):
             self.assertEqual(self.group.group_name, u'newname')
             self.assertEqual(self.group.display_name, u'newdisplayname')
             self.assertEqual(self.group.root_password, u'$1$NaCl$O34mAzBXtER6obhoIodu8.')
+
+    def patch_group(self, group, data, user=None):
+        s = requests.Session()
+        requests_login(s, user=(user or self.user).user_name, password=u'password')
+        return patch_json(get_server_base() + 'groups/%s' % group.group_name,
+                session=s, data=data)
+
+    def test_weak_root_password_is_rejected(self):
+        response = self.patch_group(self.group, {'root_password': u's3cr3t'})
+        self.assertEqual(response.status_code, 400)
+        # Number of req chars was changed in RPM, however RHEL is using older one
+        # RHEL requires 7, Fedora requires 8 at this moment
+        self.assertTrue(re.search('The group root password is shorter than . characters',
+                response.text), response.text)
+        response = self.patch_group(self.group, {'root_password': u's3cr3tive'})
+        self.assertEqual(response.status_code, 400)
+        self.assertIn('The group root password fails the dictionary check - '
+                'it is based on a dictionary word', response.text)
+
+    def test_set_plaintext_root_password(self):
+        # no change should be recorded if the same password is supplied again
+        for _ in range(2):
+            response = self.patch_group(self.group, {'root_password': u'gyfrinachol'})
+            response.raise_for_status()
+            with session.begin():
+                session.expire_all()
+                self.assertEqual(self.group.root_password, u'gyfrinachol')
+                activities = [a for a in self.group.activity
+                        if a.field_name == u'Root Password']
+                self.assertEqual(len(activities), 1)
+                self.assertEqual(activities[0].action, u'Changed')
+                self.assertEqual(activities[0].old_value, u'*****')
+                self.assertEqual(activities[0].new_value, u'*****')
+                self.assertEqual(activities[0].service, u'HTTP')
+
+    # https://bugzilla.redhat.com/show_bug.cgi?id=1020091
+    def test_root_password_visibility(self):
+        with session.begin():
+            self.group.root_password = u'gyfrinachol'
+            member = data_setup.create_user(password=u'password')
+            self.group.add_member(member)
+            other_user = data_setup.create_user(password=u'password')
+        for user, visible in [(member, True), (other_user, False)]:
+            s = requests.Session()
+            requests_login(s, user=user.user_name, password=u'password')
+            response = s.get(get_server_base() + 'groups/%s' % self.group.group_name,
+                    headers={'Accept': 'application/json'})
+            response.raise_for_status()
+            self.assertEqual('gyfrinachol' in response.text, visible)
+
+    def test_cannot_edit_unowned_group(self):
+        with session.begin():
+            member = data_setup.create_user(password=u'password')
+            self.group.add_member(member)
+        response = self.patch_group(self.group, {'display_name': u'nope'}, user=member)
+        self.assertEqual(response.status_code, 403)
+
+    # https://bugzilla.redhat.com/show_bug.cgi?id=967799
+    def test_edit_group_name_duplicate(self):
+        response = self.patch_group(self.group,
+                {'group_name': self.inverted_group.group_name})
+        self.assertEqual(response.status_code, 409)
+        self.assertEqual(response.text,
+                'Group %s already exists' % self.inverted_group.group_name)
+
+    def test_cannot_rename_protected_group(self):
+        with session.begin():
+            admin_user = data_setup.create_admin(password=u'password')
+            admin_group = Group.by_name(u'admin')
+        response = self.patch_group(admin_group, {'group_name': u'FBZ-2-new'}, user=admin_user)
+        self.assertEqual(response.status_code, 400)
+        self.assertIn('Cannot rename protected group', response.text)
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=960359
     def test_update_group_description(self):

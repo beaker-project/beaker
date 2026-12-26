@@ -5,7 +5,9 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
+import crypt
 import datetime
+import re
 from unittest import SkipTest
 import requests
 from six import assertCountEqual
@@ -252,6 +254,60 @@ class UserHTTPTest(DatabaseTestCase):
             session.expire_all()
             self.assertIsNotNone(user._root_password)
 
+    def test_set_plaintext_and_hashed_root_password(self):
+        clear_password = u'gyfrinachol'
+        hashed_password = u'$1$NaCl$O34mAzBXtER6obhoIodu8.'
+        with session.begin():
+            user = data_setup.create_user(password=u'password')
+        s = requests.Session()
+        requests_login(s, user=user.user_name, password=u'password')
+        for root_password in (clear_password, hashed_password):
+            response = patch_json(get_server_base() + 'users/%s' % user.user_name,
+                                  data={'root_password': root_password}, session=s)
+            response.raise_for_status()
+            with session.begin():
+                session.expire_all()
+                new_hash = user.root_password
+                self.assertNotEqual(new_hash, clear_password)
+                self.assertEqual(crypt.crypt(clear_password, new_hash), new_hash)
+        self.assertEqual(new_hash, hashed_password)
+
+    def test_weak_root_password_is_rejected(self):
+        with session.begin():
+            user = data_setup.create_user(password=u'password')
+        s = requests.Session()
+        requests_login(s, user=user.user_name, password=u'password')
+        response = patch_json(get_server_base() + 'users/%s' % user.user_name,
+                              data={'root_password': u's3cr3t'}, session=s)
+        self.assertEqual(response.status_code, 400)
+        # The required length depends on the libpwquality version
+        self.assertTrue(re.search('The root password is shorter than . characters',
+                                  response.text), response.text)
+        response = patch_json(get_server_base() + 'users/%s' % user.user_name,
+                              data={'root_password': u's3cr3tive'}, session=s)
+        self.assertEqual(response.status_code, 400)
+        self.assertIn('The root password fails the dictionary check - '
+                      'it is based on a dictionary word', response.text)
+
+    # https://bugzilla.redhat.com/show_bug.cgi?id=1136748
+    # https://bugzilla.redhat.com/show_bug.cgi?id=996165
+    def test_set_notifications_off(self):
+        flags = ['notify_job_completion', 'notify_broken_system', 'notify_system_loan',
+                 'notify_group_membership', 'notify_reservesys']
+        with session.begin():
+            user = data_setup.create_user(password=u'password')
+            for flag in flags:
+                setattr(user, flag, True)
+        s = requests.Session()
+        requests_login(s, user=user.user_name, password=u'password')
+        for flag in flags:
+            response = patch_json(get_server_base() + 'users/%s' % user.user_name,
+                                  data={flag: False}, session=s)
+            response.raise_for_status()
+            with session.begin():
+                session.expire_all()
+                self.assertFalse(getattr(user, flag), flag)
+
     def test_clear_root_password(self):
         with session.begin():
             user = data_setup.create_user()
@@ -411,6 +467,31 @@ class UserHTTPTest(DatabaseTestCase):
         with session.begin():
             session.expire_all()
             assertCountEqual(self, user.submission_delegates, [other_user])
+
+    def test_adding_invalid_delegate(self):
+        with session.begin():
+            user = data_setup.create_user()
+        s = requests.Session()
+        requests_login(s)
+        response = post_json(get_server_base() + 'users/%s/submission-delegates/' % user.user_name,
+                             session=s, data={'user_name': u'randuseriosgfsy89238'})
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.text,
+                         'Submission delegate randuseriosgfsy89238 does not exist')
+
+    def test_adding_duplicate_delegate(self):
+        with session.begin():
+            user = data_setup.create_user()
+            other_user = data_setup.create_user()
+            user.submission_delegates[:] = [other_user]
+        s = requests.Session()
+        requests_login(s)
+        response = post_json(get_server_base() + 'users/%s/submission-delegates/' % user.user_name,
+                             session=s, data={'user_name': other_user.user_name})
+        self.assertEqual(response.status_code, 409)
+        with session.begin():
+            session.expire_all()
+            self.assertEqual(user.submission_delegates, [other_user])
 
     def test_remove_submission_delegate(self):
         with session.begin():

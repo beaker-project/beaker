@@ -21,7 +21,6 @@ class UserPrefs(WebDriverTestCase):
         login(self.browser, user=self.user.user_name, password='password')
 
         self.clear_password = 'gyfrinachol'
-        self.hashed_password = '$1$NaCl$O34mAzBXtER6obhoIodu8.'
 
     def go_to_prefs_tab(self, tab):
         b = self.browser
@@ -31,16 +30,6 @@ class UserPrefs(WebDriverTestCase):
         tab_link.click()
         # XXX is there a timing issue here? unsure
         return b.find_element_by_css_selector('.tab-pane.active')
-
-    def test_adding_invalid_delegate(self):
-        b = self.browser
-        pane = self.go_to_prefs_tab(tab='Submission Delegates')
-        delegate_field = pane.find_element_by_name('user_name')
-        # Add an invalid user
-        delegate_field.send_keys('randuseriosgfsy89238')
-        pane.find_element_by_tag_name('form').submit()
-        self.assertIn('Submission delegate randuseriosgfsy89238 does not exist',
-                      pane.find_element_by_class_name('alert-error').text)
 
     def test_adding_duplicate_delegate(self):
         with session.begin():
@@ -114,26 +103,6 @@ class UserPrefs(WebDriverTestCase):
         new_hash = pane.find_element_by_xpath('p[1]/code').text
         self.assertTrue(new_hash)
         self.assertTrue(crypt.crypt(self.clear_password, new_hash) == new_hash)
-
-    def test_set_hashed_password(self):
-        b = self.browser
-        pane = self.go_to_prefs_tab(tab='Root Password')
-        e = pane.find_element_by_name('root_password')
-        e.send_keys(self.hashed_password)
-        pane.find_element_by_tag_name('form').submit()
-        pane.find_element_by_xpath('p[contains(text(), "Your root password was set")'
-                                   ' and normalize-space(string(time))="a few seconds ago"]')
-        new_hash = pane.find_element_by_xpath('p[1]/code').text
-        self.assertTrue(crypt.crypt(self.clear_password, new_hash) == self.hashed_password)
-
-    def test_too_short_password_is_rejected(self):
-        b = self.browser
-        pane = self.go_to_prefs_tab(tab='Root Password')
-        e = pane.find_element_by_name('root_password')
-        e.send_keys('s3cr3t')
-        pane.find_element_by_tag_name('form').submit()
-        self.assertIn('The root password is shorter than 7 characters',
-                      pane.find_element_by_class_name('alert-error').text)
 
     def test_dictionary_password_rejected(self):
         b = self.browser
@@ -209,74 +178,6 @@ class UserPrefs(WebDriverTestCase):
         with session.begin():
             session.refresh(self.user)
             self.assertEqual(self.user.notify_job_completion, False)
-
-    # https://bugzilla.redhat.com/show_bug.cgi?id=1136748
-    def test_set_broken_system_notify_off(self):
-        with session.begin():
-            self.user.notify_broken_system = True
-        b = self.browser
-        pane = self.go_to_prefs_tab('Notifications')
-        checkbox = pane.find_element_by_name('notify_broken_system')
-        self.assertTrue(checkbox.is_selected())
-        checkbox.click()
-        pane.find_element_by_tag_name('form').submit()
-        # When the button changes back to Save Changes it means it's finished saving
-        pane.find_element_by_xpath('.//button[normalize-space(string(.))'
-                                   '="Save Changes" and @disabled=""]')
-        with session.begin():
-            session.refresh(self.user)
-            self.assertEqual(self.user.notify_broken_system, False)
-
-    # https://bugzilla.redhat.com/show_bug.cgi?id=996165
-    def test_set_system_loan_notify_off(self):
-        with session.begin():
-            self.user.notify_system_loan = True
-        b = self.browser
-        pane = self.go_to_prefs_tab('Notifications')
-        checkbox = pane.find_element_by_name('notify_system_loan')
-        self.assertTrue(checkbox.is_selected())
-        checkbox.click()
-        pane.find_element_by_tag_name('form').submit()
-        # When the button changes back to Save Changes it means it's finished saving
-        pane.find_element_by_xpath('.//button[normalize-space(string(.))'
-                                   '="Save Changes" and @disabled=""]')
-        with session.begin():
-            session.refresh(self.user)
-            self.assertEqual(self.user.notify_system_loan, False)
-
-    # https://bugzilla.redhat.com/show_bug.cgi?id=1136748
-    def test_set_group_modify_notify_off(self):
-        with session.begin():
-            self.user.notify_group_membership = True
-        b = self.browser
-        pane = self.go_to_prefs_tab('Notifications')
-        checkbox = pane.find_element_by_name('notify_group_membership')
-        self.assertTrue(checkbox.is_selected())
-        checkbox.click()
-        pane.find_element_by_tag_name('form').submit()
-        # When the button changes back to Save Changes it means it's finished saving
-        pane.find_element_by_xpath('.//button[normalize-space(string(.))'
-                                   '="Save Changes" and @disabled=""]')
-        with session.begin():
-            session.refresh(self.user)
-            self.assertEqual(self.user.notify_group_membership, False)
-
-    # https://bugzilla.redhat.com/show_bug.cgi?id=1136748
-    def test_set_system_reserved_notify_off(self):
-        with session.begin():
-            self.user.notify_reservesys = True
-        b = self.browser
-        pane = self.go_to_prefs_tab('Notifications')
-        checkbox = pane.find_element_by_name('notify_reservesys')
-        self.assertTrue(checkbox.is_selected())
-        checkbox.click()
-        pane.find_element_by_tag_name('form').submit()
-        # When the button changes back to Save Changes it means it's finished saving
-        pane.find_element_by_xpath('.//button[normalize-space(string(.))'
-                                   '="Save Changes" and @disabled=""]')
-        with session.begin():
-            session.refresh(self.user)
-            self.assertEqual(self.user.notify_reservesys, False)
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1136748
     def test_revert_notification_preferences(self):

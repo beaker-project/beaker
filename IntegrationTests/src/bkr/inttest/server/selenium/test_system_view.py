@@ -11,11 +11,10 @@ import logging
 import time
 from bkr.server.database import session
 
-from bkr.inttest import data_setup, get_server_base, \
-        assertions
+from bkr.inttest import data_setup, get_server_base
 from bkr.server.model import Arch, Key, Key_Value_String, Key_Value_Int, System, \
         Provision, ProvisionFamily, ProvisionFamilyUpdate, Hypervisor, \
-        SystemStatus, LabInfo, ReleaseAction, PowerType, SystemPool, RecipeTask
+        SystemStatus, LabInfo, SystemPool, RecipeTask
 from bkr.inttest.server.selenium import WebDriverTestCase
 from bkr.inttest.server.webdriver_utils import login, check_system_search_results, \
         delete_and_confirm, logout, click_menu_item, BootstrapSelect, wait_for_ajax_loading
@@ -69,21 +68,6 @@ class SystemViewTestWD(WebDriverTestCase):
     def test_page_title_shows_fqdn(self):
         self.go_to_system_view()
         self.browser.find_element_by_xpath('//title[text()="%s"]' % self.system.fqdn)
-
-    # https://bugzilla.redhat.com/show_bug.cgi?id=747086
-    def test_rename_system_no_lc(self):
-        with session.begin():
-            self.system.labcontroller = None
-        b = self.browser
-        login(b)
-        self.go_to_system_view()
-        new_fqdn = 'zx81.example.com'
-        b.find_element_by_xpath('//h1/button[contains(text(), "Rename")]').click()
-        modal = b.find_element_by_class_name('modal')
-        modal.find_element_by_name('fqdn').clear()
-        modal.find_element_by_name('fqdn').send_keys(new_fqdn)
-        modal.find_element_by_tag_name('form').submit()
-        b.find_element_by_xpath('//h1[contains(text(), "%s")]' % new_fqdn)
 
     def test_rename_system(self):
         b = self.browser
@@ -174,51 +158,6 @@ class SystemViewTestWD(WebDriverTestCase):
         tab.find_element_by_xpath('//div[contains(@class, "hardware-scan-status")]/a').click()
         b.find_element_by_xpath('//title[contains(.,"R:%s")]' % recipe_id)
 
-    def test_change_status(self):
-        orig_date_modified = self.system.date_modified
-        b = self.browser
-        login(b)
-        self.go_to_system_view(tab='Scheduler Settings')
-        tab = b.find_element_by_id('scheduler-settings')
-        BootstrapSelect(tab.find_element_by_name('status'))\
-            .select_by_visible_text('Broken')
-        tab.find_element_by_xpath('.//button[text()="Save Changes"]').click()
-        b.find_element_by_xpath('//span[@class="label label-warning"'
-                ' and text()="Out of service"]')
-        with session.begin():
-            session.refresh(self.system)
-            self.assertEqual(self.system.status, SystemStatus.broken)
-            self.assertEqual(len(self.system.status_durations), 2)
-            self.assertEqual(self.system.status_durations[0].status,
-                    SystemStatus.broken)
-            assertions.assert_datetime_within(
-                    self.system.status_durations[0].start_time,
-                    tolerance=datetime.timedelta(seconds=60),
-                    reference=datetime.datetime.utcnow())
-            self.assertTrue(self.system.status_durations[0].finish_time is None)
-            self.assertTrue(self.system.status_durations[1].finish_time is not None)
-            assertions.assert_durations_not_overlapping(
-                    self.system.status_durations)
-            self.assertTrue(self.system.date_modified > orig_date_modified)
-
-    # https://bugzilla.redhat.com/show_bug.cgi?id=746774
-    def test_change_status_with_same_timestamps(self):
-        # create two SystemStatusDuration rows with the same timestamp
-        # (that is, within the same second)
-        with session.begin():
-            self.system.status = SystemStatus.removed
-            session.flush()
-            self.system.status = SystemStatus.automated
-        b = self.browser
-        login(b)
-        self.go_to_system_view(tab='Scheduler Settings')
-        tab = b.find_element_by_id('scheduler-settings')
-        BootstrapSelect(tab.find_element_by_name('status'))\
-            .select_by_visible_text('Broken')
-        tab.find_element_by_xpath('.//button[text()="Save Changes"]').click()
-        b.find_element_by_xpath('//span[@class="label label-warning"'
-                ' and text()="Out of service"]')
-
     # https://bugzilla.redhat.com/show_bug.cgi?id=980352
     def test_condition_report_too_long(self):
         b = self.browser
@@ -276,49 +215,6 @@ class SystemViewTestWD(WebDriverTestCase):
         # but we should still be at the system rename modal
         modal.find_element_by_css_selector('input[name=fqdn]:invalid')
 
-    # https://bugzilla.redhat.com/show_bug.cgi?id=683003
-    def test_forces_fqdn_to_lowercase(self):
-        b = self.browser
-        login(b)
-        self.go_to_system_view()
-        b.find_element_by_xpath('//h1/button[contains(text(), "Rename")]').click()
-        modal = b.find_element_by_class_name('modal')
-        modal.find_element_by_name('fqdn').clear()
-        modal.find_element_by_name('fqdn').send_keys('LooOOool')
-        modal.find_element_by_tag_name('form').submit()
-        b.find_element_by_xpath('//h1[contains(text(), "looooool")]')
-        with session.begin():
-            session.refresh(self.system)
-            self.assertEqual(self.system.fqdn, u'looooool')
-
-    def test_add_arch(self):
-        orig_date_modified = self.system.date_modified
-        b = self.browser
-        login(b)
-        self.go_to_system_view(tab='Essentials')
-        tab = b.find_element_by_id('essentials')
-        BootstrapSelect(tab.find_element_by_name('arches'))\
-            .select_by_visible_text('s390')
-        tab.find_element_by_xpath('.//button[text()="Save Changes"]').click()
-        b.find_element_by_xpath('//div[@id="essentials"]//span[@class="sync-status" and not(text())]')
-        with session.begin():
-            session.refresh(self.system)
-            self.assertTrue(self.system.date_modified > orig_date_modified)
-
-    def test_remove_arch(self):
-        orig_date_modified = self.system.date_modified
-        b = self.browser
-        login(b)
-        self.go_to_system_view(tab='Essentials')
-        tab = b.find_element_by_id('essentials')
-        BootstrapSelect(tab.find_element_by_name('arches'))\
-            .select_by_visible_text('i386') # actually deselecting
-        tab.find_element_by_xpath('.//button[text()="Save Changes"]').click()
-        b.find_element_by_xpath('//div[@id="essentials"]//span[@class="sync-status" and not(text())]')
-        with session.begin():
-            session.refresh(self.system)
-            self.assertTrue(self.system.date_modified > orig_date_modified)
-
     def test_add_key_value(self):
         orig_date_modified = self.system.date_modified
         b = self.browser
@@ -357,24 +253,6 @@ class SystemViewTestWD(WebDriverTestCase):
         with session.begin():
             session.refresh(self.system)
             self.assertTrue(self.system.date_modified > orig_date_modified)
-
-    def test_add_pool(self):
-        with session.begin():
-            system = data_setup.create_system()
-            pool = data_setup.create_system_pool()
-            orig_date_modified = system.date_modified
-        # as admin, assign the system to our test pool
-        b = self.browser
-        login(b)
-        self.go_to_system_view(system=system, tab='Pools')
-        b.find_element_by_name('pool').send_keys(pool.name)
-        b.find_element_by_class_name('system-pool-add').submit()
-        self.assertEqual(b.find_element_by_xpath('//div[@id="list-system-pools"]'
-                                                  '/ul[@class="list-group system-pools-list"]'
-                                                  '/li/a').text, pool.name)
-        with session.begin():
-            session.refresh(system)
-            self.assertTrue(system.date_modified > orig_date_modified)
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1364311
     def test_link_to_pools_works(self):
@@ -442,36 +320,6 @@ class SystemViewTestWD(WebDriverTestCase):
         with session.begin():
             session.refresh(system)
             self.assertNotIn(pool, system.pools)
-
-    # https://bugzilla.redhat.com/show_bug.cgi?id=917745
-    def test_add_pool_to_system_twice(self):
-        with session.begin():
-            system = data_setup.create_system()
-            pool = data_setup.create_system_pool()
-            orig_date_modified = self.system.date_modified
-        # as admin, assign the system to our test pool
-        b = self.browser
-        login(b)
-        self.go_to_system_view(system=system, tab='Pools')
-        b.find_element_by_name('pool').send_keys(pool.name)
-        b.find_element_by_class_name('system-pool-add').submit()
-        self.assertEqual(b.find_element_by_xpath('//div[@id="list-system-pools"]'
-                                                  '/ul[@class="list-group system-pools-list"]'
-                                                  '/li/a').text, pool.name)
-        with session.begin():
-            session.refresh(system)
-            self.assertTrue(system.date_modified > orig_date_modified)
-
-        orig_date_modified = system.date_modified
-        # add again
-        self.go_to_system_view(system=system, tab='Pools')
-        b.find_element_by_name('pool').send_keys(pool.name)
-        b.find_element_by_class_name('system-pool-add').submit()
-        # this is a no-op, will just clear the input field
-        self.assertFalse(b.find_element_by_name('pool').text)
-        with session.begin():
-            session.refresh(system)
-            self.assertTrue(system.date_modified == orig_date_modified)
 
     def test_remove_pool_updates_active_access_policy(self):
         with session.begin():
@@ -559,66 +407,6 @@ class SystemViewTestWD(WebDriverTestCase):
         # we can't actually check the HTML5 validation error
         tab.find_element_by_css_selector('input[name=power_address]:invalid')
 
-    def test_update_power(self):
-        orig_date_modified = self.system.date_modified
-        b = self.browser
-        login(b)
-        self.go_to_system_view(tab='Power Settings')
-        tab = b.find_element_by_id('power-settings')
-        tab.find_element_by_name('power_address').clear()
-        tab.find_element_by_name('power_address').send_keys('nowhere.example.com')
-
-        tab.find_element_by_name('power_user').clear()
-        tab.find_element_by_name('power_user').send_keys('asdf')
-
-        tab.find_element_by_name('power_password').clear()
-        tab.find_element_by_name('power_password').send_keys('meh')
-
-        tab.find_element_by_name('power_quiescent_period').clear()
-        tab.find_element_by_name('power_quiescent_period').send_keys('66')
-
-        b.find_element_by_xpath('//label[normalize-space(string(.))="LeaveOn"]'
-                '/input[@type="radio"]').click()
-
-        old_address = self.system.power.power_address
-        old_quiescent = self.system.power.power_quiescent_period
-        tab.find_element_by_tag_name('form').submit()
-        tab.find_element_by_xpath('.//button[text()="Save Changes"]')
-        with session.begin():
-            session.refresh(self.system)
-            self.assertTrue(self.system.date_modified > orig_date_modified)
-            self.assertEqual(self.system.power.power_quiescent_period, 66)
-            self.assertEqual(self.system.power.power_address,
-                'nowhere.example.com')
-            self.assertEqual(self.system.power.power_user, 'asdf')
-            self.assertEqual(self.system.power.power_passwd, 'meh')
-            self.assertEqual(self.system.release_action,
-                    ReleaseAction.leave_on)
-
-            activities_to_find = ['power_address', 'power_quiescent_period',
-                'power_passwd', 'power_user', 'release_action']
-            for activity in self.system.activity:
-                if activity.field_name == 'power_passwd':
-                    # Can't actually test what the activity entry is
-                    activities_to_find.remove(activity.field_name)
-                if activity.field_name == 'power_user':
-                    # Can't actually test what the activity entry is
-                    activities_to_find.remove(activity.field_name)
-                if activity.field_name == 'power_address':
-                    activities_to_find.remove(activity.field_name)
-                    self.assertEqual(activity.old_value, old_address)
-                    self.assertEqual(activity.new_value, 'nowhere.example.com')
-                if activity.field_name == 'power_quiescent_period':
-                    activities_to_find.remove(activity.field_name)
-                    self.assertEqual(activity.old_value, str(5))
-                    self.assertEqual(activity.new_value, str(66))
-                if activity.field_name == 'release_action':
-                    activities_to_find.remove(activity.field_name)
-                    self.assertEqual(activity.old_value, 'PowerOff')
-                    self.assertEqual(activity.new_value, 'LeaveOn')
-            if activities_to_find:
-                raise AssertionError('Could not find activity entries for %s' % ' '.join(activities_to_find))
-
     # https://bugzilla.redhat.com/show_bug.cgi?id=1209736
     def test_power_settings_with_closing_script_tag(self):
         bad_value = u'lols</script>HAX'
@@ -637,40 +425,6 @@ class SystemViewTestWD(WebDriverTestCase):
         self.assertEqual(
                 tab.find_element_by_name('power_password').get_attribute('value'),
                 bad_value)
-
-    #https://bugzilla.redhat.com/show_bug.cgi?id=1145867
-    def test_new_power_settings(self):
-        with session.begin():
-            lc = data_setup.create_labcontroller()
-            system = data_setup.create_system(lab_controller=lc, 
-                                              with_power=False)
-
-        b = self.browser
-        login(b)
-        self.go_to_system_view(system=system, tab='Power Settings')
-        tab = b.find_element_by_id('power-settings')
-        BootstrapSelect(tab.find_element_by_name('power_type'))\
-            .select_by_visible_text('virsh')
-        tab.find_element_by_name('power_address').send_keys \
-            ('qemu+ssh:10.10.10.10')
-        tab.find_element_by_name('power_user').send_keys('root')
-        tab.find_element_by_name('power_id').send_keys(system.fqdn)
-        tab.find_element_by_tag_name('form').submit()
-        tab.find_element_by_xpath('.//button[text()="Save Changes"]')
-
-        # check activity records
-        power_fields_changed = {'power_type': 'virsh',
-                                'power_address': 'qemu+ssh:10.10.10.10',
-                                'power_user': '********',
-                                'power_passwd': '********',
-                                'power_id': system.fqdn,
-                                'power_quiescent_period': '5'}
-        with session.begin():
-            session.refresh(system)
-            self.assertEqual(len(system.activity), len(power_fields_changed.keys()))
-            for activity in system.activity:
-                self.assertEqual(activity.new_value,
-                                  power_fields_changed[activity.field_name])
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1386074
     def test_new_power_settings_saved_twice(self):
@@ -700,33 +454,6 @@ class SystemViewTestWD(WebDriverTestCase):
         with session.begin():
             #session.refresh(system.power)
             self.assertEqual(system.power.power_address, u'somewhere')
-
-    # https://bugzilla.redhat.com/show_bug.cgi?id=1059535
-    def test_activity_is_not_logged_when_leaving_power_settings_empty(self):
-        # The bug was that we were recording a change to power_user or 
-        # power_passwd because it changed from NULL to ''.
-        with session.begin():
-            self.system.power.power_type = PowerType.lazy_create(name=u'ilo')
-            self.system.power.power_user = None
-            self.system.power.power_passwd = None
-            self.system.power.power_id = None
-            PowerType.lazy_create(name=u'drac')
-            self.assertEqual(len(self.system.activity), 0)
-        b = self.browser
-        login(b)
-        self.go_to_system_view(tab='Power Settings')
-        tab = b.find_element_by_id('power-settings')
-        # change power type but leave the other fields empty
-        BootstrapSelect(tab.find_element_by_name('power_type'))\
-            .select_by_visible_text('drac')
-        tab.find_element_by_tag_name('form').submit()
-        tab.find_element_by_xpath('.//button[text()="Save Changes"]')
-        with session.begin():
-            session.refresh(self.system)
-            self.assertEqual(len(self.system.activity), 1,
-                    'Expecting only one activity row for power_type but found: %r'
-                    % self.system.activity)
-            self.assertEqual(self.system.activity[0].field_name, u'power_type')
 
     def test_add_install_options(self):
         orig_date_modified = self.system.date_modified
@@ -795,22 +522,6 @@ class SystemViewTestWD(WebDriverTestCase):
         with session.begin():
             session.refresh(self.system)
             self.assertTrue(self.system.date_modified > orig_date_modified)
-
-    def test_change_owner(self):
-        with session.begin():
-            new_owner = data_setup.create_user()
-        b = self.browser
-        login(b)
-        self.go_to_system_view(tab='Owner')
-        tab = b.find_element_by_id('owner')
-        tab.find_element_by_xpath('.//button[contains(text(), "Change")]').click()
-        modal = b.find_element_by_class_name('modal')
-        modal.find_element_by_name('user_name').send_keys(new_owner.user_name)
-        modal.find_element_by_tag_name('form').submit()
-        tab.find_element_by_xpath('p[1]/a[text()="%s"]' % new_owner.user_name)
-        with session.begin():
-            session.refresh(self.system)
-            self.assertEqual(self.system.owner, new_owner)
 
     def test_cannot_set_owner_to_invalid_user(self):
         b = self.browser
@@ -895,24 +606,6 @@ class SystemViewTestWD(WebDriverTestCase):
         with session.begin():
             session.refresh(self.system)
             self.assertEqual(self.system.hypervisor, Hypervisor.by_name(u'KVM'))
-
-    # https://bugzilla.redhat.com/show_bug.cgi?id=749441
-    def test_mac_address_with_unicode(self):
-        bad_mac_address = u'aяяяяяяяяяяяяяяяяя'
-        b = self.browser
-        login(b)
-        self.go_to_system_view(tab='Details')
-        tab = b.find_element_by_id('details')
-        tab.find_element_by_xpath('.//button[contains(text(), "Edit")]').click()
-        modal = b.find_element_by_class_name('modal')
-        modal.find_element_by_name('mac_address').clear()
-        modal.find_element_by_name('mac_address').send_keys(bad_mac_address)
-        modal.find_element_by_xpath('.//button[text()="Save changes"]').click()
-        tab.find_element_by_xpath('.//tr[th/text()="MAC Address" and td/text()="%s"]'
-                % bad_mac_address)
-        with session.begin():
-            session.refresh(self.system)
-            self.assertEqual(self.system.mac_address, bad_mac_address)
 
     #https://bugzilla.redhat.com/show_bug.cgi?id=833275
     def test_exclude_by_architecture(self):

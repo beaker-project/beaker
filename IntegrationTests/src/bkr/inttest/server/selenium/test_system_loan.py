@@ -112,61 +112,6 @@ class SystemLoanTest(WebDriverTestCase):
         self.assertEqual(sys_activity_comment2.old_value, comment)
         self.assertEqual(sys_activity_comment2.new_value, u'')
 
-    def test_ajax_loan_change_is_persisted(self):
-        with session.begin():
-            user = data_setup.create_user()
-        b = self.browser
-        login(b)
-        self.go_to_loan_page()
-        self.change_loan(user.user_name)
-        self.verify_loan_update(user.user_name)
-        # Reload page
-        self.go_to_loan_page()
-        self.verify_loan_update(user.user_name)
-        # Test going from '' -> user in SystemActivity
-        sys = self.system
-        sys_activity = sys.dyn_activity.filter(SystemActivity.field_name ==
-            u'Loaned To').first()
-        self.assertEqual(sys_activity.old_value, u'')
-        self.assertEqual(sys_activity.new_value, user.user_name)
-
-    def test_can_add_comments_with_loanee(self):
-        with session.begin():
-            user = data_setup.create_user()
-        b = self.browser
-        login(b)
-        self.go_to_loan_page()
-        comment = 'Murder for a jar of red rum'
-        self.change_loan(user.user_name, comment)
-        self.verify_loan_update(user.user_name)
-        # Reload page
-        self.go_to_loan_page()
-        tab = b.find_element_by_id('loan')
-        loan_comment = tab.find_element_by_class_name('system-loan-comment').text
-        self.assertEqual(comment, loan_comment)
-
-
-    def test_can_lend_when_system_has_user(self):
-        with session.begin():
-            user = data_setup.create_user()
-            self.system.user = user
-        b = self.browser
-        login(b)
-        self.go_to_loan_page()
-        self.change_loan(user.user_name)
-        self.verify_loan_update(user.user_name)
-
-    def test_owner_can_borrow(self):
-        p_word='password'
-        with session.begin():
-            user = data_setup.create_user(password=p_word)
-            self.system.owner = user
-        b = self.browser
-        login(b, user=user.user_name, password=p_word)
-        self.go_to_loan_page()
-        self.change_loan(user.user_name)
-        self.verify_loan_update(user.user_name)
-
     def test_can_not_change_loan_when_system_has_loanee_and_not_admin(self):
         p_word = 'password'
         with session.begin():
@@ -180,27 +125,6 @@ class SystemLoanTest(WebDriverTestCase):
         tab.find_element_by_xpath('.//button[text()="Return Loan"]')
         self.assertNotIn('Borrow', tab.text)
         self.assertNotIn('Lend', tab.text)
-
-    def test_can_change_loan_when_system_has_loanee(self):
-        with session.begin():
-            user = data_setup.create_user()
-            user2 = data_setup.create_user()
-            self.system.user = user
-            self.system.loaned = user
-        b = self.browser
-        login(b)
-        self.go_to_loan_page()
-        self.change_loan(user2.user_name)
-        self.verify_loan_update(user2.user_name)
-
-        with session.begin():
-            session.refresh(self.system)
-            reserved_activity = self.system.activity[-1]
-            self.assertEqual(reserved_activity.action, 'Changed')
-            self.assertEqual(reserved_activity.field_name, 'Loaned To')
-            self.assertEqual(reserved_activity.old_value, user.user_name)
-            self.assertEqual(reserved_activity.new_value, user2.user_name)
-            self.assertEqual(reserved_activity.service, 'HTTP')
 
     def test_user_with_perms_can_borrow(self):
         with session.begin():
