@@ -12,22 +12,19 @@ on:
       - python-3
   pull_request:
 
-env:
-  ACTIONS_ALLOW_USE_UNSECURE_NODE_VERSION: "true"
-
 jobs:
   validate-docs:
     runs-on: ubuntu-latest
     container:
       image: centos:7
       volumes:
-        - /node20217:/node20217:rw,rshared
-        - /node20217:/__e/node20:ro,rshared
+        - /node24217:/node24217:rw,rshared
+        - /node24217:/__e/node24:ro,rshared
     steps:
-    - name: Fetch Node 20
+    - name: Fetch Node 24
       run: |
-        curl -LO https://unofficial-builds.nodejs.org/download/release/v20.9.0/node-v20.9.0-linux-x64-glibc-217.tar.xz
-        tar -xf node-v20.9.0-linux-x64-glibc-217.tar.xz --strip-components 1 -C /node20217
+        curl -LO https://unofficial-builds.nodejs.org/download/release/v24.24.0/node-v24.24.0-linux-x64-glibc-217.tar.xz
+        tar -xf node-v24.24.0-linux-x64-glibc-217.tar.xz --strip-components 1 -C /node24217
     - name: Fixup CentOS repo files
       run: |
         sed -i s/mirror.centos.org/vault.centos.org/g /etc/yum.repos.d/*.repo
@@ -67,8 +64,8 @@ jobs:
       image: ghcr.io/beaker-project/beaker/test-py2:latest
       options: --init
       volumes:
-        - /node20217:/node20217:rw,rshared
-        - /node20217:/__e/node20:ro,rshared
+        - /node24217:/node24217:rw,rshared
+        - /node24217:/__e/node24:ro,rshared
     services:
       database:
         image: mariadb:10-ubi
@@ -79,10 +76,10 @@ jobs:
         ports:
           - 3306
     steps:
-      - name: Fetch Node 20
+      - name: Fetch Node 24
         run: |
-          curl -LO https://unofficial-builds.nodejs.org/download/release/v20.9.0/node-v20.9.0-linux-x64-glibc-217.tar.xz
-          tar -xf node-v20.9.0-linux-x64-glibc-217.tar.xz --strip-components 1 -C /node20217
+          curl -LO https://unofficial-builds.nodejs.org/download/release/v24.24.0/node-v24.24.0-linux-x64-glibc-217.tar.xz
+          tar -xf node-v24.24.0-linux-x64-glibc-217.tar.xz --strip-components 1 -C /node24217
       - name: Checkout
         uses: actions/checkout@v3
 
@@ -186,8 +183,8 @@ jobs:
       image: ${{ matrix.os-target.name }}
       options: --init
       volumes:
-        - /node20217:/node20217:rw,rshared
-        - /node20217:/__e/node20:ro,rshared
+        - /node24217:/node24217:rw,rshared
+        - /node24217:/__e/node24:ro,rshared
     strategy:
       fail-fast: false
       matrix:
@@ -231,11 +228,11 @@ jobs:
           sed -i s/mirror.centos.org/vault.centos.org/g /etc/yum.repos.d/*.repo
           sed -i s/^#.*baseurl=http/baseurl=http/g /etc/yum.repos.d/*.repo
           sed -i s/^mirrorlist=http/#mirrorlist=http/g /etc/yum.repos.d/*.repo
-      - name: Fetch Node 20
+      - name: Fetch Node 24
         run: |
           yum install xz -y
-          curl -LO https://unofficial-builds.nodejs.org/download/release/v20.9.0/node-v20.9.0-linux-x64-glibc-217.tar.xz
-          tar -xf node-v20.9.0-linux-x64-glibc-217.tar.xz --strip-components 1 -C /node20217
+          curl -LO https://unofficial-builds.nodejs.org/download/release/v24.24.0/node-v24.24.0-linux-x64-glibc-217.tar.xz
+          tar -xf node-v24.24.0-linux-x64-glibc-217.tar.xz --strip-components 1 -C /node24217
       - name: Set BKR_PY3 environment variable
         run: echo "BKR_PY3=1" >> $GITHUB_ENV
         if: matrix.os-target.name != 'centos:7'
@@ -287,8 +284,8 @@ jobs:
       image: ghcr.io/beaker-project/beaker/test-py2:latest
       options: --init
       volumes:
-        - /node20217:/node20217:rw,rshared
-        - /node20217:/__e/node20:ro,rshared
+        - /node24217:/node24217:rw,rshared
+        - /node24217:/__e/node24:ro,rshared
     services:
       database:
         image: mariadb:10-ubi
@@ -299,10 +296,10 @@ jobs:
         ports:
           - 3306
     steps:
-      - name: Fetch Node 20
+      - name: Fetch Node 24
         run: |
-          curl -LO https://unofficial-builds.nodejs.org/download/release/v20.9.0/node-v20.9.0-linux-x64-glibc-217.tar.xz
-          tar -xf node-v20.9.0-linux-x64-glibc-217.tar.xz --strip-components 1 -C /node20217
+          curl -LO https://unofficial-builds.nodejs.org/download/release/v24.24.0/node-v24.24.0-linux-x64-glibc-217.tar.xz
+          tar -xf node-v24.24.0-linux-x64-glibc-217.tar.xz --strip-components 1 -C /node24217
       - name: Checkout
         uses: actions/checkout@v3
 
