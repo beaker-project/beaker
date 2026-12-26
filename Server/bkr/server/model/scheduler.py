@@ -381,7 +381,7 @@ class Log(DeclarativeMappedObject):
                     )
 
     def to_xml(self):
-        return E.log(name=self.combined_path, href=absolute_url(self.href))
+        return E.log(href=absolute_url(self.href), name=self.combined_path)
 
     @classmethod
     def by_id(cls, id):
@@ -4004,14 +4004,12 @@ class RecipeTaskResult(TaskBase):
         """
         Return result in xml
         """
-        result = E.result(
-            six.text_type(self.log),
-            id=six.text_type(self.id),
-            path=six.text_type(self.path),
-            result=six.text_type(self.result),
-            score=six.text_type(self.score),
-            start_time=six.text_type(self.start_time),
-        )
+        result = E.result(six.text_type(self.log))
+        result.set('path', six.text_type(self.path))
+        result.set('start_time', six.text_type(self.start_time))
+        result.set('score', six.text_type(self.score))
+        result.set('result', six.text_type(self.result))
+        result.set('id', six.text_type(self.id))
         if include_logs and self.logs:
             logs = E.logs()
             logs.extend([log.to_xml() for log in self.logs])
