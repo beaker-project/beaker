@@ -504,7 +504,7 @@ class Jobs(object):
         try:
             # try evaluating the host_requires, to make sure it's valid
             XmlHost.from_string(recipe.host_requires).apply_filter(System.query)
-        except StandardError as e:
+        except Exception as e:
             raise BX('Error in hostRequires: %s' % e)
         recipe.whiteboard = xmlrecipe.get('whiteboard')
         recipe.kickstart = xmlrecipe.findtext('kickstart')
