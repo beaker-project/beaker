@@ -325,14 +325,14 @@ class MigrationTest(unittest.TestCase):
         ]
         expected_tables = list(metadata.tables.keys())
         expected_tables.append('alembic_version')  # it exists, just not in metadata
-        actual_tables = self.migration_metadata.tables.keys()
+        actual_tables = list(self.migration_metadata.tables.keys())
         for ignored_table in ignored_tables:
             if ignored_table in actual_tables:
                 actual_tables.remove(ignored_table)
         self.assertItemsEqual(expected_tables, actual_tables)
         for table_name in metadata.tables:
             expected_columns = metadata.tables[table_name].columns.keys()
-            actual_columns = self.migration_metadata.tables[table_name].columns.keys()
+            actual_columns = list(self.migration_metadata.tables[table_name].columns.keys())
             if table_name == 'command_queue':
                 # may be left over from 22
                 for col in ['callback', 'distro_tree_id', 'kernel_options']:
@@ -1184,7 +1184,7 @@ class MigrationTest(unittest.TestCase):
         with self.migration_metadata.bind.connect() as connection:
             self.assertEqual(connection.scalar('SELECT ipxe_image_id FROM openstack_region '
                                                 'WHERE lab_controller_id = 1'),
-                              '\xde\xad\xbe\xef\xde\xad\xbe\xef\xde\xad\xbe\xef\xde\xad\xbe\xef')
+                              b'\xde\xad\xbe\xef\xde\xad\xbe\xef\xde\xad\xbe\xef\xde\xad\xbe\xef')
 
         downgrade_db(self.migration_metadata, 'f18df089261')
 
