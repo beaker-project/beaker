@@ -68,7 +68,7 @@ jobs:
     environment: production
     name: Build RPM packages in COPR
     container:
-      image: fedora:39
+      image: quay.io/fedora/fedora:44
     steps:
       - uses: actions/checkout@v1
       - name: Install release toolbox
