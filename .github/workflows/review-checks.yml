@@ -147,6 +147,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Install iPXE image tools
+        if: matrix.test-target == 'bkr.inttest.server'
+        run: dnf install -y mtools syslinux ipxe-bootimgs
       - name: Wait for database
         run: |
           for i in $(seq 1 60); do
