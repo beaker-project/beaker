@@ -197,8 +197,6 @@ jobs:
           - name: centos:7
           - name: quay.io/fedora/fedora:rawhide
           - name: quay.io/fedora/fedora:44
-          - name: quay.io/fedora/fedora:43
-          - name: quay.io/fedora/fedora:42
           - name: quay.io/centos/centos:stream9
             additional_repos: "crb"
             additional_packages: "epel-release"
@@ -212,12 +210,6 @@ jobs:
           - test-target: Server
             os-target:
               name: quay.io/fedora/fedora:44
-          - test-target: Server
-            os-target:
-              name: quay.io/fedora/fedora:43
-          - test-target: Server
-            os-target:
-              name: quay.io/fedora/fedora:42
           - test-target: Server
             os-target:
               name: quay.io/centos/centos:stream10
