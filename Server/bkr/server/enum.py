@@ -100,6 +100,8 @@ class DeclEnum(six.with_metaclass(EnumMeta, object)):
 
 class DeclEnumType(SchemaType, TypeDecorator):
 
+    cache_ok = True
+
     def __init__(self, enum):
         self.enum = enum
         # convert CamelCase to underscore_separated

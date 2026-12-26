@@ -47,6 +47,12 @@ def session_connection(mapper):
     return session.connection(mapper)
 
 
+def relationship_overlaps(names):
+    if _SQLALCHEMY_GE_14:
+        return {'overlaps': names}
+    return {}
+
+
 def query_with_lockmode(query, mode):
     # SQLAlchemy 1.4 removed Query.with_lockmode in favor of with_for_update.
     if not _SQLALCHEMY_GE_14:

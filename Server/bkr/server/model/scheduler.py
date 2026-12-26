@@ -33,7 +33,7 @@ from sqlalchemy.orm.exc import NoResultFound
 from sqlalchemy.sql import select, union, and_, or_, not_, func, literal, exists, delete
 from bkr.server.util import url
 from bkr.server.config import get
-from bkr.server.database import session, session_connection
+from bkr.server.database import session, session_connection, relationship_overlaps
 
 from bkr.common.helpers import makedirs_ignore, total_seconds
 from bkr.server import identity, metrics, mail
@@ -2018,12 +2018,15 @@ class Recipe(TaskBase, ActivityMixin):
     __mapper_args__ = {'polymorphic_on': type, 'polymorphic_identity': u'recipe'}
     resource = relationship('RecipeResource', uselist=False, back_populates='recipe')
     watchdog = relationship(Watchdog, uselist=False,
-                            cascade='all, delete, delete-orphan')
+                            cascade='all, delete, delete-orphan',
+                            **relationship_overlaps('recipe'))
     systems = relationship(System, secondary=system_recipe_map,
                            back_populates='queued_recipes')
-    dyn_systems = dynamic_loader(System, secondary=system_recipe_map)
+    dyn_systems = dynamic_loader(System, secondary=system_recipe_map,
+                                 **relationship_overlaps('systems,queued_recipes,dyn_queued_recipes'))
     tasks = relationship('RecipeTask', back_populates='recipe')
-    dyn_tasks = relationship('RecipeTask', lazy='dynamic')
+    dyn_tasks = relationship('RecipeTask', lazy='dynamic',
+                             **relationship_overlaps('tasks,recipe'))
     tags = relationship('RecipeTag', secondary=recipe_tag_map,
                         back_populates='recipes')
     repos = relationship('RecipeRepo')
@@ -3413,7 +3416,8 @@ class RecipeTask(TaskBase):
     params = relationship('RecipeTaskParam')
     logs = relationship(LogRecipeTask, back_populates='parent',
                         cascade='all, delete-orphan')
-    watchdog = relationship(Watchdog, uselist=False)
+    watchdog = relationship(Watchdog, uselist=False,
+                            **relationship_overlaps('recipetask'))
 
     result_types = ['pass_', 'warn', 'fail', 'panic', 'result_none', 'skip']
     stop_types = ['stop', 'abort', 'cancel']
