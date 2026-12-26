@@ -4148,8 +4148,9 @@ class RecipeResource(DeclarativeMappedObject):
         session.flush()
         # This subquery gives all MAC addresses in use right now
         guest_mac_query = session.query(GuestResource.mac_address.label('mac_address')) \
+            .select_from(GuestResource) \
             .filter(GuestResource.mac_address != None) \
-            .join(RecipeResource.recipe).join(Recipe.recipeset) \
+            .join(GuestResource.recipe).join(Recipe.recipeset) \
             .filter(not_(RecipeSet.status.in_([s for s in TaskStatus if s.finished])))
         # This trickery finds "gaps" of unused MAC addresses by filtering for MAC
         # addresses where address + 1 is not in use.
