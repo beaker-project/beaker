@@ -9,6 +9,7 @@
 import requests
 from six.moves import range
 from bkr.inttest import data_setup, get_server_base, DatabaseTestCase
+from bkr.inttest.server.requests_utils import login as requests_login, patch_json
 from bkr.server.database import session
 from bkr.server.model import SystemStatus
 
@@ -85,3 +86,26 @@ class SystemActivityHTTPTest(DatabaseTestCase):
         results = [activity['id'] for activity in response.json()['entries']]
         self.assertIn(included_activity.id, results)
         self.assertNotIn(excluded_activity.id, results)
+
+class SystemRenameHTTPTest(DatabaseTestCase):
+    """
+    Directly tests the HTTP interface for renaming a system.
+    """
+
+    def setUp(self):
+        with session.begin():
+            self.system = data_setup.create_system()
+
+    def check_rejects_fqdn(self, fqdn):
+        s = requests.Session()
+        requests_login(s)
+        response = patch_json(get_server_base() + 'systems/%s/' % self.system.fqdn,
+                session=s, data=dict(fqdn=fqdn))
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.text, u'Invalid FQDN for system: %s' % fqdn)
+
+    def test_rejects_malformed_fqdn(self):
+        self.check_rejects_fqdn(u'lol...?')
+
+    def test_rejects_non_ascii_chars_in_fqdn(self):
+        self.check_rejects_fqdn(u'löööööl')
