@@ -40,7 +40,7 @@ class ProductUpdateTest(DatabaseTestCase):
 
     def test_loads_cpe_identifiers_from_xml_file(self):
         xml_file = tempfile.NamedTemporaryFile()
-        xml_file.write("""\
+        xml_file.write(b"""\
             <products>
                 <product>
                     <cpe>cpe:/a:redhat:ceph_storage:2</cpe>
@@ -59,7 +59,7 @@ class ProductUpdateTest(DatabaseTestCase):
 
     def test_ignores_duplicate_cpe_identifiers(self):
         xml_file = tempfile.NamedTemporaryFile()
-        xml_file.write("""\
+        xml_file.write(b"""\
             <products>
                 <product>
                     <cpe>cpe:/a:redhat:ceph_storage:69</cpe>
@@ -76,7 +76,7 @@ class ProductUpdateTest(DatabaseTestCase):
 
     def test_ignores_empty_cpe_identifiers(self):
         xml_file = tempfile.NamedTemporaryFile()
-        xml_file.write("""\
+        xml_file.write(b"""\
             <products>
                 <product>
                     <cpe></cpe>
@@ -91,7 +91,7 @@ class ProductUpdateTest(DatabaseTestCase):
 
     def test_loads_cpe_identifiers_from_xml_url(self):
         with open(os.path.join(self.product_docroot, 'product.xml'), 'wb') as xml_file:
-            xml_file.write("""\
+            xml_file.write(b"""\
                 <products>
                     <product>
                         <cpe>cpe:/o:redhat:enterprise_linux:7.0</cpe>
@@ -109,7 +109,7 @@ class ProductUpdateTest(DatabaseTestCase):
 
     def test_loads_cpe_identifiers_from_json_url(self):
         with open(os.path.join(self.product_docroot, 'product.json'), 'wb') as json_file:
-            json_file.write("""\
+            json_file.write(b"""\
                 [
                     {"id": 1, "cpe": "cpe:/a:redhat:jboss_data_virtualization:6.2.0"},
                     {"id": 2, "cpe": "cpe:/a:redhat:jboss_operations_network:3.2.0"},

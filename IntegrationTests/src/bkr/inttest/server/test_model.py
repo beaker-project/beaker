@@ -2578,7 +2578,7 @@ class TaskLibraryTest(DatabaseTestCase):
         return [''.join([pkg.version, '-', pkg.release]) for pkg in packages]
 
     def write_data_file(self, rpm):
-        rpm_data = open(rpm)
+        rpm_data = open(rpm, 'rb')
 
         def write_data(f):
             f.write(rpm_data.read())
