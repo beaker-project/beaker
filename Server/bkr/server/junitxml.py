@@ -63,7 +63,8 @@ def _testcases_for_task(task):
         yield testcase
 
 def _testsuite_for_recipe(recipe):
-    testsuite = E.testsuite(id=recipe.t_id, name=recipe.whiteboard or u'')
+    testsuite = E.testsuite(name=recipe.whiteboard or u'')
+    testsuite.set('id', recipe.t_id)
     if recipe.resource and recipe.resource.fqdn:
         testsuite.set('hostname', recipe.resource.fqdn)
     for task in recipe.tasks:
