@@ -178,6 +178,7 @@ class UUID(TypeDecorator):
     Database type for storing UUIDs as BINARY(16).
     """
     impl = BINARY
+    cache_ok = True
 
     def __init__(self):
         super(UUID, self).__init__(length=16)
@@ -209,6 +210,7 @@ class MACAddress(TypeDecorator):
     lets us do arithmetic on them in the database.
     """
     impl = BigInteger
+    cache_ok = True
 
     def process_bind_param(self, value, dialect):
         if value is None:
@@ -228,6 +230,7 @@ class IPAddress(TypeDecorator):
     lets us do arithmetic on them in the database.
     """
     impl = BigInteger
+    cache_ok = True
 
     def process_bind_param(self, value, dialect):
         if value is None:

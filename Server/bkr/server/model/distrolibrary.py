@@ -18,7 +18,7 @@ from sqlalchemy.orm import (relationship, backref, dynamic_loader, synonym,
 from sqlalchemy.orm.collections import attribute_mapped_collection
 from sqlalchemy.orm.exc import NoResultFound
 from sqlalchemy.ext.associationproxy import association_proxy
-from bkr.server.database import session, session_connection
+from bkr.server.database import session, session_connection, relationship_overlaps
 from bkr.server import identity
 from bkr.server.helpers import make_link
 from bkr.server.util import convert_db_lookup_error, ensure_str
@@ -598,7 +598,7 @@ class Distro(DeclarativeMappedObject, ActivityMixin):
             order_by=[DistroActivity.created.desc(), DistroActivity.id.desc()])
     trees = relationship('DistroTree', back_populates='distro',
             order_by='[DistroTree.variant, DistroTree.arch_id]')
-    dyn_trees = dynamic_loader('DistroTree')
+    dyn_trees = dynamic_loader('DistroTree', **relationship_overlaps('trees,distro'))
 
     activity_type = DistroActivity
 

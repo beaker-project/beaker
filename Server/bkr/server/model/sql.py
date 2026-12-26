@@ -17,6 +17,9 @@ _SQLALCHEMY_GE_14 = tuple(
 
 
 class ConditionalInsert(Insert):
+
+    inherit_cache = False
+
     def __init__(self, table, unique_values, extra_values=()):
         """
         An INSERT statement which will atomically insert a row with the given 
