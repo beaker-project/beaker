@@ -1866,24 +1866,24 @@ class RecipeSet(TaskBase, ActivityMixin):
                 recipe.cleanup()
 
     def machine_recipes_orderby(self, labcontroller):
-        query = select([Recipe.id,
-                        func.count(System.id).label('count')],
+        system_count = func.count(System.id).label('count')
+        query = select([Recipe.id, system_count],
                        from_obj=[Recipe.__table__,
                                  system_recipe_map,
                                  System.__table__,
                                  RecipeSet.__table__,
                                  LabController.__table__],
-                       whereclause="recipe.id = system_recipe_map.recipe_id \
-                             AND  system.id = system_recipe_map.system_id \
-                             AND  system.lab_controller_id = lab_controller.id \
-                             AND  recipe_set.id = recipe.recipe_set_id \
-                             AND  recipe_set.id = %s \
-                             AND  lab_controller.id = %s" % (self.id,
-                                                             labcontroller.id),
+                       whereclause=and_(
+                           Recipe.id == system_recipe_map.c.recipe_id,
+                           System.id == system_recipe_map.c.system_id,
+                           System.lab_controller_id == LabController.id,
+                           RecipeSet.id == Recipe.recipe_set_id,
+                           RecipeSet.id == self.id,
+                           LabController.id == labcontroller.id),
                        group_by=[Recipe.id],
-                       order_by='count')
-        return map(lambda x: MachineRecipe.query.filter_by(id=x[0]).first(),
-                   session_connection(RecipeSet).execute(query).fetchall())
+                       order_by=system_count)
+        return [MachineRecipe.query.filter_by(id=row[0]).first()
+                for row in session_connection(RecipeSet).execute(query).fetchall()]
 
     def task_info(self):
         """
