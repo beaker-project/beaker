@@ -11,6 +11,8 @@ Routines for sending Beaker metrics to Graphite.
 import socket
 import time
 import logging
+import six
+from bkr.common.helpers import ensure_binary
 from bkr.server import config
 
 log = logging.getLogger(__name__)
@@ -25,7 +27,7 @@ class CarbonSender(object):
     def send(self, name, value, timestamp):
         try:
             msg = '%s%s %s %s' % (self.prefix, name, value, timestamp)
-            self.sock.sendto(msg, self.address)
+            self.sock.sendto(ensure_binary(msg), self.address)
         except socket.error:
             log.exception('Error writing to carbon')
 
@@ -47,7 +49,7 @@ def increment(name):
 def measure(name, value):
     if not config.get('carbon.address'):
         return
-    if not isinstance(value, (long, int, float)):
+    if not isinstance(value, six.integer_types + (float,)):
         raise TypeError('value %r should be a number' % value)
     carbon = get_carbon()
     carbon.send(name, value, int(time.time()))
