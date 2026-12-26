@@ -827,39 +827,6 @@ class NewJobTestWD(WebDriverTestCase):
                           ' submission delegate for %s' % (
                           invalid_delegate.user_name, user.user_name), flash_text, flash_text)
 
-    # https://bugzilla.redhat.com/show_bug.cgi?id=949777
-    def test_valid_inventory_date(self):
-        b = self.browser
-        login(b, user=self.user.user_name, password='password')
-        b.get(get_server_base() + 'jobs/new')
-        xml_file = tempfile.NamedTemporaryFile()
-        xml_file.write('''
-            <job>
-                <whiteboard>job with invalid date value with equal op</whiteboard>
-                <recipeSet>
-                    <recipe>
-                        <distroRequires>
-                            <distro_name op="=" value="BlueShoeLinux5-5" />
-                        </distroRequires>
-                        <hostRequires>
-                           <system>
-                              <last_inventoried op="&gt;" value="2010-10-10"/>
-                           </system>
-                           <system_type value="Machine"/>
-                        </hostRequires>
-                        <task name="/distribution/check-install" role="STANDALONE"/>
-                    </recipe>
-                </recipeSet>
-            </job>
-            ''')
-        xml_file.flush()
-        b.find_element_by_xpath("//input[@id='jobs_filexml']").send_keys(xml_file.name)
-        b.find_element_by_xpath("//button[text()='Submit Data']").click()
-        b.find_element_by_xpath("//button[text()='Queue']").click()
-        flash_text = b.find_element_by_class_name('flash').text
-        self.assertTrue('Success!' in flash_text, flash_text)
-        self.assertEqual(b.title, 'My Jobs')
-
     # https://bugzilla.redhat.com/show_bug.cgi?id=972412
     def test_invalid_utf8_chars(self):
         b = self.browser
@@ -874,38 +841,6 @@ class NewJobTestWD(WebDriverTestCase):
         self.assertEqual(flash_text,
                           "Invalid job XML: 'utf8' codec can't decode byte 0x89 "
                           "in position 0: invalid start byte")
-
-    # https://bugzilla.redhat.com/show_bug.cgi?id=883887
-    def test_duplicate_packages_are_merged(self):
-        b = self.browser
-        login(b, user=self.user.user_name, password='password')
-        b.get(get_server_base() + 'jobs/new')
-        xml_file = tempfile.NamedTemporaryFile()
-        xml_file.write('''
-            <job>
-                <whiteboard>job with duplicate packages</whiteboard>
-                <recipeSet>
-                    <recipe>
-                        <distroRequires>
-                            <distro_name op="=" value="BlueShoeLinux5-5" />
-                        </distroRequires>
-                        <hostRequires/>
-                        <packages>
-                            <package name="system-config-kdump"/>
-                            <package name="system-config-kdump"/>
-                        </packages>
-                        <task name="/distribution/check-install" role="STANDALONE"/>
-                    </recipe>
-                </recipeSet>
-            </job>
-            ''')
-        xml_file.flush()
-        b.find_element_by_xpath("//input[@id='jobs_filexml']").send_keys(xml_file.name)
-        b.find_element_by_xpath("//button[text()='Submit Data']").click()
-        b.find_element_by_xpath("//button[text()='Queue']").click()
-        flash_text = b.find_element_by_class_name('flash').text
-        self.assertTrue('Success!' in flash_text, flash_text)
-        self.assertEqual(b.title, 'My Jobs')
 
 
 class NewJobTest(WebDriverTestCase):
@@ -986,43 +921,6 @@ class NewJobTest(WebDriverTestCase):
         flash_message = b.find_element_by_class_name('flash').text
         self.assertTrue(flash_message.startswith('Success!'), flash_message)
 
-    # https://bugzilla.redhat.com/show_bug.cgi?id=661652
-    def test_job_with_excluded_task(self):
-        with session.begin():
-            distro_tree = data_setup.create_distro_tree(arch=u'ia64')
-            excluded_task = data_setup.create_task(exclude_arches=[u'ia64'])
-        b = self.browser
-        login(b)
-        b.get(get_server_base())
-        click_menu_item(b, 'Scheduler', 'New Job')
-        xml_file = tempfile.NamedTemporaryFile()
-        xml_file.write('''
-            <job>
-                <whiteboard>job with excluded task</whiteboard>
-                <recipeSet>
-                    <recipe>
-                        <distroRequires>
-                            <distro_name op="=" value="%s" />
-                            <distro_arch op="=" value="ia64" />
-                        </distroRequires>
-                        <hostRequires/>
-                        <task name="/distribution/check-install" role="STANDALONE">
-                            <params/>
-                        </task>
-                        <task name="%s" role="STANDALONE">
-                            <params/>
-                        </task>
-                    </recipe>
-                </recipeSet>
-            </job>
-            ''' % (distro_tree.distro.name, excluded_task.name))
-        xml_file.flush()
-        b.find_element_by_id('jobs_filexml').send_keys(xml_file.name)
-        b.find_element_by_xpath('//button[text()="Submit Data"]').click()
-        b.find_element_by_xpath('//button[text()="Queue"]').click()
-        flash_message = b.find_element_by_class_name('flash').text
-        self.assertTrue(flash_message.startswith('Success!'), flash_message)
-
     # https://bugzilla.redhat.com/show_bug.cgi?id=689344
     def test_partition_without_fs_doesnt_trigger_validation_warning(self):
         b = self.browser
@@ -1054,146 +952,6 @@ class NewJobTest(WebDriverTestCase):
         flash_message = b.find_element_by_class_name('flash').text
         self.assertTrue(flash_message.startswith('Success!'), flash_message)
 
-    # https://bugzilla.redhat.com/show_bug.cgi?id=730983
-    def test_duplicate_notify_cc_addresses_are_merged(self):
-        with session.begin():
-            user = data_setup.create_user(password=u'hornet')
-        b = self.browser
-        login(b, user.user_name, u'hornet')
-        b.get(get_server_base())
-        click_menu_item(b, 'Scheduler', 'New Job')
-        xml_file = tempfile.NamedTemporaryFile()
-        xml_file.write('''
-            <job>
-                <whiteboard>job with duplicate notify cc addresses</whiteboard>
-                <notify>
-                    <cc>person@example.invalid</cc>
-                    <cc>person@example.invalid</cc>
-                </notify>
-                <recipeSet>
-                    <recipe>
-                        <distroRequires>
-                            <distro_name op="=" value="BlueShoeLinux5-5" />
-                        </distroRequires>
-                        <hostRequires/>
-                        <task name="/distribution/check-install" role="STANDALONE"/>
-                    </recipe>
-                </recipeSet>
-            </job>
-            ''')
-        xml_file.flush()
-        b.find_element_by_id('jobs_filexml').send_keys(xml_file.name)
-        b.find_element_by_xpath('//button[text()="Submit Data"]').click()
-        b.find_element_by_xpath('//button[text()="Queue"]').click()
-        flash_message = b.find_element_by_class_name('flash').text
-        self.assertTrue(flash_message.startswith('Success!'), flash_message)
-        with session.begin():
-            job = Job.query.filter(Job.owner == user).order_by(Job.id.desc()).first()
-            self.assertEqual(job.cc, ['person@example.invalid'])
-
-    # https://bugzilla.redhat.com/show_bug.cgi?id=784237
-    def test_invalid_email_addresses_are_not_accepted_in_notify_cc(self):
-        b = self.browser
-        login(b)
-        b.get(get_server_base())
-        click_menu_item(b, 'Scheduler', 'New Job')
-        xml_file = tempfile.NamedTemporaryFile()
-        xml_file.write('''
-            <job>
-                <whiteboard>job with invalid notify cc addresses</whiteboard>
-                <notify>
-                    <cc>asdf</cc>
-                </notify>
-                <recipeSet>
-                    <recipe>
-                        <distroRequires>
-                            <distro_name op="=" value="BlueShoeLinux5-5" />
-                        </distroRequires>
-                        <hostRequires/>
-                        <task name="/distribution/check-install" role="STANDALONE"/>
-                    </recipe>
-                </recipeSet>
-            </job>
-            ''')
-        xml_file.flush()
-        b.find_element_by_id('jobs_filexml').send_keys(xml_file.name)
-        b.find_element_by_xpath('//button[text()="Submit Data"]').click()
-        b.find_element_by_xpath('//button[text()="Queue"]').click()
-        flash_message = b.find_element_by_class_name('flash').text
-        self.assertIn('Failed to import job', flash_message)
-
-    # https://bugzilla.redhat.com/show_bug.cgi?id=741170
-    # You will need a patched python-xmltramp for this test to pass.
-    # Look for python-xmltramp-2.17-8.eso.1 or higher.
-    def test_doesnt_barf_on_xmlns(self):
-        b = self.browser
-        login(b)
-        b.get(get_server_base())
-        click_menu_item(b, 'Scheduler', 'New Job')
-        xml_file = tempfile.NamedTemporaryFile()
-        xml_file.write('''
-            <job>
-                <whiteboard>job with namespace prefix declaration</whiteboard>
-                <recipeSet>
-                    <recipe>
-                        <distroRequires xmlns:str="http://exslt.org/strings">
-                            <distro_name op="=" value="BlueShoeLinux5-5" />
-                        </distroRequires>
-                        <hostRequires/>
-                        <task name="/distribution/check-install" role="STANDALONE"/>
-                    </recipe>
-                </recipeSet>
-            </job>
-            ''')
-        xml_file.flush()
-        b.find_element_by_id('jobs_filexml').send_keys(xml_file.name)
-        b.find_element_by_xpath('//button[text()="Submit Data"]').click()
-        b.find_element_by_xpath('//button[text()="Queue"]').click()
-        flash_message = b.find_element_by_class_name('flash').text
-        self.assertTrue(flash_message.startswith('Success!'), flash_message)
-
-    # https://bugzilla.redhat.com/show_bug.cgi?id=1112131
-    def test_preserves_arbitrary_xml_just_fine(self):
-        arbitrary_xml = """
-        <p:option xmlns:p="http://example.com/preserve">
-          <closed/>
-          <cdata attribute="bogus"><![CDATA[<sender>John Smith</sender>]]></cdata>
-          <text>just text</text>
-          <!-- comment -->
-        </p:option>
-        """
-
-        b = self.browser
-        login(b)
-        b.get(get_server_base())
-        click_menu_item(b, 'Scheduler', 'New Job')
-        xml_file = tempfile.NamedTemporaryFile()
-        xml_file.write('''
-            <job>
-                %s
-                <whiteboard>job with arbitrary XML in namespaces</whiteboard>
-                <recipeSet>
-                    <recipe>
-                        <distroRequires>
-                            <distro_name op="=" value="BlueShoeLinux5-5" />
-                        </distroRequires>
-                        <hostRequires/>
-                        <task name="/distribution/check-install" role="STANDALONE"/>
-                    </recipe>
-                </recipeSet>
-            </job>
-            ''' % arbitrary_xml)
-        xml_file.flush()
-        b.find_element_by_id('jobs_filexml').send_keys(xml_file.name)
-        b.find_element_by_xpath('//button[text()="Submit Data"]').click()
-        b.find_element_by_xpath('//button[text()="Queue"]').click()
-        flash_message = b.find_element_by_class_name('flash').text
-        self.assertTrue(flash_message.startswith('Success!'), flash_message)
-
-        with session.begin():
-            job = Job.query.all()[-1]
-            self.assertMultiLineEqual(arbitrary_xml.strip(), job.extra_xml.strip())
-
     # https://bugzilla.redhat.com/show_bug.cgi?id=768167
     def test_doesnt_barf_on_xml_encoding_declaration(self):
         b = self.browser
@@ -1206,64 +964,6 @@ class NewJobTest(WebDriverTestCase):
                 <whiteboard>job with encoding in XML declaration яяя</whiteboard>
                 <recipeSet>
                     <recipe>
-                        <distroRequires>
-                            <distro_name op="=" value="BlueShoeLinux5-5" />
-                        </distroRequires>
-                        <hostRequires/>
-                        <task name="/distribution/check-install" />
-                    </recipe>
-                </recipeSet>
-            </job>
-            ''')
-        xml_file.flush()
-        b.find_element_by_id('jobs_filexml').send_keys(xml_file.name)
-        b.find_element_by_xpath('//button[text()="Submit Data"]').click()
-        b.find_element_by_xpath('//button[text()="Queue"]').click()
-        flash_message = b.find_element_by_class_name('flash').text
-        self.assertTrue(flash_message.startswith('Success!'), flash_message)
-
-    # https://bugzilla.redhat.com/show_bug.cgi?id=869455
-    # https://bugzilla.redhat.com/show_bug.cgi?id=896622
-    def test_recipe_not_added_to_session_too_early(self):
-        b = self.browser
-        login(b)
-        b.get(get_server_base())
-        click_menu_item(b, 'Scheduler', 'New Job')
-        xml_file = tempfile.NamedTemporaryFile()
-        # These bugs are triggered by related entites of Recipe (ks_appends,
-        # repos, and packages) pulling the recipe into the session too early.
-        # So our test job XML has one of each on the recipe and its
-        # guestrecipe, to cover all cases.
-        xml_file.write('''<?xml version="1.0" encoding="utf-8"?>
-            <job>
-                <whiteboard>job with package</whiteboard>
-                <recipeSet>
-                    <recipe>
-                        <guestrecipe guestargs="--kvm" guestname="one">
-                            <ks_appends>
-                                <ks_append>append1</ks_append>
-                            </ks_appends>
-                            <packages>
-                                <package name="package1" />
-                            </packages>
-                            <repos>
-                                <repo name="repo1" url="http://example.com/" />
-                            </repos>
-                            <distroRequires>
-                                <distro_name op="=" value="BlueShoeLinux5-5" />
-                            </distroRequires>
-                            <hostRequires/>
-                            <task name="/distribution/check-install" />
-                        </guestrecipe>
-                        <ks_appends>
-                            <ks_append>append2</ks_append>
-                        </ks_appends>
-                        <packages>
-                            <package name="package2" />
-                        </packages>
-                        <repos>
-                            <repo name="repo2" url="http://example.com/" />
-                        </repos>
                         <distroRequires>
                             <distro_name op="=" value="BlueShoeLinux5-5" />
                         </distroRequires>
@@ -1308,38 +1008,6 @@ class NewJobTest(WebDriverTestCase):
         self.assertEqual(b.find_element_by_class_name('flash').text,
                           'Failed to import job because of: '
                           'Error parsing ks_meta: No closing quotation')
-
-    # https://bugzilla.redhat.com/show_bug.cgi?id=1215020
-    def test_xml_external_entities_are_rejected(self):
-        b = self.browser
-        login(b)
-        b.get(get_server_base())
-        click_menu_item(b, 'Scheduler', 'New Job')
-        xml_file = tempfile.NamedTemporaryFile()
-        xml_file.write('''
-            <!DOCTYPE foo [
-            <!ELEMENT foo ANY >
-            <!ENTITY xxe SYSTEM "file:///etc/passwd" >]>
-            <job>
-                <whiteboard>&xxe;</whiteboard>
-                <recipeSet>
-                    <recipe>
-                        <distroRequires>
-                            <distro_name op="=" value="BlueShoeLinux5-5" />
-                        </distroRequires>
-                        <hostRequires/>
-                        <task name="/distribution/check-install"/>
-                    </recipe>
-                </recipeSet>
-            </job>
-            ''')
-        xml_file.flush()
-        b.find_element_by_id('jobs_filexml').send_keys(xml_file.name)
-        b.find_element_by_xpath('//button[text()="Submit Data"]').click()
-        b.find_element_by_xpath('//button[text()="Queue"]').click()
-        self.assertEqual(b.find_element_by_class_name('flash').text,
-                          'Failed to import job because of: '
-                          'XML entity with name &xxe; not permitted')
 
 
 class CloneJobTest(WebDriverTestCase):

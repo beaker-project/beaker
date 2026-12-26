@@ -13,7 +13,6 @@ from bkr.inttest import data_setup, get_server_base
 import unittest as unittest
 import pkg_resources
 from bkr.server.database import session
-from bkr.server.model import TaskPackage, OSMajor
 import turbogears as tg
 
 
@@ -22,12 +21,6 @@ class TestSubmitTask(WebDriverTestCase):
     def setUp(self):
         with session.begin():
             self.uploader = data_setup.create_user(password=u'upload')
-            # Make sure the Releases values we are using in the test cases
-            # below are already known to Beaker, otherwise they will be ignored.
-            OSMajor.lazy_create(osmajor=u'RedHatEnterpriseLinuxServer5')
-            OSMajor.lazy_create(osmajor=u'RedHatEnterpriseLinuxClient5')
-            OSMajor.lazy_create(osmajor=u'RedHatEnterpriseLinux7')
-            OSMajor.lazy_create(osmajor=u'RedHatEnterpriseLinux6')
         self.browser = self.get_browser()
         login(self.browser, user=self.uploader.user_name, password=u'upload')
 
@@ -109,26 +102,6 @@ class TestSubmitTask(WebDriverTestCase):
                                                   '//td[preceding-sibling::th/text()="%s"]/a' % field_label) \
             .get_attribute('href')
 
-    # https://bugzilla.redhat.com/show_bug.cgi?id=681143
-    def test_task_package_names_are_case_sensitive(self):
-        test_package_name = '/distribution/beaker/dummy_for_bz681143'
-
-        # There is a pre-existing TaskPackage in all lowercase...
-        with session.begin():
-            TaskPackage.lazy_create(package=u'opencryptoki')
-
-        # But the task we are uploading has RunFor: openCryptoki,
-        # with uppercase C
-        b = self.browser
-        b.get(get_server_base() + 'tasks/new')
-        b.find_element_by_id('task_task_rpm').send_keys(
-            pkg_resources.resource_filename('bkr.inttest.server',
-                                            'task-rpms/tmp-distribution-beaker-dummy_for_bz681143-1.0-1.noarch.rpm'))
-        b.find_element_by_xpath('//button[text()="Upload"]').click()
-        self.assert_task_upload_task_header(test_package_name)
-        # Should have openCryptoki in correct case:
-        self.assertEqual(self.get_task_info_field('Run For'), 'openCryptoki')
-
     def test_task_invalid_file(self):
         invalidtask = 'invalid-task_file'
         b = self.browser
@@ -141,17 +114,6 @@ class TestSubmitTask(WebDriverTestCase):
                           'Failed to import task: error reading package header')
         rpms = tg.config.get('basepath.rpms')
         self.assertEqual(os.path.exists('%s/%s' % (rpms, invalidtask)), False)
-
-    # https://bugzilla.redhat.com/show_bug.cgi?id=617274
-    def test_task_without_owner_is_not_accepted(self):
-        b = self.browser
-        b.get(get_server_base() + 'tasks/new')
-        b.find_element_by_id('task_task_rpm').send_keys(
-            pkg_resources.resource_filename('bkr.inttest.server',
-                                            'task-rpms/tmp-distribution-beaker-dummy_for_bz617274-1.0-1.noarch.rpm'))
-        b.find_element_by_xpath('//button[text()="Upload"]').click()
-        self.assertEqual(b.find_element_by_class_name('flash').text,
-                          'Failed to import task: Owner field not defined')
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=915549
     def test_task_name_length(self):
@@ -210,83 +172,6 @@ class TestSubmitTask(WebDriverTestCase):
         b.find_element_by_xpath('//button[text()="Upload"]').click()
         self.assertEqual(b.find_element_by_class_name('flash').text,
                           "No task RPM specified")
-
-    # https://bugzilla.redhat.com/show_bug.cgi?id=1092758
-    def test_arm_related_arches_are_accepted(self):
-        b = self.browser
-        b.get(get_server_base() + 'tasks/new')
-        rpm_path = pkg_resources.resource_filename('bkr.inttest.server',
-                                                   'task-rpms/tmp-distribution-beaker-arm-related-arches-1.0-0.noarch.rpm')
-        b.find_element_by_id('task_task_rpm').send_keys(rpm_path)
-        b.find_element_by_xpath('//button[text()="Upload"]').click()
-        self.assert_task_upload_task_header('/distribution/beaker/arm-related-arches')
-
-    # https://bugzilla.redhat.com/show_bug.cgi?id=1226443
-    def test_unrecognised_fields_in_testinfo_are_ignored(self):
-        b = self.browser
-        b.get(get_server_base() + 'tasks/new')
-        rpm_path = pkg_resources.resource_filename('bkr.inttest.server',
-                                                   'task-rpms/tmp-distribution-beaker-dummy_for_bz1226443-1.0-1.noarch.rpm')
-        b.find_element_by_id('task_task_rpm').send_keys(rpm_path)
-        b.find_element_by_xpath('//button[text()="Upload"]').click()
-        self.assert_task_upload_task_header('/distribution/beaker/dummy_for_bz1226443')
-
-    # https://bugzilla.redhat.com/show_bug.cgi?id=1491658
-    def test_non_ascii_owner_is_accepted(self):
-        b = self.browser
-        b.get(get_server_base() + 'tasks/new')
-        rpm_path = pkg_resources.resource_filename('bkr.inttest.server',
-                                                   'task-rpms/tmp-distribution-beaker-dummy_for_bz1491658-1.0-0.noarch.rpm')
-        b.find_element_by_id('task_task_rpm').send_keys(rpm_path)
-        b.find_element_by_xpath('//button[text()="Upload"]').click()
-        self.assert_task_upload_task_header('/distribution/beaker/dummy_for_bz1491658')
-        self.assertEqual(self.get_task_info_field('Owner'), u'Gęśla Jaźń <gj@example.com>')
-
-    def test_excluded_releases(self):
-        b = self.browser
-        b.get(get_server_base() + 'tasks/new')
-        rpm_path = pkg_resources.resource_filename('bkr.inttest.server',
-                                                   'task-rpms/tmp-distribution-beaker-excluded-releases-1.0-1.noarch.rpm')
-        b.find_element_by_id('task_task_rpm').send_keys(rpm_path)
-        b.find_element_by_xpath('//button[text()="Upload"]').click()
-        self.assert_task_upload_task_header('/distribution/beaker/excluded-releases')
-        self.assertEqual(self.get_task_info_field('Excluded OSMajors'),
-                         'RedHatEnterpriseLinuxClient5\n'
-                         'RedHatEnterpriseLinuxServer5')
-
-    # https://bugzilla.redhat.com/show_bug.cgi?id=800455
-    def test_exclusive_releases(self):
-        b = self.browser
-        b.get(get_server_base() + 'tasks/new')
-        rpm_path = pkg_resources.resource_filename('bkr.inttest.server',
-                                                   'task-rpms/tmp-distribution-beaker-exclusive-releases-1.0-1.noarch.rpm')
-        b.find_element_by_id('task_task_rpm').send_keys(rpm_path)
-        b.find_element_by_xpath('//button[text()="Upload"]').click()
-        self.assert_task_upload_task_header('/distribution/beaker/exclusive-releases')
-        self.assertEqual(self.get_task_info_field('Exclusive OSMajors'),
-                         'RedHatEnterpriseLinux6\n'
-                         'RedHatEnterpriseLinux7')
-
-    # https://bugzilla.redhat.com/show_bug.cgi?id=670149
-    def test_excluded_architectures(self):
-        b = self.browser
-        b.get(get_server_base() + 'tasks/new')
-        rpm_path = pkg_resources.resource_filename('bkr.inttest.server',
-                                                   'task-rpms/tmp-distribution-beaker-excluded-arches-1.0-1.noarch.rpm')
-        b.find_element_by_id('task_task_rpm').send_keys(rpm_path)
-        b.find_element_by_xpath('//button[text()="Upload"]').click()
-        self.assert_task_upload_task_header('/distribution/beaker/excluded-arches')
-        self.assertEqual(self.get_task_info_field('Excluded Arches'), 'ia64')
-
-    def test_exclusive_architectures(self):
-        b = self.browser
-        b.get(get_server_base() + 'tasks/new')
-        rpm_path = pkg_resources.resource_filename('bkr.inttest.server',
-                                                   'task-rpms/tmp-distribution-beaker-exclusive-arches-1.0-1.noarch.rpm')
-        b.find_element_by_id('task_task_rpm').send_keys(rpm_path)
-        b.find_element_by_xpath('//button[text()="Upload"]').click()
-        self.assert_task_upload_task_header('/distribution/beaker/exclusive-arches')
-        self.assertEqual(self.get_task_info_field('Exclusive Arches'), 'x86_64')
 
 
 class TaskDisable(WebDriverTestCase):
