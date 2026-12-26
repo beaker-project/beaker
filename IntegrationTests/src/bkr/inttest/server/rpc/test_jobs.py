@@ -8,10 +8,11 @@
 
 import unittest
 import logging
-import xmlrpclib
+from six.moves import xmlrpc_client
 import datetime
+from bkr.common.helpers import ensure_str
 from bkr.server.database import session
-from bkr.inttest.server.selenium import XmlRpcTestCase
+from bkr.inttest.server.rpc import XmlRpcTestCase
 from bkr.inttest import data_setup
 from bkr.server.model import Job, Distro, ConfigItem, User, TaskBase
 
@@ -76,7 +77,7 @@ class JobUploadTest(XmlRpcTestCase):
         try:
             self.server.jobs.upload(job_xml)
             self.fail('should raise')
-        except xmlrpclib.Fault, e:
+        except xmlrpc_client.Fault as e:
             self.assertTrue('/asdf/notexist1, /asdf/notexist2, /asdf/notexist3'
                     in e.faultString)
 
@@ -105,12 +106,12 @@ class JobUploadTest(XmlRpcTestCase):
         try:
             self.server.jobs.upload(job_xml)
             self.fail('should raise')
-        except xmlrpclib.Fault, e:
+        except xmlrpc_client.Fault as e:
             self.assertTrue('root password has expired' in e.faultString)
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=768167
     def test_doesnt_barf_on_xml_encoding_declaration(self):
-        job_tid = self.server.jobs.upload(u'''<?xml version="1.0" encoding="utf-8"?>
+        job_tid = self.server.jobs.upload(ensure_str(u'''<?xml version="1.0" encoding="utf-8"?>
             <job>
                 <whiteboard>job with encoding in XML declaration яяя</whiteboard>
                 <recipeSet>
@@ -123,7 +124,7 @@ class JobUploadTest(XmlRpcTestCase):
                     </recipe>
                 </recipeSet>
             </job>
-            '''.encode('utf8'))
+            '''))
         self.assertTrue(job_tid.startswith('J:'))
 
     def test_external_tasks(self):
@@ -204,7 +205,7 @@ class JobUploadTest(XmlRpcTestCase):
         try:
             self.server.jobs.upload(job_xml)
             self.fail('should raise')
-        except xmlrpclib.Fault, e:
+        except xmlrpc_client.Fault as e:
             self.assertIn('notexist is not a valid user name', e.faultString)
 
 class JobFilterTest(XmlRpcTestCase):

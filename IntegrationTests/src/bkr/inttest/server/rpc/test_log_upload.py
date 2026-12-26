@@ -8,7 +8,7 @@ import base64
 import hashlib
 from bkr.server.model import session
 from bkr.inttest import data_setup
-from bkr.inttest.server.selenium import XmlRpcTestCase
+from bkr.inttest.server.rpc import XmlRpcTestCase
 
 class LogUploadXmlRpcTest(XmlRpcTestCase):
 

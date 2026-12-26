@@ -10,9 +10,9 @@ jobs.stop(), recipesets.stop(), recipes.stop(), and recipetasks.stop()
 endpoints.
 """
 
-import xmlrpclib
+from six.moves import xmlrpc_client
 from bkr.server.database import session
-from bkr.inttest.server.selenium import XmlRpcTestCase
+from bkr.inttest.server.rpc import XmlRpcTestCase
 from bkr.inttest import data_setup
 from bkr.server.model import TaskStatus
 
@@ -34,14 +34,14 @@ class UnauthorizedJobCancelViaJobsStopTest(XmlRpcTestCase):
             self.server.taskactions.stop(
                 'J:%s' % self.job_id, 'cancel', 'authz test')
             self.fail('taskactions.stop should have denied the attacker')
-        except xmlrpclib.Fault, e:
+        except xmlrpc_client.Fault as e:
             self.assertIn("don't have permission", e.faultString)
 
     def test_jobs_stop_rejects_unauthorized_user(self):
         try:
             self.server.jobs.stop(self.job_id, 'cancel', 'authz test')
             self.fail('jobs.stop should have denied the attacker')
-        except xmlrpclib.Fault, e:
+        except xmlrpc_client.Fault as e:
             self.assertIn("don't have permission", e.faultString)
         with session.begin():
             session.refresh(self.job)
@@ -65,7 +65,7 @@ class UnauthorizedCancelViaRecipeSetsStopTest(XmlRpcTestCase):
             self.server.recipesets.stop(
                 self.recipeset_id, 'cancel', 'authz test')
             self.fail('recipesets.stop should have denied the attacker')
-        except xmlrpclib.Fault, e:
+        except xmlrpc_client.Fault as e:
             self.assertIn("don't have permission", e.faultString)
 
 
@@ -85,7 +85,7 @@ class UnauthorizedCancelViaRecipesStopTest(XmlRpcTestCase):
             self.server.recipes.stop(
                 self.recipe_id, 'cancel', 'authz test')
             self.fail('recipes.stop should have denied the attacker')
-        except xmlrpclib.Fault, e:
+        except xmlrpc_client.Fault as e:
             self.assertIn("don't have permission", e.faultString)
 
 
@@ -105,5 +105,5 @@ class UnauthorizedCancelViaRecipeTasksStopTest(XmlRpcTestCase):
             self.server.recipes.tasks.stop(
                 self.task_id, 'cancel', 'authz test')
             self.fail('recipes.tasks.stop should have denied the attacker')
-        except xmlrpclib.Fault, e:
+        except xmlrpc_client.Fault as e:
             self.assertIn("don't have permission", e.faultString)
