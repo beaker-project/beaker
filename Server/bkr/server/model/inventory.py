@@ -24,7 +24,7 @@ from sqlalchemy.orm.attributes import NEVER_SET
 from sqlalchemy.orm.collections import attribute_mapped_collection
 from sqlalchemy.orm.exc import NoResultFound
 from sqlalchemy.ext.associationproxy import association_proxy
-from bkr.common.helpers import ensure_text
+from bkr.common.helpers import ensure_binary, ensure_text
 from bkr.server.util import url
 from bkr.server import config
 from bkr.server.config import get
@@ -1294,7 +1294,7 @@ class System(DeclarativeMappedObject, ActivityMixin):
         # Update last checkin even if we don't change anything.
         self.date_lastcheckin = datetime.utcnow()
 
-        md5sum = md5("%s" % inventory).hexdigest()
+        md5sum = md5(ensure_binary("%s" % inventory)).hexdigest()
         if self.checksum == md5sum:
             return 0
         self.record_activity(user=identity.current.user,

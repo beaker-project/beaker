@@ -34,7 +34,6 @@ from bkr.server import metrics, identity
 from bkr.server.CSV_import_export import CSV
 from bkr.server.app import app
 from bkr.server.rpc.authentication import Auth
-from bkr.server.bexceptions import BX
 from bkr.server.bexceptions import DatabaseLookupError
 from bkr.server.cherrypy_util import PlainTextHTTPException
 from bkr.server.configuration import Configuration
@@ -1048,19 +1047,6 @@ class Root(RPCRoot, RootRPC):
             system.date_modified = datetime.utcnow()
         redirect("/view/%s" % system.fqdn)
 
-    @cherrypy.expose
-    def legacypush(self, fqdn=None, inventory=None):
-        if not fqdn:
-            return 0, "You must supply a FQDN"
-        if not inventory:
-            return 0, "No inventory data provided"
-
-        try:
-            system = System.query.filter(System.fqdn == fqdn.decode('ascii')).one()
-        except InvalidRequestError:
-            raise BX('No such system %s' % fqdn)
-        return system.update_legacy(inventory)
-
     @expose()
     def to_xml(self, taskid, to_screen=False, pretty=True, *args, **kw):
         try:
@@ -1079,18 +1065,6 @@ class Root(RPCRoot, RootRPC):
             cherrypy.response.headers['Content-Type'] = 'text/xml; charset=utf-8'
 
         return xml_text
-
-    @cherrypy.expose
-    def push(self, fqdn=None, inventory=None):
-        if not fqdn:
-            return 0, "You must supply a FQDN"
-        if not inventory:
-            return 0, "No inventory data provided"
-        try:
-            system = System.query.filter(System.fqdn == fqdn.decode('ascii')).one()
-        except InvalidRequestError:
-            raise BX('No such system %s' % fqdn)
-        return system.update(inventory)
 
     @expose(template='bkr.server.templates.forbidden')
     def forbidden(self, reason=None, **kwargs):
