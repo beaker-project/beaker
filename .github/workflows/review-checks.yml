@@ -193,11 +193,6 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        test-target:
-          - Common
-          - Client
-          - LabController
-          - Server
         os-target:
           - name: centos:7
           - name: quay.io/fedora/fedora:rawhide
@@ -208,16 +203,6 @@ jobs:
           - name: quay.io/centos/centos:stream10
             additional_repos: "crb"
             additional_packages: "epel-release"
-        exclude:
-          - test-target: Server
-            os-target:
-              name: quay.io/fedora/fedora:rawhide
-          - test-target: Server
-            os-target:
-              name: quay.io/fedora/fedora:44
-          - test-target: Server
-            os-target:
-              name: quay.io/centos/centos:stream10
     steps:
       - name: Fixup CentOS repo files
         if: matrix.os-target.name == 'centos:7'
@@ -260,11 +245,28 @@ jobs:
           curl -o /etc/yum.repos.d/beaker-server.repo https://beaker-project.org/yum/beaker-server-RedHatEnterpriseLinux.repo
       # Build dependencies must be sufficient, the same is done during RPM build
       - name: Install Beaker dependency from specfile
+        id: dependencies
         run: |
           dnf builddep -y --disablerepo=fedora-cisco-openh264 *.spec
-      - name: Run unit tests
+      - name: Run Common unit tests
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
         run: |
-          pushd ${{ matrix.test-target }}
+          pushd Common
+          ./run-tests.sh
+      - name: Run Client unit tests
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
+        run: |
+          pushd Client
+          ./run-tests.sh
+      - name: Run LabController unit tests
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
+        run: |
+          pushd LabController
+          ./run-tests.sh
+      - name: Run Server unit tests
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' && contains(fromJSON('["centos:7", "quay.io/centos/centos:stream9"]'), matrix.os-target.name) }}
+        run: |
+          pushd Server
           ./run-tests.sh
 
   selenium-integration-tests:
