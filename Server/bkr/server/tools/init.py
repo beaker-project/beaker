@@ -451,7 +451,7 @@ def doit(opts, metadata=None):
     elif opts.downgrade:
         downgrade_db(metadata, opts.downgrade)
     else:
-        table_names = metadata.bind.table_names()
+        table_names = inspect(metadata.bind).get_table_names()
         # if database is empty then initialize it
         # python-alembic-0.6.5-3 will autocreate the alembic_version table
         # when checking an empty database. This is fixed in newer alembic
