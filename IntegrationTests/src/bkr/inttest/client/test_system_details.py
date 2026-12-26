@@ -18,7 +18,7 @@ class SystemDetailsTest(ClientTestCase):
     def test_system_details_xml(self):
         out = run_client(['bkr', 'system-details', self.system.fqdn])
         g = rdflib.Graph()
-        g.parse(data=out)
+        g.parse(data=out, format='xml')
         self.assertTrue(len(g) > 0)
 
     def test_system_details_json(self):
