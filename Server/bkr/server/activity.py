@@ -91,10 +91,10 @@ def get_distro_activity():
         query = query.with_hint(DistroActivity.__table__,
                 'IGNORE INDEX (ix_distro_activity_distro_id)', 'mysql')
     json_result = json_collection(query,
-            columns=dict(common_activity_search_columns.items() + {
+            columns=dict(common_activity_search_columns, **{
                 'distro': Distro.name,
                 'distro.name': Distro.name,
-                }.items()),
+                }),
             skip_count=True)
     if request_wants_json():
         return jsonify(json_result)
@@ -135,12 +135,12 @@ def get_distro_tree_activity():
         query = query.with_hint(DistroTreeActivity.__table__,
                 'IGNORE INDEX (ix_distro_tree_activity_distro_tree_id)', 'mysql')
     json_result = json_collection(query,
-            columns=dict(common_activity_search_columns.items() + {
+            columns=dict(common_activity_search_columns, **{
                 'distro_tree.distro': Distro.name,
                 'distro_tree.distro.name': Distro.name,
                 'distro_tree.variant': DistroTree.variant,
                 'distro_tree.arch': Arch.arch,
-                }.items()),
+                }),
             skip_count=True)
     if request_wants_json():
         return jsonify(json_result)
@@ -168,16 +168,16 @@ def get_group_activity():
     query = GroupActivity.query.order_by(GroupActivity.id.desc())
     # join Group for sorting/filtering and also for eager loading
     query = query.join(GroupActivity.object)\
-            .options(contains_eager(DistroTreeActivity.object))
+            .options(contains_eager(GroupActivity.object))
     if not request.args.get('q'):
         # need to avoid a filesort due to MySQL picking group as first table
         query = query.with_hint(GroupActivity.__table__,
                 'IGNORE INDEX (ix_group_activity_group_id)', 'mysql')
     json_result = json_collection(query,
-            columns=dict(common_activity_search_columns.items() + {
+            columns=dict(common_activity_search_columns, **{
                 'group': Group.group_name,
                 'group.group_name': Group.group_name,
-                }.items()))
+                }))
     if request_wants_json():
         return jsonify(json_result)
     return render_tg_template('bkr.server.templates.backgrid', {
@@ -210,10 +210,10 @@ def get_lab_controller_activity():
         query = query.with_hint(LabControllerActivity.__table__,
                 'IGNORE INDEX (ix_lab_controller_activity_lab_controller_id)', 'mysql')
     json_result = json_collection(query,
-            columns=dict(common_activity_search_columns.items() + {
+            columns=dict(common_activity_search_columns, **{
                 'lab_controller': LabController.fqdn,
                 'lab_controller.fqdn': LabController.fqdn,
-                }.items()))
+                }))
     if request_wants_json():
         return jsonify(json_result)
     return render_tg_template('bkr.server.templates.backgrid', {
@@ -246,10 +246,10 @@ def get_systems_activity(): # distinct from get_system_activity
         query = query.with_hint(SystemActivity.__table__,
                 'IGNORE INDEX (ix_system_activity_system_id)', 'mysql')
     json_result = json_collection(query,
-            columns=dict(common_activity_search_columns.items() + {
+            columns=dict(common_activity_search_columns, **{
                 'system': System.fqdn,
                 'system.fqdn': System.fqdn,
-                }.items()),
+                }),
             skip_count=True)
     if request_wants_json():
         return jsonify(json_result)
@@ -288,12 +288,12 @@ def get_system_pools_activity():
             .outerjoin(SystemPool.owning_user) \
             .outerjoin(SystemPool.owning_group)
     json_result = json_collection(query,
-            columns=dict(common_activity_search_columns.items() + {
+            columns=dict(common_activity_search_columns, **{
                 'pool': SystemPool.name,
                 'pool.name': SystemPool.name,
                 'pool.owner.user_name': User.user_name,
                 'pool.owner.group_name': Group.group_name,
-                }.items()),
+                }),
             skip_count=True)
     if request_wants_json():
         return jsonify(json_result)
