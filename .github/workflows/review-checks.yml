@@ -360,9 +360,11 @@ jobs:
         run: |
           pushd IntegrationTests
           mkdir -p results
-          modules=$(ls src/bkr/inttest/server/selenium/test_*.py \
-            | xargs -n1 basename | sed 's/\.py$//' | sort \
-            | awk -v s=${{ matrix.shard }} -v n=6 'NR % n == s')
+          modules=$(grep -c 'def test' src/bkr/inttest/server/selenium/test_*.py \
+            | sed 's|.*/||; s|\.py:| |' | sort -k2,2nr -k1,1 \
+            | awk -v s=${{ matrix.shard }} -v n=6 '{
+                m = 0; for (i = 1; i < n; i++) if (load[i] < load[m]) m = i
+                load[m] += $2; if (m == s) print $1 }')
           echo "Shard ${{ matrix.shard }} modules:"; echo "$modules"
           rc=0
           for m in $modules; do
