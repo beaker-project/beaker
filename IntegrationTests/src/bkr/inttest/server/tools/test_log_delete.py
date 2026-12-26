@@ -10,10 +10,7 @@ import errno
 import shutil
 import tempfile
 import sys
-try:
-    from unittest import mock
-except ImportError:
-    import mock
+from sqlalchemy import event
 from sqlalchemy.sql import and_
 from bkr.common import __version__
 from bkr.server.model import (LogRecipe, Job, RenderedKickstart,
@@ -313,9 +310,13 @@ class RemoteLogDeletionTest(DatabaseTestCase):
         # a clean slate.
         session.expunge_all()
 
-        with mock.patch.object(RecipeTask, '__new__', side_effect=AssertionError):
-            with mock.patch.object(RecipeTaskResult, '__new__', side_effect=AssertionError):
-                self.assertEqual(log_delete.log_delete(), 0)  # exit status
+        def fail_on_load(target, context):
+            raise AssertionError('%r should not be loaded' % type(target))
+
+        for cls in (RecipeTask, RecipeTaskResult):
+            event.listen(cls, 'load', fail_on_load)
+            self.addCleanup(event.remove, cls, 'load', fail_on_load)
+        self.assertEqual(log_delete.log_delete(), 0)  # exit status
 
         # Check that we really deleted something, if not the test setup was faulty.
         with session.begin():
