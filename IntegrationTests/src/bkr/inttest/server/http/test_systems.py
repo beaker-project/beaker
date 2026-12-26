@@ -10,8 +10,9 @@ import uuid
 import requests
 from six import text_type
 from bkr.server.database import session
-from bkr.inttest import data_setup, get_server_base, DatabaseTestCase
-from bkr.server.model import Cpu, Job, Disk, SystemPermission, SystemStatus
+from bkr.inttest import assertions, data_setup, get_server_base, DatabaseTestCase
+from bkr.server.model import Cpu, Hypervisor, Job, Disk, PowerType, ReleaseAction, \
+        SystemPermission, SystemStatus
 from bkr.inttest.server.requests_utils import patch_json, login as requests_login
 
 
@@ -496,3 +497,214 @@ class SystemHTTPTest(DatabaseTestCase):
             self.assertEqual(system.activity[0].field_name, u'Owner')
             self.assertEqual(system.activity[0].action, u'Changed')
             self.assertEqual(system.activity[0].new_value, u'z' * max_new_value_length)
+
+    def patch_system(self, data):
+        s = requests.Session()
+        requests_login(s)
+        return patch_json(get_server_base() + 'systems/%s/' % self.system.fqdn,
+                session=s, data=data)
+
+    # https://bugzilla.redhat.com/show_bug.cgi?id=747086
+    def test_rename_system_no_lc(self):
+        with session.begin():
+            self.system.status = SystemStatus.manual
+            self.system.lab_controller = None
+        response = self.patch_system({'fqdn': u'zx81.example.com'})
+        response.raise_for_status()
+        self.assertEqual(response.headers['Location'],
+                get_server_base() + 'view/zx81.example.com')
+        with session.begin():
+            session.expire_all()
+            self.assertEqual(self.system.fqdn, u'zx81.example.com')
+
+    def test_rename_system_duplicate(self):
+        with session.begin():
+            existing = data_setup.create_system(fqdn=u'existingsystem.test-systems')
+        response = self.patch_system({'fqdn': existing.fqdn})
+        self.assertEqual(response.status_code, 409)
+        self.assertEqual(response.text, 'System %s already exists' % existing.fqdn)
+
+    # https://bugzilla.redhat.com/show_bug.cgi?id=683003
+    def test_forces_fqdn_to_lowercase(self):
+        self.patch_system({'fqdn': u'LooOOool'}).raise_for_status()
+        with session.begin():
+            session.expire_all()
+            self.assertEqual(self.system.fqdn, u'looooool')
+
+    def test_update_system(self):
+        orig_date_modified = datetime.datetime(2020, 1, 1)
+        with session.begin():
+            self.system.date_modified = orig_date_modified
+        self.patch_system({
+            'vendor': u'Sinclair',
+            'model': u'ZX80',
+            'serial_number': u'12345',
+            'mac_address': u'aa:bb:cc:dd:ee:ff',
+            'hypervisor': u'KVM',
+        }).raise_for_status()
+        with session.begin():
+            session.expire_all()
+            self.assertEqual(self.system.vendor, u'Sinclair')
+            self.assertEqual(self.system.model, u'ZX80')
+            self.assertEqual(self.system.serial, u'12345')
+            self.assertEqual(self.system.mac_address, u'aa:bb:cc:dd:ee:ff')
+            self.assertEqual(self.system.hypervisor, Hypervisor.by_name(u'KVM'))
+            self.assertGreater(self.system.date_modified, orig_date_modified)
+
+    # https://bugzilla.redhat.com/show_bug.cgi?id=749441
+    def test_mac_address_with_unicode(self):
+        bad_mac_address = u'aяяяяяяяяяяяяяяяяя'
+        response = self.patch_system({'mac_address': bad_mac_address})
+        response.raise_for_status()
+        self.assertEqual(response.json()['mac_address'], bad_mac_address)
+        with session.begin():
+            session.expire_all()
+            self.assertEqual(self.system.mac_address, bad_mac_address)
+
+    def test_change_status(self):
+        orig_date_modified = datetime.datetime(2020, 1, 1)
+        with session.begin():
+            self.system.date_modified = orig_date_modified
+            self.system.status_durations[0].start_time = orig_date_modified
+        self.patch_system({'status': u'Broken'}).raise_for_status()
+        with session.begin():
+            session.expire_all()
+            self.assertEqual(self.system.status, SystemStatus.broken)
+            self.assertEqual(len(self.system.status_durations), 2)
+            self.assertEqual(self.system.status_durations[0].status,
+                    SystemStatus.broken)
+            assertions.assert_datetime_within(
+                    self.system.status_durations[0].start_time,
+                    tolerance=datetime.timedelta(seconds=60),
+                    reference=datetime.datetime.utcnow())
+            self.assertIsNone(self.system.status_durations[0].finish_time)
+            self.assertIsNotNone(self.system.status_durations[1].finish_time)
+            assertions.assert_durations_not_overlapping(
+                    self.system.status_durations)
+            self.assertGreater(self.system.date_modified, orig_date_modified)
+
+    # https://bugzilla.redhat.com/show_bug.cgi?id=746774
+    def test_change_status_with_same_timestamps(self):
+        # create two SystemStatusDuration rows with the same timestamp
+        # (that is, within the same second)
+        with session.begin():
+            self.system.status = SystemStatus.removed
+            session.flush()
+            self.system.status = SystemStatus.automated
+        self.patch_system({'status': u'Broken'}).raise_for_status()
+        with session.begin():
+            session.expire_all()
+            self.assertEqual(self.system.status, SystemStatus.broken)
+
+    def test_add_and_remove_arch(self):
+        orig_date_modified = datetime.datetime(2020, 1, 1)
+        for arches in ([u'i386', u's390'], [u's390']):
+            with session.begin():
+                self.system.date_modified = orig_date_modified
+            self.patch_system({'arches': arches}).raise_for_status()
+            with session.begin():
+                session.expire_all()
+                self.assertEqual(sorted(a.arch for a in self.system.arch), arches)
+                self.assertGreater(self.system.date_modified, orig_date_modified)
+
+    def test_change_owner(self):
+        with session.begin():
+            new_owner = data_setup.create_user()
+        self.patch_system({'owner': {'user_name': new_owner.user_name}}).raise_for_status()
+        with session.begin():
+            session.expire_all()
+            self.assertEqual(self.system.owner, new_owner)
+
+    def test_cannot_set_owner_to_invalid_user(self):
+        response = self.patch_system({'owner': {'user_name': u'$!7676'}})
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.text, 'No such user $!7676')
+
+    def test_unprivileged_user_cannot_see_power_settings(self):
+        with session.begin():
+            self.system.power.power_passwd = u'midnight'
+            user = data_setup.create_user(password=u'password')
+        s = requests.Session()
+        requests_login(s, user=user.user_name, password=u'password')
+        response = s.get(get_server_base() + 'systems/%s/' % self.system.fqdn,
+                headers={'Accept': 'application/json'})
+        response.raise_for_status()
+        self.assertNotIn('midnight', response.text)
+
+    def test_update_power(self):
+        orig_date_modified = datetime.datetime(2020, 1, 1)
+        with session.begin():
+            self.system.date_modified = orig_date_modified
+            old_address = self.system.power.power_address
+        self.patch_system({
+            'power_address': u'nowhere.example.com',
+            'power_user': u'asdf',
+            'power_password': u'meh',
+            'power_quiescent_period': 66,
+            'release_action': u'LeaveOn',
+        }).raise_for_status()
+        with session.begin():
+            session.expire_all()
+            self.assertGreater(self.system.date_modified, orig_date_modified)
+            self.assertEqual(self.system.power.power_quiescent_period, 66)
+            self.assertEqual(self.system.power.power_address, u'nowhere.example.com')
+            self.assertEqual(self.system.power.power_user, u'asdf')
+            self.assertEqual(self.system.power.power_passwd, u'meh')
+            self.assertEqual(self.system.release_action, ReleaseAction.leave_on)
+            changes = dict((a.field_name, (a.old_value, a.new_value))
+                    for a in self.system.activity)
+            self.assertEqual(changes, {
+                u'power_address': (old_address, u'nowhere.example.com'),
+                u'power_user': (u'********', u'********'),
+                u'power_passwd': (u'********', u'********'),
+                u'power_quiescent_period': (u'5', u'66'),
+                u'release_action': (u'PowerOff', u'LeaveOn'),
+            })
+
+    # https://bugzilla.redhat.com/show_bug.cgi?id=1145867
+    def test_new_power_settings(self):
+        with session.begin():
+            self.system = data_setup.create_system(
+                    lab_controller=self.lab_controller, with_power=False)
+        self.patch_system({
+            'power_type': u'virsh',
+            'power_address': u'qemu+ssh:10.10.10.10',
+            'power_user': u'root',
+            'power_password': u'',
+            'power_id': self.system.fqdn,
+            'power_quiescent_period': 5,
+        }).raise_for_status()
+        with session.begin():
+            session.expire_all()
+            self.assertEqual(len(self.system.activity), 6)
+            changes = dict((a.field_name, a.new_value) for a in self.system.activity)
+            self.assertEqual(changes, {
+                u'power_type': u'virsh',
+                u'power_address': u'qemu+ssh:10.10.10.10',
+                u'power_user': u'********',
+                u'power_passwd': u'********',
+                u'power_id': self.system.fqdn,
+                u'power_quiescent_period': u'5',
+            })
+
+    # https://bugzilla.redhat.com/show_bug.cgi?id=1059535
+    def test_activity_is_not_logged_when_leaving_power_settings_empty(self):
+        # The bug was that we were recording a change to power_user or
+        # power_passwd because it changed from NULL to ''.
+        with session.begin():
+            self.system.power.power_type = PowerType.lazy_create(name=u'ilo')
+            self.system.power.power_user = None
+            self.system.power.power_passwd = None
+            self.system.power.power_id = None
+            PowerType.lazy_create(name=u'drac')
+            self.assertEqual(len(self.system.activity), 0)
+        # change power type but leave the other fields empty
+        self.patch_system({
+            'power_type': u'drac',
+            'power_user': u'',
+            'power_password': u'',
+            'power_id': u'',
+        }).raise_for_status()
+        with session.begin():
+            session.expire_all()
+            self.assertEqual([a.field_name for a in self.system.activity], [u'power_type'])

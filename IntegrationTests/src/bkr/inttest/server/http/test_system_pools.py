@@ -154,6 +154,31 @@ class SystemPoolHTTPTest(DatabaseTestCase):
         self.assertEqual(response.text, "System 'nosuchsystem' does not exist")
 
 
+    # https://bugzilla.redhat.com/show_bug.cgi?id=917745
+    def test_add_system_to_pool_twice(self):
+        orig_date_modified = datetime.datetime(2020, 1, 1)
+        with session.begin():
+            system = data_setup.create_system(owner=self.owner)
+            system.date_modified = orig_date_modified
+        s = requests.Session()
+        send_login(s, user=self.owner.user_name, password=u'theowner')
+        response = post_json(get_server_base() + 'pools/%s/systems/' % self.pool.name,
+                session=s, data={'fqdn': system.fqdn})
+        response.raise_for_status()
+        with session.begin():
+            session.expire_all()
+            self.assertEqual(system.pools, [self.pool])
+            self.assertGreater(system.date_modified, orig_date_modified)
+            system.date_modified = orig_date_modified
+        # add again, this is a no-op
+        response = post_json(get_server_base() + 'pools/%s/systems/' % self.pool.name,
+                session=s, data={'fqdn': system.fqdn})
+        response.raise_for_status()
+        with session.begin():
+            session.expire_all()
+            self.assertEqual(system.pools, [self.pool])
+            self.assertEqual(system.date_modified, orig_date_modified)
+
     def test_remove_system_from_pool(self):
         with session.begin():
             system = data_setup.create_system(owner=self.owner)

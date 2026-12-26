@@ -12,6 +12,7 @@ from bkr.inttest import data_setup, get_server_base, DatabaseTestCase, \
 from bkr.inttest.server.requests_utils import login as requests_login, \
         patch_json, post_json
 from bkr.server.database import session
+from bkr.server.model import SystemActivity, SystemPermission
 
 class SystemLoanHTTPTest(DatabaseTestCase):
 
@@ -79,3 +80,113 @@ class SystemLoanHTTPTest(DatabaseTestCase):
                 'loan has been returned by admin.'
                 % get_server_base(),
                 msg.get_payload(decode=True).decode('utf8'))
+
+
+class SystemLoanPermissionsHTTPTest(DatabaseTestCase):
+
+    def setUp(self):
+        with session.begin():
+            self.owner = data_setup.create_user(password=u'password')
+            self.user = data_setup.create_user(password=u'password')
+            self.system = data_setup.create_system(owner=self.owner, shared=False)
+
+    def lend(self, recipient, comment=None, as_user=None):
+        s = requests.Session()
+        if as_user:
+            requests_login(s, user=as_user.user_name, password=u'password')
+        else:
+            requests_login(s)
+        return post_json(get_server_base() + 'systems/%s/loans/' % self.system.fqdn,
+                session=s, data={'recipient': recipient, 'comment': comment})
+
+    def return_loan(self, as_user):
+        s = requests.Session()
+        requests_login(s, user=as_user.user_name, password=u'password')
+        return patch_json(get_server_base() + 'systems/%s/loans/+current' % self.system.fqdn,
+                session=s, data={'finish': 'now'})
+
+    def check_loaned_to(self, user):
+        with session.begin():
+            session.expire_all()
+            self.assertEqual(self.system.loaned, user)
+
+    def check_latest_activity(self, field_name, old_value, new_value):
+        activity = self.system.dyn_activity\
+                .filter(SystemActivity.field_name == field_name).first()
+        self.assertEqual(activity.action, u'Changed')
+        self.assertEqual(activity.service, u'HTTP')
+        self.assertEqual(activity.old_value, old_value)
+        self.assertEqual(activity.new_value, new_value)
+
+    def test_return_loan(self):
+        comment = u'As I pee, sir, I see Pisa!'
+        user_name = self.user.user_name
+        response = self.lend({'user_name': user_name}, comment)
+        response.raise_for_status()
+        self.assertEqual(response.json()['comment'], comment)
+        self.check_loaned_to(self.user)
+        with session.begin():
+            self.assertEqual(self.system.loan_comment, comment)
+            self.check_latest_activity(u'Loaned To', u'', user_name)
+            self.check_latest_activity(u'Loan Comment', u'', comment)
+        self.return_loan(as_user=self.user).raise_for_status()
+        self.check_loaned_to(None)
+        with session.begin():
+            self.assertIsNone(self.system.loan_comment)
+            self.check_latest_activity(u'Loaned To', user_name, u'')
+            self.check_latest_activity(u'Loan Comment', comment, u'')
+
+    def test_can_lend_when_system_has_user(self):
+        with session.begin():
+            self.system.user = self.user
+        self.lend({'user_name': self.user.user_name}).raise_for_status()
+        self.check_loaned_to(self.user)
+
+    def test_owner_can_borrow(self):
+        self.lend({'user_name': self.owner.user_name}, as_user=self.owner).raise_for_status()
+        self.check_loaned_to(self.owner)
+
+    def test_can_not_change_loan_when_system_has_loanee_and_not_admin(self):
+        with session.begin():
+            user2 = data_setup.create_user()
+            self.system.user = self.user
+            self.system.loaned = self.user
+        response = self.lend({'user_name': user2.user_name}, as_user=self.user)
+        self.assertEqual(response.status_code, 403)
+        self.check_loaned_to(self.user)
+
+    def test_can_change_loan_when_system_has_loanee(self):
+        with session.begin():
+            user2 = data_setup.create_user()
+            self.system.user = self.user
+            self.system.loaned = self.user
+        self.lend({'user_name': user2.user_name}).raise_for_status()
+        self.check_loaned_to(user2)
+        with session.begin():
+            self.check_latest_activity(u'Loaned To', self.user.user_name, user2.user_name)
+
+    def test_user_with_perms_can_borrow(self):
+        with session.begin():
+            self.system.custom_access_policy.add_rule(
+                    permission=SystemPermission.loan_self, user=self.user)
+        self.lend(None, as_user=self.user).raise_for_status()
+        self.check_loaned_to(self.user)
+
+    def test_user_with_borrow_perms_cannot_lend(self):
+        with session.begin():
+            self.system.custom_access_policy.add_rule(
+                    permission=SystemPermission.loan_self, user=self.user)
+            loanee = data_setup.create_user()
+        response = self.lend({'user_name': loanee.user_name}, as_user=self.user)
+        self.assertEqual(response.status_code, 403)
+        self.assertIn('cannot lend this system to %s' % loanee.user_name, response.text)
+        self.check_loaned_to(None)
+
+    def test_cannot_lend_to_invalid_user(self):
+        with session.begin():
+            self.system.custom_access_policy.add_rule(
+                    permission=SystemPermission.loan_any, user=self.user)
+        loanee_name = "this_is_not_a_valid_user_name_for_any_test"
+        response = self.lend({'user_name': loanee_name}, as_user=self.user)
+        self.assertEqual(response.status_code, 400)
+        self.assertIn('user name %s is invalid' % loanee_name, response.text)

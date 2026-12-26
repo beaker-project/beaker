@@ -3,10 +3,8 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-import datetime
 from selenium.webdriver.support.ui import Select
-from bkr.server.model import SystemStatus, SSHPubKey, RenderedKickstart, \
-    ConfigItem, User, Provision, SystemPermission
+from bkr.server.model import SystemPermission
 from bkr.inttest.server.selenium import WebDriverTestCase
 from bkr.inttest.server.webdriver_utils import login, BootstrapSelect
 from bkr.server.database import session
@@ -109,91 +107,6 @@ class SystemProvisionWebUITest(WebDriverTestCase):
         provision = self.go_to_provision_tab(system)
         provision.find_element_by_xpath('.//p[normalize-space(text())='
                                         '"You do not have access to provision this system."]')
-
-    def test_provision(self):
-        with session.begin():
-            user = data_setup.create_user(password=u'testing')
-            system = data_setup.create_system(status=SystemStatus.manual,
-                                              lab_controller=self.lc)
-            system.reserve_manually(service=u'testdata', user=user)
-        b = self.browser
-        login(b, user=user.user_name, password='testing')
-        provision = self.go_to_provision_tab(system)
-        self.select_distro_tree(self.distro_tree)
-        provision.find_element_by_xpath('.//button[text()="Provision"]').click()
-        b.find_element_by_xpath(
-            './/div[contains(@class, "modal")]//button[text()="OK"]').click()
-        b.find_element_by_xpath('//div[contains(@class, "alert-success")]'
-                                '/h4[text()="Provisioning successful"]')
-        with session.begin():
-            self.assertEqual(system.installations[0].distro_tree, self.distro_tree)
-            self.assertEqual(system.command_queue[0].action, 'on')
-            self.assertEqual(system.command_queue[1].action, 'off')
-            self.assertEqual(system.command_queue[2].action, 'configure_netboot')
-            self.assertEqual(system.command_queue[3].action, 'clear_logs')
-
-    def test_provision_with_ssh_key(self):
-        with session.begin():
-            user = data_setup.create_user(password=u'testing')
-            user.sshpubkeys.append(SSHPubKey(u'ssh-rsa', u'AAAAvalidkeyyeah', u'user@host'))
-            system = data_setup.create_system(status=SystemStatus.manual,
-                                              lab_controller=self.lc)
-            system.reserve_manually(service=u'testdata', user=user)
-        b = self.browser
-        login(b, user=user.user_name, password='testing')
-        provision = self.go_to_provision_tab(system)
-        self.select_distro_tree(self.distro_tree)
-        provision.find_element_by_xpath('.//button[text()="Provision"]').click()
-        b.find_element_by_xpath(
-            './/div[contains(@class, "modal")]//button[text()="OK"]').click()
-        b.find_element_by_xpath('//div[contains(@class, "alert-success")]'
-                                '/h4[text()="Provisioning successful"]')
-        with session.begin():
-            kickstart = RenderedKickstart.query.order_by(RenderedKickstart.id.desc()).first()
-            self.assertIn('ssh-rsa AAAAvalidkeyyeah user@host', kickstart.kickstart)
-
-    def test_provision_rejected_with_expired_root_password(self):
-        with session.begin():
-            user = data_setup.create_user(password=u'testing')
-            user.root_password = "MothersMaidenName"
-            user.rootpw_changed = datetime.datetime.utcnow() - datetime.timedelta(days=35)
-            ConfigItem.by_name('root_password_validity').set(30,
-                                                             user=User.by_user_name(
-                                                                 data_setup.ADMIN_USER))
-            system = data_setup.create_system(status=SystemStatus.manual,
-                                              lab_controller=self.lc)
-            system.reserve_manually(service=u'testdata', user=user)
-        b = self.browser
-        login(b, user=user.user_name, password='testing')
-        provision = self.go_to_provision_tab(system)
-        self.select_distro_tree(self.distro_tree)
-        provision.find_element_by_xpath('.//button[text()="Provision"]').click()
-        b.find_element_by_xpath(
-            './/div[contains(@class, "modal")]//button[text()="OK"]').click()
-        self.assertIn('root password has expired',
-                      provision.find_element_by_class_name('alert-error').text)
-
-    # https://bugzilla.redhat.com/show_bug.cgi?id=886875
-    def test_kernel_option_with_multiple_values(self):
-        with session.begin():
-            user = data_setup.create_user(password=u'testing')
-            system = data_setup.create_system(status=SystemStatus.manual,
-                                              lab_controller=self.lc)
-            system.provisions[self.distro_tree.arch] = \
-                Provision(arch=self.distro_tree.arch,
-                          kernel_options=u'key1=value1 key1=value2 key1 key2=value key3')
-            system.reserve_manually(service=u'testdata', user=user)
-        b = self.browser
-        login(b, user=user.user_name, password='testing')
-        provision = self.go_to_provision_tab(system)
-        self.select_distro_tree(self.distro_tree)
-        provision.find_element_by_xpath('.//button[text()="Provision"]').click()
-        b.find_element_by_xpath(
-            './/div[contains(@class, "modal")]//button[text()="OK"]').click()
-        b.find_element_by_xpath('//div[contains(@class, "alert-success")]'
-                                '/h4[text()="Provisioning successful"]')
-        self.assertTrue(u'key1=value1 key1=value2 key2=value key3' in \
-                     system.installations[0].kernel_options)
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1144195
     def test_refreshing_commands_grid_is_triggered_by_provision(self):
