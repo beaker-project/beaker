@@ -105,3 +105,16 @@ class RetryTransportLoggingTestCase(RetryTransportMixin, unittest.TestCase):
                           failures = self.DEFAULT_RETRY_COUNT + 1)
         expected = list(range(self.DEFAULT_RETRY_COUNT, 0, -1))
         self.assertEqual(self.get_retry_counts(), expected)
+
+
+class ProxyAuthenticationTest(unittest.TestCase):
+
+    def test_sends_user_and_password(self):
+        connection = xmlrpc_interface.TimeoutHTTPProxyConnection(
+                'beaker.example.com', 'proxy.example.com',
+                proxy_user='user', proxy_password='secret')
+        headers = []
+        connection.putheader = lambda *args: headers.append(args)
+        connection._add_auth_proxy_header()
+        self.assertEqual(headers,
+                [('Proxy-Authorization', 'Basic dXNlcjpzZWNyZXQ=')])

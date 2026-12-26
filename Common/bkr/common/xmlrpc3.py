@@ -74,7 +74,7 @@ class TimeoutHTTPProxyConnection(TimeoutHTTPConnection):
         if not self.proxy_user:
             return
         userpass = "%s:%s" % (self.proxy_user, self.proxy_password)
-        enc_userpass = base64.encodebytes(userpass).strip()  # pylint: disable=no-member
+        enc_userpass = base64.b64encode(userpass.encode()).decode()
         self.putheader("Proxy-Authorization", "Basic %s" % enc_userpass)
 
     def set_host_and_port(self, host, port):
