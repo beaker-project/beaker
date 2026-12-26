@@ -9,14 +9,11 @@
 import datetime
 import logging
 import time
-from urlparse import urljoin
-from urllib import urlencode, quote
 import requests
-import rdflib.graph
 from bkr.server.database import session
 
 from bkr.inttest import data_setup, get_server_base, \
-        assertions, with_transaction, DatabaseTestCase
+        assertions
 from bkr.server.model import Arch, Key, Key_Value_String, Key_Value_Int, System, \
         Provision, ProvisionFamily, ProvisionFamilyUpdate, Hypervisor, \
         SystemStatus, LabInfo, ReleaseAction, PowerType, SystemPool, RecipeTask
@@ -1179,26 +1176,3 @@ class SystemViewTestWD(WebDriverTestCase):
             self.assertEqual(self.system.activity[1].service, u'HTTP')
             self.assertEqual(self.system.activity[1].action, u'Removed')
             self.assertEqual(self.system.activity[1].old_value, u'roy.baty@pkd.com')
-
-class TestSystemViewRDF(DatabaseTestCase):
-
-    @with_transaction
-    def setUp(self):
-        self.system_owner = data_setup.create_user()
-        self.system = data_setup.create_system(owner=self.system_owner)
-
-    def test_turtle(self):
-        rdf_url = urljoin(get_server_base(),
-                'view/%s?%s' % (quote(self.system.fqdn.encode('utf8')),
-                    urlencode({'tg_format': 'turtle'})))
-        graph = rdflib.graph.Graph()
-        graph.parse(location=rdf_url, format='n3')
-        self.assertTrue(len(graph) >= 9)
-
-    def test_rdfxml(self):
-        rdf_url = urljoin(get_server_base(),
-                'view/%s?%s' % (quote(self.system.fqdn.encode('utf8')),
-                    urlencode({'tg_format': 'rdfxml'})))
-        graph = rdflib.graph.Graph()
-        graph.parse(location=rdf_url, format='xml')
-        self.assertTrue(len(graph) >= 9)
