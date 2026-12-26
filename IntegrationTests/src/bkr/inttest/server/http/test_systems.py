@@ -11,7 +11,7 @@ import requests
 from six import text_type
 from bkr.server.database import session
 from bkr.inttest import data_setup, get_server_base, DatabaseTestCase
-from bkr.server.model import Cpu, Job, Disk, SystemPermission
+from bkr.server.model import Cpu, Job, Disk, SystemPermission, SystemStatus
 from bkr.inttest.server.requests_utils import patch_json, login as requests_login
 
 
@@ -437,6 +437,21 @@ class SystemHTTPTest(DatabaseTestCase):
             self.assertEqual(system.activity[-1].action, 'Changed')
             self.assertEqual(system.activity[-1].old_value, None)
             self.assertEqual(system.activity[-1].new_value, lc.fqdn)
+
+    # https://bugzilla.redhat.com/show_bug.cgi?id=664482
+    def test_cannot_change_lab_controller_while_system_in_use(self):
+        with session.begin():
+            system = data_setup.create_system(lab_controller=self.lab_controller,
+                    status=SystemStatus.manual)
+            system.reserve_manually(service=u'testdata', user=data_setup.create_user())
+        s = requests.Session()
+        requests_login(s)
+        response = patch_json(get_server_base() + 'systems/%s/' % system.fqdn,
+                session=s, data={'lab_controller_id': None})
+        self.assertEqual(response.status_code, 409)
+        self.assertEqual(response.text,
+                'Unable to change lab controller while system is in use '
+                '(return the system first)')
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1387109
     def test_can_set_zero_quiescent_period(self):

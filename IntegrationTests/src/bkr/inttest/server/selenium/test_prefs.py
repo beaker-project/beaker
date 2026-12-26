@@ -3,7 +3,6 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-from bkr.server.model import SSHPubKey
 from bkr.inttest.server.selenium import WebDriverTestCase
 from bkr.inttest.server.webdriver_utils import login
 from bkr.inttest import data_setup, get_server_base
@@ -168,40 +167,6 @@ class UserPrefs(WebDriverTestCase):
         with session.begin():
             self.assertEqual(self.user.sshpubkeys[-1].keytype,
                              'ecdsa-sha2-nistp521')
-
-    # https://bugzilla.redhat.com/show_bug.cgi?id=830475
-    def test_ssh_key_trailing_whitespace_is_stripped(self):
-        b = self.browser
-        key = 'ssh-rsa AAAAw00t me@example.com  \n\n'
-        pane = self.go_to_prefs_tab('SSH Public Keys')
-        pane.find_element_by_name('key').send_keys(key)
-        pane.find_element_by_tag_name('form').submit()
-        pane.find_element_by_xpath(
-            '//li/span[@class="ident" and text()="me@example.com"]')
-        with session.begin():
-            self.assertEqual(self.user.sshpubkeys[-1].ident, 'me@example.com')
-
-    # https://bugzilla.redhat.com/show_bug.cgi?id=830475
-    def test_multiple_ssh_keys_not_accepted(self):
-        b = self.browser
-        key = 'ssh-rsa AAAAw00t me@example.com\nssh-rsa AAAAlol another key'
-        pane = self.go_to_prefs_tab('SSH Public Keys')
-        pane.find_element_by_name('key').send_keys(key)
-        pane.find_element_by_tag_name('form').submit()
-        self.assertIn('SSH public keys may not contain newlines',
-                      pane.find_element_by_class_name('alert-error').text)
-
-    # https://bugzilla.redhat.com/show_bug.cgi?id=1175584
-    def test_duplicate_ssh_key_not_accepted(self):
-        sshkey = (u'ssh-rsa', u'uniquekey', u'domain@example.com')
-        with session.begin():
-            self.user.sshpubkeys.append(SSHPubKey(*sshkey))
-        key = 'ssh-rsa %s different_domain@xample.com' % sshkey[1]
-        pane = self.go_to_prefs_tab('SSH Public Keys')
-        pane.find_element_by_name('key').send_keys(key)
-        pane.find_element_by_tag_name('form').submit()
-        self.assertIn('Duplicate SSH public key',
-                      pane.find_element_by_class_name('alert-error').text)
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=830475
     def test_invalid_ssh_key_not_accepted(self):

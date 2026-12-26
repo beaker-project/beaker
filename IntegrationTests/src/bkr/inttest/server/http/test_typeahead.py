@@ -1,0 +1,52 @@
+
+# This program is free software; you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation; either version 2 of the License, or
+# (at your option) any later version.
+
+import requests
+from bkr.server.database import session
+from bkr.inttest import data_setup, get_server_base, DatabaseTestCase
+
+
+class TypeaheadHTTPTest(DatabaseTestCase):
+    """
+    Directly tests the HTTP interface for search suggestions.
+    """
+
+    def get_suggestions(self, path, **params):
+        response = requests.get(get_server_base() + path + '/+typeahead', params=params)
+        response.raise_for_status()
+        return response.json()['data']
+
+    def check_suggestions(self, path, name, expected):
+        self.assertEqual(self.get_suggestions(path, q=name), [expected])
+        everything = self.get_suggestions(path)
+        self.assertIn(expected, everything)
+        self.assertGreater(len(everything), 1)
+
+    def test_systems(self):
+        with session.begin():
+            system = data_setup.create_system(fqdn=data_setup.unique_name(u'sys%s.typeahead.invalid'))
+            data_setup.create_system()
+        self.check_suggestions('systems', system.fqdn,
+                {'fqdn': system.fqdn, 'tokens': [system.fqdn]})
+
+    def test_groups(self):
+        with session.begin():
+            group = data_setup.create_group(group_name=data_setup.unique_name(u'typeahead%sgroup'))
+            data_setup.create_group()
+        self.check_suggestions('groups', group.group_name,
+                {'group_name': group.group_name, 'display_name': group.display_name,
+                 'tokens': [group.group_name]})
+
+    def test_permissions(self):
+        self.check_suggestions('permissions', 'proxy_auth',
+                {'permission_name': 'proxy_auth', 'tokens': ['proxy_auth']})
+
+    def test_pools(self):
+        with session.begin():
+            pool = data_setup.create_system_pool(name=data_setup.unique_name(u'type-ahead pool%s'))
+            data_setup.create_system_pool()
+        self.check_suggestions('pools', pool.name,
+                {'name': pool.name, 'tokens': ['type', 'ahead', pool.name.split()[1]]})
