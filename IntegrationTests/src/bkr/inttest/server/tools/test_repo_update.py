@@ -67,11 +67,11 @@ class RepoUpdate(DatabaseTestCase):
         with session.begin():
             lab_controller = data_setup.create_labcontroller(fqdn=u'dummylab.example.invalid')
             distro_tree = data_setup.create_distro_tree(
-                                osmajor=OSMajor.lazy_create(osmajor=u'foobangmajor'),
+                                osmajor=u'foobangmajor',
                                 harness_dir=False,
                                 lab_controllers=[lab_controller])
             distro_tree = data_setup.create_distro_tree(
-                                osmajor=OSMajor.lazy_create(osmajor=u'foobazmajor'),
+                                osmajor=u'foobazmajor',
                                 harness_dir=False,
                                 lab_controllers=[lab_controller])
         run_command('repo_update.py', 'beaker-repo-update',
@@ -85,7 +85,7 @@ class RepoUpdate(DatabaseTestCase):
         osmajor = u'GreenBeretLinux99'
         with session.begin():
             lab_controller = data_setup.create_labcontroller(fqdn=u'dummylab.example.invalid')
-            distro_tree = data_setup.create_distro_tree(osmajor=OSMajor.lazy_create(osmajor=osmajor),
+            distro_tree = data_setup.create_distro_tree(osmajor=osmajor,
                                                         harness_dir=False,
                                                         lab_controllers=[lab_controller])
         local_harness_dir = tempfile.mkdtemp(suffix='local')

@@ -14,6 +14,7 @@ if sys.version_info[0] == 2:
     __requires__ = ['CherryPy < 3.0']
 
 from bkr.common import __version__
+from bkr.common.helpers import ensure_str
 from bkr.log import log_to_stream
 from bkr.server.model import OSMajor
 from bkr.server.util import load_config_or_exit, run_createrepo
@@ -132,7 +133,7 @@ def update_repos(baseurl, basepath):
     # We only sync repos for the OS majors that have existing trees in the lab controllers.
     for osmajor in OSMajor.in_any_lab():
         # urlgrabber < 3.9.1 doesn't handle unicode urls
-        osmajor = six.text_type(osmajor).encode('utf8')
+        osmajor = ensure_str(six.text_type(osmajor))
         dest = "%s/%s" % (basepath,osmajor)
         if os.path.islink(dest):
             continue # skip symlinks
