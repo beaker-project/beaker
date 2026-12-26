@@ -8,6 +8,7 @@
 
 import os, os.path
 import time
+import unittest
 import pkg_resources
 from bkr.common.helpers import ensure_binary
 from bkr.server.database import session
@@ -425,20 +426,27 @@ class ExternalWatchdogScriptTest(LabControllerTestCase):
 # These cases are really unit tests but they are here because I don't want to 
 # ship all these failure logs in the beaker-lab-controller package.
 
-def test_anaconda_failure_samples():
-    for filename in pkg_resources.resource_listdir('bkr.inttest.labcontroller',
-            'install-failure-logs'):
-        yield check_anaconda_failure_sample, filename
+class AnacondaFailureSamplesTest(unittest.TestCase):
 
-def check_anaconda_failure_sample(filename):
-    log = pkg_resources.resource_string('bkr.inttest.labcontroller',
-            'install-failure-logs/' + filename)
-    detector = InstallFailureDetector()
-    for line in log.splitlines():
-        failure_found = detector.feed(line)
-        if failure_found:
-            return
-    raise AssertionError('No failure found')
+    def check_anaconda_failure_sample(self, filename):
+        log = pkg_resources.resource_string('bkr.inttest.labcontroller',
+                'install-failure-logs/' + filename)
+        detector = InstallFailureDetector()
+        for line in log.splitlines():
+            failure_found = detector.feed(line)
+            if failure_found:
+                return
+        raise AssertionError('No failure found')
+
+def add_anaconda_failure_sample(filename):
+    def case(self):
+        self.check_anaconda_failure_sample(filename)
+    case.__name__ = 'test_' + os.path.splitext(filename)[0].replace('-', '_')
+    setattr(AnacondaFailureSamplesTest, case.__name__, case)
+
+for filename in pkg_resources.resource_listdir('bkr.inttest.labcontroller',
+        'install-failure-logs'):
+    add_anaconda_failure_sample(filename)
 
 # https://bugzilla.redhat.com/show_bug.cgi?id=1040794
 def test_unrelated_Oops_string_is_not_detected_as_panic():

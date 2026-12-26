@@ -24,15 +24,20 @@ binary_prefixes = {
     'Ti': 2**40,
 }
 
-def test_bytes_multiplier():
-    yield check_bytes_multiplier, 'bytes', 1
-    yield check_bytes_multiplier, 'B', 1
-    for prefix, multiplier in six.iteritems(decimal_prefixes):
-        yield check_bytes_multiplier, prefix + 'B', multiplier
-    for prefix, multiplier in six.iteritems(binary_prefixes):
-        yield check_bytes_multiplier, prefix + 'B', multiplier
+class BytesMultiplierTest(unittest.TestCase):
 
-def check_bytes_multiplier(units, expected):
-    actual = needpropertyxml.bytes_multiplier(units)
-    assert actual == expected, 'Units %s, expected %s, actual %s' % (
-            units, expected, actual)
+    def check_bytes_multiplier(self, units, expected):
+        self.assertEqual(needpropertyxml.bytes_multiplier(units), expected)
+
+def add_bytes_multiplier_case(units, expected):
+    def case(self):
+        self.check_bytes_multiplier(units, expected)
+    case.__name__ = 'test_bytes_multiplier_%s' % units
+    setattr(BytesMultiplierTest, case.__name__, case)
+
+add_bytes_multiplier_case('bytes', 1)
+add_bytes_multiplier_case('B', 1)
+for prefix, multiplier in six.iteritems(decimal_prefixes):
+    add_bytes_multiplier_case(prefix + 'B', multiplier)
+for prefix, multiplier in six.iteritems(binary_prefixes):
+    add_bytes_multiplier_case(prefix + 'B', multiplier)
