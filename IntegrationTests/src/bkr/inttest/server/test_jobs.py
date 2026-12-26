@@ -5,10 +5,14 @@
 # (at your option) any later version.
 
 import datetime
+import unittest
 import lxml.etree
 import pkg_resources
 from six import assertRaisesRegex
-from turbogears import testutil
+try:
+    from turbogears import testutil
+except ImportError:
+    testutil = None
 from bkr.server.database import session
 from bkr.server.bexceptions import BX
 from bkr.inttest import data_setup, with_transaction, DatabaseTestCase, get_server_base
@@ -18,6 +22,8 @@ class TestJobsController(DatabaseTestCase):
     maxDiff = None
 
     def setUp(self):
+        if testutil is None:
+            raise unittest.SkipTest('process_xmljob tests need TurboGears')
         session.begin()
         from bkr.server.rpc.jobs import Jobs
         self.controller = Jobs()
