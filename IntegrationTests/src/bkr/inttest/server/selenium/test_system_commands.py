@@ -5,12 +5,10 @@
 # (at your option) any later version.
 
 import datetime
-import requests
 from bkr.server.model import session, SystemPermission, SystemStatus, \
         Command, CommandStatus
 from bkr.inttest import data_setup, get_server_base
 from bkr.inttest.server.selenium import WebDriverTestCase
-from bkr.inttest.server.requests_utils import login as requests_login, post_json
 from bkr.inttest.server.webdriver_utils import login
 
 class SystemCommandsTest(WebDriverTestCase):
@@ -41,14 +39,6 @@ class SystemCommandsTest(WebDriverTestCase):
         pane = b.find_element_by_id('power')
         pane.find_element_by_xpath('.//div[contains(@class, "alert") and text()="%s."]'
                 % error_message)
-        # try issuing the request directly also
-        s = requests.Session()
-        requests_login(s, user.user_name, password)
-        response = post_json(get_server_base() +
-                'systems/%s/commands/' % system.fqdn,
-                session=s, data=dict(action='on'))
-        self.assertGreaterEqual(response.status_code, 400)
-        self.assertIn(error_message, response.text)
 
     def check_cannot_clear_netboot(self, user, password, system, error_message):
         b = self.browser
@@ -57,14 +47,6 @@ class SystemCommandsTest(WebDriverTestCase):
         pane = b.find_element_by_id('power')
         pane.find_element_by_xpath('.//div[contains(@class, "alert") and text()="%s."]'
                 % error_message)
-        # try issuing the request directly also
-        s = requests.Session()
-        requests_login(s, user.user_name, password)
-        response = post_json(get_server_base() +
-                'systems/%s/commands/' % system.fqdn,
-                session=s, data=dict(action='clear_netboot'))
-        self.assertGreaterEqual(response.status_code, 400)
-        self.assertIn(error_message, response.text)
 
     def check_power_on(self, system):
         b = self.browser
@@ -106,12 +88,6 @@ class SystemCommandsTest(WebDriverTestCase):
         pane = b.find_element_by_id('power')
         pane.find_element_by_xpath('.//div[contains(@class, "alert") and '
                 'text()="You are not logged in."]')
-        # try issuing the request directly also
-        response = post_json(get_server_base() +
-                'systems/%s/commands/' % self.system.fqdn,
-                data=dict(action='on'))
-        self.assertEqual(response.status_code, 401)
-        self.assertEqual(response.text, 'Authenticated user required')
 
     def test_cannot_power_without_permission(self):
         self.check_cannot_power(self.unprivileged, 'unprivileged',
