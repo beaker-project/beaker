@@ -23,7 +23,7 @@ from sqlalchemy.types import Integer, Unicode
 from bkr.server.config import update
 
 from bkr.server.model.sql import ConditionalInsert
-from bkr.server.model.tasklibrary import TaskLibrary
+from bkr.server.model.tasklibrary import Task, TaskLibrary
 
 
 class ConditionalInsertTest(unittest.TestCase):
@@ -225,3 +225,10 @@ class TaskLibraryTest(unittest.TestCase):
             repo_file = open_file(repo_filename, 'rb')
             recipe_repo_file = open_file(recipe_repo_filename, 'rb')
             self._assert_xml_equivalence(repo_file, recipe_repo_file)
+
+
+class TaskExpectedTimeTest(unittest.TestCase):
+
+    def test_expected_time(self):
+        self.assertEqual(Task(avg_time=300).expected_time(), '5 minutes')
+        self.assertEqual(Task(avg_time=5400).expected_time(), '1 hour, 30 minutes')
