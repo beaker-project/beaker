@@ -476,13 +476,25 @@ def report_problem(fqdn):
 
     :param fqdn: The system's fully-qualified domain name.
     :jsonparam string message: Description of the problem being reported.
+    :jsonparam int recipe_id: Optional id of the recipe which had the problem.
+        The report includes a link to it.
     :status 201: Problem report was created.
+    :status 400: The recipe does not exist.
     """
     system = _get_system_by_FQDN(fqdn)
     data = read_json_request(request)
     message = (data.get('message') or u'').strip()
+    recipe_id = data.get('recipe_id')
+    recipe = None
+    if recipe_id is not None:
+        if isinstance(recipe_id, bool) or not isinstance(recipe_id, six.integer_types):
+            raise BadRequest400('recipe_id must be an integer')
+        try:
+            recipe = Recipe.by_id(recipe_id)
+        except NoResultFound:
+            raise BadRequest400('Recipe not found')
     requester = identity.current.user
-    mail.system_problem_report(system, message, reporter=requester)
+    mail.system_problem_report(system, message, recipe=recipe, reporter=requester)
     system.record_activity(user=requester, service=u'HTTP',
                            action=u'Reported problem', field=u'Status', new=message)
     # if we tracked problem reports we could return the details here

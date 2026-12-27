@@ -86,7 +86,7 @@ window.RecipeFqdnView = Backbone.View.extend({
     },
     sys_report_problem: function (evt) {
         system = this.model.get('resource').get('system')
-        new SystemReportProblemModal({model: system});
+        new SystemReportProblemModal({model: system, recipe_id: this.model.get('id')});
     },
 });
 

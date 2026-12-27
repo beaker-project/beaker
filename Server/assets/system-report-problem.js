@@ -14,7 +14,8 @@ window.SystemReportProblemModal = Backbone.View.extend({
         'submit form': 'submit',
         'hidden': 'remove',
     },
-    initialize: function () {
+    initialize: function (options) {
+        this.recipe_id = options.recipe_id;
         this.render();
         this.$el.modal();
         this.$('[name=message]').focus();
@@ -28,7 +29,8 @@ window.SystemReportProblemModal = Backbone.View.extend({
         this.$('button').button('loading');
         this.model.report_problem(
             this.$('[name=message]').val(),
-            {success: _.bind(this.save_success, this),
+            {recipe_id: this.recipe_id,
+             success: _.bind(this.save_success, this),
              error: _.bind(this.save_error, this)});
     },
     save_success: function () {

@@ -34,16 +34,16 @@ class SystemActionsHTTPTest(DatabaseTestCase):
         requests_login(self.requests_session, self.problem_reporter.user_name,
                 'password')
 
-    def post_message(self, path, message):
+    def post_message(self, path, message, **kwargs):
         response = post_json(get_server_base() +
                 'systems/%s/%s/' % (self.system.fqdn, path),
-                session=self.requests_session, data=dict(message=message))
+                session=self.requests_session, data=dict(message=message, **kwargs))
         self.assertEqual(response.status_code, 201)
 
-    def post_and_capture_mail(self, path, message):
+    def post_and_capture_mail(self, path, message, **kwargs):
         mail_capture_thread.start_capturing()
         try:
-            self.post_message(path, message)
+            self.post_message(path, message, **kwargs)
         finally:
             captured_mails = mail_capture_thread.stop_capturing()
         self.assertEqual(len(captured_mails), 1)
@@ -98,6 +98,36 @@ class SystemActionsHTTPTest(DatabaseTestCase):
                 self.problem_reporter.display_name)
         self.check_mail(rcpts, raw_msg, 'system-problem',
             payload, 'Problem reported for %s' % self.system.fqdn)
+
+    def test_report_problem_with_recipe(self):
+        with session.begin():
+            recipe = data_setup.create_completed_job().recipesets[0].recipes[0]
+        rcpts, raw_msg = self.post_and_capture_mail('problem-reports',
+                'testing problem', recipe_id=recipe.id)
+        payload = (
+            'A Beaker user has reported a problem with system \n'
+            '%s <%sview/%s>.\n\n'
+            'Reported by: %s\n'
+            'Related to: %s <%srecipes/%s>\n\n'
+            'Problem description:\n'
+            'testing problem'
+            % (self.system.fqdn, get_server_base(), self.system.fqdn,
+                self.problem_reporter.display_name,
+                recipe.t_id, get_server_base(), recipe.id))
+        self.check_mail(rcpts, raw_msg, 'system-problem',
+            payload, 'Problem reported for %s' % self.system.fqdn)
+
+    def test_report_problem_with_invalid_recipe(self):
+        for recipe_id, error in [
+                (0, 'Recipe not found'),
+                ('1', 'recipe_id must be an integer'),
+                (True, 'recipe_id must be an integer')]:
+            response = post_json(get_server_base() +
+                    'systems/%s/problem-reports/' % self.system.fqdn,
+                    session=self.requests_session,
+                    data={'message': 'testing problem', 'recipe_id': recipe_id})
+            self.assertEqual(response.status_code, 400)
+            self.assertEqual(response.text, error)
 
     def test_loan_request(self):
         rcpts, raw_msg = self.post_and_capture_mail('loan-requests', 'request loan')
