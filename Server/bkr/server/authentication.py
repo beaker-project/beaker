@@ -4,7 +4,6 @@
 # (at your option) any later version.
 
 import logging
-import socket
 
 import requests
 from flask import request
@@ -14,13 +13,11 @@ from bkr.server import identity
 from bkr.server.app import app
 from bkr.server.flask_util import auth_required, read_json_request
 from bkr.server.flask_util import Unauthorised401
+from bkr.server.kerberos_auth import KerberosLoginError, get_kerberos_user_name
 from bkr.server.model import User
 
 
 log = logging.getLogger(__name__)
-
-KRB_AUTH_PRINCIPAL = app.config.get("identity.krb_auth_principal")
-KRB_AUTH_KEYTAB = app.config.get("identity.krb_auth_keytab")
 
 OAUTH2_TOKEN_INFO_URL = app.config.get('identity.oauth2_token_info_url')
 OAUTH2_CLIENT_ID = app.config.get('identity.oauth2_client_id')
@@ -78,38 +75,18 @@ def login_krbv():
     permission. The request body must be a JSON object containing krb_request.
     Proxy_user is optional.
 
-    :jsonparam base64-encoded-string krb_request: KRB_AP_REQ message containing
-        client credentials, as produced by :c:func:`krb5_mk_req`
+    :jsonparam base64-encoded-string krb_request: GSSAPI token for the
+        Kerberos mechanism, as produced by :c:func:`gss_init_sec_context`
+        without mutual authentication
     :jsonparam string proxy_user: Username on whose behalf the caller is proxying
     """
-    import krbV
-    import base64
-
     payload = read_json_request(request)
-    krb_request = payload.get('krb_request')
     proxy_user = payload.get('proxy_user')
 
-    context = krbV.default_context()
-    server_principal = krbV.Principal(name=KRB_AUTH_PRINCIPAL, context=context)
-    server_keytab = krbV.Keytab(name=KRB_AUTH_KEYTAB, context=context)
-
-    auth_context = krbV.AuthContext(context=context)
-    auth_context.flags = krbV.KRB5_AUTH_CONTEXT_DO_SEQUENCE | krbV.KRB5_AUTH_CONTEXT_DO_TIME
-    auth_context.addrs = (
-        socket.gethostbyaddr(request.remote_addr), 0, request.remote_addr, 0)
-
-    # decode and read the authentication request
-    decoded_request = base64.decodestring(krb_request)
-    auth_context, opts, server_principal, cache_credentials = context.rd_req(
-        decoded_request,
-        server=server_principal,
-        keytab=server_keytab,
-        auth_context=auth_context,
-        options=krbV.AP_OPTS_MUTUAL_REQUIRED)
-    cprinc = cache_credentials[2]
-
-    # remove @REALM
-    username = cprinc.name.split("@")[0]
+    try:
+        username = get_kerberos_user_name(payload.get('krb_request'))
+    except KerberosLoginError as e:
+        raise Unauthorised401(u'Kerberos login failed: %s' % e)
     user = User.by_user_name(username)
     if user is None:
         raise Unauthorised401(u'Invalid username')

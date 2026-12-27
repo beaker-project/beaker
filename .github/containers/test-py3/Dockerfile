@@ -14,6 +14,6 @@ RUN dnf install -y 'dnf-command(config-manager)' \
         python3-requests python3-gssapi python3-simplejson python3-mysqlclient \
         python3-pytest python3-gunicorn python3-formencode \
         python3-prettytable python3-jinja2 python3-rdflib python3-gevent \
-        mariadb openldap-servers openldap-clients lsof nss_wrapper cpio \
+        mariadb openldap-servers openldap-clients lsof krb5-server nss_wrapper cpio \
         createrepo_c mtools syslinux ipxe-bootimgs \
     && dnf clean all

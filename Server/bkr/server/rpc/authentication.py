@@ -4,8 +4,6 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-import socket
-
 import requests
 
 from bkr.common.bexceptions import BX
@@ -14,8 +12,8 @@ from bkr.server.config import get
 from bkr.server.model import User
 from bkr.server.rpc import expose, register
 from bkr.server.authentication import (
-    OAUTH2_TOKEN_INFO_URL, OAUTH2_CLIENT_ID, OAUTH2_CLIENT_SECRET,
-    KRB_AUTH_PRINCIPAL, KRB_AUTH_KEYTAB)
+    OAUTH2_TOKEN_INFO_URL, OAUTH2_CLIENT_ID, OAUTH2_CLIENT_SECRET)
+from bkr.server.kerberos_auth import KerberosLoginError, get_kerberos_user_name
 
 
 class LoginException(BX):
@@ -139,40 +137,18 @@ class Auth(object):
         The caller may act as a proxy on behalf of another user by passing the
         *proxy_user* argument. This requires that the caller has 'proxy_auth'
         permission.
-        :param krb_request: KRB_AP_REQ message containing client credentials,
-        as produced by :c:func:`krb5_mk_req`
+        :param krb_request: GSSAPI token for the Kerberos mechanism, as produced
+        by :c:func:`gss_init_sec_context` without mutual authentication
         :type krb_request: base64-encoded string
         :param proxy_user: username on whose behalf the caller is proxying
         :type proxy_user: string or None
         This method is also available under the alias :meth:`auth.login_krbv`,
         for compatibility with `Kobo`_.
         """
-        import krbV
-        import base64
-        import cherrypy
-
-        context = krbV.default_context()
-        server_principal = krbV.Principal(name=KRB_AUTH_PRINCIPAL, context=context)
-        server_keytab = krbV.Keytab(name=KRB_AUTH_KEYTAB, context=context)
-
-        auth_context = krbV.AuthContext(context=context)
-        auth_context.flags = krbV.KRB5_AUTH_CONTEXT_DO_SEQUENCE | krbV.KRB5_AUTH_CONTEXT_DO_TIME
-        auth_context.addrs = (
-            socket.gethostbyname(cherrypy.request.remote_host), 0, cherrypy.request.remote_addr, 0)
-
-        # decode and read the authentication request
-        decoded_request = base64.decodestring(krb_request)
-        auth_context, opts, server_principal, cache_credentials = context.rd_req(
-            decoded_request,
-            server=server_principal,
-            keytab=server_keytab,
-            auth_context=auth_context,
-            options=krbV.AP_OPTS_MUTUAL_REQUIRED
-        )
-        cprinc = cache_credentials[2]
-
-        # remove @REALM
-        username = cprinc.name.split("@")[0]
+        try:
+            username = get_kerberos_user_name(krb_request)
+        except KerberosLoginError as e:
+            raise LoginException(u'Kerberos login failed: %s' % e)
         user = User.by_user_name(username)
         if user is None:
             raise LoginException(u'Invalid username')

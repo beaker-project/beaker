@@ -25,6 +25,7 @@ selenium.log
 /rpmbuild-output/
 /IntegrationTests/test-consoles/
 /IntegrationTests/test-harnessdir/
+/IntegrationTests/test-krb5/
 /IntegrationTests/test-logs/
 /IntegrationTests/test-tftpboot/
 /IntegrationTests/test-repos/

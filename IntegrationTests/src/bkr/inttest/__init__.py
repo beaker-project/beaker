@@ -49,6 +49,7 @@ from bkr.server import config
 from bkr.server.tools import ipxe_image
 from bkr.server.tests import data_setup
 from bkr.log import log_to_stream
+from bkr.inttest import kdc
 from bkr.inttest.mail_capture import MailCaptureThread
 
 # hack to make turbogears.testutil not do dumb stuff at import time
@@ -460,6 +461,10 @@ def setup_package():
 
     global processes
     processes = []
+    if kdc.is_installed():
+        kdc.setup()
+        processes.append(Process('krb5kdc', args=[kdc.find('krb5kdc'), '-n'],
+                                 listen_port=kdc.PORT))
     if 'BEAKER_SERVER_BASE_URL' not in os.environ:
         # need to start the server ourselves
         if PY2:
@@ -507,4 +512,5 @@ def teardown_package():
         cleanup_openstack()
 
     mail_capture_thread.stop()
+    kdc.cleanup()
     cleanup_slapd()
