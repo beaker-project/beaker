@@ -6,10 +6,6 @@
 from bkr.server.database import session
 import urllib
 
-try:
-    import krbV
-except ImportError:
-    krbV = None
 from bkr.inttest import data_setup, with_transaction, get_server_base
 from bkr.inttest.server.selenium import WebDriverTestCase
 from bkr.inttest.server.webdriver_utils import login

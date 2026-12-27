@@ -3,48 +3,14 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-from bkr.server import config
 from bkr.server.database import session
 from six.moves import xmlrpc_client
 from six import assertRaisesRegex
-from unittest import SkipTest
-
-try:
-    import krbV
-except ImportError:
-    krbV = None
 from bkr.inttest import data_setup
 from bkr.inttest.server.rpc import XmlRpcTestCase
 
 
 class XmlRpcLoginTest(XmlRpcTestCase):
-
-    def test_krb_login(self):
-        if not krbV:
-            raise SkipTest('krbV module not found')
-        server_princ_name = config.get(
-            'identity.krb_auth_principal', None)
-        if not server_princ_name:  # XXX FIXME dead test
-            raise SkipTest('server not configured for krbV')
-
-        # build krb request
-        ctx = krbV.default_context()
-        try:
-            ccache = ctx.default_ccache()
-            client_princ = ccache.principal()
-        except krbV.Krb5Error:
-            raise SkipTest('client ticket not found, run kinit first')
-        server_princ = krbV.Principal(name=server_princ_name, context=ctx)
-        ac = krbV.AuthContext(context=ctx)
-        ac.flags = krbV.KRB5_AUTH_CONTEXT_DO_SEQUENCE | krbV.KRB5_AUTH_CONTEXT_DO_TIME
-        ac.rcache = ctx.default_rcache()
-        ac, req = ctx.mk_req(server=sprinc, client=cprinc, auth_context=ac,
-                             ccache=ccache, options=krbV.AP_OPTS_MUTUAL_REQUIRED)
-        encoded_req = base64.encodestring(req)
-
-        # attempt to log in
-        server = self.get_server()
-        server.auth.login_krbv(encoded_req)
 
     def test_password_login(self):
         with session.begin():

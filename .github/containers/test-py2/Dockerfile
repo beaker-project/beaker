@@ -21,7 +21,7 @@ RUN printf '%s\n' \
     && rm -f /etc/yum.repos.d/ius-vault.repo
 
 RUN curl -fsSL -o /etc/yum.repos.d/beaker-server.repo https://beaker-project.org/yum/beaker-server-RedHatEnterpriseLinux.repo \
-    && yum install -y mariadb beaker-integration-tests yum-utils
+    && yum install -y mariadb beaker-integration-tests yum-utils krb5-server
 
 COPY beaker.spec /tmp/beaker.spec
 RUN yum-builddep -y /tmp/beaker.spec \

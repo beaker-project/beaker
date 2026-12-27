@@ -189,14 +189,10 @@ class HubProxy(object):
         target_name = gssapi.Name(get_server_principal(service, realm))
 
         try:
-            res = gssapi.raw.init_sec_context(target_name, creds, flags=(
+            res = gssapi.raw.init_sec_context(
+                target_name, creds, mech=gssapi.MechType.kerberos, flags=(
                     gssapi.RequirementFlag.out_of_sequence_detection |
-                    gssapi.RequirementFlag.replay_detection |
-                    gssapi.RequirementFlag.mutual_authentication |
-                    # This is a hack which causes GSSAPI to give us back a raw
-                    # KRB_AP_REQ token value, without GSSAPI header wrapping, which
-                    # is what the Beaker server is expecting in auth.login_krbv.
-                    gssapi.RequirementFlag.dce_style)
+                    gssapi.RequirementFlag.replay_detection)
             )
         except gssapi.raw.GSSError as ex:
             if ex.min_code == krb5kdc_err_s_principal_unknown:  # pylint: disable=no-member
