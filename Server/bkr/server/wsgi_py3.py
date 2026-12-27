@@ -41,6 +41,7 @@ import bkr.server.system_feeds
 import bkr.server.group
 import bkr.server.pools
 import bkr.server.tasks
+import bkr.server.distrotrees
 import bkr.server.jobs
 import bkr.server.recipes
 import bkr.server.recipesets
