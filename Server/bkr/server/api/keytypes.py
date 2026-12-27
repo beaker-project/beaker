@@ -56,7 +56,7 @@ def _validate_numeric(numeric):
     return numeric
 
 
-@app.route('/keytypes', methods=['GET'])
+@app.route('/key-types', methods=['GET'])
 def get_key_types():
     query = Key.query.order_by(Key.key_name)
     result = json_collection(query, columns={
@@ -67,12 +67,12 @@ def get_key_types():
     return jsonify(result)
 
 
-@app.route('/keytypes/<key_name>', methods=['GET'])
+@app.route('/key-types/<key_name>', methods=['GET'])
 def get_key_type(key_name):
     return jsonify(_serialize_key_type(_get_key_type(key_name)))
 
 
-@app.route('/keytypes', methods=['POST'])
+@app.route('/key-types', methods=['POST'])
 @admin_auth_required
 def create_key_type():
     data = read_json_request(request)
@@ -87,11 +87,11 @@ def create_key_type():
         session.add(key)
     response = jsonify(_serialize_key_type(key))
     response.status_code = 201
-    response.headers.add('Location', absolute_url('/keytypes/%s' % key.key_name))
+    response.headers.add('Location', absolute_url('/key-types/%s' % key.key_name))
     return response
 
 
-@app.route('/keytypes/<key_name>', methods=['PATCH'])
+@app.route('/key-types/<key_name>', methods=['PATCH'])
 @admin_auth_required
 def update_key_type(key_name):
     key = _get_key_type(key_name)
@@ -108,7 +108,7 @@ def update_key_type(key_name):
     return jsonify(_serialize_key_type(key))
 
 
-@app.route('/keytypes/<key_name>', methods=['DELETE'])
+@app.route('/key-types/<key_name>', methods=['DELETE'])
 @admin_auth_required
 def delete_key_type(key_name):
     key = _get_key_type(key_name)

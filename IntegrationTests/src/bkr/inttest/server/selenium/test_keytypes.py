@@ -9,7 +9,7 @@ from selenium.common.exceptions import NoSuchElementException
 from bkr.server.model import Key
 from bkr.inttest import get_server_base
 from bkr.inttest.server.selenium import WebDriverTestCase
-from bkr.inttest.server.webdriver_utils import login
+from bkr.inttest.server.webdriver_utils import login, click_menu_item
 from bkr.server.tests import data_setup
 from bkr.server.model import Key
 
@@ -18,6 +18,13 @@ class KeyTypesTest(WebDriverTestCase):
 
     def setUp(self):
         self.browser = self.get_browser()
+
+    def test_menu_link_opens_key_types_page(self):
+        b = self.browser
+        login(b)
+        click_menu_item(b, 'Admin', 'Key Types')
+        b.find_element_by_xpath('//title[text()="Key Types"]')
+        b.find_element_by_link_text('Add')
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1012404
     def test_add_key_type(self):
