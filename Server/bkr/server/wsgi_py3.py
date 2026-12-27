@@ -31,6 +31,7 @@ application = app
 
 import bkr.server.api.keytypes
 import bkr.server.api.retention_tags
+import bkr.server.api.settings
 import bkr.server.api.tags
 import bkr.server.authentication
 import bkr.server.activity

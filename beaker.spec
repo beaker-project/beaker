@@ -119,6 +119,7 @@ BuildRequires:  python3-sqlalchemy
 BuildRequires:  python3-lxml
 BuildRequires:  python3-ldap
 BuildRequires:  python3-rdflib
+BuildRequires:  python3-isodate
 BuildRequires:  python3-pwquality
 BuildRequires:  python3-rpm
 BuildRequires:  python3-netaddr
@@ -168,6 +169,7 @@ BuildRequires:  python-sqlalchemy >= 0.9
 BuildRequires:  python-lxml
 BuildRequires:  python-ldap
 BuildRequires:  python-rdflib >= 3.2.0
+BuildRequires:  python-isodate
 BuildRequires:  python-pwquality
 BuildRequires:  rpm-python
 BuildRequires:  python-netaddr
@@ -187,6 +189,7 @@ Requires:       python-decorator
 Requires:       python-lxml
 Requires:       python-ldap
 Requires:       python-rdflib >= 3.2.0
+Requires:       python-isodate
 Requires:       python-daemon
 Requires:       python-lockfile >= 0.9
 Requires:       python-gssapi
