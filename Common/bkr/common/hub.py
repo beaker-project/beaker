@@ -64,17 +64,7 @@ class HubProxy(object):
             transport_args = {'timeout': timeout}
             if self._hub_url.startswith("https://"):
                 TransportClass = retry_request_decorator(SafeCookieTransport)
-                if hasattr(ssl, 'create_default_context') and self._conf.get('CA_CERT'):
-                    ssl_context = ssl.create_default_context()
-                    ssl_context.load_verify_locations(cafile=self._conf['CA_CERT'])
-                    transport_args['context'] = ssl_context
-                elif (hasattr(ssl, '_create_unverified_context')
-                      and not self._conf.get('SSL_VERIFY', True)):
-                    # Python 2.6 doesn't have context argument for xmlrpclib.ServerProxy
-                    # therefore transport needs to be modified
-                    ssl_context = ssl._create_unverified_context()
-                    transport_args['context'] = ssl_context
-
+                transport_args['context'] = self._create_ssl_context()
             else:
                 TransportClass = retry_request_decorator(CookieTransport)
             self._transport = TransportClass(**transport_args)
@@ -95,6 +85,21 @@ class HubProxy(object):
             return getattr(self._hub, name)
         except:
             raise AttributeError("'%s' object has no attribute '%s'" % (self.__class__.__name__, name))
+
+    def _create_ssl_context(self):
+        """Return the SSL context for the hub, or None to use the default one."""
+        if hasattr(ssl, 'create_default_context') and self._conf.get('CA_CERT'):
+            context = ssl.create_default_context()
+            context.load_verify_locations(cafile=self._conf['CA_CERT'])
+            return context
+        if (hasattr(ssl, '_create_unverified_context')
+                and not self._conf.get('SSL_VERIFY', True)):
+            return ssl._create_unverified_context()
+        return None
+
+    def renew_ssl_context(self):
+        """Replace the SSL context, needed after gevent patches the ssl module."""
+        self._transport.context = self._create_ssl_context()
 
     def _login(self, force=False):
         """Login to the hub.

@@ -298,6 +298,7 @@ def main_loop(poller=None, conf=None):
     global shutting_down
     shutting_down = gevent.event.Event()
     gevent.monkey.patch_all(thread=False)
+    poller.hub.renew_ssl_context()
 
     # define custom signal handlers
     signal.signal(signal.SIGINT, shutdown_handler)

@@ -168,6 +168,7 @@ def main_loop(watchdog, conf):
     global shutting_down
     shutting_down = gevent.event.Event()
     gevent.monkey.patch_all(thread=False)
+    watchdog.hub.renew_ssl_context()
 
     signal.signal(signal.SIGINT, shutdown_handler)
     signal.signal(signal.SIGTERM, shutdown_handler)
