@@ -6,6 +6,7 @@
 
 import time
 import datetime
+import email
 import logging
 import re
 import urlparse
@@ -17,7 +18,7 @@ from bkr.server.model import TaskStatus, TaskResult, RecipeTaskResult, \
     CommandStatus, RecipeReservationCondition
 from bkr.inttest.server.selenium import WebDriverTestCase
 from bkr.inttest.server.webdriver_utils import login, is_text_present
-from bkr.inttest import data_setup, get_server_base
+from bkr.inttest import data_setup, get_server_base, mail_capture_thread
 from bkr.inttest.assertions import assert_sorted
 from bkr.inttest.server.requests_utils import post_json, put_json
 from bkr.inttest.assertions import assert_datetime_within
@@ -153,10 +154,16 @@ class TestRecipeView(WebDriverTestCase):
 
         b.find_element_by_xpath('//a[@class="report-problem"]').click()
         b.find_element_by_name('message').send_keys(u'a' + u'\u044f' * 100)
+        mail_capture_thread.start_capturing()
         b.find_element_by_xpath('//button[text()="Report"]').click()
         b.find_element_by_xpath('//div[contains(@class, "alert-success")]'
                 '/h4[text()="Report sent"]')
-
+        captured_mails = mail_capture_thread.stop_capturing()
+        self.assertEqual(len(captured_mails), 1)
+        msg = email.message_from_string(captured_mails[0][2])
+        self.assertIn('Related to: %s <%srecipes/%s>'
+                % (recipe.t_id, get_server_base(), recipe.id),
+                msg.get_payload(decode=True))
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1335343
     def test_page_updates_itself_while_recipe_is_running(self):

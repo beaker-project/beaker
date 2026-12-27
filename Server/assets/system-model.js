@@ -460,6 +460,7 @@ window.System = Backbone.Model.extend({
             contentType: 'application/json',
             data: JSON.stringify({
                 message: message || null,
+                recipe_id: options.recipe_id,
             }),
             dataType: 'text',
             success: function (data, status, jqxhr) {
