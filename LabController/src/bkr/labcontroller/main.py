@@ -189,6 +189,7 @@ def main_loop(proxy=None, conf=None):
     global shutting_down
     shutting_down = gevent.event.Event()
     gevent.monkey.patch_all()
+    proxy.hub.renew_ssl_context()
 
     # define custom signal handlers
     signal.signal(signal.SIGINT, daemon_shutdown)
