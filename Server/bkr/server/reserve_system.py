@@ -12,7 +12,7 @@ from bkr.server.app import app
 from bkr.server.flask_util import auth_required, convert_internal_errors
 from bkr.server.model import DistroTree
 from bkr.server.system_feeds import requested_searches
-from bkr.server.system_list import redirect_old_searches, render_systems_grid
+from bkr.server.system_list import redirect_form_searches, render_systems_grid
 from bkr.server.util import absolute_url, url
 
 
@@ -22,9 +22,9 @@ def reserve_system_page():
     distro_tree_id = request.args.get('distro_tree_id') or None
     params = {'distro_tree_id': distro_tree_id} if distro_tree_id else {}
     with convert_internal_errors():
-        old_searches = requested_searches(variable_decode(request.args.to_dict()))
-    if old_searches:
-        return redirect_old_searches(old_searches, **params)
+        form_searches = requested_searches(variable_decode(request.args.to_dict()))
+    if form_searches:
+        return redirect_form_searches(form_searches, **params)
     message = None
     if distro_tree_id:
         try:

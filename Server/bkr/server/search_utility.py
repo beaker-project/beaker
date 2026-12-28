@@ -732,9 +732,6 @@ class JobSearch(Search):
 class TaskSearch(Search):
     search_table = []
 
-class DistroSearch(Search):
-    search_table = []
-
 class DistroTreeSearch(Search): pass
 
 class KeySearch(Search):
@@ -1075,26 +1072,6 @@ class Recipe(SystemObject):
                           'Result' : lambda: model.TaskResult.values()}
     
 
-class Distro(SystemObject):
-    search = DistroSearch
-    searchable_columns = {'Name' : MyColumn(col_type='string', column=model.Distro.name),
-        'OSMajor' : MyColumn(col_type='string', column=model.OSMajor.osmajor,
-            relations=[model.Distro.osversion, model.OSVersion.osmajor]),
-        'OSMinor' : MyColumn(col_type='string', column=model.OSVersion.osminor,
-            relations=[model.Distro.osversion]),
-        'Created' : MyColumn(col_type='date', column=model.Distro.date_created),
-        'Tag' : MyColumn(col_type='string', column=model.DistroTag.tag,
-            relations=[model.Distro._tags])
-                         }
-    search_values_dict = {'Tag' : lambda: [e.tag for e in model.DistroTag.list_by_tag(u'')]}
-
-    @classmethod
-    def tag_is_not_filter(cls,col,val):
-        """
-        tag_is_not_filter is a function dynamically called from append_results.
-        """
-        return not_(model.Distro._tags.any(model.DistroTag.tag == val))
-
 class DistroTree(SystemObject):
     search = DistroTreeSearch
     searchable_columns = {
@@ -1114,7 +1091,12 @@ class DistroTree(SystemObject):
         'Tag':     lambda: [six.text_type(tag) for tag in model.DistroTag.query.order_by(model.DistroTag.tag)],
     }
 
-    tag_is_not_filter = Distro.tag_is_not_filter
+    @classmethod
+    def tag_is_not_filter(cls,col,val):
+        """
+        tag_is_not_filter is a function dynamically called from append_results.
+        """
+        return not_(model.Distro._tags.any(model.DistroTag.tag == val))
 
 
 class Activity(SystemObject):

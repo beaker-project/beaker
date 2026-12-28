@@ -116,10 +116,6 @@ class Root(RPCRoot, RootRPC):
     task_form = TaskSearchForm(name='tasks')
 
     @expose(format='json')
-    def get_search_options_distros(self, table_field, *args, **kw):
-        return su.Distro.search.get_search_options(table_field, *args, **kw)
-
-    @expose(format='json')
     def get_search_options_recipe(self, table_field, *args, **kw):
         return su.Recipe.search.get_search_options(table_field, *args, **kw)
 
