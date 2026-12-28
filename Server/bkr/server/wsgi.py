@@ -77,6 +77,7 @@ import bkr.server.api.retention_tags
 import bkr.server.api.settings
 import bkr.server.api.systems
 import bkr.server.api.tags
+import bkr.server.api.watchdogs
 import bkr.server.authentication
 import bkr.server.activity
 import bkr.server.configuration
@@ -103,7 +104,6 @@ import bkr.server.retention_tags
 import bkr.server.tag
 import bkr.server.tasks
 import bkr.server.distrotrees
-import bkr.server.watchdogs
 import bkr.server.controllers
 
 
