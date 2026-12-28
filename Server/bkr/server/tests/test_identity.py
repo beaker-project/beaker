@@ -20,7 +20,7 @@ class CheckAuthenticationUnitTest(unittest.TestCase):
 
     def setUp(self):
         session.begin()
-        self.addCleanup(session.rollback)
+        self.addCleanup(session.close)
 
     def test_obeys_REMOTE_USER(self):
         # REMOTE_USER will be set if Apache is configured to do external
