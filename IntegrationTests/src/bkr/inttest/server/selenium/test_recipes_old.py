@@ -72,7 +72,7 @@ class TestRecipeView(WebDriverTestCase):
         # Make sure out user link is there
         b.find_element_by_link_text(self.system.user.user_name)
         # Make sure we only have one system against our recipe
-        system_rows = b.find_elements_by_xpath('//table[@id="widget"]/tbody/tr')
+        system_rows = b.find_elements_by_xpath('//div[@id="grid"]/table/tbody/tr')
         self.assertTrue(len(system_rows) == 1)
 
     def test_log_url_looks_right(self):

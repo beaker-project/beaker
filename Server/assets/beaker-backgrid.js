@@ -168,6 +168,28 @@ window.BackgridResultCell = Backgrid.EmailCell.extend({
     },
 });
 
+window.BackgridRecipeSystemCell = Backgrid.StringCell.extend({
+    className: 'system-cell',
+    render: function () {
+        var fqdn = this.model.get('system') || '';
+        var instance = this.model.get('openstack_instance');
+        this.$el.empty();
+        if (this.model.get('system_type') == 'system') {
+            this.$el.append($('<a/>')
+                .attr('href', beaker_url_prefix + 'view/' + encodeURIComponent(fqdn))
+                .text(fqdn));
+        } else if (instance) {
+            var name = fqdn.endsWith('.openstacklocal') ? instance.floating_ip : fqdn;
+            this.$el.text((name ? name + ' ' : '') + '(OpenStack instance ').append(
+                instance.url ? $('<a/>').attr('href', instance.url).text(instance.id)
+                             : document.createTextNode(instance.id), ')');
+        } else {
+            this.$el.text(fqdn);
+        }
+        return this;
+    },
+});
+
 var BeakerBackgridFilter = Backbone.View.extend({
     tagName: 'form',
     className: 'grid-filter form-search',

@@ -3,6 +3,7 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
+import datetime
 import requests
 import lxml.etree
 from six import assertRegex, text_type
@@ -295,3 +296,131 @@ class RecipeHTTPTest(DatabaseTestCase):
         with session.begin():
             session.expire_all()
             self.assertEqual(self.recipe.get_reviewed_state(self.owner), False)
+
+
+class RecipeListHTTPTest(DatabaseTestCase):
+
+    def setUp(self):
+        with session.begin():
+            self.owner = data_setup.create_user(password=u'theowner')
+            self.distro_tree = data_setup.create_distro_tree(arch=u'ppc64le')
+            self.recipe = data_setup.create_recipe(
+                distro_tree=self.distro_tree,
+                whiteboard=data_setup.unique_name(u'whiteboard%s'))
+            data_setup.create_job_for_recipes([self.recipe], owner=self.owner)
+            self.other_recipe = data_setup.create_recipe()
+            data_setup.create_job_for_recipes([self.other_recipe])
+
+    def get(self, path='recipes/', session=requests, **params):
+        response = session.get(get_server_base() + path, params=params,
+                               headers={'Accept': 'application/json'})
+        response.raise_for_status()
+        return response.json()
+
+    def get_ids(self, **params):
+        return [entry['id'] for entry in self.get(**params)['entries']]
+
+    def test_entry(self):
+        with session.begin():
+            system = data_setup.create_system(
+                arch=u'ppc64le', lab_controller=data_setup.create_labcontroller())
+            data_setup.mark_recipe_complete(self.recipe, system=system)
+            self.recipe.recipeset.job._mark_clean()
+            self.recipe.ttasks, self.recipe.ntasks, self.recipe.ptasks = 5, 1, 1
+            self.recipe.wtasks, self.recipe.ftasks, self.recipe.ktasks = 1, 1, 0
+        entry, = self.get(q='id:%s' % self.recipe.id)['entries']
+        self.assertEqual(entry, {
+            'id': self.recipe.id,
+            't_id': 'R:%s' % self.recipe.id,
+            'recipeset_id': self.recipe.recipeset.id,
+            'whiteboard': self.recipe.whiteboard,
+            'arch': 'ppc64le',
+            'system': system.fqdn,
+            'system_type': 'system',
+            'openstack_instance': None,
+            'distro_tree_id': self.distro_tree.id,
+            'distro_tree': text_type(self.distro_tree),
+            'task_counts': {'total': 5, 'none': 1, 'pass': 1, 'warn': 1, 'fail': 1, 'panic': 0},
+            'is_dirty': False,
+            'status': 'Completed',
+            'result': 'Pass',
+        })
+
+    def test_openstack_instance(self):
+        with session.begin():
+            data_setup.mark_recipe_scheduled(self.recipe, virt=True)
+        entry, = self.get(q='id:%s' % self.recipe.id)['entries']
+        self.assertEqual(entry['system_type'], 'virt')
+        self.assertEqual(entry['openstack_instance']['id'],
+                         text_type(self.recipe.resource.instance_id))
+
+    def test_recipe_without_distro_tree(self):
+        with session.begin():
+            recipe = data_setup.create_recipe(custom_distro=True)
+            data_setup.create_job_for_recipes([recipe])
+        entry, = self.get(q='id:%s' % recipe.id)['entries']
+        self.assertIsNone(entry['distro_tree'])
+        self.assertEqual(entry['arch'], recipe.arch.arch)
+
+    def test_search(self):
+        for query in [
+                'arch:ppc64le',
+                'distro:%s' % self.distro_tree.distro.name,
+                'status:New',
+                'result:New',
+                'whiteboard:%s*' % self.recipe.whiteboard[:-1],
+        ]:
+            ids = self.get_ids(q='id:%s %s' % (self.recipe.id, query))
+            self.assertEqual(ids, [self.recipe.id], query)
+        self.assertEqual(self.get_ids(q='id:%s status:Running' % self.recipe.id), [])
+
+    def test_number_finds_the_recipe_with_that_id(self):
+        self.assertIn(self.recipe.id, self.get_ids(q=self.recipe.id))
+        self.assertNotIn(self.other_recipe.id, self.get_ids(q=self.recipe.id))
+
+    def test_newest_first(self):
+        ids = self.get_ids(page_size=10)
+        self.assertEqual(ids, sorted(ids, reverse=True))
+
+    def test_deleted_jobs_and_guest_recipes_are_left_out(self):
+        with session.begin():
+            host = data_setup.create_recipe()
+            guest = data_setup.create_guestrecipe(host=host)
+            data_setup.create_job_for_recipes([host, guest])
+            self.other_recipe.recipeset.job.deleted = datetime.datetime.utcnow()
+        self.assertEqual(self.get_ids(q='id:%s' % guest.id), [])
+        self.assertEqual(self.get_ids(q='id:%s' % self.other_recipe.id), [])
+
+    def test_my_recipes(self):
+        s = requests.Session()
+        requests_login(s, user=self.owner, password=u'theowner')
+        entries = self.get('recipes/mine', session=s)['entries']
+        self.assertEqual([entry['id'] for entry in entries], [self.recipe.id])
+
+    def test_my_recipes_needs_login(self):
+        response = requests.get(get_server_base() + 'recipes/mine',
+                                headers={'Accept': 'application/json'})
+        self.assertEqual(response.status_code, 401)
+
+    def test_possible_systems(self):
+        with session.begin():
+            user = data_setup.create_user()
+            loaned = data_setup.create_system(fqdn=data_setup.unique_name(u'a%s.example.com'))
+            loaned.loaned = user
+            used = data_setup.create_system(fqdn=data_setup.unique_name(u'b%s.example.com'))
+            used.user = user
+            data_setup.create_system()
+            self.recipe.systems[:] = [used, loaned]
+        entries = self.get('recipes/systems', recipe_id=self.recipe.id)['entries']
+        self.assertEqual(entries, [
+            {'id': loaned.id, 'fqdn': loaned.fqdn, 'loaned_to': user.user_name,
+             'user': None, 'user_email': None},
+            {'id': used.id, 'fqdn': used.fqdn, 'loaned_to': None,
+             'user': user.user_name, 'user_email': user.email_address},
+        ])
+
+    def test_possible_systems_of_unknown_recipe(self):
+        for params in [{}, {'recipe_id': 0}, {'recipe_id': 'asdf'}]:
+            response = requests.get(get_server_base() + 'recipes/systems', params=params,
+                                    headers={'Accept': 'application/json'})
+            self.assertEqual(response.status_code, 400)

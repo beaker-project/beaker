@@ -724,8 +724,6 @@ class Search(object):
         return table_options
 
 
-class RecipeSearch(Search): pass
-
 class JobSearch(Search):
     search_table = []
 
@@ -1050,25 +1048,6 @@ class System(SystemObject):
         """
         query = model.System.query.filter(model.System.notes.any(model.Note.text.ilike(val)))
         return model.System.id.in_([x.id for x in query])
-
-class Recipe(SystemObject):
-    search = RecipeSearch
-    searchable_columns = {
-                            'Id' : MyColumn(col_type='numeric', column=model.MachineRecipe.id),
-                            'Whiteboard' : MyColumn(col_type='string', column=model.Recipe.whiteboard),
-                            'System' : MyColumn(col_type='string', column=model.RecipeResource.fqdn,
-                                relations=[model.Recipe.resource]),
-                            'Arch' : MyColumn(col_type='string', column=model.Arch.arch,
-                                relations=[model.Recipe.distro_tree, model.DistroTree.arch]),
-                            'Distro' : MyColumn(col_type='string', column=model.Distro.name,
-                                relations=[model.Recipe.distro_tree, model.DistroTree.distro]),
-                            'Status' : MyColumn(col_type='string', column=model.Recipe.status),
-                            'Result' : MyColumn(col_type='string', column=model.Recipe.result),
-                         }
-
-    search_values_dict = {'Status' : lambda: model.TaskStatus.values(),
-                          'Result' : lambda: model.TaskResult.values()}
-    
 
 class Activity(SystemObject):
     search = ActivitySearch    
