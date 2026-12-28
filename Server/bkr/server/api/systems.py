@@ -9,6 +9,7 @@ import isodate
 from flask import jsonify, request
 from sqlalchemy import and_, or_
 from sqlalchemy.orm import aliased, contains_eager, subqueryload
+from sqlalchemy.orm.exc import NoResultFound
 
 from bkr.server import identity
 from bkr.server.app import app
@@ -20,6 +21,7 @@ from bkr.server.model import (
     Device,
     DeviceClass,
     Disk,
+    DistroTree,
     Hypervisor,
     Key,
     Key_Value_Int,
@@ -73,6 +75,7 @@ def _user_name(user):
 
 def _serialize_system(system):
     reservation = system.open_reservation
+    user = identity.current.user
     return {
         'id': system.id,
         'fqdn': system.fqdn,
@@ -98,6 +101,7 @@ def _serialize_system(system):
         'added_at': _format_datetime(system.date_added),
         'inventoried_at': _format_datetime(system.date_lastcheckin),
         'reserved_at': _format_datetime(reservation.start_time) if reservation else None,
+        'is_free': system.is_free(user) if user else None,
         'cpu': ({name: getattr(system.cpu, name) for name in _CPU_FIELDS}
                 if system.cpu else None),
     }
@@ -175,9 +179,27 @@ def _systems_in_scope(scope):
     return query
 
 
-def search_systems(scope, q=None):
-    """Return a query for the systems in the given scope which match the search."""
+def _get_distro_tree(id):
+    try:
+        return DistroTree.by_id(int(id))
+    except (NoResultFound, ValueError):
+        raise BadRequest400('Distro tree %s does not exist' % id)
+
+
+def search_systems(scope, q=None, distro_tree_id=None):
+    """Return a query for the systems in the given scope which match the search.
+
+    If a distro tree is given, only systems which can run it are included.
+    """
     query = _systems_in_scope(scope)
+    if distro_tree_id is not None:
+        distro_tree = _get_distro_tree(distro_tree_id)
+        osversion = distro_tree.distro.osversion
+        query = query.filter(
+            System.compatible_with_distro_tree(
+                arch=distro_tree.arch, osmajor=osversion.osmajor.osmajor,
+                osminor=osversion.osminor),
+            System.in_lab_with_distro_tree(distro_tree))
     if q:
         columns = _search_columns(q)
         query = query.filter(lucene_to_sqlalchemy(
@@ -186,12 +208,12 @@ def search_systems(scope, q=None):
     return query
 
 
-def list_systems(scope):
+def list_systems(scope, distro_tree_id=None):
     """Return one page of systems, filtered and sorted by the query string."""
     owner, user, loaned = aliased(User), aliased(User), aliased(User)
     q = request.args.get('q')
     query = (
-        search_systems(scope, q)
+        search_systems(scope, q, distro_tree_id)
         .outerjoin(owner, System.owner)
         .outerjoin(user, System.user)
         .outerjoin(loaned, System.loaned)
@@ -253,4 +275,5 @@ def list_systems(scope):
 
 @app.route('/systems', methods=['GET'])
 def get_systems():
-    return jsonify(list_systems(request.args.get('scope', 'all')))
+    return jsonify(list_systems(request.args.get('scope', 'all'),
+                                request.args.get('distro_tree_id')))

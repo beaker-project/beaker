@@ -18,7 +18,6 @@ from sqlalchemy.exc import InvalidRequestError
 from sqlalchemy.orm.exc import NoResultFound
 from sqlalchemy.orm import aliased, joinedload
 from bkr.server.database import session
-from bkr.server.model import Key as KeyModel
 from bkr.common.bexceptions import BeakerException
 import logging
 
@@ -741,13 +740,6 @@ class DistroTreeSearch(Search): pass
 class KeySearch(Search):
     search_table = []
 
-    @classmethod 
-    def get_search_options(cls, keyvalue_field, *args, **kw):
-        return_dict = {}
-        search = System.search.search_on_keyvalue(keyvalue_field)
-        search.sort()
-        return_dict['search_by'] = search
-        return return_dict
 
 class LabControllerActivitySearch(Search):
     search_table = []
@@ -779,22 +771,16 @@ class HistorySearch(Search):
 
 class SystemSearch(Search): 
     search_table = []
-    column_table = [] 
     def __init__(self,systems=None):
         if systems:
             self.queri = systems.distinct()
         else:
             self.queri = session.query(model.System).distinct()
        
-        self.system_columns_desc = []
-        self.extra_columns_desc = []
   
     def __getitem__(self,key):
         pass
  
-    def get_column_descriptions(self):
-        return self.system_columns_desc
-
     def append_results(self,cls_ref,value,column,operation,**kw):
         """ 
         append_results() will take a value, column and operation from the search field,
@@ -886,135 +872,9 @@ class SystemSearch(Search):
                 pass
             self.queri = mycolumn.column_join(self.queri)
 
-    def add_columns_desc(self,result_columns):
-        if result_columns is not None:
-            for elem in result_columns:
-                (display_name,col) = self.split_class_field(elem)
-                cls_ref = self.translate_name_to_class(display_name)
-                mycolumn = cls_ref.create_column(col)
-                # If they are System columns we won't need to explicitly add
-                # them to the query, as they are already returned in
-                # the System query.
-                self.system_columns_desc.append(elem)
-                self.__do_join(cls_ref, mycolumn)
- 
     def return_results(self): 
         return self.queri        
 
-    @classmethod
-    def create_complete_search_table(cls, *args, **kw):
-        searchable = cls.create_search_table(*args, **kw)
-        table_options = {}
-        for col in searchable:
-            #if you have any custom columns (i.e Key/Value, then get their results here)
-            if col.lower() == 'key/value':
-                table_options[col] = {'keyvals': KeyModel.get_all_keys()}
-                expanded_keyvals = {}
-                for k in table_options[col]['keyvals']:
-                    expanded_keyvals.update({ k : Key.search.get_search_options(k) } )
-                    #table_options[col]['keyvals'] = { k:Key.search.get_search_options(k) }
-                table_options[col].update(expanded_keyvals)
-                continue
-            table_options[col] = cls.get_search_options(col)
-        return table_options
-
-    @classmethod
-    def create_column_table(cls,options): 
-        return cls._create_table(options,cls.column_table)        
-
-    @classmethod
-    def create_search_table(cls,options): 
-        return cls._create_table(options,cls.search_table) 
-   
-    @classmethod
-    def _create_table(cls,options,lookup_table):  
-        """
-        create_table will set and return the class' attribute with
-        a list of searchable 'combinations'.
-        These 'combinations' merely represent a table and a column.
-        An example of a table entry may be 'CPU/Vendor' or 'System/Name'
-        """
-        #Clear the table if it's already been created
-        if lookup_table != None:
-           lookup_table = []       
-        for i in options:
-            for class_ref ,v in six.iteritems(i):
-                display_name = cls.translate_class_to_name(class_ref)
-                for rule,v1 in six.iteritems(v):  
-                    searchable = class_ref.get_searchable()
-                    if rule == 'all':
-                        for item in searchable: 
-                            lookup_table.append('%s/%s' % (display_name,item))  
-                    if rule == 'exclude': 
-                        for item in searchable: 
-                            if v1.count(item) < 1:
-                                lookup_table.append('%s/%s' % (display_name,item))  
-                    if rule == 'include':
-                        for item in searchable:
-                            if v1.count(item) > 1:
-                                 lookup_table.append('%s/%s' % (display_name,item))  
-
-        lookup_table.sort()
-        return lookup_table
-
-    @classmethod 
-    def field_type(cls,class_field): 
-       """ 
-       Takes a class/field string (ie'CPU/Processor') and returns the type of the field
-       """
-       returned_class_field = cls.split_class_field(class_field) 
-       display_name = returned_class_field[0]
-       field = returned_class_field[1]        
-      
-       class_ref = cls.translate_name_to_class(display_name)
-       field_type = class_ref.get_field_type(field)  
-       
-       if field_type:
-           return field_type
-       else:
-           log.debug('There was a problem in retrieving the field_type for the column %s' % field)
-           return
-
-    @classmethod
-    def search_on_keyvalue(cls,key_name):
-        """   
-        search_on_keyvalue() takes a key_name and returns the operations suitable for the 
-        field type it represents
-        """
-        row = model.Key.by_name(key_name) 
-        if row.numeric == 1:
-            field_type = 'Numeric'
-        elif row.numeric == 0:
-            field_type = 'String'        
-        else:
-            log.error('Cannot determine type for %s, defaulting to generic' % key_name)
-            field_type = 'generic'
-
-        return Key.search_operators(field_type,loose_match=True)
-        
-             
-    @classmethod 
-    def search_on(cls,class_field): 
-        """
-        search_on() takes a combination of class name and field name (i.e 'Cpu/vendor') and
-        returns the operations suitable for the field type it represents
-        """ 
-        returned_class_field = cls.split_class_field(class_field) 
-        display_name = returned_class_field[0]
-        field = returned_class_field[1]        
-        class_ref = cls.translate_name_to_class(display_name)
-        
-        try:
-            field_type = class_ref.get_field_type(field) 
-            vals = None
-            try:
-                vals = class_ref.search_values(field)
-            except AttributeError:
-                log.debug('Not using predefined search values for %s->%s' % (class_ref.__name__,field))
-        except AttributeError as error:
-            log.error('Error accessing attribute within search_on: %s' % (error))
-        else:
-            return dict(operators = class_ref.search_operators(field_type), values = vals)
 
 class SystemObject(object):
 
@@ -1135,11 +995,6 @@ class System(SystemObject):
                           'LabController' : AliasedColumn(column_name='fqdn',
                                             col_type='string', relations=[model.LabController],
                                             onclause=model.System.lab_controller),
-                         }
-    search_values_dict = {'Status'    : lambda: [status for status in 
-                                                 model.SystemStatus.values() if status != 'Removed'],
-                          'Type'      : lambda: model.SystemType.values(),
-                          'Hypervisor': lambda: [''] + model.Hypervisor.get_all_names(),
                          }
     @classmethod
     def filter_by_exact_date_for_datetime(cls, col, date_string):
@@ -1372,12 +1227,6 @@ class Key(SystemObject):
             raise ValueError('%s is an unrecognised column', column)
 
     @classmethod
-    def search_operators(cls,type,loose_match=None):
-        m = Modeller()
-        operators = m.return_operators(type,loose_match)
-        return operators
-
-    @classmethod
     def value_pre(cls,value,**kw): 
         if not kw.get('keyvalue'):
             raise Exception('value_pre needs a keyvalue. keyvalue not found')
@@ -1499,7 +1348,6 @@ class Job(SystemObject):
 
 class Cpu(SystemObject):      
     display_name = 'CPU'   
-    search_values_dict = { 'Hyper' : lambda: ['True','False'] }
     searchable_columns = {
                           'Vendor'      : CpuColumn(col_type='string',
                                               column = model.Cpu.vendor),

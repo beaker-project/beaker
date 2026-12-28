@@ -124,9 +124,14 @@ var SystemColumnsView = Backbone.View.extend({
         'click .select-all': 'select_all',
         'click .select-default': 'select_default',
     },
+    selectable_columns: function () {
+        return this.collection.filter(function (column) {
+            return _.findWhere(COLUMNS, {name: column.get('name')});
+        });
+    },
     render: function () {
         this.$el.html(this.template({
-            columns: this.collection.map(function (column) {
+            columns: _.map(this.selectable_columns(), function (column) {
                 return {name: column.get('name'), label: column.get('label'),
                         shown: column.get('renderable')};
             }),
@@ -137,7 +142,7 @@ var SystemColumnsView = Backbone.View.extend({
         this.show(_.pluck(this.$('input:checked').get(), 'value'));
     },
     show: function (names) {
-        this.collection.each(function (column) {
+        _.each(this.selectable_columns(), function (column) {
             column.set('renderable', _.contains(names, column.get('name')));
         });
         localStorage.setItem(STORAGE_KEY, JSON.stringify(names));
@@ -149,7 +154,7 @@ var SystemColumnsView = Backbone.View.extend({
     },
     select_all: function (evt) {
         evt.preventDefault();
-        this.show(this.collection.pluck('name'));
+        this.show(_.pluck(COLUMNS, 'name'));
     },
     select_default: function (evt) {
         evt.preventDefault();
@@ -169,7 +174,7 @@ window.SystemsView = BeakerGrid.extend({
             return _.extend({cell: 'string', editable: false,
                              renderable: _.contains(shown, column.name)},
                             _.omit(column, 'numeric'));
-        });
+        }).concat(options.extra_columns || []);
         var key_columns = _.map(options.keys, function (key) {
             return {name: 'key.' + key.name, label: 'Key ' + key.name, numeric: key.numeric};
         });
@@ -195,6 +200,27 @@ window.SystemsView = BeakerGrid.extend({
     },
     toggle_columns: function () {
         this.columns_view.$el.toggle();
+    },
+});
+
+var reserve_cell = function (params) {
+    return Backgrid.Cell.extend({
+        className: 'reserve-cell',
+        render: function () {
+            var query = $.param(_.extend({system: this.model.get('fqdn')}, params));
+            this.$el.empty().append($('<a class="btn"/>')
+                .attr('href', beaker_url_prefix + 'reserveworkflow/?' + query)
+                .text(this.model.get('is_free') ? 'Reserve Now' : 'Queue Reservation'));
+            return this;
+        },
+    });
+};
+
+window.ReserveSystemsView = SystemsView.extend({
+    initialize: function (options) {
+        options.extra_columns = [{name: 'is_free', label: 'Action', editable: false,
+                                  sortable: false, cell: reserve_cell(options.reserve_params)}];
+        SystemsView.prototype.initialize.apply(this, arguments);
     },
 });
 

@@ -114,6 +114,7 @@ class SystemListHTTPTest(DatabaseTestCase):
             'added_at': '2020-01-02T03:04:05Z',
             'inventoried_at': '2021-01-02T03:04:05Z',
             'reserved_at': '2022-01-02T03:04:05Z',
+            'is_free': None,
             'cpu': {'vendor': 'GenuineIntel', 'model': 42, 'model_name': 'Xeon',
                     'family': 6, 'stepping': 7, 'speed': 2400.0, 'processors': 8,
                     'cores': 4, 'sockets': 2, 'hyper': full['cpu']['hyper']},
@@ -195,6 +196,8 @@ class SystemListHTTPTest(DatabaseTestCase):
         self.assertEqual([self.plain.fqdn, loaned.fqdn], self.get_fqdns(scope='free'))
         self.assertEqual([loaned.fqdn], self.get_fqdns(scope='mine'))
         self.assertIn(closed.fqdn, self.get_fqdns())
+        self.assertEqual([False, True, True], [
+            entry['is_free'] for entry in self.get_entries(scope='available')])
 
     def test_hides_systems_the_user_cannot_view(self):
         with session.begin():
@@ -207,6 +210,24 @@ class SystemListHTTPTest(DatabaseTestCase):
             hidden.custom_access_policy.add_rule(SystemPermission.view, user=self.user)
         self.assertIn(fqdn, self.get_fqdns())
 
+    def test_only_systems_which_can_run_the_distro_tree(self):
+        with session.begin():
+            distro_tree = data_setup.create_distro_tree(
+                arch=u'x86_64', lab_controllers=[self.lc])
+            osversion = distro_tree.distro.osversion
+            compatible = self.create_system(arch=u'x86_64', lab_controller=self.lc)
+            self.create_system(arch=u'i386', lab_controller=self.lc)
+            self.create_system(arch=u'x86_64',
+                               lab_controller=data_setup.create_labcontroller())
+            self.create_system(arch=u'x86_64', lab_controller=self.lc,
+                               exclude_osmajor=[osversion.osmajor])
+            self.create_system(arch=u'x86_64', lab_controller=self.lc,
+                               exclude_osversion=[osversion])
+        self.assertEqual(sorted([self.full.fqdn, compatible.fqdn]),
+                         sorted(self.get_fqdns(distro_tree_id=distro_tree.id)))
+
     def test_rejects_bad_parameters(self):
         self.assertEqual(400, self.get(scope='nonsense').status_code)
         self.assertEqual(400, self.get(u'key.NONSENSE:1').status_code)
+        for id in ('99999999', 'nonsense', ''):
+            self.assertEqual(400, self.get(distro_tree_id=id).status_code, id)

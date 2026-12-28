@@ -108,35 +108,48 @@ def _translate_old_search(search):
     return None
 
 
-def render_systems_page(title, scope, old_searches):
-    """Render the page listing the systems in the given scope.
+def redirect_old_searches(searches, **params):
+    """Redirect a search from the old form to the same search in the current syntax."""
+    terms = [_translate_old_search(search) for search in searches]
+    return redirect(absolute_url(
+        request.path, q=u' '.join(term for term in terms if term), **params))
 
-    Links with searches from the old search form are redirected to the same
-    search in the current syntax.
+
+def render_systems_grid(title, message=None, view_options=None, **template_vars):
+    """Render a page with a grid of systems.
+
+    The message left by a redirect from another page is shown, if there is one.
     """
-    if old_searches:
-        terms = [_translate_old_search(search) for search in old_searches]
-        return redirect(absolute_url(
-            request.path, q=u' '.join(term for term in terms if term)))
     logged_in = identity.current.user is not None
-    response = make_response(render_tg_template('bkr.server.templates.backgrid', {
+    options = {
+        'keys': [{'name': key.key_name, 'numeric': bool(key.numeric)}
+                 for key in Key.query.order_by(Key.key_name)
+                 if key.key_name not in Key.obsoleted_keys],
+    }
+    options.update(view_options or {})
+    data = {
         'title': title,
-        'tg_flash': request.cookies.get('tg_flash'),
-        'atom_url': absolute_url(request.path, tg_format='atom',
-                                 list_tgp_order='-date_modified',
-                                 q=request.args.get('q')),
+        'tg_flash': request.cookies.get('tg_flash') or message,
         'grid_collection_type': 'Systems',
-        'grid_collection_data': list_systems(scope),
-        'grid_collection_url': url('/systems', scope=scope),
         'grid_view_type': 'SystemsView',
-        'grid_view_options': {
-            'keys': [{'name': key.key_name, 'numeric': bool(key.numeric)}
-                     for key in Key.query.order_by(Key.key_name)
-                     if key.key_name not in Key.obsoleted_keys],
-        },
+        'grid_view_options': options,
         'grid_add_label': u'Add',
         'grid_add_view_type': 'SystemAddModal' if logged_in else 'null',
-    }))
+    }
+    data.update(template_vars)
+    response = make_response(render_tg_template('bkr.server.templates.backgrid', data))
     if 'tg_flash' in request.cookies:
         response.delete_cookie('tg_flash')
     return response
+
+
+def render_systems_page(title, scope, old_searches):
+    """Render the page listing the systems in the given scope."""
+    if old_searches:
+        return redirect_old_searches(old_searches)
+    return render_systems_grid(
+        title,
+        atom_url=absolute_url(request.path, tg_format='atom',
+                              list_tgp_order='-date_modified', q=request.args.get('q')),
+        grid_collection_data=list_systems(scope),
+        grid_collection_url=url('/systems', scope=scope))

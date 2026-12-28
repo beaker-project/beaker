@@ -85,21 +85,6 @@
     </tr>
     </table>
 
-<a py:if="enable_custom_columns" id="customcolumns" href="#">Toggle Result Columns</a> 
-<div style='display:none'  id='selectablecolumns'>
-    <ul class="unstyled">
-    <li py:if="col_options" py:for="value,desc in col_options">
-      <label>
-        <input py:if="col_defaults.get(value)" type="checkbox" name = "${field_id}_column_${value}" id="${field_id}_column_${value}" value="${value}" checked='checked' />
-        <input py:if="not col_defaults.get(value)" type="checkbox" name = "${field_id}_column_${value}" id="${field_id}_column_${value}" value="${value}" />
-        ${desc}
-      </label>
-    </li>  
-    </ul>
-<a style='margin-left:10px' id="selectnone" href="#">Select None</a>
-<a style='margin-left:10px' id="selectall" href="#">Select All</a>
-<a style='margin-left:10px' id="selectdefault" href="#">Select Default</a>
-</div> 
 </form>
 <script type="text/javascript">
 $(document).ready(function() {
@@ -113,37 +98,6 @@ $(document).ready(function() {
         $('#simpleform').show('slow');
         return false;
     });
-    $('#customcolumns').click(function () {
-        $('#selectablecolumns').toggle('slow');
-        return false;
-    });
-    $('#selectnone').click(function () {
-        $("input[name *= 'systemsearch_column_']").prop('checked', false);
-        return false;
-    });
-    $('#selectall').click(function () {
-        $("input[name *= 'systemsearch_column_']").prop('checked', true);
-        return false;
-    });
-    $('#selectdefault').click(function () {
-        $("input[name *= 'systemsearch_column_']").each(function () {
-            select_only_default($(this));
-        });
-        return false;
-    });
-
-    function select_only_default(obj) {
-        var defaults = ${default_result_columns}
-        var current_item = obj.val()
-        var the_name = 'systemsearch_column_'+current_item
-            if (defaults[current_item] == 1) {
-                $("input[name = '"+the_name+"']").prop('checked', true);
-            } else {
-                $("input[name = '"+the_name+"']").prop('checked', false);
-            }
-        }
-    });
-
-
+});
 </script>
 </div>

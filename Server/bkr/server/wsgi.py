@@ -85,6 +85,7 @@ import bkr.server.user
 import bkr.server.group
 import bkr.server.systems
 import bkr.server.system_feeds
+import bkr.server.reserve_system
 import bkr.server.reserve_workflow
 import bkr.server.osversion
 import bkr.server.pools

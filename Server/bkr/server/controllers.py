@@ -13,11 +13,9 @@ import lxml.etree
 import pkg_resources
 import rdflib.graph
 import time
-from cherrypy import request, response
+from cherrypy import response
 from datetime import datetime
 from flask import redirect as flask_redirect
-from lxml.etree import Element
-from sqlalchemy import or_
 from sqlalchemy.exc import InvalidRequestError
 from sqlalchemy.orm.exc import NoResultFound
 from turbogears import expose, flash, widgets, validate, error_handler, paginate
@@ -34,9 +32,7 @@ from bkr.server import metrics, identity
 from bkr.server.app import app
 from bkr.server.rpc.authentication import Auth
 from bkr.server.bexceptions import DatabaseLookupError
-from bkr.server.cherrypy_util import PlainTextHTTPException
-from bkr.server.controller_utilities import Utility, \
-    restrict_http_method
+from bkr.server.controller_utilities import restrict_http_method
 from bkr.server.legacy.distro import Distros
 from bkr.server.legacy.distrotrees import DistroTrees
 from bkr.server.rpc.group import Groups
@@ -48,9 +44,8 @@ from bkr.server.model import (TaskBase, Device, System,
                               RecipeSet, User, LabInfo,
                               LabController, Distro, ExcludeOSMajor,
                               ExcludeOSVersion, OSVersion, Provision, ProvisionFamily,
-                              ProvisionFamilyUpdate, SystemStatus, Key_Value_Int, Key_Value_String,
+                              ProvisionFamilyUpdate, Key_Value_Int, Key_Value_String,
                               DistroTag)
-from bkr.server.needpropertyxml import XmlHost
 from bkr.server.legacy.preferences import Preferences
 from bkr.server.legacy.recipes import Recipes
 from bkr.server.legacy.recipesets import RecipeSets
@@ -64,7 +59,7 @@ from bkr.server.legacy.tasks import Tasks
 from bkr.server.rpc.user import Users
 from bkr.server.util import absolute_url, url
 from bkr.server.legacy.watchdog import Watchdogs
-from bkr.server.widgets import TaskSearchForm, SearchBar, \
+from bkr.server.widgets import TaskSearchForm, \
     SystemInstallOptions, \
     SystemKeys, SystemExclude, SystemDetails, \
     LabInfoForm, myPaginateDataGrid
@@ -179,12 +174,6 @@ class Root(RPCRoot, RootRPC):
     task_form = TaskSearchForm(name='tasks')
 
     @expose(format='json')
-    def get_keyvalue_search_options(self, **kw):
-        return_dict = {}
-        return_dict['keyvals'] = Key.get_all_keys()
-        return return_dict
-
-    @expose(format='json')
     def get_search_options_distros(self, table_field, *args, **kw):
         return su.Distro.search.get_search_options(table_field, *args, **kw)
 
@@ -195,33 +184,6 @@ class Root(RPCRoot, RootRPC):
     @expose(format='json')
     def get_search_options_job(self, table_field, *args, **kw):
         return su.Job.search.get_search_options(table_field, *args, **kw)
-
-    @expose(format='json')
-    def get_operators_keyvalue(self, keyvalue_field, *args, **kw):
-        return su.Key.search.get_search_options(keyvalue_field, *args, **kw)
-
-    @expose(format='json')
-    def get_search_options(self, table_field, *args, **kw):
-        return_dict = {}
-        search = su.System.search.search_on(table_field)
-
-        # Determine what field type we are dealing with. If it is Boolean,
-        # convert our values to 0 for False
-        # and 1 for True
-        col_type = su.System.search.field_type(table_field)
-
-        if col_type.lower() == 'boolean':
-            search['values'] = {0: 'False', 1: 'True'}
-
-        # Determine if we have search values. If we do, then we should only have the operators
-        # 'is' and 'is not'.
-        if search['values']:
-            search['operators'] = filter(lambda x: x == 'is' or x == 'is not', search['operators'])
-
-        search['operators'].sort()
-        return_dict['search_by'] = search['operators']
-        return_dict['search_vals'] = search['values']
-        return return_dict
 
     @expose(format='json')
     def get_fields(self, table_name):
@@ -283,74 +245,12 @@ class Root(RPCRoot, RootRPC):
                                   new=priority.value)
         return {'success': True}
 
-    @expose(template='bkr.server.templates.grid')
-    @identity.require(identity.not_anonymous())
-    @paginate('list', default_order='fqdn', limit=20)
-    def reserve_system(self, *args, **kw):
-        if kw.get('distro_tree_id'):
-            try:
-                distro_tree = DistroTree.by_id(kw['distro_tree_id'])
-            except NoResultFound:
-                flash(u'Invalid distro tree id %s' % kw['distro_tree_id'])
-                redirect(url('/reserveworkflow/', **kw))
-        else:
-            distro_tree = None
-        query = System.all(identity.current.user) \
-            .filter(System.can_reserve(identity.current.user)) \
-            .filter(or_(
-            System.status == SystemStatus.automated,
-            System.status == SystemStatus.manual))
-        if distro_tree:
-            query = query \
-                .filter(System.compatible_with_distro_tree(arch=distro_tree.arch,
-                                                           osmajor=distro_tree.distro.osversion.osmajor.osmajor,
-                                                           osminor=distro_tree.distro.osversion.osminor)) \
-                .filter(System.in_lab_with_distro_tree(distro_tree))
-        warn = None
-        if query.count() < 1:
-            warn = u'No Systems compatible with %s' % distro_tree
-
-        def reserve_link(x):
-            href = url('/reserveworkflow/', system=x.fqdn, **kw)
-            if x.is_free(identity.current.user):
-                label = 'Reserve Now'
-            else:
-                label = 'Queue Reservation'
-            a = Element('a', href=href)
-            a.attrib['class'] = 'btn'
-            a.text = label
-            return a
-
-        direct_column = Utility.direct_column(title='Action', getter=reserve_link)
-        return_dict = self._systems(systems=query,
-                                    title=u'Reserve Systems', direct_columns=[(8, direct_column)],
-                                    *args, **kw)
-        return_dict['warn_msg'] = warn
-        return_dict['tg_template'] = "bkr.server.templates.reserve_grid"
-        return_dict['action'] = '/reserve_system'
-        return return_dict
-
     def _history_search(self, activity, **kw):
         history_search = su.History.search(activity)
         for search in kw['historysearch']:
             col = search['table']
             history_search.append_results(search['value'], col, search['operation'], **kw)
         return history_search.return_results()
-
-    def _system_search(self, kw, sys_search, use_custom_columns=False):
-        for search in kw['systemsearch']:
-            # clsinfo = System.get_dict()[search['table']] #Need to change this
-            class_field_list = search['table'].split('/')
-            cls_ref = su.System.search.translate_name_to_class(class_field_list[0])
-            col = class_field_list[1]
-            value = search.get('value', '')
-            if class_field_list[0] != 'Key':
-                sys_search.append_results(cls_ref, value, col, search['operation'])
-            else:
-                sys_search.append_results(cls_ref, value, col, search['operation'],
-                                          keyvalue=search['keyvalue'])
-
-        return sys_search.return_results()
 
     def histories(self, activity, **kw):
 
@@ -371,137 +271,6 @@ class Root(RPCRoot, RootRPC):
             return_dict.update({'activities_found': activities_found})
             return_dict.update({'searchvalue': searchvalue})
         return return_dict
-
-    def _systems(self, systems, title, *args, **kw):
-        extra_hiddens = {}
-
-        # To exclude search on System/Status for the "Removed" Systems
-        # page
-        if kw.get('exclude_status', None):
-            exclude_fields = ['Status']
-        else:
-            exclude_fields = []
-
-        # Added for group.get_systems()
-        if 'group_id' in kw:
-            extra_hiddens = {'group_id': kw['group_id']}
-        # https://bugzilla.redhat.com/show_bug.cgi?id=1154887
-        if 'distro_tree_id' in kw:
-            extra_hiddens['distro_tree_id'] = kw['distro_tree_id']
-
-        search_bar = SearchBar(name='systemsearch',
-                               label=u'System Search',
-                               enable_custom_columns=True,
-                               extra_selects=[{'name': 'keyvalue',
-                                               'column': 'key/value',
-                                               'display': 'none',
-                                               'pos': 2,
-                                               'callback': url('/get_operators_keyvalue')}],
-                               table=su.System.search.create_complete_search_table( \
-                                   [{su.System: {'exclude': exclude_fields}},
-                                    {su.Cpu: {'all': []}},
-                                    {su.Device: {'all': []}},
-                                    {su.Disk: {'all': []}},
-                                    {su.Key: {'all': []}}]),
-                               search_controller=url("/get_search_options"),
-                               date_picker=['system/added', 'system/lastinventoried',
-                                            'system/reserved'],
-                               table_search_controllers={
-                                   'key/value': url('/get_keyvalue_search_options')}, )
-
-        if 'quick_search' in kw:
-            table, op, value = kw['quick_search'].split('-')
-            kw['systemsearch'] = [{'table': table,
-                                   'operation': op,
-                                   'keyvalue': None,
-                                   'value': value}]
-            simplesearch = kw['simplesearch']
-        elif 'simplesearch' in kw:
-            simplesearch = kw['simplesearch']
-            kw['systemsearch'] = [{'table': 'System/Name',
-                                   'operation': 'contains',
-                                   'keyvalue': None,
-                                   'value': kw['simplesearch']}]
-        else:
-            simplesearch = None
-
-        # Short cut search by type
-        if 'type' in kw:
-            kw['systemsearch'] = [{'table': 'System/Type',
-                                   'operation': 'is',
-                                   'value': kw['type']}]
-            # when we do a short cut type search, result column args are not passed
-            # we need to recreate them here from our cookies
-            if 'column_values' in request.simple_cookie:
-                text = request.simple_cookie['column_values'].value
-                vals_to_set = text.split(',')
-                for elem in vals_to_set:
-                    kw['systemsearch_column_%s' % elem] = elem
-
-        default_result_columns = kw.get('default_result_columns',
-                                        ('System/Name', 'System/Status', 'System/Vendor',
-                                         'System/Model', 'System/Arch', 'System/User',
-                                         'System/Type', 'System/LoanedTo'))
-
-        if kw.get('xmlsearch'):
-            try:
-                systems = XmlHost.from_string('<and>%s</and>' % kw['xmlsearch']).apply_filter(
-                    systems)
-            except ValueError as e:
-                raise PlainTextHTTPException(status=400, message=str(e))
-
-        if kw.get("systemsearch"):
-            searchvalue = kw['systemsearch']
-            sys_search = su.System.search(systems)
-            columns = []
-            for elem in kw:
-                if re.match('systemsearch_column_', elem):
-                    columns.append(kw[elem])
-
-            if columns.__len__() == 0:  # If nothing is selected, let's give them the default
-                for elem in default_result_columns:
-                    key = 'systemsearch_column_', elem
-                    kw[key] = elem
-                    columns.append(elem)
-            use_custom_columns = False
-            for column in columns:
-                table, col = column.split('/')
-                if sys_search.translate_name_to_class(table) is not su.System:
-                    use_custom_columns = True
-                    break
-            sys_search.add_columns_desc(columns)
-            systems = self._system_search(kw, sys_search)
-            system_columns_desc = sys_search.get_column_descriptions()
-            my_fields = Utility.custom_systems_grid(system_columns_desc, use_custom_columns)
-        else:
-            columns = None
-            searchvalue = None
-            my_fields = Utility.custom_systems_grid(default_result_columns)
-        if 'direct_columns' in kw:  # Let's add our direct columns here
-            for index, col in kw['direct_columns']:
-                my_fields.insert(index - 1, col)
-        add_script = None
-        if not identity.current.anonymous:
-            add_script = 'new SystemAddModal();'
-        display_grid = myPaginateDataGrid(fields=my_fields,
-                                          add_script=add_script)
-        col_data = Utility.result_columns(columns)
-        return dict(title=title,
-                    grid=display_grid,
-                    list=systems,
-                    searchvalue=searchvalue,
-                    options={'simplesearch': simplesearch,
-                             'columns': col_data,
-                             'result_columns': default_result_columns,
-                             'col_defaults': col_data['default'],
-                             'col_options': col_data['options'],
-                             'extra_hiddens': extra_hiddens
-                             },
-                    action='',
-                    search_bar=search_bar,
-                    atom_url='?tg_format=atom&list_tgp_order=-date_modified&'
-                             + cherrypy.request.query_string,
-                    )
 
     @expose(format='json')
     def by_fqdn(self, input):
