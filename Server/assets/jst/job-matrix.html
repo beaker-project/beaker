@@ -1,0 +1,23 @@
+<form method="get">
+  <div class="whiteboard-selector">
+    <h3><label for="remote_form_whiteboard">Whiteboard</label></h3>
+    <select id="remote_form_whiteboard" name="whiteboard" class="whiteboard" size="5" multiple="multiple"></select>
+    <div>
+      <label for="remote_form_whiteboard_filter">Filter by</label>
+      <input type="text" id="remote_form_whiteboard_filter" />
+      <button type="button" id="remote_form_do_filter" class="btn"
+        data-loading-text="&lt;i class=&quot;fa fa-spinner fa-spin&quot;&gt;&lt;/i&gt; Filter">Filter</button>
+    </div>
+    <div class="filter-status"></div>
+  </div>
+  <div class="job-ids">
+    <h3><label for="remote_form_job_ids">Job ID</label></h3>
+    <textarea id="remote_form_job_ids" name="job_ids" rows="7" cols="7"></textarea>
+  </div>
+  <button type="submit" class="btn">Generate</button>
+  <label class="checkbox hide-waived">
+    <input type="checkbox" id="toggle_nacks_on" name="toggle_nacks_on" />
+    Hide waived
+  </label>
+</form>
+<div class="report"></div>

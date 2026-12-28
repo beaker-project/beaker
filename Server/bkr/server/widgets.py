@@ -12,7 +12,6 @@ from bkr.server.stdvars import jsonify_for_html
 from turbogears.widgets.rpc import RPC
 from sqlalchemy import distinct
 import re
-import random
 import search_utility
 from decimal import Decimal
 from itertools import chain
@@ -23,14 +22,13 @@ from turbogears.widgets import (Form, TextField, SubmitButton, TextArea, Label,
                                 Widget, TableForm, FormField, CompoundFormField,
                                 static, PaginateDataGrid, DataGrid, RepeatingFormField,
                                 CompoundWidget, AjaxGrid, CSSLink,
-                                MultipleSelectField, Button,
+                                Button,
                                 RepeatingFieldSet, SelectionField, WidgetsList,
                                 PasswordField)
 
 from bkr.server import model, search_utility, identity
 from bkr.server.model import TaskStatus
 from bkr.server.assets import get_assets_env
-from bkr.server.bexceptions import BeakerException
 from bkr.server.helpers import make_link
 from bkr.server.util import VALID_FQDN_REGEX, url
 import logging
@@ -198,24 +196,6 @@ class RadioButtonList(SelectionField):
     """
     _selected_verb = 'checked'
 
-class CheckBoxList(SelectionField):
-    template = """
-    <div xmlns:py="http://purl.org/kid/ns#" py:strip="True">
-        <label py:for="value, desc, attrs in options" class="radio">
-            <input type="checkbox"
-                name="${name}"
-                id="${field_id}_${value}"
-                value="${value}"
-                py:attrs="attrs"
-            />
-            ${desc}
-        </label>
-    </div>
-    """
-    _multiple_selection = True
-    _selected_verb = 'checked'
-
-
 class UnmangledHiddenField(HiddenField):
 
     @property
@@ -335,94 +315,6 @@ class BeakerDataGrid(DataGrid):
     name = "beaker_datagrid"
 
 
-class MatrixDataGrid(DataGrid):
-    template = "bkr.server.templates.matrix_datagrid"
-    name = "matrix_datagrid"
-    TASK_POS = 0
-    params = ['TASK_POS']
-
-    class Column(DataGrid.Column):
-        def __init__(self,*args, **kw):
-            outer_header = None
-            type = None
-            if 'name' in kw:
-                #Make sure the random number is removed when displaying
-                kw['name'] =  "%s_%s" % (kw['name'], random.random())
-            if 'outer_header' in kw:
-                self.outer_header = kw['outer_header']
-                del kw['outer_header']
-            if 'type' in kw:
-                self.type = kw['type']
-                del kw['type']
-            if 'order' in kw:
-                order = kw['order']
-                self.order = order
-                del kw['order']
-
-            DataGrid.Column.__init__(self, *args, **kw) #Old style object
-
-    def _header_cmp(self,x,y):
-        x_order = x[2]
-        y_order = y[2]
-        #anything with order goes before
-        if x_order is not None and y_order is None:
-            return -1
-        elif x_order is None and y_order is not None:
-            return 1
-        elif x_order is None and y_order is None:
-            #if no order, order by header
-            x_header = x[0]
-            y_header = y[0]
-            if x_header < y_header:
-                return -1
-            else:
-                return 1
-
-    def update_params(self, d):
-        super(MatrixDataGrid,self).update_params(d)
-        headers = {}
-        header_order = {}
-        orders_used = []
-        cant_use_header = False
-        must_use_header = False
-        for col in self.columns:
-            try:
-                order = col.order
-            except AttributeError:
-                order = None
-            else:
-                try:
-                    orders_used.index(order)
-                    raise BeakerException('Order number %s has already been specified,it cannot be specified twice' % order)
-                except ValueError:
-                    orders_used.append(order)
-            try:
-                header_order[col.outer_header] = order
-            except AttributeError:
-                cant_use_header = True
-            else:
-                must_use_header = True
-                if headers.get(col.outer_header):
-                    headers[col.outer_header] += 1
-                else:
-                    headers[col.outer_header] = 1
-            if cant_use_header and must_use_header:
-                raise ValueError("All Columns must be \
-                    unified in their use of outer headers")
-
-        decorated_headers = [(header, occurance, header_order[header]) for header,occurance in headers.items()]
-        sorted_decorated_headers = sorted(decorated_headers, cmp=self._header_cmp)
-        d['outer_headers'] = [(header,occurance) for header,occurance,order in sorted_decorated_headers]
-        if must_use_header:
-            # Ensures that columns are sorted in the same manner as outer_headers
-            columns = [column_to_sort for column_to_sort in d['columns'] if \
-                getattr(column_to_sort,'outer_header', None) is None]
-            columns_to_sort = [column_to_sort for \
-                column_to_sort in d['columns'] if \
-                    getattr(column_to_sort,'outer_header', None) is not None]
-            columns += sorted(columns_to_sort, key=lambda col: col.outer_header)
-            d['columns'] = columns
-
 class myPaginateDataGrid(PaginateDataGrid):
     template = "bkr.server.templates.my_paginate_datagrid"
     params = ['add_action', 'add_script']
@@ -503,47 +395,6 @@ class AckPanel(RadioButtonList):
         params['widget_name'] = 'response_box_%s' % rs_id
         params['options'] = the_opts
         return super(AckPanel, self).display(value, *args, **params)
-
-class JobMatrixReport(Form):     
-    javascript = [LocalJSLink('bkr','/static/javascript/jquery-ui-1.9.2.min.js', order=3),
-                  LocalJSLink('bkr', '/static/javascript/job_matrix_v2.js')]
-    css = [LocalCSSLink('bkr', '/static/css/smoothness/jquery-ui.css'),]
-    template = 'bkr.server.templates.job_matrix' 
-    member_widgets = ['whiteboard','job_ids','generate_button','nack_list', 'whiteboard_filter',
-        'whiteboard_filter_button']
-    params = (['list', 'whiteboard_options','job_ids_vals',
-        'nacks','comments_field','toggle_nacks_on'])
-    default_validator = validators.NotEmpty() 
-    def __init__(self,*args,**kw):
-        super(JobMatrixReport,self).__init__(*args, **kw)
-        self.class_name = self.__class__.__name__
-        self.nack_list = CheckBoxList("Hide waived",validator=self.default_validator)
-        self.whiteboard = MultipleSelectField('whiteboard', label='Whiteboard', attrs={'size':5, 'class':'whiteboard'}, validator=self.default_validator)
-        self.job_ids = TextArea('job_ids',label='Job ID', rows=7,cols=7, validator=self.default_validator)
-        self.whiteboard_filter = TextField('whiteboard_filter', label='Filter by')
-        self.whiteboard_filter_button = MyButton(name='do_filter', type='button')
-        self.name='remote_form'
-        self.action = '.'
-
-    def display(self,**params):
-        if 'options' in params:
-            if 'whiteboard_options' in params['options']:
-                params['whiteboard_options'] = params['options']['whiteboard_options']
-            else:
-                params['whiteboard_options'] = []
-
-            if 'job_ids_vals' in params['options']:
-                params['job_ids_vals'] = params['options']['job_ids_vals']
-            if 'grid' in params['options']:
-                params['grid'] = params['options']['grid']
-            if 'list' in params['options']:
-                params['list'] = params['options']['list']
-            if 'nacks' in params['options']:
-                params['nacks'] = params['options']['nacks']
-            if 'toggle_nacks_on' in params['options']:
-                params['toggle_nacks_on'] = params['options']['toggle_nacks_on']
-
-        return super(JobMatrixReport,self).display(**params)
 
 class SearchBar(RepeatingFormField):
     """Search Bar""" 

@@ -29,6 +29,7 @@ log = logging.getLogger(__name__)
 
 application = app
 
+import bkr.server.api.job_matrix
 import bkr.server.api.keytypes
 import bkr.server.api.os_versions
 import bkr.server.api.reservations

@@ -66,6 +66,7 @@ if config.get('coverage', False):
 application = app
 
 # Register all routes.
+import bkr.server.api.job_matrix
 import bkr.server.api.keytypes
 import bkr.server.api.os_versions
 import bkr.server.api.reservations
@@ -81,6 +82,7 @@ import bkr.server.systems
 import bkr.server.reserve_workflow
 import bkr.server.osversion
 import bkr.server.pools
+import bkr.server.job_matrix
 import bkr.server.jobs
 import bkr.server.recipesets
 import bkr.server.recipes
