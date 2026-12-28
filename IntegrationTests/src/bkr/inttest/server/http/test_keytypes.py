@@ -86,6 +86,15 @@ class KeyTypesHTTPTest(DatabaseTestCase):
                              data={'key_name': u'ANON'})
         self.assertEqual(401, response.status_code)
 
+    def test_anonymous_cannot_update_key_type(self):
+        response = patch_json(get_server_base() + 'key-types/' + self.key_name,
+                              session=self.s, data={'numeric': True})
+        self.assertEqual(401, response.status_code)
+
+    def test_anonymous_cannot_delete_key_type(self):
+        response = self.s.delete(get_server_base() + 'key-types/' + self.key_name)
+        self.assertEqual(401, response.status_code)
+
     def test_non_admin_cannot_create_key_type(self):
         login(self.s, user=self.user.user_name, password=u'notadmin')
         response = post_json(get_server_base() + 'key-types', session=self.s,
