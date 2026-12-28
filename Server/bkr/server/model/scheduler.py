@@ -1915,11 +1915,6 @@ class RecipeSet(TaskBase, ActivityMixin):
                     if TaskPriority.index(pri) <= TaskPriority.index(self.priority)]
         return []
 
-    def cancel_link(self):
-        """ return link to cancel this recipe
-        """
-        return url("/recipesets/cancel?id=%s" % self.id)
-
     def clone_link(self):
         """ return link to clone this recipe
         """
@@ -2456,11 +2451,6 @@ class Recipe(TaskBase, ActivityMixin):
         return duration
 
     time_remaining = property(_time_remaining)
-
-    def return_reservation_link(self):
-        """ return link to return the reservation for this recipe
-        """
-        return url("/recipes/return_reservation?recipe_id=%s" % self.id)
 
     def return_reservation(self):
         self.extend(0)

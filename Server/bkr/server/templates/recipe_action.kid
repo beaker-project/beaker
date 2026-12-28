@@ -2,7 +2,7 @@
 <div xmlns="http://www.w3.org/1999/xhtml" xmlns:py="http://purl.org/kid/ns#">
   <a class="btn" href="${value.clone_link()}">Clone RecipeSet</a>
   <div py:if="value.status == recipe_status_reserved">
-    <a class="btn" href="${value.return_reservation_link()}">Release System</a>
+    <a class="btn release-system" href="#" data-recipe-id="${value.id}">Release System</a>
   </div>
   <div py:if="not tg.identity.anonymous and report_problem_options" py:strip="1">
     <a class="btn" href="#"

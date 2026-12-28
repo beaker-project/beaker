@@ -156,6 +156,7 @@ def _create_env(source_dir, output_dir, **kwargs):
             'watchdogs.js',
             'prefs.js',
             'logs-link.js',
+            'recipe-actions.js',
             'recipe-page.js',
             'recipe-header.js',
             'recipe-info.js',

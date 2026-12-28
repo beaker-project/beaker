@@ -389,12 +389,17 @@ class TestRecipeView(WebDriverTestCase):
         duration = b.find_element_by_xpath('//span[@class="reservation_duration"]').text
         assertRegex(self, duration, r'(0:\d\d:\d\d remaining)')
         b.find_element_by_link_text('Release System').click()
-        b.find_element_by_xpath('//h1[text()="Release reserved system for Recipe %s"]' % recipe.id)
-        b.find_element_by_xpath(
-            '//form[@id="end_recipe_reservation"]//input[@type="submit"]').click()
-        flash_text = b.find_element_by_class_name('flash').text
-        self.assertEqual('Successfully released reserved system for %s' % recipe.t_id,
-                          flash_text)
+        b.find_element_by_xpath('//div[contains(@class, "modal") and '
+                                'contains(., "Are you sure you want to release the system?")]'
+                                '//button[text()="OK"]').click()
+        b.find_element_by_xpath('//div[contains(@class, "alert-success") and '
+                                'contains(., "Released system") and contains(., "%s")]'
+                                % recipe.t_id)
+        self.assertIn('disabled', b.find_element_by_link_text('Release System')
+                      .get_attribute('class'))
+        with session.begin():
+            session.expire_all()
+            self.assertLessEqual(recipe.watchdog.kill_time, datetime.datetime.utcnow())
 
     def test_opening_recipe_page_marks_it_as_reviewed(self):
         with session.begin():

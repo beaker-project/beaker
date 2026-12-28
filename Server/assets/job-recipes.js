@@ -160,7 +160,7 @@ var RecipeSetPriorityModal = Backbone.View.extend({
     },
 });
 
-var RecipeSetCancelModal = Backbone.View.extend({
+window.RecipeSetCancelModal = Backbone.View.extend({
     tagName: 'div',
     className: 'modal',
     template: JST['recipeset-cancel'],

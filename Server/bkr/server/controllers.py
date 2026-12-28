@@ -45,8 +45,8 @@ from bkr.server.model import (TaskBase, System,
                               LabController, DistroTag)
 from bkr.server.legacy.preferences import Preferences
 from bkr.server.legacy.recipes import Recipes
-from bkr.server.legacy.recipesets import RecipeSets
 from bkr.server.reports import Reports
+from bkr.server.rpc.recipesets import RecipeSets
 from bkr.server.rpc.reserve_workflow import ReserveWorkflow
 from bkr.server.rpc.root import Root as RootRPC
 from bkr.server.system_action import SystemAction as SystemActionController
