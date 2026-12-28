@@ -18,7 +18,7 @@ from datetime import datetime
 from flask import redirect as flask_redirect
 from sqlalchemy.exc import InvalidRequestError
 from sqlalchemy.orm.exc import NoResultFound
-from turbogears import expose, flash, widgets, validate, error_handler, paginate
+from turbogears import expose, flash, validate, error_handler
 from turbogears import redirect
 from bkr.server import config
 from bkr.server.database import session
@@ -36,10 +36,9 @@ from bkr.server.controller_utilities import restrict_http_method
 from bkr.server.legacy.distro import Distros
 from bkr.server.legacy.distrotrees import DistroTrees
 from bkr.server.rpc.group import Groups
-from bkr.server.helpers import make_link
 from bkr.server.legacy.jobs import Jobs
 from bkr.server.rpc.labcontroller import LabControllers
-from bkr.server.model import (TaskBase, Device, System,
+from bkr.server.model import (TaskBase, System,
                               Key, OSMajor, DistroTree, Arch, TaskPriority,
                               RecipeSet, User, LabInfo,
                               LabController, Distro, ExcludeOSMajor,
@@ -62,7 +61,7 @@ from bkr.server.legacy.watchdog import Watchdogs
 from bkr.server.widgets import TaskSearchForm, \
     SystemInstallOptions, \
     SystemKeys, SystemExclude, SystemDetails, \
-    LabInfoForm, myPaginateDataGrid
+    LabInfoForm
 from bkr.server.xmlrpccontroller import RPCRoot
 
 import six
@@ -83,64 +82,7 @@ class Arches:
         return dict(arches=arches)
 
 
-class Devices:
-
-    @expose(template='bkr.server.templates.grid')
-    @paginate('list', default_order='fqdn', limit=10)
-    def view(self, id):
-        device = session.query(Device).get(id)
-        systems = System.all(identity.current.user).join('devices').filter_by(id=id).distinct()
-        device_grid = myPaginateDataGrid(fields=[
-            ('System', lambda x: make_link("/view/%s" % x.fqdn, x.fqdn)),
-            ('Description', lambda x: device.description),
-        ])
-        return dict(title="",
-                    grid=device_grid,
-                    search_bar=None,
-                    list=systems)
-
-    @expose(template='bkr.server.templates.grid')
-    @paginate('list', default_order='description', limit=50)
-    def default(self, *args, **kw):
-        args = list(args)
-        if len(args) == 1:
-            devices = session.query(Device).join('device_class').filter_by(device_class=args[0])
-
-        if len(args) != 1:
-            devices = session.query(Device).join('device_class')
-        devices_grid = myPaginateDataGrid(fields=[
-            widgets.PaginateDataGrid.Column(name='description',
-                                            getter=lambda x: make_link("/devices/view/%s" % x.id,
-                                                                       x.description),
-                                            title='Description', options=dict(sortable=True)),
-            widgets.PaginateDataGrid.Column(name='device_class.device_class',
-                                            getter=lambda x: x.device_class, title='Type',
-                                            options=dict(sortable=True)),
-            widgets.PaginateDataGrid.Column(name='bus', getter=lambda x: x.bus, title='Bus',
-                                            options=dict(sortable=True)),
-            widgets.PaginateDataGrid.Column(name='driver', getter=lambda x: x.driver,
-                                            title='Driver', options=dict(sortable=True)),
-            widgets.PaginateDataGrid.Column(name='vendor_id', getter=lambda x: x.vendor_id,
-                                            title='Vendor ID', options=dict(sortable=True)),
-            widgets.PaginateDataGrid.Column(name='device_id', getter=lambda x: x.device_id,
-                                            title='Device ID', options=dict(sortable=True)),
-            widgets.PaginateDataGrid.Column(name='subsys_vendor_id',
-                                            getter=lambda x: x.subsys_vendor_id,
-                                            title='Subsys Vendor ID', options=dict(sortable=True)),
-            widgets.PaginateDataGrid.Column(name='subsys_device_id',
-                                            getter=lambda x: x.subsys_device_id,
-                                            title='Subsys Device ID', options=dict(sortable=True)),
-            widgets.PaginateDataGrid.Column(name='fw_version', getter=lambda x: x.fw_version,
-                                            title='Firmware Version', options=dict(sortable=True)),
-        ])
-        return dict(title="Devices",
-                    grid=devices_grid,
-                    search_bar=None,
-                    list=devices)
-
-
 class Root(RPCRoot, RootRPC):
-    devices = Devices()
     groups = Groups()
     labcontrollers = LabControllers()
     distros = Distros()

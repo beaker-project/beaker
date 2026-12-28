@@ -85,6 +85,7 @@ def _create_env(source_dir, output_dir, **kwargs):
             'configuration.js',
             'csv-export.js',
             'csv-import.js',
+            'devices.js',
             'distro-model.js',
             'distro-picker.js',
             'distro-tags.js',

@@ -68,6 +68,7 @@ application = app
 # Register all routes.
 import bkr.server.api.csv_exports
 import bkr.server.api.csv_imports
+import bkr.server.api.devices
 import bkr.server.api.job_matrix
 import bkr.server.api.keytypes
 import bkr.server.api.os_versions
@@ -81,6 +82,7 @@ import bkr.server.activity
 import bkr.server.configuration
 import bkr.server.csv_export
 import bkr.server.csv_import
+import bkr.server.devices
 import bkr.server.user
 import bkr.server.group
 import bkr.server.systems

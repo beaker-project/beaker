@@ -135,6 +135,7 @@ def _search_columns(q):
         'inventoried_at': System.date_lastcheckin,
         'reserved_at': (_Related(System.open_reservation.has), Reservation.start_time),
         'cpu.flags': (_Related(System.cpu.has), Cpu.flags, CpuFlag.flag),
+        'devices.id': (System.devices, Device.id),
         'devices.class': (System.devices, _Related(Device.device_class.has),
                           DeviceClass.device_class),
     }

@@ -140,6 +140,7 @@ class SystemListHTTPTest(DatabaseTestCase):
                   u'inventoried_at:[2021-01-01 TO 2021-02-01]', u'reserved_at:2022-01-02',
                   u'cpu.vendor:GenuineIntel', u'cpu.cores:4', u'cpu.speed:[2000 TO *]',
                   u'cpu.flags:vmx cpu.flags:lm',
+                  u'devices.id:%s' % self.full.devices[0].id,
                   u'devices.class:NETWORK devices.driver:e1000',
                   u'devices.description:Network*', u'disks.size:[500 TO *]',
                   u'disks.model:big', u'key.MEMORY:[2000 TO *]', u'key.VENDOR:Acme'):
