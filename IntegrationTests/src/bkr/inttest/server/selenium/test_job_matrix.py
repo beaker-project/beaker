@@ -13,7 +13,7 @@ from bkr.server.database import session
 from selenium.webdriver.support.ui import Select
 from bkr.server.model import TaskResult
 from bkr.inttest.server.webdriver_utils import login, is_text_present, \
-        delete_and_confirm, click_menu_item
+        click_menu_item
 from bkr.inttest.server.selenium import WebDriverTestCase
 from bkr.inttest import data_setup, get_server_base, with_transaction
 from bkr.server.model import Job

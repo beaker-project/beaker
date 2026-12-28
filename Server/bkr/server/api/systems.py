@@ -59,7 +59,7 @@ _SCOPES = ('all', 'available', 'free', 'mine', 'removed')
 _key_field_pattern = re.compile(r'key\.([^\'"\s:]+):')
 
 
-class _Related(object):
+class Related(object):
     """A step in a search column which matches related rows using the given function."""
 
     def __init__(self, exists, *conditions):
@@ -126,28 +126,28 @@ def _search_columns(q):
         'location': System.location,
         'lender': System.lender,
         'memory': System.memory,
-        'hypervisor': (_Related(System.hypervisor.has), Hypervisor.hypervisor),
-        'numa_nodes': (_Related(System.numa.has), Numa.nodes),
+        'hypervisor': (Related(System.hypervisor.has), Hypervisor.hypervisor),
+        'numa_nodes': (Related(System.numa.has), Numa.nodes),
         'arches': (System.arch, Arch.arch),
         'pools': (System.pools, SystemPool.name),
-        'owner': (_Related(System.owner.has), User.user_name),
-        'user': (_Related(System.user.has), User.user_name),
-        'loaned_to': (_Related(System.loaned.has), User.user_name),
+        'owner': (Related(System.owner.has), User.user_name),
+        'user': (Related(System.user.has), User.user_name),
+        'loaned_to': (Related(System.loaned.has), User.user_name),
         'loan_comment': System.loan_comment,
-        'lab_controller': (_Related(System.lab_controller.has), LabController.fqdn),
-        'power_type': (_Related(System.power.has), _Related(Power.power_type.has),
+        'lab_controller': (Related(System.lab_controller.has), LabController.fqdn),
+        'power_type': (Related(System.power.has), Related(Power.power_type.has),
                        PowerType.name),
-        'notes': (_Related(System.notes.any, Note.deleted.is_(None)), Note.text),
+        'notes': (Related(System.notes.any, Note.deleted.is_(None)), Note.text),
         'added_at': System.date_added,
         'inventoried_at': System.date_lastcheckin,
-        'reserved_at': (_Related(System.open_reservation.has), Reservation.start_time),
-        'cpu.flags': (_Related(System.cpu.has), Cpu.flags, CpuFlag.flag),
+        'reserved_at': (Related(System.open_reservation.has), Reservation.start_time),
+        'cpu.flags': (Related(System.cpu.has), Cpu.flags, CpuFlag.flag),
         'devices.id': (System.devices, Device.id),
-        'devices.class': (System.devices, _Related(Device.device_class.has),
+        'devices.class': (System.devices, Related(Device.device_class.has),
                           DeviceClass.device_class),
     }
     for name in _CPU_FIELDS:
-        columns['cpu.' + name] = (_Related(System.cpu.has), getattr(Cpu, name))
+        columns['cpu.' + name] = (Related(System.cpu.has), getattr(Cpu, name))
     for name in _DEVICE_FIELDS:
         columns['devices.' + name] = (System.devices, getattr(Device, name))
     for name in _DISK_FIELDS:
@@ -160,7 +160,7 @@ def _search_columns(q):
             relation, values = System.key_values_int, Key_Value_Int
         else:
             relation, values = System.key_values_string, Key_Value_String
-        columns['key.' + name] = (_Related(relation.any, values.key_id == key.id),
+        columns['key.' + name] = (Related(relation.any, values.key_id == key.id),
                                   values.key_value)
     return columns
 

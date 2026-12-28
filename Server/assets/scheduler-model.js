@@ -92,7 +92,7 @@ window.Job = Backbone.Model.extend({
         _.each(this.get('recipesets'), function (rs) { rs.trigger('cancelling'); });
         var model = this;
         return $.ajax({
-            url: this.url + '/status',
+            url: _.result(this, 'url') + '/status',
             type: 'POST',
             contentType: 'application/json',
             data: JSON.stringify({'status': 'Cancelled', 'msg': msg}),

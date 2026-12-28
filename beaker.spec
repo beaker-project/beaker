@@ -127,7 +127,6 @@ BuildRequires:  python3-itsdangerous
 BuildRequires:  python3-decorator
 BuildRequires:  python3-flask
 BuildRequires:  python3-simplejson
-BuildRequires:  python3-markdown
 BuildRequires:  python3-passlib
 BuildRequires:  python3-alembic
 BuildRequires:  python3-daemon
@@ -178,7 +177,6 @@ BuildRequires:  python-decorator
 BuildRequires:  python-webassets
 BuildRequires:  python-flask
 BuildRequires:  python-simplejson
-BuildRequires:  python-markdown
 BuildRequires:  python-passlib
 BuildRequires:  python-alembic
 BuildRequires:  python-daemon
@@ -202,7 +200,6 @@ Requires:       python-itsdangerous
 Requires:       python-decorator
 Requires:       python-flask
 Requires:       python-simplejson
-Requires:       python-markdown
 Requires:       python-webassets
 Requires:       python-passlib
 Requires:       python-alembic

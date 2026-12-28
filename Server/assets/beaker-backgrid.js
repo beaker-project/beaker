@@ -190,6 +190,36 @@ window.BackgridRecipeSystemCell = Backgrid.StringCell.extend({
     },
 });
 
+window.BackgridProgressCell = Backgrid.Cell.extend({
+    className: 'progress-cell',
+    bars: {none: 'default', pass: 'success', warn: 'warning', fail: 'danger', panic: 'info'},
+    render: function () {
+        var counts = this.model.get('task_counts');
+        this.$el.empty();
+        if (!counts.total)
+            return this;
+        var completed = 0;
+        var progress = $('<div class="progress"/>');
+        _.each(this.bars, function (bar, result) {
+            completed += counts[result];
+            $('<div/>').addClass('bar bar-' + bar)
+                .css('width', (100.0 * counts[result] / counts.total).toFixed(3) + '%')
+                .appendTo(progress);
+        });
+        this.$el.text(Math.floor(100.0 * completed / counts.total) + '%').append(progress);
+        return this;
+    },
+});
+
+window.BackgridJobStatusCell = BackgridStatusCell.extend({
+    render: function () {
+        if (!this.model.get('is_dirty'))
+            return BackgridStatusCell.prototype.render.apply(this, arguments);
+        this.$el.html('<span class="statusDirty">Updating&hellip;</span>');
+        return this;
+    },
+});
+
 var BeakerBackgridFilter = Backbone.View.extend({
     tagName: 'form',
     className: 'grid-filter form-search',
@@ -371,6 +401,25 @@ window.BeakerGrid = Backbone.View.extend({
         this.$('.alert').remove();
         this.$('.loading-overlay').remove();
         this.$('.backgrid-initial-loading-indicator').remove();
+    },
+});
+
+/** Grid of jobs or recipes, with buttons to search for the most common statuses. */
+window.StatusSearchGrid = BeakerGrid.extend({
+    events: {
+        'click .quick-search button': 'quick_search',
+    },
+    render: function () {
+        BeakerGrid.prototype.render.apply(this, arguments);
+        var buttons = $('<div class="btn-group quick-search"/>');
+        _.each(['Queued', 'Running', 'Completed'], function (status) {
+            $('<button type="button" class="btn"/>').val(status).text(status).appendTo(buttons);
+        });
+        this.filter_control.$el.append(' ', buttons);
+    },
+    quick_search: function (evt) {
+        this.filter_control.val('status:' + evt.currentTarget.value);
+        this.filter_control.submit();
     },
 });
 

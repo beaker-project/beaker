@@ -1,0 +1,120 @@
+# This program is free software; you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation; either version 2 of the License, or
+# (at your option) any later version.
+
+import re
+
+import six
+from flask import jsonify, request
+from sqlalchemy import not_, or_
+from sqlalchemy.orm import contains_eager, joinedload
+
+from bkr.server import identity
+from bkr.server.api.recipes import serialize_task_counts
+from bkr.server.api.systems import Related
+from bkr.server.app import app
+from bkr.server.flask_util import auth_required, json_collection, request_wants_json
+from bkr.server.model import Group, Job, Product, RetentionTag, User
+
+_SEARCH_COLUMNS = {
+    'J': Job.id,
+    'id': Job.id,
+    'whiteboard': Job.whiteboard,
+    'group': (Related(Job.group.has), Group.group_name),
+    'owner': User.user_name,
+    'owner_email': User.email_address,
+    'product': (Related(Job.product.has), Product.name),
+    'retention_tag': RetentionTag.tag,
+    'status': Job.status,
+    'result': Job.result,
+}
+
+_SORT_COLUMNS = {
+    'group': Group.group_name,
+    'product': Product.name,
+}
+
+_search_field_pattern = re.compile(r'(?:^|\s)-?(?:%s):' % '|'.join(_SEARCH_COLUMNS))
+
+
+def _serialize_job(job):
+    user = identity.current.user
+    is_finished = job.is_finished()
+    return {
+        'id': job.id,
+        't_id': job.t_id,
+        'whiteboard': job.whiteboard,
+        'group': job.group.group_name if job.group else None,
+        'owner': job.owner.user_name,
+        'owner_email': job.owner.email_address,
+        'product': job.product.name if job.product else None,
+        'retention_tag': job.retention_tag.tag,
+        'task_counts': serialize_task_counts(job),
+        'is_dirty': job.is_dirty,
+        'status': job.status,
+        'result': job.result,
+        'can_cancel': not is_finished and job.can_cancel(user),
+        'can_delete': is_finished and job.can_delete(user),
+    }
+
+
+def list_jobs(*criteria):
+    """Return one page of the jobs which match all the criteria.
+
+    Deleted jobs are left out. A search without any field names finds the jobs
+    with that text in their whiteboard.
+    """
+    query = (
+        Job.query
+        .join(Job.owner)
+        .join(Job.retention_tag)
+        .outerjoin(Job.group)
+        .outerjoin(Job.product)
+        .filter(not_(Job.is_deleted), *criteria)
+        .options(
+            contains_eager(Job.owner),
+            contains_eager(Job.retention_tag),
+            contains_eager(Job.group),
+            contains_eager(Job.product),
+            joinedload(Job.submitter),
+        )
+        .order_by(Job.id.desc())
+    )
+    text = request.args.get('q', u'').strip()
+    sort_columns = dict(_SEARCH_COLUMNS, **_SORT_COLUMNS)
+    if text and not _search_field_pattern.search(text):
+        query = query.filter(Job.whiteboard.contains(text))
+        result = json_collection(query, extra_sort_columns=sort_columns, default_page_size=50)
+        result['q'] = text
+    else:
+        result = json_collection(query, columns=_SEARCH_COLUMNS,
+                                 extra_sort_columns=sort_columns, default_page_size=50)
+    result['entries'] = [_serialize_job(job) for job in result['entries']]
+    return result
+
+
+def _jobs_response(title, *criteria):
+    if six.PY3 or request_wants_json():
+        return jsonify(list_jobs(*criteria))
+    from bkr.server.jobs import render_jobs_page
+    return render_jobs_page(title, *criteria)
+
+
+@app.route('/jobs/', methods=['GET'], strict_slashes=False)
+def get_jobs():
+    return _jobs_response(u'Jobs')
+
+
+@app.route('/jobs/mine', methods=['GET'])
+@auth_required
+def get_my_jobs():
+    user = identity.current.user
+    return _jobs_response(u'My Jobs', or_(Job.owner == user, Job.submitter == user))
+
+
+@app.route('/jobs/mygroups', methods=['GET'])
+@auth_required
+def get_my_group_jobs():
+    group_ids = [group.group_id for group in identity.current.user.groups]
+    return _jobs_response(u'My Group Jobs', Job.group_id.in_(group_ids))

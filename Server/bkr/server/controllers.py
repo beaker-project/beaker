@@ -104,10 +104,6 @@ class Root(RPCRoot, RootRPC):
     system_details = SystemDetails()
 
     @expose(format='json')
-    def get_search_options_job(self, table_field, *args, **kw):
-        return su.Job.search.get_search_options(table_field, *args, **kw)
-
-    @expose(format='json')
     def get_fields(self, table_name):
         return dict(fields=System.get_fields(table_name))
 

@@ -122,7 +122,7 @@
    <th>Progress</th>
    <td>${job.progress_bar}</td>
    <th rowspan="2">Action(s)</th>
-   <td rowspan="2">${action_widget(job, delete_action=delete_action, export=tg.url("/to_xml?taskid=%s" % job.t_id))}</td>
+   <td rowspan="2">${action_widget(job, export=tg.url("/to_xml?taskid=%s" % job.t_id))}</td>
   </tr>
   <tr>
   <th>Retention Tag</th>

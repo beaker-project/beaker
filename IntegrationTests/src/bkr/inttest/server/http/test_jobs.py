@@ -705,3 +705,134 @@ class RecipeSetHTTPTest(DatabaseTestCase):
                              'recipesets/%s/comments/' % self.job.recipesets[0].id,
                              session=s, data={'comment': ' '})
         self.assertEqual(response.status_code, 400)
+
+
+class JobListHTTPTest(DatabaseTestCase):
+
+    def setUp(self):
+        with session.begin():
+            self.owner = data_setup.create_user(password=u'theowner')
+            self.group = data_setup.create_group()
+            self.product = data_setup.create_product()
+            self.job = data_setup.create_job(
+                owner=self.owner, group=self.group, product=self.product,
+                retention_tag=u'active',
+                whiteboard=data_setup.unique_name(u'some whiteboard%s'))
+            self.other_job = data_setup.create_job()
+
+    def get(self, path='jobs/', session=requests, **params):
+        response = session.get(get_server_base() + path, params=params,
+                               headers={'Accept': 'application/json'})
+        response.raise_for_status()
+        return response.json()
+
+    def get_ids(self, *args, **params):
+        return [entry['id'] for entry in self.get(*args, **params)['entries']]
+
+    def login(self, user, password):
+        s = requests.Session()
+        requests_login(s, user=user, password=password)
+        return s
+
+    def test_entry(self):
+        with session.begin():
+            self.job._mark_clean()
+            self.job.ttasks, self.job.ntasks, self.job.ptasks = 5, 1, 1
+            self.job.wtasks, self.job.ftasks, self.job.ktasks = 1, 1, 0
+        entry, = self.get(q='id:%s' % self.job.id)['entries']
+        self.assertEqual(entry, {
+            'id': self.job.id,
+            't_id': 'J:%s' % self.job.id,
+            'whiteboard': self.job.whiteboard,
+            'group': self.group.group_name,
+            'owner': self.owner.user_name,
+            'owner_email': self.owner.email_address,
+            'product': self.product.name,
+            'retention_tag': 'active',
+            'task_counts': {'total': 5, 'none': 1, 'pass': 1, 'warn': 1, 'fail': 1, 'panic': 0},
+            'is_dirty': False,
+            'status': 'New',
+            'result': 'New',
+            'can_cancel': False,
+            'can_delete': False,
+        })
+
+    def test_permissions(self):
+        with session.begin():
+            finished_job = data_setup.create_completed_job(owner=self.owner)
+        s = self.login(self.owner, u'theowner')
+        finished, unfinished = self.get('jobs/mine', session=s)['entries']
+        self.assertEqual(finished['id'], finished_job.id)
+        self.assertEqual((finished['can_cancel'], finished['can_delete']), (False, True))
+        self.assertEqual((unfinished['can_cancel'], unfinished['can_delete']), (True, False))
+
+    def test_search(self):
+        for query in [
+                'J:%s' % self.job.id,
+                'group:%s' % self.group.group_name,
+                'owner:%s' % self.owner.user_name,
+                'owner_email:%s' % self.owner.email_address,
+                'product:%s' % self.product.name,
+                'retention_tag:active',
+                'status:New',
+                'result:New',
+                'whiteboard:"%s"' % self.job.whiteboard,
+        ]:
+            ids = self.get_ids(q='id:%s %s' % (self.job.id, query))
+            self.assertEqual(ids, [self.job.id], query)
+        self.assertEqual(self.get_ids(q='id:%s status:Running' % self.job.id), [])
+
+    def test_job_id_with_prefix(self):
+        self.assertEqual(self.get_ids(q=self.job.t_id), [self.job.id])
+
+    def test_text_is_searched_in_the_whiteboard(self):
+        text = self.job.whiteboard[2:]
+        result = self.get(q=text)
+        self.assertEqual([entry['id'] for entry in result['entries']], [self.job.id])
+        self.assertEqual(result['q'], text)
+
+    def test_negative_search_includes_jobs_without_a_value(self):
+        for query in ['-group:%s' % self.group.group_name, '-product:%s' % self.product.name]:
+            self.assertEqual(self.get_ids(q='id:%s %s' % (self.other_job.id, query)),
+                             [self.other_job.id], query)
+            self.assertEqual(self.get_ids(q='id:%s %s' % (self.job.id, query)), [], query)
+
+    def test_sorting(self):
+        with session.begin():
+            self.other_job.owner = self.owner
+        s = self.login(self.owner, u'theowner')
+        self.assertEqual(self.get_ids('jobs/mine', session=s), [self.other_job.id, self.job.id])
+        for column in ['id', 'whiteboard', 'group', 'owner', 'product', 'status', 'result']:
+            result = self.get('jobs/mine', session=s, sort_by=column, order='asc')
+            self.assertEqual(result['sort_by'], column)
+            self.assertEqual(len(result['entries']), 2)
+        self.assertEqual(self.get_ids('jobs/mine', session=s, sort_by='group', order='desc'),
+                         [self.job.id, self.other_job.id])
+
+    def test_deleted_jobs_are_left_out(self):
+        with session.begin():
+            job = data_setup.create_completed_job()
+            job.deleted = datetime.datetime.utcnow()
+        self.assertEqual(self.get_ids(q='id:%s' % job.id), [])
+
+    def test_my_jobs(self):
+        with session.begin():
+            submitted_job = data_setup.create_job(submitter=self.owner)
+        s = self.login(self.owner, u'theowner')
+        self.assertEqual(self.get_ids('jobs/mine', session=s), [submitted_job.id, self.job.id])
+
+    def test_my_group_jobs(self):
+        with session.begin():
+            member = data_setup.create_user(password=u'member')
+            self.group.add_member(member)
+            loner = data_setup.create_user(password=u'loner')
+        s = self.login(member, u'member')
+        self.assertEqual(self.get_ids('jobs/mygroups', session=s), [self.job.id])
+        s = self.login(loner, u'loner')
+        self.assertEqual(self.get_ids('jobs/mygroups', session=s), [])
+
+    def test_my_lists_need_login(self):
+        for path in ['jobs/mine', 'jobs/mygroups']:
+            response = requests.get(get_server_base() + path,
+                                    headers={'Accept': 'application/json'})
+            self.assertEqual(response.status_code, 401)

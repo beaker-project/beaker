@@ -1047,9 +1047,9 @@ class TestJobsGrid(WebDriverTestCase):
 
     def check_job_row(self, rownum, job_t_id, group):
         b = self.browser
-        job_id = b.find_element_by_xpath('//table[@id="widget"]/tbody/tr[%d]/td[1]' % rownum).text
+        job_id = b.find_element_by_xpath('//div[@id="grid"]/table/tbody/tr[%d]/td[1]' % rownum).text
         group_name = b.find_element_by_xpath(
-            '//table[@id="widget"]/tbody/tr[%d]/td[3]' % rownum).text
+            '//div[@id="grid"]/table/tbody/tr[%d]/td[3]' % rownum).text
         self.assertEqual(job_id, job_t_id)
         if group:
             self.assertEqual(group_name, group.group_name)
@@ -1133,9 +1133,70 @@ class TestJobsGrid(WebDriverTestCase):
                                                    'with a separate paragraph that is ignored')
         b = self.browser
         b.get(get_server_base() + 'jobs/')
-        whiteboard_cell = b.find_element_by_xpath('//table[@id="widget"]/tbody/tr[1]/td[2]')
+        whiteboard_cell = b.find_element_by_xpath('//div[@id="grid"]/table/tbody/tr[1]/td[2]')
         self.assertEqual(whiteboard_cell.text, 'hello & here is a link lol')
         self.assertEqual(whiteboard_cell.find_element_by_xpath('.//em').text, 'here')
         self.assertEqual(
             whiteboard_cell.find_element_by_xpath('.//a').get_attribute('href'),
             'http://example.com/')
+
+    def cell(self, job, column):
+        return self.browser.find_element_by_xpath(
+            '//div[@id="grid"]/table/tbody/tr[td[1]/a/text()="%s"]/td[%d]' % (job.t_id, column))
+
+    def go_to_job(self, job):
+        self.browser.get(get_server_base() + 'jobs/?q=id:%s' % job.id)
+
+    def test_columns(self):
+        with session.begin():
+            group = data_setup.create_group()
+            job = data_setup.create_completed_job(group=group)
+            job._mark_clean()
+            job.ttasks, job.ntasks, job.ptasks = 3, 0, 1
+            job.wtasks, job.ftasks, job.ktasks = 0, 1, 0
+        self.go_to_job(job)
+        headers = self.browser.find_elements_by_xpath('//div[@id="grid"]/table/thead//th')
+        self.assertEqual([th.text for th in headers], [
+            'ID', 'Whiteboard', 'Group', 'Owner', 'Progress', 'Status', 'Result', 'Action'])
+        base = get_server_base()
+        for column, text, href in [
+                (1, job.t_id, base + 'jobs/%s' % job.id),
+                (3, group.group_name, base + 'groups/%s' % group.group_name),
+                (4, job.owner.user_name, 'mailto:%s' % job.owner.email_address),
+        ]:
+            link = self.cell(job, column).find_element_by_tag_name('a')
+            self.assertEqual(link.text, text)
+            self.assertEqual(link.get_attribute('href'), href)
+        self.assertEqual(self.cell(job, 5).text, '66%')
+        self.cell(job, 6).find_element_by_class_name('statusCompleted')
+        self.cell(job, 7).find_element_by_class_name('resultPass')
+        links = self.cell(job, 8).find_elements_by_tag_name('a')
+        self.assertEqual([(link.text, link.get_attribute('href')) for link in links], [
+            ('Clone', base + 'jobs/clone?job_id=%s' % job.id),
+            ('Export', base + 'to_xml?taskid=%s' % job.t_id)])
+
+    def test_dirty_job(self):
+        with session.begin():
+            job = data_setup.create_job()
+            job._mark_dirty()
+        self.go_to_job(job)
+        self.assertEqual(self.cell(job, 6).text, u'Updating\u2026')
+
+    def test_whiteboard_without_a_paragraph(self):
+        with session.begin():
+            job = data_setup.create_job(whiteboard=u'# only a heading')
+        self.go_to_job(job)
+        self.assertEqual(self.cell(job, 2).text, '# only a heading')
+
+    def test_shows_50_jobs_per_page(self):
+        with session.begin():
+            user = data_setup.create_user(password=u'password')
+            for _ in range(51):
+                data_setup.create_job(owner=user)
+        b = self.browser
+        login(b, user=user.user_name, password=u'password')
+        b.get(get_server_base() + 'jobs/mine')
+        rows = '//div[@id="grid"]/table/tbody[count(tr)=%d]'
+        b.find_element_by_xpath(rows % 50)
+        b.find_element_by_xpath('//div[contains(@class, "pagination")]//a[text()="2"]').click()
+        b.find_element_by_xpath(rows % 1)

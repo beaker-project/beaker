@@ -133,7 +133,7 @@ var JobEditModal = Backbone.View.extend({
     },
 });
 
-var JobCancelModal = Backbone.View.extend({
+window.JobCancelModal = Backbone.View.extend({
     tagName: 'div',
     className: 'modal',
     template: JST['job-cancel'],
