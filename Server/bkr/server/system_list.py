@@ -3,18 +3,16 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-import datetime
-import re
-
-from flask import make_response, redirect, request
+from flask import make_response, request
 
 from bkr.server import identity
 from bkr.server.api.systems import list_systems
 from bkr.server.flask_util import render_tg_template
 from bkr.server.model import Key
+from bkr.server.search_redirects import redirect_to_search, search_term
 from bkr.server.util import absolute_url, url
 
-_OLD_SEARCH_FIELDS = {
+_SEARCH_FORM_FIELDS = {
     'System/Added': 'added_at',
     'System/Arch': 'arches',
     'System/Group': 'pools',
@@ -63,56 +61,23 @@ _OLD_SEARCH_FIELDS = {
 }
 
 
-def _move_date(value, days):
-    try:
-        date = datetime.datetime.strptime(value, '%Y-%m-%d')
-    except ValueError:
-        return value
-    return (date + datetime.timedelta(days=days)).strftime('%Y-%m-%d')
-
-
-def _quote(value):
-    if re.match(r'[\w*./@-]+$', value, re.UNICODE):
-        return value
-    return u'"%s"' % re.sub(r'[\'"]', '*', value)
-
-
-def _translate_old_search(search):
+def _search_term(search):
     table = search.get('table')
     if table == 'Key/Value':
         field = u'key.%s' % search.get('keyvalue')
-    elif table in _OLD_SEARCH_FIELDS:
-        field = _OLD_SEARCH_FIELDS[table]
+    elif table in _SEARCH_FORM_FIELDS:
+        field = _SEARCH_FORM_FIELDS[table]
     else:
         return None
-    operation = search.get('operation')
-    value = search.get('value', u'').strip()
+    value = search.get('value', u'')
     if field == 'cpu.hyper':
-        value = {'0': u'false', '1': u'true'}.get(value, value)
-    if not value:
-        return (u'%s:*' if operation == 'is not' else u'-%s:*') % field
-    if operation == 'is':
-        return u'%s:%s' % (field, _quote(value))
-    if operation == 'is not':
-        return u'-%s:%s' % (field, _quote(value))
-    if operation == 'contains':
-        return u'%s:%s' % (field, _quote(u'*%s*' % value))
-    if operation == 'less than':
-        return u'%s:[* TO %s}' % (field, value)
-    if operation == 'greater than':
-        return u'%s:{%s TO *]' % (field, value)
-    if operation == 'before':
-        return u'%s:[* TO %s]' % (field, _move_date(value, -1))
-    if operation == 'after':
-        return u'%s:[%s TO *]' % (field, _move_date(value, 1))
-    return None
+        value = {'0': u'false', '1': u'true'}.get(value.strip(), value)
+    return search_term(field, search.get('operation'), value)
 
 
-def redirect_old_searches(searches, **params):
-    """Redirect a search from the old form to the same search in the current syntax."""
-    terms = [_translate_old_search(search) for search in searches]
-    return redirect(absolute_url(
-        request.path, q=u' '.join(term for term in terms if term), **params))
+def redirect_form_searches(searches, **params):
+    """Redirect a search from the search form to the same search in the search box."""
+    return redirect_to_search([_search_term(search) for search in searches], **params)
 
 
 def render_systems_grid(title, message=None, view_options=None, **template_vars):
@@ -143,10 +108,10 @@ def render_systems_grid(title, message=None, view_options=None, **template_vars)
     return response
 
 
-def render_systems_page(title, scope, old_searches):
+def render_systems_page(title, scope, form_searches):
     """Render the page listing the systems in the given scope."""
-    if old_searches:
-        return redirect_old_searches(old_searches)
+    if form_searches:
+        return redirect_form_searches(form_searches)
     return render_systems_grid(
         title,
         atom_url=absolute_url(request.path, tg_format='atom',

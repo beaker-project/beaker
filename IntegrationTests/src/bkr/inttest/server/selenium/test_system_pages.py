@@ -68,6 +68,7 @@ class SystemPagesTest(WebDriverTestCase):
 
     def test_other_old_links_are_translated(self):
         self.assertEqual('fqdn:*foo*', self.get_query({'simplesearch': 'foo'}))
+        self.assertEqual('fqdn:*', self.get_query({'simplesearch': ''}))
         self.assertEqual('type:Laptop', self.get_query({'type': 'Laptop'}))
 
     def test_login_is_required(self):

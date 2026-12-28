@@ -15,11 +15,7 @@ var DistroTagCell = Backgrid.StringCell.extend({
     className: 'distro-tag-cell',
     render: function () {
         var tag = this.model.get('tag');
-        var search = $.param({
-            'distrosearch-0.table': 'Tag',
-            'distrosearch-0.operation': 'is',
-            'distrosearch-0.value': tag,
-        });
+        var search = $.param({q: 'tags:"' + tag + '"'});
         this.$el.empty().append($('<a/>')
             .attr('href', beaker_url_prefix + 'distros/?' + search)
             .text(tag));

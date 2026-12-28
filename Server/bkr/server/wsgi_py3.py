@@ -32,6 +32,7 @@ application = app
 import bkr.server.api.csv_exports
 import bkr.server.api.csv_imports
 import bkr.server.api.devices
+import bkr.server.api.distros
 import bkr.server.api.job_matrix
 import bkr.server.api.keytypes
 import bkr.server.api.os_versions
