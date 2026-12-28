@@ -41,6 +41,7 @@ import bkr.server.api.reservations
 import bkr.server.api.retention_tags
 import bkr.server.api.settings
 import bkr.server.api.system_excluded_families
+import bkr.server.api.system_install_options
 import bkr.server.api.system_key_values
 import bkr.server.api.system_lab_info
 import bkr.server.api.systems

@@ -13,7 +13,6 @@ import pkg_resources
 import rdflib.graph
 import time
 from cherrypy import response
-from datetime import datetime
 from flask import redirect as flask_redirect
 from sqlalchemy.exc import InvalidRequestError
 from sqlalchemy.orm import subqueryload
@@ -29,12 +28,12 @@ import bkr.server.search_utility as su
 import bkr.server.stdvars
 from bkr.server import metrics, identity
 from bkr.server.api.system_excluded_families import list_excluded_families
+from bkr.server.api.system_install_options import list_install_options
 from bkr.server.api.system_key_values import list_key_values
 from bkr.server.api.system_lab_info import describe_lab_info
 from bkr.server.app import app
 from bkr.server.rpc.authentication import Auth
 from bkr.server.bexceptions import DatabaseLookupError
-from bkr.server.controller_utilities import restrict_http_method
 from bkr.server.rpc.distros import Distros
 from bkr.server.rpc.distrotrees import DistroTrees
 from bkr.server.rpc.group import Groups
@@ -43,8 +42,7 @@ from bkr.server.rpc.labcontroller import LabControllers
 from bkr.server.model import (TaskBase, System,
                               OSMajor, DistroTree, Arch, TaskPriority,
                               RecipeSet, User,
-                              LabController, OSVersion, Provision, ProvisionFamily,
-                              ProvisionFamilyUpdate, DistroTag)
+                              LabController, DistroTag)
 from bkr.server.legacy.preferences import Preferences
 from bkr.server.legacy.recipes import Recipes
 from bkr.server.legacy.recipesets import RecipeSets
@@ -58,7 +56,7 @@ from bkr.server.legacy.tasks import Tasks
 from bkr.server.rpc.user import Users
 from bkr.server.util import absolute_url, url
 from bkr.server.rpc.watchdogs import Watchdogs
-from bkr.server.widgets import SystemInstallOptions, SystemDetails
+from bkr.server.widgets import SystemDetails
 from bkr.server.xmlrpccontroller import RPCRoot
 
 
@@ -104,7 +102,6 @@ class Root(RPCRoot, RootRPC):
         locals()[entry_point.name] = controller
 
     system_details = SystemDetails()
-    system_installoptions = SystemInstallOptions(name='installoptions')
 
     @expose(format='json')
     def get_search_options_recipe(self, table_field, *args, **kw):
@@ -117,18 +114,6 @@ class Root(RPCRoot, RootRPC):
     @expose(format='json')
     def get_fields(self, table_name):
         return dict(fields=System.get_fields(table_name))
-
-    @expose(format='json')
-    def get_osversions(self, osmajor_id=None):
-        osversions = [(0, u'All')]
-        try:
-            osmajor = OSMajor.by_id(osmajor_id)
-            osversions.extend([(osversion.id,
-                                osversion.osminor
-                                ) for osversion in osmajor.osversions])
-        except InvalidRequestError:
-            pass
-        return dict(osversions=osversions)
 
     @expose(format='json')
     def get_installoptions(self, system_id=None, distro_tree_id=None):
@@ -243,13 +228,6 @@ class Root(RPCRoot, RootRPC):
                         OSMajor.ordered_by_osmajor(OSMajor.in_lab(system.lab_controller))],
         }
 
-        # If you have anything in your widgets 'javascript' variable,
-        # do not return the widget here, the JS will not be loaded,
-        # return it as an arg in return()
-        widgets = dict(
-            details=self.system_details,
-        )
-
         return dict(
             title=title,
             readonly=readonly,
@@ -258,18 +236,13 @@ class Root(RPCRoot, RootRPC):
             # Lab Info is deprecated, only show it if the system has existing data
             lab_info=describe_lab_info(system) if system.labinfo else None,
             excluded_families=list_excluded_families(system),
+            install_options=list_install_options(system),
             families=[{'osmajor': osmajor.osmajor,
                        'osminors': [osversion.osminor or u'' for osversion in osmajor.osversions]}
-                      for osmajor in OSMajor.query.options(subqueryload(OSMajor.osversions))],
-            install_widget=self.system_installoptions,
-            widgets=widgets,
-            widgets_action=dict(install=url('/save_install')),
-            widgets_options=dict(install=dict(readonly=readonly,
-                                              provisions=system.provisions,
-                                              prov_arch=[(arch.id, arch.arch) for arch in
-                                                         system.arch]),
-                                 distro_picker=distro_picker_options,
-                                 ),
+                      for osmajor in OSMajor.ordered_by_osmajor(
+                          OSMajor.query.options(subqueryload(OSMajor.osversions)))],
+            details_widget=self.system_details,
+            distro_picker_options=distro_picker_options,
         )
 
     _view_system_as_html.exposed = False  # exposed indirectly by view()
@@ -299,185 +272,6 @@ class Root(RPCRoot, RootRPC):
             return self._view_system_as_rdf(fqdn, **kwargs)
         else:
             return self._view_system_as_html(fqdn, **kwargs)
-
-    @expose()
-    @identity.require(identity.not_anonymous())
-    @restrict_http_method('post')
-    def remove_install(self, system_id, arch_id, **kw):
-        try:
-            system = System.by_id(system_id, identity.current.user)
-        except InvalidRequestError:
-            flash(u"Unable to remove Install Option for %s" % system_id)
-            redirect("/")
-        try:
-            arch = Arch.by_id(arch_id)
-        except InvalidRequestError:
-            flash(u"Unable to lookup arch for %s" % arch_id)
-            redirect("/")
-
-        if kw.get('osversion_id'):
-            # remove osversion option
-            osversion = OSVersion.by_id(int(kw['osversion_id']))
-            prov = system.provisions[arch].provision_families[osversion.osmajor] \
-                .provision_family_updates[osversion]
-            system.record_activity(user=identity.current.user,
-                                   service=u'WEBUI', action=u'Removed',
-                                   field=u'InstallOption:ks_meta:%s/%s' % (arch, osversion),
-                                   old=prov.ks_meta, new=None)
-            system.record_activity(user=identity.current.user,
-                                   service=u'WEBUI', action=u'Removed',
-                                   field=u'InstallOption:kernel_options:%s/%s' % (arch, osversion),
-                                   old=prov.kernel_options, new=None)
-            system.record_activity(user=identity.current.user,
-                                   service=u'WEBUI', action=u'Removed',
-                                   field=u'InstallOption:kernel_options_post:%s/%s' % (
-                                       arch, osversion),
-                                   old=prov.kernel_options_post, new=None)
-            del \
-                system.provisions[arch].provision_families[
-                    osversion.osmajor].provision_family_updates[
-                    osversion]
-        elif kw.get('osmajor_id'):
-            # remove osmajor option
-            osmajor = OSMajor.by_id(int(kw['osmajor_id']))
-            prov = system.provisions[arch].provision_families[osmajor]
-            system.record_activity(user=identity.current.user,
-                                   service=u'WEBUI', action=u'Removed',
-                                   field=u'InstallOption:ks_meta:%s/%s' % (arch, osmajor),
-                                   old=prov.ks_meta, new=None)
-            system.record_activity(user=identity.current.user,
-                                   service=u'WEBUI', action=u'Removed',
-                                   field=u'InstallOption:kernel_options:%s/%s' % (arch, osmajor),
-                                   old=prov.kernel_options, new=None)
-            system.record_activity(user=identity.current.user,
-                                   service=u'WEBUI', action=u'Removed',
-                                   field=u'InstallOption:kernel_options_post:%s/%s' % (
-                                       arch, osmajor),
-                                   old=prov.kernel_options_post, new=None)
-            del system.provisions[arch].provision_families[osmajor]
-        else:
-            # remove arch option
-            prov = system.provisions[arch]
-            system.record_activity(user=identity.current.user,
-                                   service=u'WEBUI', action=u'Removed',
-                                   field=u'InstallOption:ks_meta:%s' % arch,
-                                   old=prov.ks_meta, new=None)
-            system.record_activity(user=identity.current.user,
-                                   service=u'WEBUI', action=u'Removed',
-                                   field=u'InstallOption:kernel_options:%s' % arch,
-                                   old=prov.kernel_options, new=None)
-            system.record_activity(user=identity.current.user,
-                                   service=u'WEBUI', action=u'Removed',
-                                   field=u'InstallOption:kernel_options_post:%s' % arch,
-                                   old=prov.kernel_options_post, new=None)
-            del system.provisions[arch]
-        system.date_modified = datetime.utcnow()
-        redirect("/view/%s" % system.fqdn)
-
-    @expose()
-    @identity.require(identity.not_anonymous())
-    def save_install(self, id, **kw):
-        try:
-            system = System.by_id(id, identity.current.user)
-        except InvalidRequestError:
-            flash(u"Unable to save Install Options for %s" % id)
-            redirect("/")
-        # Add an install option
-        if kw.get('prov_ksmeta') or kw.get('prov_koptions') or \
-                kw.get('prov_koptionspost'):
-            arch = Arch.by_id(int(kw['prov_arch']))
-            if int(kw['prov_osversion']) != 0:
-                osversion = OSVersion.by_id(int(kw['prov_osversion']))
-                if arch in system.provisions:
-                    if osversion.osmajor in system.provisions[arch].provision_families:
-                        if osversion in system.provisions[arch].provision_families[
-                                osversion.osmajor].provision_family_updates:
-                            provision = system.provisions[arch].provision_families[
-                                osversion.osmajor].provision_family_updates[osversion]
-                            action = u"Changed"
-                        else:
-                            provision = ProvisionFamilyUpdate()
-                            action = u"Added"
-                        system.record_activity(user=identity.current.user,
-                                               service=u'WEBUI', action=action,
-                                               field=u'InstallOption:ks_meta:%s/%s'
-                                                     % (arch, osversion),
-                                               old=provision.ks_meta, new=kw['prov_ksmeta'])
-                        system.record_activity(user=identity.current.user,
-                                               service=u'WEBUI', action=action,
-                                               field=u'InstallOption:kernel_options:%s/%s'
-                                                     % (arch, osversion),
-                                               old=provision.kernel_options,
-                                               new=kw['prov_koptions'])
-                        system.record_activity(user=identity.current.user,
-                                               service=u'WEBUI', action=action,
-                                               field=u'InstallOption:kernel_options_post:%s/%s'
-                                                     % (arch, osversion),
-                                               old=provision.kernel_options_post,
-                                               new=kw['prov_koptionspost'])
-                        provision.ks_meta = kw['prov_ksmeta']
-                        provision.kernel_options = kw['prov_koptions']
-                        provision.kernel_options_post = kw['prov_koptionspost']
-                        provision.osversion = osversion
-                        system.provisions[arch].provision_families[
-                            osversion.osmajor].provision_family_updates[osversion] = provision
-
-            elif int(kw['prov_osmajor']) != 0:
-                osmajor = OSMajor.by_id(int(kw['prov_osmajor']))
-                if arch in system.provisions:
-                    if osmajor in system.provisions[arch].provision_families:
-                        provision = system.provisions[arch].provision_families[osmajor]
-                        action = u"Changed"
-                    else:
-                        provision = ProvisionFamily()
-                        action = u"Added"
-                    system.record_activity(user=identity.current.user,
-                                           service=u'WEBUI', action=action,
-                                           field=u'InstallOption:ks_meta:%s/%s' % (arch, osmajor),
-                                           old=provision.ks_meta, new=kw['prov_ksmeta'])
-                    system.record_activity(user=identity.current.user,
-                                           service=u'WEBUI', action=action,
-                                           field=u'InstallOption:kernel_options:%s/%s' % (
-                                               arch, osmajor),
-                                           old=provision.kernel_options, new=kw['prov_koptions'])
-                    system.record_activity(user=identity.current.user,
-                                           service=u'WEBUI', action=action,
-                                           field=u'InstallOption:kernel_options_post:%s/%s' % (
-                                               arch, osmajor),
-                                           old=provision.kernel_options_post,
-                                           new=kw['prov_koptionspost'])
-                    provision.ks_meta = kw['prov_ksmeta']
-                    provision.kernel_options = kw['prov_koptions']
-                    provision.kernel_options_post = kw['prov_koptionspost']
-                    provision.osmajor = osmajor
-                    system.provisions[arch].provision_families[osmajor] = provision
-            else:
-                if arch in system.provisions:
-                    provision = system.provisions[arch]
-                    action = "Changed"
-                else:
-                    provision = Provision()
-                    action = "Added"
-                system.record_activity(user=identity.current.user,
-                                       service=u'WEBUI', action=action,
-                                       field=u'InstallOption:ks_meta:%s' % arch,
-                                       old=provision.ks_meta, new=kw['prov_ksmeta'])
-                system.record_activity(user=identity.current.user,
-                                       service=u'WEBUI', action=action,
-                                       field=u'InstallOption:kernel_options:%s' % arch,
-                                       old=provision.kernel_options, new=kw['prov_koptions'])
-                system.record_activity(user=identity.current.user,
-                                       service=u'WEBUI', action=action,
-                                       field=u'InstallOption:kernel_options_post:%s' % arch,
-                                       old=provision.kernel_options_post,
-                                       new=kw['prov_koptionspost'])
-                provision.ks_meta = kw['prov_ksmeta']
-                provision.kernel_options = kw['prov_koptions']
-                provision.kernel_options_post = kw['prov_koptionspost']
-                provision.arch = arch
-                system.provisions[arch] = provision
-            system.date_modified = datetime.utcnow()
-        redirect("/view/%s" % system.fqdn)
 
     @expose()
     def to_xml(self, taskid, to_screen=False, pretty=True, *args, **kw):
