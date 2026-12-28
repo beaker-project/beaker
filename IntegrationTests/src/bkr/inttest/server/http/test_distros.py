@@ -11,7 +11,7 @@ from bkr.inttest import DatabaseTestCase, data_setup, get_server_base
 from bkr.inttest.server.requests_utils import login as requests_login
 from bkr.inttest.server.requests_utils import post_json
 from bkr.server.database import session
-from bkr.server.model import Permission
+from bkr.server.model import LogRecipeTask, Permission
 
 
 class DistrosHTTPTest(DatabaseTestCase):
@@ -214,6 +214,8 @@ class DistroExecutedTasksHTTPTest(DatabaseTestCase):
         task = self.done.tasks[0]
         self.assertEqual(self.running.tasks[0].id, running['id'])
         self.assertIsNone(running['finished_at'])
+        self.assertTrue(running['kill_time'].endswith('Z'))
+        self.assertEqual([], running['logs'])
         self.assertTrue(done.pop('started_at').endswith('Z'))
         self.assertTrue(done.pop('finished_at').endswith('Z'))
         self.assertEqual({
@@ -232,7 +234,20 @@ class DistroExecutedTasksHTTPTest(DatabaseTestCase):
             'system_type': 'system',
             'status': 'Completed',
             'result': 'Pass',
+            'kill_time': None,
+            'logs': [{'id': log.id, 'path': 'tasks/dummy.txt', 'href': log.href}
+                     for log in task.logs],
         }, done)
+
+    def test_pages_are_full_when_tasks_have_many_logs(self):
+        with session.begin():
+            for i in range(3):
+                self.running.tasks[0].logs.append(LogRecipeTask(filename=u'%s.log' % i))
+        ids = [self.running.tasks[0].id, self.done.tasks[0].id]
+        self.assertEqual(ids, self.get_ids(page_size=2))
+        self.assertEqual(ids[1:], self.get_ids(page_size=1, page=2))
+        self.assertEqual(['0.log', '1.log', '2.log'],
+                         sorted(log['path'] for log in self.get()[0]['logs']))
 
     def test_leaves_out_deleted_jobs(self):
         with session.begin():

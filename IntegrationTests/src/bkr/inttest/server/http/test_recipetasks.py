@@ -8,7 +8,8 @@
 import datetime
 import requests
 from six import assertRegex
-from bkr.server.model import session, RecipeTaskComment, RecipeTaskResultComment
+from bkr.server.model import session, RecipeTaskComment, RecipeTaskResult, \
+        RecipeTaskResultComment, TaskResult
 from bkr.inttest import data_setup, get_server_base, DatabaseTestCase
 from bkr.inttest.server.requests_utils import post_json, login as requests_login
 
@@ -137,6 +138,30 @@ class RecipeTaskResultHTTPTest(DatabaseTestCase):
                 % (recipe.id, task.id, result.id), allow_redirects=False)
         self.assertEqual(response.status_code, 404)
         assertRegex(self, response.text, 'Result log .* not found')
+
+    def test_get_results(self):
+        with session.begin():
+            self.recipetask.results.append(RecipeTaskResult(
+                path=self.recipetask.name + u'/second', result=TaskResult.fail, score=42))
+        first, second = self.recipetask.results
+        response = requests.get(get_server_base() +
+                'recipes/%s/tasks/%s/results/' % (self.recipe.id, self.recipetask.id))
+        response.raise_for_status()
+        entries = response.json()['entries']
+        for entry in entries:
+            self.assertTrue(entry.pop('started_at').endswith('Z'))
+        self.assertEqual([
+            {'id': first.id, 'label': './', 'result': 'Pass', 'score': 0,
+             'logs': [{'id': first.logs[0].id, 'path': 'result.txt',
+                       'href': first.logs[0].href}]},
+            {'id': second.id, 'label': 'second', 'result': 'Fail', 'score': 42, 'logs': []},
+        ], entries)
+
+    def test_404_for_results_of_nonexistent_task(self):
+        for recipe_id, task_id in ((self.recipe.id, 0), (0, self.recipetask.id)):
+            response = requests.get(get_server_base() +
+                    'recipes/%s/tasks/%s/results/' % (recipe_id, task_id))
+            self.assertEqual(response.status_code, 404)
 
     def test_get_recipe_task_result_comments(self):
         with session.begin():

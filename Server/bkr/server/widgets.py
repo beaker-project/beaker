@@ -18,7 +18,7 @@ from itertools import chain
 from turbogears import widgets
 from turbogears.widgets import (Form, TextField, SubmitButton, TextArea, Label,
                                 SingleSelectField, CheckBox, 
-                                HiddenField, RemoteForm, LinkRemoteFunction, JSLink,
+                                HiddenField, RemoteForm, JSLink,
                                 Widget, TableForm, FormField, CompoundFormField,
                                 static, PaginateDataGrid, DataGrid, RepeatingFormField,
                                 CompoundWidget, AjaxGrid, CSSLink,
@@ -484,41 +484,6 @@ class SearchBar(RepeatingFormField):
 class ProvisionForm(RepeatingFormField):
     pass
 
-class TaskSearchForm(RemoteForm): 
-    template = "bkr.server.templates.task_search_form"
-    params = ['options','hidden']
-    fields = [HiddenField(name='system_id', validator=validators.Int()),
-              HiddenField(name='distro_id', validator=validators.Int()),
-              HiddenField(name='distro_tree_id', validator=validators.Int()),
-              HiddenField(name='task_id', validator=validators.Int()),
-              TextField(name='task', label=u'Task'),
-              TextField(name='version', label=u'Version'),
-              TextField(name='system', label=u'System'),
-              SingleSelectField(name='arch_id', label=u'Arch',validator=validators.Int(),
-                                options=model.Arch.get_all),
-              TextField(name='distro', label=u'Distro'),
-              TextField(name='whiteboard', label=u'Recipe Whiteboard'),
-              SingleSelectField(name='osmajor_id', label=u'Family',validator=validators.Int(),
-                                options=lambda: [(0, 'All')] + [(m.id, m.osmajor) for m
-                                    in model.OSMajor.ordered_by_osmajor(model.OSMajor.used_by_any_recipe())]),
-              SingleSelectField(name='status', label=u'Status', validator=ValidEnumValue(model.TaskStatus),
-                                options=lambda: [(None, 'All')] + [(status, status.value) for status in model.TaskStatus]),
-              SingleSelectField(name='result', label=u'Result', validator=ValidEnumValue(model.TaskResult),
-                                options=lambda: [(None, 'All')] + [(result, result.value) for result in model.TaskResult]),
-             ]
-    before = 'task_search_before()'
-    on_complete = 'task_search_complete()'
-    submit_text = u'Submit Query'
-
-    def __init__(self, *args, **kw):
-        super(TaskSearchForm,self).__init__(*args,**kw)
-        self.javascript.extend([LocalJSLink('bkr', '/static/javascript/loader_v2.js')])
-
-    def update_params(self, d):
-        super(TaskSearchForm, self).update_params(d)
-        if 'arch_id' in d['options']:
-            d['arch_id'] = d['options']['arch_id']
-
 class LabInfoForm(HorizontalForm):
     fields = [
         HiddenField(name="id"),
@@ -801,10 +766,7 @@ class SystemDetails(Widget):
 
 class TasksWidget(CompoundWidget):
     template = "bkr.server.templates.tasks_widget"
-    params = ['tasks', 'hidden','action']
-    member_widgets = ['link']
-    action = '/tasks/do_search'
-    link = LinkRemoteFunction(name='link', before='task_search_before()', on_complete='task_search_complete()')
+    params = ['tasks', 'hidden']
 
 
 class RecipeSetWidget(CompoundWidget):

@@ -9,7 +9,7 @@ import os
 
 import rpm
 import six
-from flask import jsonify, request
+from flask import jsonify, redirect, request
 
 from bkr.common.bexceptions import BX
 from bkr.common.helpers import siphon
@@ -148,3 +148,21 @@ def update_task(task_id):
     response = jsonify(task.to_dict())
 
     return response
+
+
+@app.route('/tasks/executed/', methods=['GET'], strict_slashes=False)
+def get_executed_tasks():
+    if six.PY3 or request_wants_json():
+        return jsonify(list_executed_tasks())
+    from bkr.server.tasks import render_executed_tasks_page
+    return render_executed_tasks_page()
+
+
+@app.route('/tasks/<path:name>', methods=['GET'])
+@app.route('/tasks//<path:name>', methods=['GET'])
+def get_task_by_name(name):
+    try:
+        task = Task.by_name(u'/' + name.strip('/'))
+    except DatabaseLookupError as e:
+        raise NotFound404(six.text_type(e))
+    return redirect(absolute_url('/tasks/%s' % task.id))

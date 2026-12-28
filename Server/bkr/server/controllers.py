@@ -58,8 +58,7 @@ from bkr.server.legacy.tasks import Tasks
 from bkr.server.rpc.user import Users
 from bkr.server.util import absolute_url, url
 from bkr.server.rpc.watchdogs import Watchdogs
-from bkr.server.widgets import TaskSearchForm, \
-    SystemInstallOptions, \
+from bkr.server.widgets import SystemInstallOptions, \
     SystemKeys, SystemExclude, SystemDetails, \
     LabInfoForm
 from bkr.server.xmlrpccontroller import RPCRoot
@@ -113,7 +112,6 @@ class Root(RPCRoot, RootRPC):
     system_exclude = SystemExclude(name='excluded_families')
     system_keys = SystemKeys(name='keys')
     system_installoptions = SystemInstallOptions(name='installoptions')
-    task_form = TaskSearchForm(name='tasks')
 
     @expose(format='json')
     def get_search_options_recipe(self, table_field, *args, **kw):
@@ -326,14 +324,12 @@ class Root(RPCRoot, RootRPC):
             readonly=readonly,
             value=system,
             options=options,
-            task_widget=self.task_form,
             install_widget=self.system_installoptions,
             widgets=widgets,
             widgets_action=dict(labinfo=url('/save_labinfo'),
                                 exclude=url('/save_exclude'),
                                 keys=url('/save_keys'),
                                 install=url('/save_install'),
-                                tasks='/tasks/do_search',
                                 ),
             widgets_options=dict(labinfo=options,
                                  exclude=options,
@@ -344,10 +340,6 @@ class Root(RPCRoot, RootRPC):
                                               provisions=system.provisions,
                                               prov_arch=[(arch.id, arch.arch) for arch in
                                                          system.arch]),
-                                 tasks=dict(system_id=system.id,
-                                            arch=[(0, 'All')] + [(arch.id, arch.arch) for arch in
-                                                                 system.arch],
-                                            hidden=dict(system=1)),
                                  distro_picker=distro_picker_options,
                                  ),
         )
