@@ -1,0 +1,11 @@
+<table class="yum_config table table-one-line-per-row table-striped">
+  <thead><tr><th>Lab Controller</th><th style="width: 70%;">Yum Config</th></tr></thead>
+  <tbody>
+    <% _.each(lab_controllers, function (fqdn) { %>
+      <tr>
+        <td><%- fqdn %></td>
+        <td><a href="<%- beaker_url_prefix %>distrotrees/yum_config/<%- id %>/<%- encodeURIComponent(filename) %>?lab=<%- encodeURIComponent(fqdn) %>"><%- filename %></a></td>
+      </tr>
+    <% }) %>
+  </tbody>
+</table>

@@ -1,0 +1,39 @@
+<form class="add-location">
+<table class="table table-one-line-per-row">
+  <thead><tr><th>Lab Controller</th><th>URL</th><th></th></tr></thead>
+  <tbody>
+    <% _.each(locations, function (location) { %>
+      <tr>
+        <td><%- location.lab_controller %></td>
+        <td>
+          <% if (/^(nfs|file):/.test(location.url)) { %>
+            <%- location.url %>
+          <% } else { %>
+            <a href="<%- location.url %>"><%- location.url %></a>
+          <% } %>
+        </td>
+        <td>
+          <% if (can_edit) { %>
+            <button type="button" class="btn remove-location" data-id="<%- location.id %>" data-loading-text="<i class='fa fa-spinner fa-spin'></i> Removing&hellip;"><i class="fa fa-times"></i> Remove</button>
+          <% } %>
+        </td>
+      </tr>
+    <% }) %>
+  </tbody>
+  <% if (can_edit) { %>
+    <tfoot>
+      <tr>
+        <td>
+          <select name="lab_controller">
+            <% _.each(lab_controllers, function (fqdn) { %>
+              <option><%- fqdn %></option>
+            <% }) %>
+          </select>
+        </td>
+        <td><input type="text" name="url" class="input-xxlarge" maxlength="255" required /></td>
+        <td><button type="submit" class="btn btn-primary" data-loading-text="<i class='fa fa-spinner fa-spin'></i> Adding&hellip;"><i class="fa fa-plus"></i> Add</button></td>
+      </tr>
+    </tfoot>
+  <% } %>
+</table>
+</form>

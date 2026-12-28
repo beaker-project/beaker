@@ -1,0 +1,24 @@
+<form>
+<table class="table table-bordered">
+  <tbody>
+    <% _.each(options, function (option) { %>
+      <tr>
+        <th style="width: 25%;"><%- option.label %></th>
+        <td>
+          <% if (editing) { %>
+            <input type="text" class="input-xxlarge" name="<%- option.name %>" value="<%- option.value %>" />
+          <% } else { %>
+            <%- option.value %>
+          <% } %>
+        </td>
+      </tr>
+    <% }) %>
+  </tbody>
+</table>
+<% if (editing) { %>
+  <button type="submit" class="btn btn-primary" data-loading-text="<i class='fa fa-spinner fa-spin'></i> Saving&hellip;">Save Changes</button>
+  <button type="button" class="btn cancel">Cancel</button>
+<% } else if (can_edit) { %>
+  <button type="button" class="btn edit">Edit</button>
+<% } %>
+</form>

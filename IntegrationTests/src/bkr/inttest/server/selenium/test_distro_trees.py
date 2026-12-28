@@ -7,10 +7,10 @@
 import urllib
 import urlparse
 import requests
+from selenium.webdriver.support.ui import Select
 from bkr.server.database import session
 from bkr.inttest.server.selenium import WebDriverTestCase
-from bkr.inttest.server.webdriver_utils import login, delete_and_confirm, \
-        search_systems_grid
+from bkr.inttest.server.webdriver_utils import login, search_systems_grid
 from bkr.inttest import data_setup, get_server_base
 
 def go_to_distro_tree_view(browser, distro_tree):
@@ -26,61 +26,19 @@ class DistroTreeViewTest(WebDriverTestCase):
             self.distro_tree.kernel_options_post = u'norhgb'
         self.browser = self.get_browser()
 
+    def check_install_options(self, *values):
+        for label, value in zip(('Kickstart Metadata', 'Kernel Options', 'Kernel Options Post'),
+                                values):
+            self.browser.find_element_by_xpath(
+                '//div[@id="install-options"]//tr[th/text()="%s"]'
+                '/td[normalize-space(.)="%s"]' % (label, value))
+
     def test_install_options(self):
         b = self.browser
         go_to_distro_tree_view(b, self.distro_tree)
         b.find_element_by_link_text('Install Options').click()
-        self.assertEqual(
-            b.find_element_by_xpath('//table[@id="install_options"]'
-                '//td[preceding-sibling::th[1]/text()="Kickstart Metadata"]').text,
-            'no_debug_repos')
-        self.assertEqual(
-            b.find_element_by_xpath('//table[@id="install_options"]'
-                '//td[preceding-sibling::th[1]/text()="Kernel Options"]').text,
-            'repo=asdf')
-        self.assertEqual(
-            b.find_element_by_xpath('//table[@id="install_options"]'
-                '//td[preceding-sibling::th[1]/text()="Kernel Options Post"]').text,
-            'norhgb')
-
-    def test_labcontroller(self):
-
-        def select_labcontroller_and_submit(lab_controller_fqdn, url):
-            self.browser.find_element_by_xpath("//select[@id='lab_controller_id']/"
-                                               "option[normalize-space(text())='%s']" % lab_controller_fqdn).click()
-            self.browser.find_element_by_xpath("//input[@id='url']"). \
-                send_keys(url)
-            self.browser.find_element_by_name('lab_controller_add_form').submit()
-
-        # Add
-        with session.begin():
-            lc = data_setup.create_labcontroller()
-            distro_tree = data_setup.create_distro_tree()
-        b = self.browser
-        login(b)
-        go_to_distro_tree_view(b, distro_tree)
-        select_labcontroller_and_submit(lab_controller_fqdn=lc.fqdn, url='http://blah.com/')
-        # A trailing '/' is added automatically if it's not present. RHBZ#912242
-        self.assertEqual(
-            b.find_element_by_class_name('flash').text,
-            'Changed/Added %s http://blah.com/' % lc.fqdn)
-        b.find_element_by_xpath("//td[preceding-sibling::td/a[@href='http://blah.com/']]/form")
-
-        # Test same schema replace
-        select_labcontroller_and_submit(lab_controller_fqdn=lc.fqdn, url='http://domain.com/')
-        self.assertEqual(
-            b.find_element_by_class_name('flash').text,
-            'Changed/Added %s http://domain.com/' % lc.fqdn)
-        b.find_element_by_xpath("//td[preceding-sibling::td/a[@href='http://domain.com/']]/form")
-        # verify that http://blah.com got replaced and is no longer present
-        self.assertFalse(
-            b.find_elements_by_xpath("//td[preceding-sibling::td/a[@href='http://blah.com/']]/form"))
-
-        # Delete
-        delete_and_confirm(b, "//td[preceding-sibling::td/a[@href='http://domain.com/']]/form")
-        self.assertEqual(
-            b.find_element_by_class_name('flash').text,
-            'Deleted %s http://domain.com/' % lc.fqdn)
+        self.check_install_options('no_debug_repos', 'repo=asdf', 'norhgb')
+        b.find_element_by_xpath('//div[@id="install-options" and not(.//button)]')
 
     def test_update_install_options(self):
         b = self.browser
@@ -88,31 +46,60 @@ class DistroTreeViewTest(WebDriverTestCase):
         go_to_distro_tree_view(b, self.distro_tree)
         b.find_element_by_link_text('Install Options').click()
         b.find_element_by_xpath('//button[text()="Edit"]').click()
-        b.find_element_by_name('ks_meta').click()
-        b.find_element_by_name('ks_meta').clear()
-        b.find_element_by_name('ks_meta').send_keys('no_addon_repos')
-        b.find_element_by_name('kernel_options').click()
-        b.find_element_by_name('kernel_options').clear()
-        b.find_element_by_name('kernel_options').send_keys('repo=qwerty')
-        b.find_element_by_name('kernel_options_post').click()
-        b.find_element_by_name('kernel_options_post').clear()
-        b.find_element_by_name('kernel_options_post').send_keys('rhgb')
+        b.find_element_by_xpath('//button[text()="Cancel"]').click()
+        b.find_element_by_xpath('//button[text()="Edit"]').click()
+        for name, value in [('ks_meta', 'no_addon_repos'), ('kernel_options', 'repo=qwerty'),
+                            ('kernel_options_post', 'rhgb')]:
+            field = b.find_element_by_name(name)
+            field.clear()
+            field.send_keys(value)
         b.find_element_by_xpath('//button[text()="Save Changes"]').click()
-        self.assertEqual(
-            b.find_element_by_class_name('flash').text,
-            'Updated install options')
-        self.assertEqual(
-            b.find_element_by_xpath('//table[@id="install_options"]'
-                '//td[preceding-sibling::th[1]/text()="Kickstart Metadata"]').text,
-            'no_addon_repos')
-        self.assertEqual(
-            b.find_element_by_xpath('//table[@id="install_options"]'
-                '//td[preceding-sibling::th[1]/text()="Kernel Options"]').text,
-            'repo=qwerty')
-        self.assertEqual(
-            b.find_element_by_xpath('//table[@id="install_options"]'
-                '//td[preceding-sibling::th[1]/text()="Kernel Options Post"]').text,
-            'rhgb')
+        self.check_install_options('no_addon_repos', 'repo=qwerty', 'rhgb')
+        b.refresh()
+        self.check_install_options('no_addon_repos', 'repo=qwerty', 'rhgb')
+
+    def test_labcontroller(self):
+        with session.begin():
+            lc = data_setup.create_labcontroller()
+            distro_tree = data_setup.create_distro_tree(lab_controllers=[])
+        b = self.browser
+        login(b)
+        go_to_distro_tree_view(b, distro_tree)
+        b.find_element_by_link_text('Lab Controllers').click()
+
+        def add(url):
+            Select(b.find_element_by_name('lab_controller')).select_by_visible_text(lc.fqdn)
+            b.find_element_by_name('url').send_keys(url)
+            b.find_element_by_css_selector('.add-location button[type=submit]').click()
+
+        row = ('//div[@id="lab-controllers"]//tbody[count(tr)=1]/tr[td[1]/text()="%s" and '
+               'td[2]/a/@href="%s"]')
+        # A trailing '/' is added automatically if it's not present. RHBZ#912242
+        add('http://blah.com')
+        b.find_element_by_xpath(row % (lc.fqdn, 'http://blah.com/'))
+        # A URL with the same scheme is replaced
+        add('http://domain.com/')
+        b.find_element_by_xpath(row % (lc.fqdn, 'http://domain.com/'))
+        b.find_element_by_css_selector('.remove-location').click()
+        b.find_element_by_xpath("//button[@type='button' and .//text()='OK']").click()
+        b.find_element_by_xpath('//div[@id="lab-controllers"]//tbody[not(tr)]')
+        add('blah.com')
+        b.find_element_by_xpath('//div[@id="lab-controllers"]//div[contains(@class, "alert") and '
+                                'contains(., "URL blah.com/ is not absolute")]')
+
+    def test_executed_tasks(self):
+        with session.begin():
+            recipe = data_setup.create_recipe(distro_tree=self.distro_tree)
+            data_setup.create_job_for_recipes([recipe])
+            data_setup.mark_recipe_complete(recipe,
+                                            lab_controller=data_setup.create_labcontroller())
+        b = self.browser
+        go_to_distro_tree_view(b, self.distro_tree)
+        b.find_element_by_link_text('Executed Tasks').click()
+        b.find_element_by_xpath(
+            '//div[@id="executed-tasks"]//tbody/tr[td[1]/a/text()="%s" and td[2]="%s" and '
+            'td[4]/a/text()="%s"]'
+            % (recipe.tasks[0].t_id, recipe.tasks[0].name, recipe.resource.fqdn))
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=811404
     def test_yum_repo_config(self):

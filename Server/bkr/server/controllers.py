@@ -34,7 +34,7 @@ from bkr.server.rpc.authentication import Auth
 from bkr.server.bexceptions import DatabaseLookupError
 from bkr.server.controller_utilities import restrict_http_method
 from bkr.server.rpc.distros import Distros
-from bkr.server.legacy.distrotrees import DistroTrees
+from bkr.server.rpc.distrotrees import DistroTrees
 from bkr.server.rpc.group import Groups
 from bkr.server.legacy.jobs import Jobs
 from bkr.server.rpc.labcontroller import LabControllers

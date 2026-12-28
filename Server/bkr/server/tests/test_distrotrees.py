@@ -3,17 +3,10 @@
 
 import unittest
 
-try:
-    from bkr.server.legacy.distrotrees import DistroTrees
-except ImportError:
-    DistroTrees = None
+from bkr.server.rpc.distrotrees import DistroTrees
 
 
 class CheckDistroTreeImportUnitTest(unittest.TestCase):
-
-    def setUp(self):
-        if DistroTrees is None:
-            raise unittest.SkipTest('bkr.server.legacy.distrotrees needs CherryPy')
 
     def test_undefined_schema_in_url(self):
         t_url = [
@@ -26,4 +19,4 @@ class CheckDistroTreeImportUnitTest(unittest.TestCase):
         with self.assertRaises(ValueError) as context:
             DistroTrees.add_distro_urls(t_distro_tree, t_lab_controller, t_url)
 
-        self.assertTrue('URL {} is not absolute'.format(t_url[2]) in context.exception)
+        self.assertEqual('URL {} is not absolute'.format(t_url[2]), str(context.exception))

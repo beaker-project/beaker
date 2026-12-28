@@ -23,7 +23,7 @@ class DistroTrees(object):
     exposed = True
 
     @staticmethod
-    def add_distro_urls(distro_tree, lab_controller, urls):
+    def add_distro_urls(distro_tree, lab_controller, urls, service=u'XMLRPC'):
         """
         Adds supplied URLs to specific distro tree under specific lab controller.
         Old URL will be replaced if new URL uses the same scheme
@@ -42,7 +42,7 @@ class DistroTrees(object):
                 # replace old url if it's the same scheme
                 if new_url is not None and lca.url != new_url:
                     distro_tree.activity.append(DistroTreeActivity(
-                        user=identity.current.user, service=u'XMLRPC',
+                        user=identity.current.user, service=service,
                         action=u'Changed', field_name=u'lab_controller_assocs',
                         old_value=u'%s %s' % (lca.lab_controller, lca.url),
                         new_value=u'%s %s' % (lca.lab_controller, new_url)))
@@ -51,7 +51,7 @@ class DistroTrees(object):
             distro_tree.lab_controller_assocs.append(LabControllerDistroTree(
                 lab_controller=lab_controller, url=url))
             distro_tree.activity.append(DistroTreeActivity(
-                user=identity.current.user, service=u'XMLRPC',
+                user=identity.current.user, service=service,
                 action=u'Added', field_name=u'lab_controller_assocs',
                 old_value=None, new_value=u'%s %s' % (lab_controller, url)))
 

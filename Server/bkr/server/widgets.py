@@ -1086,8 +1086,3 @@ class JobPageActionWidget(JobActionWidget):
         d['job_delete_attrs'] = { 'value' : value,
                                   'show_icon': False,
                                   'action' : d['job_delete_attrs'].get('action') }
-
-
-class DistroTreeInstallOptionsWidget(Widget):
-    template = 'bkr.server.templates.distrotree_install_options'
-    params = ['readonly']
