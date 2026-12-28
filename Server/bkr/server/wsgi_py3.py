@@ -58,6 +58,7 @@ import bkr.server.recipesets
 import bkr.server.recipetasks
 import bkr.server.reserve_workflow
 import bkr.server.kickstart
+import bkr.server.watchdogs
 
 import bkr.server.rpc.root
 import bkr.server.rpc.authentication

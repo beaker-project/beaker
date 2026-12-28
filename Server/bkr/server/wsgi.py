@@ -103,6 +103,7 @@ import bkr.server.retention_tags
 import bkr.server.tag
 import bkr.server.tasks
 import bkr.server.distrotrees
+import bkr.server.watchdogs
 import bkr.server.controllers
 
 
