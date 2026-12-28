@@ -10,6 +10,7 @@ from bkr.inttest.server.webdriver_utils import is_text_present, login, \
     wait_for_animation
 from bkr.inttest import data_setup, get_server_base
 from bkr.server.database import session
+from bkr.server.model import TaskStatus
 
 # OLD, DEPRECATED JOB PAGE ONLY
 
@@ -23,6 +24,17 @@ class Cancel(WebDriverTestCase):
             self.job = data_setup.create_job(owner=self.user)
         self.browser = self.get_browser()
 
+    def cancel_recipeset(self, message=''):
+        b = self.browser
+        b.find_element_by_xpath('//div[@class="recipeset"]//a[text()="Cancel"]').click()
+        modal = b.find_element_by_class_name('modal')
+        modal.find_element_by_name('message').send_keys(message)
+        modal.find_element_by_tag_name('form').submit()
+        b.find_element_by_xpath('//div[contains(@class, "alert-success") and '
+                                'contains(., "Cancelled recipe set") and contains(., "%s")]'
+                                % self.job.recipesets[0].t_id)
+        b.find_element_by_xpath('//body[not(.//div[contains(@class, "modal")])]')
+
     def test_cancel_recipeset_group_job(self):
         b = self.browser
         with session.begin():
@@ -33,10 +45,7 @@ class Cancel(WebDriverTestCase):
             self.job.group = group
         login(b, user.user_name, 'password')
         b.get(get_server_base() + 'jobs/%s' % self.job.id)
-        b.find_element_by_xpath('//div[@class="recipeset"]//a[text()="Cancel"]').click()
-        b.find_element_by_xpath("//input[@value='Yes']").click()
-        self.assertTrue(is_text_present(b, "Successfully cancelled recipeset %s"
-            % self.job.recipesets[0].id))
+        self.cancel_recipeset()
 
     def test_cancel_group_job(self):
         b = self.browser
@@ -109,10 +118,7 @@ class Cancel(WebDriverTestCase):
         b = self.browser
         login(b, self.user.user_name, self.password)
         b.get(get_server_base() + 'jobs/%s' % self.job.id)
-        b.find_element_by_xpath('//div[@class="recipeset"]//a[text()="Cancel"]').click()
-        b.find_element_by_xpath("//input[@value='Yes']").click()
-        self.assertTrue(is_text_present(b, "Successfully cancelled recipeset %s"
-            % self.job.recipesets[0].id))
+        self.cancel_recipeset()
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=995012
     def test_record_job_cancel(self):
@@ -134,16 +140,29 @@ class Cancel(WebDriverTestCase):
         b = self.browser
         login(b, self.user.user_name, self.password)
         b.get(get_server_base() + 'jobs/%s' % self.job.id)
-        b.find_element_by_xpath('//div[@class="recipeset"]//a[text()="Cancel"]').click()
-        b.find_element_by_xpath("//input[@value='Yes']").click()
-        self.assertTrue(is_text_present(b, "Successfully cancelled recipeset %s"
-                        % self.job.recipesets[0].id))
+        self.cancel_recipeset(message='wrong distro')
         with session.begin():
-            self.assertEqual(self.job.recipesets[0].activity[0].service, u'WEBUI')
+            session.expire_all()
+            self.assertEqual(self.job.recipesets[0].activity[0].service, u'HTTP')
             self.assertEqual(self.job.recipesets[0].activity[0].field_name, 'Status')
             self.assertEqual(self.job.recipesets[0].activity[0].object_name(), 'RecipeSet: %s'
                               % self.job.recipesets[0].id)
             self.assertEqual(self.job.recipesets[0].activity[0].action, u'Cancelled')
+            task = self.job.recipesets[0].recipes[0].tasks[0]
+            self.assertEqual(task.status, TaskStatus.cancelled)
+            self.assertEqual(task.results[0].log, u'wrong distro')
+
+    def test_can_change_mind_about_cancelling_recipeset(self):
+        b = self.browser
+        login(b, self.user.user_name, self.password)
+        b.get(get_server_base() + 'jobs/%s' % self.job.id)
+        b.find_element_by_xpath('//div[@class="recipeset"]//a[text()="Cancel"]').click()
+        b.find_element_by_class_name('modal').find_element_by_xpath(
+            u'.//button[text()="Don\u2019t cancel"]').click()
+        b.find_element_by_xpath('//body[not(.//div[contains(@class, "modal")])]')
+        with session.begin():
+            session.expire_all()
+            self.assertEqual(self.job.recipesets[0].recipes[0].tasks[0].status, TaskStatus.new)
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1173376
     def test_clear_rows_in_system_recipe_map(self):
@@ -155,10 +174,7 @@ class Cancel(WebDriverTestCase):
         b = self.browser
         login(b, self.user.user_name, self.password)
         b.get(get_server_base() + 'jobs/%s' % self.job.id)
-        b.find_element_by_xpath('//div[@class="recipeset"]//a[text()="Cancel"]').click()
-        b.find_element_by_xpath("//input[@value='Yes']").click()
-        self.assertTrue(is_text_present(b, "Successfully cancelled recipeset %s"
-            % self.job.recipesets[0].id))
+        self.cancel_recipeset()
         with session.begin():
             session.expire_all()
             self.assertEqual(len(self.job.recipesets[0].recipes[0].systems), 0)
