@@ -17,12 +17,16 @@ def _serialize_tag(tag):
     }
 
 
-@app.route('/tags', methods=['GET'])
-def get_distro_tags():
+def list_tags():
     query = DistroTag.query.order_by(DistroTag.tag)
     result = json_collection(query, columns={
         'id': DistroTag.id,
         'tag': DistroTag.tag,
     })
     result['entries'] = [_serialize_tag(tag) for tag in result['entries']]
-    return jsonify(result)
+    return result
+
+
+@app.route('/tags', methods=['GET'])
+def get_distro_tags():
+    return jsonify(list_tags())

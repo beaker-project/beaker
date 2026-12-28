@@ -4,36 +4,27 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-from bkr.server.database import session
-from turbogears import expose, widgets, paginate
-from bkr.server.xmlrpccontroller import RPCRoot
-from bkr.server.helpers import make_link
+from flask import jsonify, request
 
+from bkr.server.api.tags import list_tags
+from bkr.server.app import app
+from bkr.server.flask_util import render_tg_template
 from bkr.server.model import DistroTag
+from bkr.server.util import url
 
-# Validation Schemas
 
-class Tags(RPCRoot):
-    # For XMLRPC methods in this class.
-    exposed = True
+@app.route('/tags/', methods=['GET'])
+def distro_tags_page():
+    return render_tg_template('bkr.server.templates.backgrid', {
+        'title': u'Tags',
+        'grid_collection_type': 'DistroTags',
+        'grid_collection_data': list_tags(),
+        'grid_collection_url': url('/tags'),
+        'grid_view_type': 'DistroTagsView',
+    })
 
-    @expose(format='json')
-    def by_tag(self, tag, *args, **kw):
-        tag = tag.lower()
-        search = DistroTag.list_by_tag(tag)
-        tags = [match.tag for match in search]
-        return dict(tags=tags)
 
-    @expose(template="bkr.server.templates.grid")
-    @paginate('list',default_order='tag',limit=50)
-    def index(self):
-        tags = session.query(DistroTag)
-        tags_grid = widgets.PaginateDataGrid(fields=[
-                                  widgets.PaginateDataGrid.Column(name='tag', getter=lambda x: make_link(url  = '../distros/tagsearch/?tag=%s' % x.tag,
-                                  text = x.tag), title='Tag', options=dict(sortable=True)),
-                              ])
-        return dict(title="Tags", grid = tags_grid,
-                                         search_bar = None,
-                                         list = tags)
-
-    default = index
+@app.route('/tags/by_tag', methods=['GET'])
+def complete_distro_tag():
+    prefix = request.args.get('tag', u'').lower()
+    return jsonify({'tags': [match.tag for match in DistroTag.list_by_tag(prefix)]})
