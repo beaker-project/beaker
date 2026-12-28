@@ -317,7 +317,7 @@ class BeakerDataGrid(DataGrid):
 
 class myPaginateDataGrid(PaginateDataGrid):
     template = "bkr.server.templates.my_paginate_datagrid"
-    params = ['add_action', 'add_script']
+    params = ['add_action']
 
 class SingleSelectFieldJSON(SingleSelectField):
     params = ['for_column']
@@ -410,22 +410,19 @@ class SearchBar(RepeatingFormField):
               'extra_hiddens',
               'extra_callbacks_stringified', 'table_search_controllers',
               'table_search_controllers_stringified', 'quick_searches',
-              'simplesearch_label', 'result_columns','col_options',
-              'col_defaults','enable_custom_columns','default_result_columns', 
+              'simplesearch_label',
               'date_picker']
 
     form_attrs = {}
     simplesearch = None
 
     def __init__(self, table, search_controller=None, extra_selects=None,
-            extra_inputs=None, extra_hiddens=None, enable_custom_columns=False,
+            extra_inputs=None, extra_hiddens=None,
             *args, **kw):
         super(SearchBar,self).__init__(*args, **kw)
-        self.enable_custom_columns = enable_custom_columns
         self.search_controller=search_controller
         self.repetitions = 1
         self.extra_hiddens = extra_hiddens
-        self.default_result_columns = {}
         table_field = SingleSelectFieldJSON(name="table",
                 options=sorted(table.keys()),
                 validator=validators.NotEmpty())
@@ -484,25 +481,8 @@ class SearchBar(RepeatingFormField):
  
     def display(self, value=None, **params): 
         if 'options' in params: 
-            if 'columns' in params['options']:
-                params['columns'] = params['options']['columns']
             if 'simplesearch' in params['options']:
                 params['simplesearch'] = params['options']['simplesearch']     
-            if 'result_columns' in params['options']:
-                json_this = {} 
-                for elem in params['options']['result_columns']: 
-                    json_this.update({elem : 1})
-                params['default_result_columns'] = jsonify_for_html(json_this)
-            else:
-                params['default_result_columns'] = 'null'
-            if 'col_options' in params['options']:
-                params['col_options'] = params['options']['col_options']
-            else:
-                params['col_options'] = []
-            if 'col_defaults' in params['options']:
-                params['col_defaults'] = params['options']['col_defaults']
-            if 'enable_custom_columns' in params['options']:
-                params['enable_custom_columns'] = params['options']['enable_custom_columns']
             if 'extra_hiddens' in params['options']:
                 params['extra_hiddens'] = [(k,v) for k,v in six.iteritems(params['options']['extra_hiddens'])] 
 

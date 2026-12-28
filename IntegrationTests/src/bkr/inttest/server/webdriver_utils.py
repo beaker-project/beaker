@@ -44,15 +44,6 @@ def is_text_present(browser, text):
     return bool(browser.find_elements_by_xpath(
             '//*[contains(text(), "%s")]' % text.replace('"', r'\"')))
 
-def search_for_system(browser, system):
-    browser.find_element_by_link_text('Show Search Options').click()
-    Select(browser.find_element_by_name('systemsearch-0.table'))\
-            .select_by_visible_text('System/Name')
-    Select(browser.find_element_by_name('systemsearch-0.operation'))\
-            .select_by_visible_text('is')
-    browser.find_element_by_name('systemsearch-0.value').send_keys(system.fqdn)
-    browser.find_element_by_name('systemsearch').submit()
-
 def wait_for_animation(browser, selector):
     """
     Waits until jQuery animations have finished for the given jQuery selector.
@@ -111,14 +102,6 @@ def check_pool_search_results(browser, present=[], absent=[]):
         except NoSuchElementException:
             raise AssertionError('Grid was missing or did not contain '
                     'pool: %r' % pool)
-
-def check_system_search_results(browser, present=[], absent=[]):
-    for system in absent:
-        browser.find_element_by_xpath('//table[@id="widget" and '
-                'not(.//td[1]/a/text()="%s")]' % system.fqdn)
-    for system in present:
-        browser.find_element_by_xpath('//table[@id="widget" and '
-                './/td[1]/a/text()="%s"]' % system.fqdn)
 
 def search_systems_grid(browser, query):
     field = browser.find_element_by_css_selector('.grid-filter input[type=search]')

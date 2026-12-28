@@ -33,7 +33,7 @@ SORT_COLUMNS = {
 }
 
 
-def _requested_searches(args):
+def requested_searches(args):
     if 'quick_search' in args:
         table, operation, value = args['quick_search'].split('-')
         return [{'table': table, 'operation': operation, 'value': value}]
@@ -50,7 +50,7 @@ def _filter_systems(query, args):
     if args.get('xmlsearch'):
         query = XmlHost.from_string('<and>%s</and>' % args['xmlsearch'])\
             .apply_filter(query)
-    searches = _requested_searches(args)
+    searches = requested_searches(args)
     if not searches:
         return query
     system_search = su.System.search(query)
@@ -108,7 +108,7 @@ def _systems_response(title, scope):
         if six.PY3:
             abort(404)
         with convert_internal_errors():
-            searches = _requested_searches(args)
+            searches = requested_searches(args)
         return render_systems_page(title, scope, searches)
     return _systems_feed(title, search_systems(scope, args.get('q')), args)
 

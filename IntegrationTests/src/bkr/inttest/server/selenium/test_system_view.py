@@ -16,7 +16,7 @@ from bkr.server.model import Arch, Key, Key_Value_String, Key_Value_Int, System,
         Provision, ProvisionFamily, ProvisionFamilyUpdate, Hypervisor, \
         SystemStatus, LabInfo, SystemPool, RecipeTask
 from bkr.inttest.server.selenium import WebDriverTestCase
-from bkr.inttest.server.webdriver_utils import login, check_system_search_results, \
+from bkr.inttest.server.webdriver_utils import login, \
         delete_and_confirm, logout, click_menu_item, BootstrapSelect, wait_for_ajax_loading
 from selenium.webdriver.support.ui import Select
 from selenium.common.exceptions import ElementNotVisibleException

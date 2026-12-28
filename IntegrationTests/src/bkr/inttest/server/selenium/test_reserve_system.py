@@ -7,7 +7,7 @@
 import lxml.etree
 from bkr.inttest.server.selenium import WebDriverTestCase
 from bkr.inttest.server.webdriver_utils import login, logout, \
-        search_for_system, check_system_search_results
+        search_systems_grid, check_systems_grid
 from bkr.inttest import data_setup, get_server_base, with_transaction
 from bkr.server.model import Arch, ExcludeOSMajor, SystemType, \
         LabControllerDistroTree, SystemPermission, TaskBase, SystemStatus
@@ -257,11 +257,11 @@ class ReserveWorkflow(WebDriverTestCase):
         login(b)
         # broken system should not be present
         go_to_reserve_systems(b, distro_tree=self.distro_tree_i386)
-        search_for_system(b, broken_system)
-        check_system_search_results(b, absent=[broken_system])
+        search_systems_grid(b, u'fqdn:%s' % broken_system.fqdn)
+        check_systems_grid(b, absent=[broken_system])
         # provision manual system
         go_to_reserve_systems(b, distro_tree=self.distro_tree_i386)
-        search_for_system(b, manual_system)
+        b.get(b.current_url + '&q=fqdn:%s' % manual_system.fqdn)
         row = b.find_element_by_xpath('//tr[normalize-space(string(td))="%s"]' % manual_system.fqdn)
         row.find_element_by_link_text('Reserve Now').click()
         b.find_element_by_xpath('//button[normalize-space(text())="Submit job"]').click()
@@ -314,25 +314,52 @@ class ReserveSystem(WebDriverTestCase):
         login(b, user=user.user_name, password=pass_)
 
         go_to_reserve_systems(b, self.distro_tree)
-        b.find_element_by_link_text('Show Search Options').click()
-        b.find_element_by_xpath("//select[@id='systemsearch_0_table']"
-            + "/option[@value='System/Name']").click()
-        b.find_element_by_xpath("//select[@id='systemsearch_0_operation']"
-            + "/option[@value='is']").click()
-        b.find_element_by_xpath("//input[@id='systemsearch_0_value']") \
-            .send_keys(self.system.fqdn)
-        b.find_element_by_link_text('Toggle Result Columns').click()
+        b.find_element_by_class_name('toggle-columns').click()
         b.find_element_by_link_text('Select All').click()
-        b.find_element_by_xpath("//form[@id='searchform']").submit()
-        columns = b.find_elements_by_xpath("//table[@id='widget']//th")
+        columns = b.find_elements_by_css_selector('#grid th.renderable')
         self.assertEqual(len(columns), 34)
+        b.find_element_by_link_text('Select None').click()
+        columns = b.find_elements_by_css_selector('#grid th.renderable')
+        self.assertEqual(['Action'], [column.text for column in columns])
+        b.find_element_by_link_text('Reserve Now')
+
+    def test_old_search_link_keeps_the_distro_tree(self):
+        with session.begin():
+            other = data_setup.create_system(arch=u'i386', shared=True,
+                                             lab_controller=self.lc)
+            elsewhere = data_setup.create_system(arch=u'i386', shared=True)
+        b = self.browser
+        login(b)
+        b.get(get_server_base() + 'reserve_system?distro_tree_id=%s'
+              '&systemsearch-0.table=System%%2FName'
+              '&systemsearch-0.operation=is+not'
+              '&systemsearch-0.value=%s' % (self.distro_tree.id, other.fqdn))
+        check_systems_grid(b, present=[self.system], absent=[other, elsewhere])
+
+    def test_message_when_no_system_is_compatible(self):
+        with session.begin():
+            distro_tree = data_setup.create_distro_tree(
+                arch=u'i386', lab_controllers=[data_setup.create_labcontroller()])
+        b = self.browser
+        login(b)
+        go_to_reserve_systems(b, distro_tree)
+        self.assertIn('No Systems compatible with %s' % distro_tree,
+                      b.find_element_by_class_name('flash').text)
+
+    def test_invalid_distro_tree(self):
+        b = self.browser
+        login(b)
+        b.get(get_server_base() + 'reserve_system?distro_tree_id=99999999')
+        b.find_element_by_xpath('//title[text()="Reserve Workflow"]')
+        self.assertIn('Invalid distro tree id 99999999',
+                      b.find_element_by_class_name('flash').text)
 
     def test_all_systems_included_when_no_distro_tree_selected(self):
         login(self.browser)
         b = self.browser
         go_to_reserve_systems(b, distro_tree=None)
-        search_for_system(b, self.system)
-        check_system_search_results(b, present=[self.system])
+        search_systems_grid(b, u'fqdn:%s' % self.system.fqdn)
+        check_systems_grid(b, present=[self.system])
 
     def test_exluded_distro_system_not_there(self):
         with session.begin():
@@ -342,12 +369,12 @@ class ReserveSystem(WebDriverTestCase):
         login(self.browser)
         b = self.browser
         go_to_reserve_systems(b, self.distro_tree)
-        check_system_search_results(b, absent=[self.system])
+        check_systems_grid(b, absent=[self.system])
 
         with session.begin():
             self.system.arch.append(Arch.by_name(u'x86_64')) # Make sure it still works with two archs
         go_to_reserve_systems(b, self.distro_tree)
-        check_system_search_results(b, absent=[self.system])
+        check_systems_grid(b, absent=[self.system])
 
     def test_loaned_not_used_system_not_shown(self):
         with session.begin():
@@ -378,14 +405,14 @@ class ReserveSystem(WebDriverTestCase):
         b = self.browser
         login(b)
         go_to_reserve_systems(b, self.distro_tree)
-        check_system_search_results(b, present=[self.system])
+        check_systems_grid(b, present=[self.system])
 
     def test_by_distro(self):
         login(self.browser)
         b = self.browser
         go_to_reserve_systems(b, self.distro_tree)
         #https://bugzilla.redhat.com/show_bug.cgi?id=1154887
-        search_for_system(b, self.system)
+        b.get(b.current_url + '&q=fqdn:%s' % self.system.fqdn)
         b.find_element_by_xpath('//tr[normalize-space(string(td[1]))="%s"]'
                 '/td/a[text()="Reserve Now"]' % self.system.fqdn).click()
         b.find_element_by_name('whiteboard').send_keys(unicode(self.distro_tree))
@@ -404,4 +431,4 @@ class ReserveSystem(WebDriverTestCase):
         login(self.browser)
         b = self.browser
         go_to_reserve_systems(b, self.distro_tree)
-        check_system_search_results(b, absent=[group_system])
+        check_systems_grid(b, absent=[group_system])
