@@ -27,7 +27,7 @@ from bkr.server.model import (
 from bkr.server.util import url
 
 
-def _serialize_openstack_instance(resource):
+def serialize_openstack_instance(resource):
     if not isinstance(resource, VirtResource):
         return None
     return {
@@ -49,7 +49,7 @@ def _serialize_watchdog(watchdog):
         'recipe_id': recipe.id,
         'system': resource.fqdn if resource else None,
         'system_type': resource.type if resource else None,
-        'openstack_instance': _serialize_openstack_instance(resource),
+        'openstack_instance': serialize_openstack_instance(resource),
         'lab_controller': lab_controller.fqdn if lab_controller else None,
         'task': task.name if task else None,
         'task_id': task.task_id if task else None,

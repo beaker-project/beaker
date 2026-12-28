@@ -127,11 +127,11 @@ def check_job_search_results(browser, present=[], absent=[]):
 
 def check_recipe_search_results(browser, present=[], absent=[]):
     for recipe in absent:
-        browser.find_element_by_xpath('//table[@id="widget" and '
-                    'not(.//td[1]/a/text()="%s")]' % recipe.t_id)
+        browser.find_element_by_xpath('//div[@id="grid"]/table'
+                '/tbody[not(tr/td[1]/a/text()="%s")]' % recipe.t_id)
     for recipe in present:
-        browser.find_element_by_xpath('//table[@id="widget" and '
-                    './/td[1]/a/text()="%s"]' % recipe.t_id)
+        browser.find_element_by_xpath('//div[@id="grid"]/table'
+                '/tbody[tr/td[1]/a/text()="%s"]' % recipe.t_id)
 
 def check_task_search_results(browser, present=[], absent=[]):
     for task in absent:

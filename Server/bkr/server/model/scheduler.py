@@ -2836,14 +2836,6 @@ class Recipe(TaskBase, ActivityMixin):
                 .options(contains_eager(LogRecipeTaskResult.parent))
         return chain(recipe_logs, recipe_task_logs, recipe_task_result_logs)
 
-    @classmethod
-    def mine(cls, owner):
-        """
-        A class method that can be used to search for Jobs that belong to a user
-        """
-        return cls.query.filter(Recipe.recipeset.has(
-            RecipeSet.job.has(Job.owner == owner)))
-
     def peer_roles(self):
         """
         Returns dict of (role -> recipes) for all "peer" recipes (recipes in

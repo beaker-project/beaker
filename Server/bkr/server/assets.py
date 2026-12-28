@@ -102,6 +102,7 @@ def _create_env(source_dir, output_dir, **kwargs):
             'query-builder.js',
             'reserve-report.js',
             'reserve-workflow.js',
+            'recipes.js',
             'installation-model.js',
             'task-library-model.js',
             'scheduler-model.js',

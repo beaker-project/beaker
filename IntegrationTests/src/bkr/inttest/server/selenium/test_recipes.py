@@ -17,7 +17,8 @@ from bkr.server.model import TaskStatus, TaskResult, RecipeTaskResult, \
     Task, RecipeTaskComment, RecipeTaskResultComment, RecipeTask, \
     CommandStatus, RecipeReservationCondition
 from bkr.inttest.server.selenium import WebDriverTestCase
-from bkr.inttest.server.webdriver_utils import login, is_text_present
+from bkr.inttest.server.webdriver_utils import login, is_text_present, \
+    wait_for_ajax_loading
 from bkr.inttest import data_setup, get_server_base, mail_capture_thread
 from bkr.inttest.assertions import assert_sorted
 from bkr.inttest.server.requests_utils import post_json, put_json
@@ -49,10 +50,11 @@ class TestRecipesDataGrid(WebDriverTestCase):
     def check_column_sort(self, column, sort_key=None):
         b = self.browser
         b.get(get_server_base() + 'recipes/mine')
-        b.find_element_by_xpath('//table[@id="widget"]/thead//th[%d]//a[@href]' % column).click()
-        row_count = len(b.find_elements_by_xpath('//table[@id="widget"]/tbody/tr/td[%d]' % column))
+        b.find_element_by_xpath('//div[@id="grid"]/table/thead//th[%d]//a' % column).click()
+        wait_for_ajax_loading(b, 'loading-overlay')
+        row_count = len(b.find_elements_by_xpath('//div[@id="grid"]/table/tbody/tr/td[%d]' % column))
         self.assertEqual(row_count, 24)
-        cell_values = [b.find_element_by_xpath('//table[@id="widget"]/tbody/tr[%d]/td[%d]' % (row, column)).text
+        cell_values = [b.find_element_by_xpath('//div[@id="grid"]/table/tbody/tr[%d]/td[%d]' % (row, column)).text
                        for row in range(1, row_count + 1)]
         assert_sorted(cell_values, key=sort_key)
 
@@ -78,12 +80,13 @@ class TestRecipesDataGrid(WebDriverTestCase):
         column = 1
         b = self.browser
         b.get(get_server_base() + 'recipes/mine')
-        b.find_element_by_xpath('//table[@id="widget"]/thead//th[%d]//a[@href]' % column).click()
-        row_count = len(b.find_elements_by_xpath('//table[@id="widget"]/tbody/tr/td[%d]' % column))
+        b.find_element_by_xpath('//div[@id="grid"]/table/thead//th[%d]//a' % column).click()
+        wait_for_ajax_loading(b, 'loading-overlay')
+        row_count = len(b.find_elements_by_xpath('//div[@id="grid"]/table/tbody/tr/td[%d]' % column))
         self.assertEqual(row_count, 24)
         cell_values = []
         for row in range(1, row_count + 1):
-            raw_value = b.find_element_by_xpath('//table[@id="widget"]/tbody/tr[%d]/td[%d]' % (row, column)).text
+            raw_value = b.find_element_by_xpath('//div[@id="grid"]/table/tbody/tr[%d]/td[%d]' % (row, column)).text
             m = re.match(r'R:(\d+)$', raw_value)
             assert m.group(1)
             cell_values.append(int(m.group(1)))
@@ -374,7 +377,7 @@ class TestRecipeView(WebDriverTestCase):
         # Make sure our user link is there
         b.find_element_by_link_text(self.system.user.user_name)
         # Make sure the System count is correct
-        system_rows = b.find_elements_by_xpath('//table[@id="widget"]/tbody/tr')
+        system_rows = b.find_elements_by_xpath('//div[@id="grid"]/table/tbody/tr')
         self.assertTrue(len(system_rows) == 1)
 
     def test_possible_systems_including_loans(self):
@@ -394,7 +397,7 @@ class TestRecipeView(WebDriverTestCase):
         # Make sure loaned user is there
         b.find_element_by_xpath("//td[contains(text(), '%s')]" % self.system.loaned.user_name)
         # Make sure the System count is correct
-        system_rows = b.find_elements_by_xpath('//table[@id="widget"]/tbody/tr')
+        system_rows = b.find_elements_by_xpath('//div[@id="grid"]/table/tbody/tr')
         self.assertTrue(len(system_rows) == 1)
 
     def test_clone_recipe(self):

@@ -33,26 +33,6 @@ var RecipeCell = Backgrid.Cell.extend({
     },
 });
 
-var SystemCell = Backgrid.StringCell.extend({
-    className: 'system-cell',
-    render: function () {
-        var fqdn = this.model.get('system') || '';
-        var instance = this.model.get('openstack_instance');
-        this.$el.empty();
-        if (this.model.get('system_type') == 'system') {
-            this.$el.append(link('view/' + encodeURIComponent(fqdn), fqdn));
-        } else if (instance) {
-            var name = fqdn.endsWith('.openstacklocal') ? instance.floating_ip : fqdn;
-            this.$el.text((name ? name + ' ' : '') + '(OpenStack instance ').append(
-                instance.url ? $('<a/>').attr('href', instance.url).text(instance.id)
-                             : document.createTextNode(instance.id), ')');
-        } else {
-            this.$el.text(fqdn);
-        }
-        return this;
-    },
-});
-
 var TaskCell = Backgrid.StringCell.extend({
     className: 'task-cell',
     render: function () {
@@ -70,7 +50,7 @@ window.WatchdogsView = BeakerGrid.extend({
         options.columns = [
             {name: 'job_id', label: 'Job ID', cell: JobCell, editable: false},
             {name: 'recipe_id', label: 'Recipe ID', cell: RecipeCell, editable: false},
-            {name: 'system', label: 'System', cell: SystemCell, editable: false},
+            {name: 'system', label: 'System', cell: BackgridRecipeSystemCell, editable: false},
             {name: 'lab_controller', label: 'Lab Controller', cell: 'string', editable: false},
             {name: 'task', label: 'Task Name', cell: TaskCell, editable: false},
             {name: 'kill_time', label: 'Kill Time', cell: BackgridDateTimeCell, editable: false},
