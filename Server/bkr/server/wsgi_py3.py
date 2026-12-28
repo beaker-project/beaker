@@ -41,6 +41,7 @@ import bkr.server.api.retention_tags
 import bkr.server.api.settings
 import bkr.server.api.systems
 import bkr.server.api.tags
+import bkr.server.api.watchdogs
 import bkr.server.authentication
 import bkr.server.activity
 import bkr.server.power
@@ -59,7 +60,6 @@ import bkr.server.recipesets
 import bkr.server.recipetasks
 import bkr.server.reserve_workflow
 import bkr.server.kickstart
-import bkr.server.watchdogs
 
 import bkr.server.rpc.root
 import bkr.server.rpc.authentication
