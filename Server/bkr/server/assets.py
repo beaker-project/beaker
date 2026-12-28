@@ -160,6 +160,7 @@ def _create_env(source_dir, output_dir, **kwargs):
             'recipe-tasks-old.js',
             'recipe-reservation.js',
             'reservation-duration-selection.js',
+            'task-upload.js',
             'tasks.js',
             filters=['uglifyjs'],
             output='beaker-%(version)s.js')

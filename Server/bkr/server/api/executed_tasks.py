@@ -10,8 +10,11 @@ from sqlalchemy.orm import contains_eager
 from bkr.server.flask_util import json_collection
 from bkr.server.model import (
     Arch,
+    Distro,
     DistroTree,
     Job,
+    OSMajor,
+    OSVersion,
     Recipe,
     RecipeResource,
     RecipeSet,
@@ -27,6 +30,7 @@ def format_time(time):
 
 def _serialize_executed_task(recipe_task):
     recipe = recipe_task.recipe
+    distro_tree = recipe.distro_tree
     return {
         'id': recipe_task.id,
         't_id': recipe_task.t_id,
@@ -35,9 +39,10 @@ def _serialize_executed_task(recipe_task):
         'name': recipe_task.name,
         'version': recipe_task.version,
         'task_id': recipe_task.task_id,
-        'distro_tree_id': recipe.distro_tree.id,
-        'variant': recipe.distro_tree.variant,
-        'arch': recipe.distro_tree.arch.arch,
+        'distro_tree_id': distro_tree.id if distro_tree else None,
+        'distro': distro_tree.distro.name if distro_tree else None,
+        'variant': distro_tree.variant if distro_tree else None,
+        'arch': distro_tree.arch.arch if distro_tree else None,
         'system': recipe.resource.fqdn if recipe.resource else None,
         'system_type': recipe.resource.type if recipe.resource else None,
         'started_at': format_time(recipe_task.start_time),
@@ -48,14 +53,17 @@ def _serialize_executed_task(recipe_task):
 
 
 def list_executed_tasks(criterion):
-    """Return one page of the tasks which ran on the distro trees matching the criterion."""
+    """Return one page of the tasks in recipes which match the criterion."""
     query = (
         RecipeTask.query
         .join(RecipeTask.recipe)
         .join(Recipe.recipeset)
         .join(RecipeSet.job)
-        .join(Recipe.distro_tree)
-        .join(DistroTree.arch)
+        .outerjoin(Recipe.distro_tree)
+        .outerjoin(DistroTree.arch)
+        .outerjoin(DistroTree.distro)
+        .outerjoin(Distro.osversion)
+        .outerjoin(OSVersion.osmajor)
         .outerjoin(Recipe.resource)
         .filter(criterion)
         .filter(not_(Job.is_deleted))
@@ -63,6 +71,7 @@ def list_executed_tasks(criterion):
             contains_eager(RecipeTask.recipe),
             contains_eager(RecipeTask.recipe, Recipe.distro_tree),
             contains_eager(RecipeTask.recipe, Recipe.distro_tree, DistroTree.arch),
+            contains_eager(RecipeTask.recipe, Recipe.distro_tree, DistroTree.distro),
             contains_eager(RecipeTask.recipe, Recipe.resource),
         )
         .order_by(RecipeTask.id.desc())
@@ -73,6 +82,8 @@ def list_executed_tasks(criterion):
         'whiteboard': Recipe.whiteboard,
         'name': RecipeTask.name,
         'version': RecipeTask.version,
+        'distro': Distro.name,
+        'osmajor': OSMajor.osmajor,
         'variant': DistroTree.variant,
         'arch': Arch.arch,
         'system': RecipeResource.fqdn,

@@ -32,8 +32,10 @@ var ExecutedTaskSystemCell = Backgrid.StringCell.extend({
 var DistroTreeIdCell = Backgrid.Cell.extend({
     className: 'distro-tree-cell',
     render: function () {
-        this.$el.empty().append(link('distrotrees/' + this.model.get('distro_tree_id'),
-            (this.model.get('variant') || '') + ' ' + this.model.get('arch')));
+        var id = this.model.get('distro_tree_id');
+        this.$el.empty().append(id && link('distrotrees/' + id, _.compact([
+            this.model.get('distro'), this.model.get('variant'), this.model.get('arch'),
+        ]).join(' ')));
         return this;
     },
 });
@@ -58,6 +60,8 @@ window.ExecutedTasksView = BeakerGrid.extend({
         options.query_builder_columns = [
             {name: 'name', label: 'Task'},
             {name: 'version', label: 'Version'},
+            {name: 'distro', label: 'Distro'},
+            {name: 'osmajor', label: 'OSMajor'},
             {name: 'variant', label: 'Variant'},
             {name: 'arch', label: 'Arch'},
             {name: 'system', label: 'System'},
@@ -68,7 +72,7 @@ window.ExecutedTasksView = BeakerGrid.extend({
             {name: 'result', label: 'Result'},
         ];
         if (options.hide_distro_tree) {
-            var hidden = ['distro_tree_id', 'variant', 'arch'];
+            var hidden = ['distro_tree_id', 'distro', 'osmajor', 'variant', 'arch'];
             var is_hidden = function (column) { return _.contains(hidden, column.name); };
             options.columns = _.reject(options.columns, is_hidden);
             options.query_builder_columns = _.reject(options.query_builder_columns, is_hidden);

@@ -1024,32 +1024,6 @@ class JobWhiteboard(RPC, CompoundWidget):
             jsonify_for_html(self.get_options(d)))
 
 
-class TaskActionWidget(RPC):
-    template = 'bkr.server.templates.task_action'
-    params = ['redirect_to']
-    action = url('/tasks/disable_from_ui')
-    javascript = [LocalJSLink('bkr', '/static/javascript/task_disable.js')]
-
-    def __init__(self, *args, **kw):
-        super(TaskActionWidget, self).__init__(*args, **kw)
-
-    def display(self, task, action=None, **params):
-        id = task.id
-        task_details={'id': 'disable_%s' % id,
-            't_id' : id}
-        params['task_details'] = task_details
-        if action:
-            params['action'] = action
-        return super(TaskActionWidget, self).display(task, **params)
-
-    def update_params(self, d):
-        super(TaskActionWidget, self).update_params(d)
-        d['task_details']['onclick'] = "TaskDisable('%s',%s, %s); return false;" % (
-            d.get('action'),
-            jsonify_for_html({'t_id': d['task_details'].get('t_id')}),
-            jsonify_for_html(self.get_options(d)),
-            )
-
 class JobActionWidget(CompoundWidget):
     template = 'bkr.server.templates.job_action'
     params = ['redirect_to', 'job_delete_attrs']

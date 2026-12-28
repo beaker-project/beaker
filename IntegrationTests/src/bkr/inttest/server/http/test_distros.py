@@ -225,6 +225,7 @@ class DistroExecutedTasksHTTPTest(DatabaseTestCase):
             'version': task.version,
             'task_id': task.task_id,
             'distro_tree_id': self.tree.id,
+            'distro': self.tree.distro.name,
             'variant': 'Client',
             'arch': 'x86_64',
             'system': self.done.resource.fqdn,
