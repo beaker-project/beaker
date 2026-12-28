@@ -17,7 +17,7 @@ from bkr.server.model import Arch, Key, Key_Value_String, Key_Value_Int, System,
         SystemStatus, LabInfo, SystemPool, RecipeTask
 from bkr.inttest.server.selenium import WebDriverTestCase
 from bkr.inttest.server.webdriver_utils import login, \
-        delete_and_confirm, logout, click_menu_item, BootstrapSelect, wait_for_ajax_loading
+        logout, click_menu_item, BootstrapSelect, wait_for_ajax_loading
 from selenium.webdriver.support.ui import Select
 from selenium.common.exceptions import ElementNotVisibleException
 from bkr.inttest.assertions import wait_for_condition, assert_sorted
@@ -482,19 +482,74 @@ class SystemViewTestWD(WebDriverTestCase):
             #session.refresh(system.power)
             self.assertEqual(system.power.power_address, u'somewhere')
 
+    def add_install_options(self, osmajor='All', osminor='All', **options):
+        b = self.browser
+        Select(b.find_element_by_name('osmajor')).select_by_visible_text(osmajor)
+        Select(b.find_element_by_name('osminor')).select_by_visible_text(osminor)
+        for name, value in options.items():
+            b.find_element_by_name(name).send_keys(value)
+        b.find_element_by_xpath('//div[@id="install"]//button[normalize-space()="Add"]').click()
+
+    def check_install_options(self, level, name, ks_meta):
+        self.browser.find_element_by_xpath('//div[@id="install"]//tr[th="%s" and td="%s"]'
+                '/following-sibling::tr[1][th="Kickstart Metadata" and td="%s"]'
+                % (level, name, ks_meta))
+
     def test_add_install_options(self):
         orig_date_modified = self.system.date_modified
         b = self.browser
         login(b)
         self.go_to_system_view(tab='Install Options')
-        b.find_element_by_name('prov_ksmeta').send_keys('skipx asdflol')
-        b.find_element_by_name('prov_koptions').send_keys('init=/bin/true')
-        b.find_element_by_name('prov_koptionspost').send_keys('vga=0x31b')
-        b.find_element_by_name('installoptions').submit()
-        b.find_element_by_xpath('//h1[text()="%s"]' % self.system.fqdn)
+        self.add_install_options(ks_meta='skipx asdflol', kernel_options='init=/bin/true',
+                kernel_options_post='vga=0x31b')
+        self.check_install_options('Architecture', 'i386', 'skipx asdflol')
         with session.begin():
             session.refresh(self.system)
             self.assertTrue(self.system.date_modified > orig_date_modified)
+            provision = self.system.provisions[self.distro_tree.arch]
+            self.assertEqual((u'skipx asdflol', u'init=/bin/true', u'vga=0x31b'),
+                    (provision.ks_meta, provision.kernel_options, provision.kernel_options_post))
+
+    def test_install_options_for_family_and_update(self):
+        b = self.browser
+        login(b)
+        self.go_to_system_view(tab='Install Options')
+        self.add_install_options('DansAwesomeLinux6', '9', ks_meta='forupdate')
+        self.check_install_options('Architecture', 'i386', '')
+        self.check_install_options('Family', 'DansAwesomeLinux6', '')
+        self.check_install_options('Update', 'DansAwesomeLinux6.9', 'forupdate')
+        self.add_install_options('DansAwesomeLinux6', ks_meta='forfamily')
+        self.check_install_options('Family', 'DansAwesomeLinux6', 'forfamily')
+        self.check_install_options('Update', 'DansAwesomeLinux6.9', 'forupdate')
+        self.add_install_options('DansAwesomeLinux6', '9', ks_meta='changed')
+        self.check_install_options('Update', 'DansAwesomeLinux6.9', 'changed')
+        self.delete_install_options('Family')
+        b.find_element_by_xpath('//div[@id="install"]//table[@class="table" and not(.//th="Family") '
+                'and not(.//th="Update")]//th[text()="Architecture"]')
+
+    def test_adding_empty_install_options_shows_an_error(self):
+        b = self.browser
+        login(b)
+        self.go_to_system_view(tab='Install Options')
+        self.add_install_options()
+        self.assertEqual('No install options given', b.find_element_by_css_selector(
+                '#install .alert-error').text)
+
+    def test_install_options_are_read_only_without_permission(self):
+        with session.begin():
+            self.system.provisions[self.distro_tree.arch] = Provision(
+                    arch=self.distro_tree.arch, ks_meta=u'readonly')
+        b = self.browser
+        login(b, user=self.unprivileged_user.user_name, password=u'password')
+        self.go_to_system_view(tab='Install Options')
+        self.check_install_options('Architecture', 'i386', 'readonly')
+        b.find_element_by_xpath(
+                '//div[@id="install" and not(.//button) and not(.//input)]')
+
+    def delete_install_options(self, level):
+        b = self.browser
+        b.find_element_by_xpath('//div[@id="install"]//tr[th="%s"]//button' % level).click()
+        b.find_element_by_xpath('//button[@type="button" and .//text()="OK"]').click()
 
     def test_delete_install_options(self):
         with session.begin():
@@ -506,8 +561,8 @@ class SystemViewTestWD(WebDriverTestCase):
         b = self.browser
         login(b)
         self.go_to_system_view(tab='Install Options')
-        delete_and_confirm(b, '//tr[th/text()="Architecture"]')
-        b.find_element_by_xpath('//h1[text()="%s"]' % self.system.fqdn)
+        self.delete_install_options('Architecture')
+        b.find_element_by_xpath('//div[@id="install" and not(.//th="Architecture")]')
         with session.begin():
             session.refresh(self.system)
             self.assertTrue(self.system.date_modified > orig_date_modified)

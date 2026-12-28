@@ -484,45 +484,6 @@ class ProvisionForm(RepeatingFormField):
     pass
 
 
-class SystemInstallOptions(Form):
-    javascript = [LocalJSLink('bkr', '/static/javascript/install_options.js')]
-    template = "bkr.server.templates.system_installoptions"
-    member_widgets = ["id", "prov_arch", "prov_osmajor", "prov_osversion",
-                       "prov_ksmeta", "prov_koptions", "prov_koptionspost", "delete_link"]
-    params = ['options', 'readonly', 'provisions']
-    delete_link = DeleteLinkWidgetForm()
-
-    
-    def __init__(self, *args, **kw):
-        super(SystemInstallOptions, self).__init__(*args, **kw)
-        self.id                = HiddenField(name="id")
-        self.prov_arch         = SingleSelectField(name='prov_arch',
-                                 label=u'Arch',
-                                 options=[],
-                                 validator=validators.NotEmpty())
-        self.prov_osmajor      = SingleSelectField(name='prov_osmajor',
-                                 label=u'Family',
-                                 options=lambda: [(0, 'All')] +
-                                    [(m.id, m.osmajor) for m in model.OSMajor.ordered_by_osmajor()],
-                                 validator=validators.NotEmpty())
-        self.prov_osversion    = SingleSelectField(name='prov_osversion',
-                                 label=u'Update',
-                                 options=[(0,u'All')],
-                                 validator=validators.NotEmpty())
-        self.prov_ksmeta       = TextField(name='prov_ksmeta', 
-                                     label=u'Kickstart Metadata')
-        self.prov_koptions     = TextField(name='prov_koptions', 
-                                       label=u'Kernel Options')
-        self.prov_koptionspost = TextField(name='prov_koptionspost',
-                                           label=u'Kernel Options Post')
-
-    def update_params(self, d):
-        super(SystemInstallOptions, self).update_params(d)
-        if 'readonly' in d['options']:
-            d['readonly'] = d['options']['readonly']
-        if 'provisions' in d['options']:
-            d['provisions'] = d['options']['provisions']
-
 class SystemDetails(Widget):
     template = "bkr.server.templates.system_details"
     params = ['system']

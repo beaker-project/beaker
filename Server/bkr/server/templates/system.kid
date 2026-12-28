@@ -7,7 +7,7 @@
   <title>${title}</title>
   <script type="text/javascript">
     var system = new System(${tg.to_json(value)}, {parse: true, url: ${tg.to_json(tg.url('/systems/%s/' % value.fqdn))}});
-    var distro_picker_options = ${tg.to_json(widgets_options['distro_picker'])};
+    var distro_picker_options = ${tg.to_json(distro_picker_options)};
     $(function () {
         if (system.get('can_change_fqdn')) {
             // XXX renaming is an extremely uncommon operation, it probably 
@@ -34,6 +34,8 @@
         new SystemNotesView({model: system, el: $('#notes')});
         new SystemAccessPolicyView({model: system, el: $('#access-policy')});
         var can_edit = ${tg.to_json(not readonly)};
+        var arches = ${tg.to_json([arch.arch for arch in value.arch])};
+        var families = ${tg.to_json(families)};
         new SystemKeyValuesView({
             collection: new SystemKeyValues(${tg.to_json(key_values)}, {system: system, parse: true}),
             el: $('#keys'),
@@ -44,8 +46,15 @@
                 model: new SystemExcludedFamilies(${tg.to_json(excluded_families)}, {system: system}),
                 el: $('.system-excluded-families'),
                 can_edit: can_edit,
-                arches: ${tg.to_json([arch.arch for arch in value.arch])},
-                families: ${tg.to_json(families)},
+                arches: arches,
+                families: families,
+            });
+            new SystemInstallOptionsView({
+                collection: new SystemInstallOptions(${tg.to_json(install_options)}, {system: system, parse: true}),
+                el: $('.system-install-options'),
+                can_edit: can_edit,
+                arches: arches,
+                families: families,
             });
         }
         if ($('#labinfo').length) {
@@ -110,7 +119,7 @@
       <div class="tab-pane" id="essentials"/>
       <div class="tab-pane" id="details">
         <div class="system-hardware-details"></div>
-    ${widgets['details'].display(system=value)} 
+    ${details_widget.display(system=value)} 
       </div>
       <div class="tab-pane" id="keys"></div>
       <div class="tab-pane" id="owner"></div>
@@ -131,7 +140,7 @@
       <div class="tab-pane" id="notes"></div>
    <div class="tab-pane" id="install">
     <span py:if="value.lab_controller and value.arch">
-     ${install_widget.display(method='get', action=widgets_action['install'], value=value, options=widgets_options['install'])}
+     <div class="system-install-options"></div>
     </span>
     <span py:if="not value.lab_controller or not value.arch">
      System must be associated to a lab controller and have at least one architecture specified to edit install options.

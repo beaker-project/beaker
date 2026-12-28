@@ -21,7 +21,7 @@ from bkr.server.flask_util import (
 )
 from bkr.server.model import Arch, OSMajor, OSMajorInstallOptions, OSVersion
 
-_INSTALL_OPTIONS = ('ks_meta', 'kernel_options', 'kernel_options_post')
+INSTALL_OPTIONS = ('ks_meta', 'kernel_options', 'kernel_options_post')
 _MAX_ALIAS_LENGTH = 25
 _MAX_INSTALL_OPTIONS_LENGTH = 1024
 
@@ -52,7 +52,7 @@ def _serialize_install_options(osmajor):
     query = OSMajorInstallOptions.query.filter_by(osmajor_id=osmajor.id)
     entries = []
     for options in query:
-        entry = {name: getattr(options, name) or '' for name in _INSTALL_OPTIONS}
+        entry = {name: getattr(options, name) or '' for name in INSTALL_OPTIONS}
         entry['arch'] = options.arch.arch if options.arch else None
         entries.append(entry)
     return {'entries': sorted(entries, key=lambda entry: entry['arch'] or '')}
@@ -94,11 +94,11 @@ def _validate_alias(osmajor, alias):
     return alias
 
 
-def _validate_install_options(entry):
+def validate_install_options(entry):
     if not isinstance(entry, dict):
         raise BadRequest400('Each entry must be an object')
     options = {name: '' if entry.get(name) is None else entry[name]
-               for name in _INSTALL_OPTIONS}
+               for name in INSTALL_OPTIONS}
     for name, value in options.items():
         if not isinstance(value, six.string_types):
             raise BadRequest400('%s must be a string' % name)
@@ -180,7 +180,7 @@ def replace_os_major_install_options(name):
     new_options = {}
     with convert_internal_errors():
         for entry in data['entries']:
-            options = _validate_install_options(entry)
+            options = validate_install_options(entry)
             arch = entry.get('arch')
             arch_id = None if arch is None else _get_arch(arch).id
             if arch_id in new_options:

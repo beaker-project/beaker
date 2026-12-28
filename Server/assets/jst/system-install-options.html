@@ -1,0 +1,57 @@
+<p>All options are space separated</p>
+<p>Kickstart Metadata are variables which allow customizing various aspects of the installation. You should check with Beaker's documentation for what variables are available.</p>
+<p>Kernel Options are passed at the command line for installations.  ksdevice=bootif is an example along with console=ttyS0.</p>
+<p>Kernel Options Post are also command line options but they are for after the installation has completed.</p>
+<p>Commands are inherited from least specific to most specific. ARCH->FAMILY->UPDATE</p>
+<% if (can_edit) { %>
+  <form>
+    <table>
+      <tr>
+        <th>Arch</th>
+        <td>
+          <select name="arch">
+            <% _.each(arches, function (arch) { %><option><%- arch %></option><% }) %>
+          </select>
+        </td>
+        <th>Family</th>
+        <td>
+          <select name="osmajor">
+            <option value="">All</option>
+            <% _.each(families, function (family) { %><option><%- family.osmajor %></option><% }) %>
+          </select>
+        </td>
+        <th>Update</th>
+        <td><select name="osminor"><option value="">All</option></select></td>
+      </tr>
+      <% _.each(labels, function (label, name) { %>
+        <tr>
+          <th><%- label %></th>
+          <td colspan="5"><input type="text" name="<%- name %>" maxlength="1024" /></td>
+        </tr>
+      <% }) %>
+    </table>
+    <button type="submit" class="btn btn-primary" data-loading-text="<i class='fa fa-spinner fa-spin'></i> Adding&hellip;"><i class="fa fa-plus"></i> Add</button>
+  </form>
+<% } %>
+<table class="table">
+  <% _.each(entries, function (entry, index) { %>
+    <tr bgcolor="#F1F1F1">
+      <% _.times(entry.depth, function () { %><td></td><% }) %>
+      <th colspan="<%- 3 - entry.depth %>"><%- ['Architecture', 'Family', 'Update'][entry.depth] %></th>
+      <td><%- [entry.arch, entry.osmajor, entry.osmajor + '.' + entry.osminor][entry.depth] %></td>
+      <td>
+        <% if (can_edit) { %>
+          <button type="button" class="btn delete-install-options" data-index="<%- index %>" data-loading-text="<i class='fa fa-spinner fa-spin'></i> Deleting&hellip;"><i class="fa fa-times"></i> Delete</button>
+        <% } %>
+      </td>
+    </tr>
+    <% _.each(labels, function (label, name) { %>
+      <tr>
+        <% _.times(entry.depth, function () { %><td></td><% }) %>
+        <th colspan="<%- 3 - entry.depth %>"><%- label %></th>
+        <td><%- entry[name] %></td>
+        <td></td>
+      </tr>
+    <% }) %>
+  <% }) %>
+</table>
