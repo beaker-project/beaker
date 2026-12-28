@@ -34,6 +34,16 @@ class CSVExportTest(WebDriverTestCase):
         request.raise_for_status()
         return request.iter_lines()
 
+    def test_export_button_requests_the_selected_type(self):
+        b = self.browser
+        login(b)
+        b.get(get_server_base() + 'csv/?csv_type=power')
+        b.find_element_by_xpath('//input[@value="power" and @checked]')
+        b.execute_script("$('input[value=keyvalue]').val('nonsense').click();")
+        b.find_element_by_xpath('//button[text()="Export CSV"]').click()
+        b.find_element_by_xpath('//body[contains(., "CSV type nonsense does not exist")]')
+        self.assertEqual(get_server_base() + 'csv-exports/nonsense', b.current_url)
+
     # https://bugzilla.redhat.com/show_bug.cgi?id=747767
     def test_export_install_options(self):
         with session.begin():
