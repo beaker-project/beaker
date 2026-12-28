@@ -114,6 +114,8 @@ def _create_env(source_dir, output_dir, **kwargs):
             'system-exclude.js',
             'system-executed-tasks.js',
             'system-hardware.js',
+            'system-key-values.js',
+            'system-lab-info.js',
             'system-list.js',
             'system-loan.js',
             'system-model.js',

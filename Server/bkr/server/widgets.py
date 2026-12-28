@@ -14,7 +14,6 @@ from sqlalchemy import distinct
 import re
 import search_utility
 from decimal import Decimal
-from itertools import chain
 from turbogears import widgets
 from turbogears.widgets import (Form, TextField, SubmitButton, TextArea, Label,
                                 SingleSelectField, CheckBox, 
@@ -484,35 +483,6 @@ class SearchBar(RepeatingFormField):
 class ProvisionForm(RepeatingFormField):
     pass
 
-class LabInfoForm(HorizontalForm):
-    fields = [
-        HiddenField(name="id"),
-        HiddenField(name="labinfo"),
-        TextField(name='orig_cost', label=u'Original Cost',
-            validator=validators.Money()),
-        TextField(name='curr_cost', label=u'Current Cost',
-            validator=validators.Money()),
-        TextField(name='dimensions', label=u'Dimensions'),
-        TextField(name='weight', label=u'Weight',
-            validator=validators.Int()),
-        TextField(name='wattage', label=u'Wattage',
-            validator=validators.Int()),
-        TextField(name='cooling', label=u'Cooling',
-            validator=validators.Int()),
-    ]
-    submit_text = u'Save Lab Info Changes'
-
-    def update_params(self, d):
-        super(LabInfoForm, self).update_params(d)
-        if 'labinfo' in d['value']:
-            if d['value']['labinfo']:
-                labinfo = d['value']['labinfo']
-                d['value']['orig_cost'] = labinfo.orig_cost
-                d['value']['curr_cost'] = labinfo.curr_cost
-                d['value']['dimensions'] = labinfo.dimensions
-                d['value']['weight'] = labinfo.weight
-                d['value']['wattage'] = labinfo.wattage
-                d['value']['cooling'] = labinfo.cooling
 
 class ExcludedFamilies(FormField):
     template = """
@@ -673,27 +643,6 @@ class ExcludedFamilies(FormField):
                 if option_value == value:
                     return True
         return False
-
-class SystemKeys(Form):
-    template = "bkr.server.templates.system_keys"
-    member_widgets = ["id", "key_name", "key_value", "delete_link"]
-    params = ['options', 'readonly', 'key_values_int', 'key_values_string']
-    delete_link = DeleteLinkWidgetForm()
-
-    def __init__(self, *args, **kw):
-        super(SystemKeys, self).__init__(*args, **kw)
-        self.id = HiddenField(name="id")
-        self.key_name = TextField(name='key_name', label=u'Key')
-        self.key_value = TextField(name='key_value', label=u'Value')
-
-    def update_params(self, d):
-        super(SystemKeys, self).update_params(d)
-        if 'readonly' in d['options']:
-            d['readonly'] = d['options']['readonly']
-        d['key_values'] = sorted(chain(
-                d['options'].get('key_values_int', []), 
-                d['options'].get('key_values_string', [])),
-                key=lambda kv: (kv.key.key_name, kv.key_value))
 
 class SystemInstallOptions(Form):
     javascript = [LocalJSLink('bkr', '/static/javascript/install_options.js')]

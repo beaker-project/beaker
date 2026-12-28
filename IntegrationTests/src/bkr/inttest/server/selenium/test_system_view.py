@@ -222,7 +222,7 @@ class SystemViewTestWD(WebDriverTestCase):
         self.go_to_system_view(tab='Key/Values')
         b.find_element_by_name('key_name').send_keys('NR_DISKS')
         b.find_element_by_name('key_value').send_keys('100')
-        b.find_element_by_name('keys').submit()
+        b.find_element_by_xpath('//div[@id="keys"]//button[normalize-space()="Add"]').click()
         b.find_element_by_xpath(
                 '//td[normalize-space(preceding-sibling::td[1]/text())'
                 '="NR_DISKS" and '
@@ -243,16 +243,43 @@ class SystemViewTestWD(WebDriverTestCase):
                 '//td[normalize-space(preceding-sibling::td[1]/text())'
                 '="NR_DISKS" and '
                 'normalize-space(text())="100"]')
-        delete_and_confirm(b, '//tr[normalize-space(td[1]/text())="NR_DISKS" and '
-                'normalize-space(td[2]/text())="100"]')
-        self.assertEqual(b.find_element_by_class_name('flash').text,
-                'removed NR_DISKS/100')
+        b.find_element_by_xpath('//tr[td[1]="NR_DISKS" and td[2]="100"]'
+                '//button[normalize-space()="Delete"]').click()
+        b.find_element_by_xpath('//button[@type="button" and .//text()="OK"]').click()
+        b.find_element_by_xpath('//div[contains(@class, "bootstrap-growl") and '
+                'contains(., "Key deleted NR_DISKS/100")]')
         b.find_element_by_xpath('//div[@id="keys" and not(.//tr['
                 'normalize-space(td[1]/text())="NR_DISKS" and '
                 'normalize-space(td[2]/text())="100"])]')
         with session.begin():
             session.refresh(self.system)
             self.assertTrue(self.system.date_modified > orig_date_modified)
+
+    def test_adding_unknown_key_shows_an_error(self):
+        b = self.browser
+        login(b)
+        self.go_to_system_view(tab='Key/Values')
+        b.find_element_by_name('key_name').send_keys('NOT_A_KEY')
+        b.find_element_by_name('key_value').send_keys('1')
+        b.find_element_by_xpath('//div[@id="keys"]//button[normalize-space()="Add"]').click()
+        self.assertIn('Invalid key NOT_A_KEY', b.find_element_by_css_selector(
+                '#keys .alert-error').text)
+
+    def test_keys_and_labinfo_are_read_only_without_permission(self):
+        with session.begin():
+            self.system.key_values_int.append(
+                    Key_Value_Int(Key.by_name(u'NR_DISKS'), 100))
+            self.system.labinfo = LabInfo(weight=100)
+        b = self.browser
+        login(b, user=self.unprivileged_user.user_name, password=u'password')
+        self.go_to_system_view(tab='Key/Values')
+        b.find_element_by_xpath('//div[@id="keys" and .//td="NR_DISKS" '
+                'and not(.//button) and not(.//input)]')
+        self.go_to_system_view(tab='Lab Info')
+        weight = b.find_element_by_name('weight')
+        self.assertEqual('100', weight.get_attribute('value'))
+        self.assertFalse(weight.is_enabled())
+        b.find_element_by_xpath('//div[@id="labinfo" and not(.//button)]')
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1364311
     def test_link_to_pools_works(self):
@@ -515,8 +542,9 @@ class SystemViewTestWD(WebDriverTestCase):
             b.find_element_by_name(k).clear()
             b.find_element_by_name(k).send_keys(v)
         b.find_element_by_xpath('//button[text()="Save Lab Info Changes"]').click()
-        self.assertEqual(b.find_element_by_class_name('flash').text,
-                'Saved Lab Info')
+        b.find_element_by_xpath('//div[contains(@class, "bootstrap-growl") and '
+                'contains(., "Saved Lab Info")]')
+        self.go_to_system_view(tab='Lab Info')
         for k, v in changes.iteritems():
             self.assertEqual(b.find_element_by_name(k).get_attribute('value'), v)
         with session.begin():

@@ -1,0 +1,15 @@
+<form class="form-horizontal">
+  <% _.each(fields, function (field) { %>
+    <div class="control-group">
+      <label class="control-label" for="lab-info-<%- field.name %>"><%- field.label %></label>
+      <div class="controls">
+        <input type="text" id="lab-info-<%- field.name %>" name="<%- field.name %>" value="<%- field.value %>" <% if (!can_edit) { %>disabled<% } %> />
+      </div>
+    </div>
+  <% }) %>
+  <% if (can_edit) { %>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary" data-loading-text="<i class='fa fa-spinner fa-spin'></i> Saving&hellip;">Save Lab Info Changes</button>
+    </div>
+  <% } %>
+</form>

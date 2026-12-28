@@ -1,0 +1,107 @@
+# This program is free software; you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation; either version 2 of the License, or
+# (at your option) any later version.
+
+from datetime import datetime
+
+import requests
+
+from bkr.inttest import DatabaseTestCase, data_setup, get_server_base
+from bkr.inttest.server.requests_utils import login as requests_login
+from bkr.inttest.server.requests_utils import post_json
+from bkr.server.database import session
+from bkr.server.model import Key, Key_Value_Int, Key_Value_String
+
+
+class SystemKeyValuesHTTPTest(DatabaseTestCase):
+
+    def setUp(self):
+        with session.begin():
+            self.owner = data_setup.create_user(password=u'owner')
+            self.system = data_setup.create_system(owner=self.owner)
+            self.system.date_modified = datetime(2020, 1, 1)
+            self.system.key_values_string.extend([
+                Key_Value_String(Key.by_name(u'MODULE'), value) for value in (u'kvm', u'cciss')])
+            self.system.key_values_int.append(Key_Value_Int(Key.by_name(u'NR_DISKS'), 100))
+        self.url = get_server_base() + 'systems/%s/key-values/' % self.system.fqdn
+        self.s = requests.Session()
+
+    def login(self):
+        requests_login(self.s, user=self.owner.user_name, password=u'owner')
+
+    def get(self):
+        response = self.s.get(self.url)
+        response.raise_for_status()
+        return response.json()['entries']
+
+    def get_pairs(self):
+        return [(entry['key_name'], entry['key_value']) for entry in self.get()]
+
+    def add(self, key_name, key_value):
+        return post_json(self.url, session=self.s,
+                         data={'key_name': key_name, 'key_value': key_value})
+
+    def check_activity(self, action, old, new):
+        with session.begin():
+            session.refresh(self.system)
+            entry = self.system.activity[0]
+            self.assertEqual(
+                (self.owner, u'HTTP', action, u'Key/Value', old, new),
+                (entry.user, entry.service, entry.action, entry.field_name,
+                 entry.old_value, entry.new_value))
+
+    def test_lists_sorted_by_key_and_value(self):
+        self.assertEqual([('MODULE', 'cciss'), ('MODULE', 'kvm'), ('NR_DISKS', 100)],
+                         self.get_pairs())
+        self.assertEqual(3, len(set(entry['id'] for entry in self.get())))
+
+    def test_adds_a_string(self):
+        self.login()
+        response = self.add(u'MODULE', u'ahci')
+        self.assertEqual(201, response.status_code)
+        self.assertIn(response.json(), self.get())
+        self.assertIn(('MODULE', 'ahci'), self.get_pairs())
+        self.check_activity(u'Added', u'', u'MODULE/ahci')
+        self.assertGreater(self.system.date_modified, datetime(2020, 1, 1))
+
+    def test_adds_a_number(self):
+        self.login()
+        for value in (5, u'6'):
+            self.assertEqual(201, self.add(u'NR_DISKS', value).status_code)
+        self.assertEqual([('NR_DISKS', 5), ('NR_DISKS', 6), ('NR_DISKS', 100)],
+                         self.get_pairs()[2:])
+
+    def test_rejects_bad_values(self):
+        self.login()
+        for key_name, value in (
+                (u'NOT_A_KEY', u'1'), (None, u'1'), (u'NR_DISKS', u'many'), (u'NR_DISKS', 1.5),
+                (u'NR_DISKS', True), (u'NR_DISKS', None), (u'NR_DISKS', 2 ** 31),
+                (u'MODULE', u''), (u'MODULE', 1), (u'MODULE', None), (u'MODULE', u'x' * 65536)):
+            self.assertEqual(400, self.add(key_name, value).status_code, (key_name, value))
+        self.assertEqual(3, len(self.get()))
+
+    def test_deletes_only_the_given_one(self):
+        self.login()
+        for entry in self.get()[1:]:
+            self.assertEqual(204, self.s.delete(self.url + entry['id']).status_code)
+        self.assertEqual([('MODULE', 'cciss')], self.get_pairs())
+        self.check_activity(u'Removed', u'NR_DISKS/100', u'')
+        self.assertEqual(404, self.s.delete(self.url + entry['id']).status_code)
+
+    def test_only_editors_can_change(self):
+        id = self.get()[0]['id']
+
+        def statuses():
+            return [self.add(u'MODULE', u'ahci').status_code,
+                    self.s.delete(self.url + id).status_code]
+        self.assertEqual([401, 401], statuses())
+        with session.begin():
+            user = data_setup.create_user(password=u'password')
+        requests_login(self.s, user, u'password')
+        self.assertEqual([403, 403], statuses())
+        self.assertEqual(3, len(self.get()))
+
+    def test_unknown_system(self):
+        self.assertEqual(404, self.s.get(
+            get_server_base() + 'systems/notexist.invalid/key-values/').status_code)
