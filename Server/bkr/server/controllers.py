@@ -57,7 +57,7 @@ from bkr.server.legacy.task_actions import TaskActions
 from bkr.server.legacy.tasks import Tasks
 from bkr.server.rpc.user import Users
 from bkr.server.util import absolute_url, url
-from bkr.server.legacy.watchdog import Watchdogs
+from bkr.server.rpc.watchdogs import Watchdogs
 from bkr.server.widgets import TaskSearchForm, \
     SystemInstallOptions, \
     SystemKeys, SystemExclude, SystemDetails, \
