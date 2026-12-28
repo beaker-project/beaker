@@ -4,7 +4,6 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-from turbogears import widgets
 from lxml.etree import Element
 from cherrypy import request, response, HTTPError
 
@@ -47,19 +46,6 @@ class SearchOptions:
         return_dict['search_by'] = search['operators'] 
         return_dict['search_vals'] = search['values'] 
         return return_dict
-
-
-
-class Utility:
-
-    @classmethod
-    def direct_column(cls,title,getter):
-        """
-        direct_column() will return a DataGrid Column and is intended to be used to generate 
-        columns to be inserted into a grid.
-        """
-        col = widgets.DataGrid.Column(name=title, title=title, getter=getter)
-        return col
 
 
 def restrict_http_method(method):

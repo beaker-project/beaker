@@ -33,6 +33,7 @@ import bkr.server.api.csv_exports
 import bkr.server.api.csv_imports
 import bkr.server.api.devices
 import bkr.server.api.distros
+import bkr.server.api.distrotrees
 import bkr.server.api.job_matrix
 import bkr.server.api.keytypes
 import bkr.server.api.os_versions
@@ -53,7 +54,6 @@ import bkr.server.system_rdf
 import bkr.server.group
 import bkr.server.pools
 import bkr.server.tasks
-import bkr.server.distrotrees
 import bkr.server.jobs
 import bkr.server.recipes
 import bkr.server.recipesets

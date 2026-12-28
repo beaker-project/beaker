@@ -4,14 +4,14 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
+import urllib
 import urlparse
 import requests
-from datetime import datetime, timedelta
 from bkr.server.database import session
 from bkr.inttest.server.selenium import WebDriverTestCase
 from bkr.inttest.server.webdriver_utils import login, delete_and_confirm, \
-        wait_for_animation, check_distro_search_results
-from bkr.inttest import data_setup, get_server_base, with_transaction
+        search_systems_grid
+from bkr.inttest import data_setup, get_server_base
 
 def go_to_distro_tree_view(browser, distro_tree):
     browser.get('%sdistrotrees/%s' % (get_server_base(), distro_tree.id))
@@ -25,15 +25,6 @@ class DistroTreeViewTest(WebDriverTestCase):
             self.distro_tree.kernel_options = u'repo=asdf'
             self.distro_tree.kernel_options_post = u'norhgb'
         self.browser = self.get_browser()
-
-    # https://bugzilla.redhat.com/show_bug.cgi?id=972397
-    def test_sort_grid_doesnt_blow_up(self):
-        b = self.browser
-        b.get(get_server_base() + 'distrotrees/')
-        b.find_element_by_xpath("//th/a[normalize-space(text())='Arch']").click()
-        b.find_element_by_xpath("//th/a[normalize-space(text())='Distro']").click()
-        b.find_element_by_xpath("//th/a[normalize-space(text())='OS Minor Version']").click()
-        b.find_element_by_xpath('//title[text()="Distro Trees"]')
 
     def test_install_options(self):
         b = self.browser
@@ -153,137 +144,89 @@ class DistroTreeViewTest(WebDriverTestCase):
         b.find_element_by_xpath("//div[@id='images']//tr[2]//td[text()='default']")
         b.find_element_by_xpath("//div[@id='images']//td[text()='pxeboot/initrd']")
 
-class DistroTreeSearch(WebDriverTestCase):
+class DistroTreeSearchTest(WebDriverTestCase):
 
-    @classmethod
-    @with_transaction
-    def setupClass(cls):
-        data_setup.create_labcontroller()
-        cls.distro_one_name = data_setup.unique_name(u'nametest%s')
-        cls.distro_one_osmajor = u'osmajortest1'
-        cls.distro_one_osminor = u'1'
-        cls.distro_one_variant = u'myvariant'
-        cls.distro_one_tag = [u'MYTAG']
+    def setUp(self):
+        with session.begin():
+            data_setup.create_labcontroller()
+            self.osmajor = data_setup.unique_name(u'TreeLinux%s')
+            self.released = data_setup.create_distro_tree(
+                distro=data_setup.create_distro(
+                    osmajor=self.osmajor, osminor=u'1', tags=[u'STABLE', u'RELEASED']),
+                variant=u'Client', arch=u'i386')
+            self.unreleased = data_setup.create_distro_tree(
+                distro=data_setup.create_distro(
+                    osmajor=self.osmajor, osminor=u'2', tags=[u'STABLE']),
+                variant=u'Server', arch=u'x86_64')
+        self.browser = self.get_browser()
 
-        cls.distro_one = data_setup.create_distro(name=cls.distro_one_name,
-            osmajor=cls.distro_one_osmajor, osminor = cls.distro_one_osminor,
-            tags =cls.distro_one_tag)
-        cls.distro_tree_one = data_setup.create_distro_tree(distro=cls.distro_one,
-            variant=cls.distro_one_variant)
-        # Two days in the future
-        cls.distro_two_name = data_setup.unique_name(u'nametest%s')
-        cls.distro_two_osmajor = u'osmajortest2'
-        cls.distro_two_osminor = u'2'
+    def check_rows(self, *trees):
+        self.browser.find_element_by_xpath(
+            '//div[@id="grid"]/table/tbody[count(tr)=%s and %s]'
+            % (len(trees), ' and '.join(
+                'tr[%s][td[1]/a/text()="%s" and td[2]/a/text()="%s" and td[3]/text()="%s" and '
+                'td[4]/text()="%s" and td[5]/text()="%s" and td[6]/text()="%s" and td[7]/text()]'
+                % (i, tree.id, tree.distro.name, tree.variant, tree.arch.arch,
+                   tree.distro.osversion.osmajor.osmajor, tree.distro.osversion.osminor)
+                for i, tree in enumerate(trees, start=1))))
 
-        cls.distro_two = data_setup.create_distro(name=cls.distro_two_name,
-            osmajor=cls.distro_two_osmajor, osminor = cls.distro_two_osminor,)
-        cls.distro_tree_two = data_setup.create_distro_tree(distro=cls.distro_two)
-        cls.distro_tree_two.date_created = datetime.utcnow() + timedelta(days=2)
+    def test_search(self):
+        b = self.browser
+        b.get(get_server_base() + 'distrotrees')
+        b.find_element_by_xpath('//title[text()="Distro Trees"]')
+        search_systems_grid(b, u'osmajor:%s tags:RELEASED' % self.osmajor)
+        self.check_rows(self.released)
+        search_systems_grid(b, u'osmajor:%s -tags:RELEASED' % self.osmajor)
+        self.check_rows(self.unreleased)
 
-        cls.distro_three_name = data_setup.unique_name(u'nametest%s')
-        cls.distro_three_osmajor = u'osmajortest3'
-        cls.distro_three_osminor = u'3'
+    # https://bugzilla.redhat.com/show_bug.cgi?id=972397
+    def test_sort(self):
+        b = self.browser
+        b.get(get_server_base() + 'distrotrees/?q=osmajor:%s' % self.osmajor)
+        b.find_element_by_link_text('Arch').click()
+        self.check_rows(self.released, self.unreleased)
+        b.find_element_by_link_text('Arch').click()
+        self.check_rows(self.unreleased, self.released)
 
-        cls.distro_three = data_setup.create_distro(name=cls.distro_three_name,
-            osmajor=cls.distro_three_osmajor, osminor = cls.distro_three_osminor,)
-        cls.distro_tree_three = data_setup.create_distro_tree(distro=cls.distro_three)
+    def test_links(self):
+        b = self.browser
+        grid_url = get_server_base() + 'distrotrees/?q=id:%s' % self.released.id
+        b.get(grid_url)
+        b.find_element_by_link_text(str(self.released.id)).click()
+        b.find_element_by_xpath('//h1[text()="%s"]' % self.released)
+        b.get(grid_url)
+        b.find_element_by_link_text(self.released.distro.name).click()
+        b.find_element_by_xpath('//h1[text()="%s"]' % self.released.distro.name)
+        b.get(grid_url)
+        self.assertEqual(
+            get_server_base() + 'reserveworkflow/?distro_tree_id=%s' % self.released.id,
+            b.find_element_by_css_selector('.provision-cell a').get_attribute('href'))
+
+
+class DistroTreeSearchFormLinksTest(WebDriverTestCase):
 
     def setUp(self):
         self.browser = self.get_browser()
 
-    def test_search_by_name(self):
+    def get_query(self, params):
         b = self.browser
-        b.get(get_server_base() + 'distrotrees')
-        b.find_element_by_link_text('Show Search Options').click()
-        wait_for_animation(b, '#searchform')
-        b.find_element_by_xpath("//select[@id='search_0_table']/"
-            "option[@value='Name']").click()
-        b.find_element_by_xpath("//select[@id='search_0_operation']/"
-            "option[@value='is']").click()
-        b.find_element_by_xpath('//input[@id="search_0_value"]').clear()
-        b.find_element_by_xpath('//input[@id="search_0_value"]'). \
-            send_keys('%s' % self.distro_three_name)
-        b.find_element_by_id('searchform').submit()
-        check_distro_search_results(b, present=[self.distro_tree_three],
-                                    absent=[self.distro_tree_one, self.distro_tree_two])
+        b.get(get_server_base() + 'distrotrees/?' + urllib.urlencode(params))
+        self.assertEqual('Distro Trees', b.title)
+        return urlparse.parse_qs(urlparse.urlsplit(b.current_url).query)['q'][0]
 
-    def test_search_by_osmajor(self):
-        b = self.browser
-        b.get(get_server_base() + 'distrotrees')
-        b.find_element_by_link_text('Show Search Options').click()
-        wait_for_animation(b, '#searchform')
-        b.find_element_by_xpath("//select[@id='search_0_table']/"
-            "option[@value='OSMajor']").click()
-        b.find_element_by_xpath("//select[@id='search_0_operation']/"
-            "option[@value='is']").click()
-        b.find_element_by_xpath('//input[@id="search_0_value"]').clear()
-        b.find_element_by_xpath('//input[@id="search_0_value"]'). \
-            send_keys('%s' % self.distro_one_osmajor)
-        b.find_element_by_id('searchform').submit()
-        check_distro_search_results(b, present=[self.distro_tree_one],
-                                    absent=[self.distro_tree_two, self.distro_tree_three])
-
-    def test_search_by_osminor(self):
-        b = self.browser
-        b.get(get_server_base() + 'distrotrees')
-        b.find_element_by_link_text('Show Search Options').click()
-        wait_for_animation(b, '#searchform')
-        b.find_element_by_xpath("//select[@id='search_0_table']/"
-            "option[@value='OSMinor']").click()
-        b.find_element_by_xpath("//select[@id='search_0_operation']/"
-            "option[@value='is']").click()
-        b.find_element_by_xpath('//input[@id="search_0_value"]').clear()
-        b.find_element_by_xpath('//input[@id="search_0_value"]'). \
-            send_keys('1')
-        b.find_element_by_id('searchform').submit()
-        check_distro_search_results(b, present=[self.distro_tree_one],
-                                    absent=[self.distro_tree_two, self.distro_tree_three])
-
-    def test_search_by_variant(self):
-        b = self.browser
-        b.get(get_server_base() + 'distrotrees')
-        b.find_element_by_link_text('Show Search Options').click()
-        wait_for_animation(b, '#searchform')
-        b.find_element_by_xpath("//select[@id='search_0_table']/"
-            "option[@value='Variant']").click()
-        b.find_element_by_xpath("//select[@id='search_0_operation']/"
-            "option[@value='is']").click()
-        b.find_element_by_xpath('//input[@id="search_0_value"]').clear()
-        b.find_element_by_xpath('//input[@id="search_0_value"]'). \
-            send_keys('%s' % self.distro_one_variant)
-        b.find_element_by_id('searchform').submit()
-        check_distro_search_results(b, present=[self.distro_tree_one],
-                                    absent=[self.distro_tree_two, self.distro_tree_three])
-
-    def test_search_by_created(self):
-        b = self.browser
-        b.get(get_server_base() + 'distrotrees')
-        b.find_element_by_link_text('Show Search Options').click()
-        wait_for_animation(b, '#searchform')
-        b.find_element_by_xpath("//select[@id='search_0_table']/"
-            "option[@value='Created']").click()
-        b.find_element_by_xpath("//select[@id='search_0_operation']/"
-            "option[@value='after']").click()
-        b.find_element_by_xpath('//input[@id="search_0_value"]').clear()
-        now_and_1 = datetime.utcnow() + timedelta(days=1)
-        now_and_1_string = now_and_1.strftime('%Y-%m-%d')
-        b.find_element_by_xpath('//input[@id="search_0_value"]'). \
-            send_keys(now_and_1_string)
-        b.find_element_by_id('searchform').submit()
-        check_distro_search_results(b, present=[self.distro_tree_two],
-                                    absent=[self.distro_tree_one, self.distro_tree_three])
-
-    def test_search_by_tag(self):
-        b = self.browser
-        b.get(get_server_base() + 'distrotrees')
-        b.find_element_by_link_text('Show Search Options').click()
-        wait_for_animation(b, '#searchform')
-        b.find_element_by_xpath("//select[@id='search_0_table']/"
-            "option[@value='Tag']").click()
-        b.find_element_by_xpath("//select[@id='search_0_operation']/"
-            "option[@value='is']").click()
-        b.find_element_by_xpath("//select[@id='search_0_value']/"
-            "option[@value='%s']" % self.distro_one_tag[0]).click()
-        b.find_element_by_id('searchform').submit()
-        check_distro_search_results(b, present=[self.distro_tree_one],
-                                    absent=[self.distro_tree_two, self.distro_tree_three])
+    def test_search_form_links_are_translated(self):
+        for table, operation, value, expected in [
+            ('Name', 'contains', 'RHEL', 'distro:*RHEL*'),
+            ('Variant', 'is', 'Server', 'variant:Server'),
+            ('Arch', 'is not', 'i386', '-arch:i386'),
+            ('OSMajor', 'is', 'Fedora', 'osmajor:Fedora'),
+            ('OSMinor', 'is', '1', 'osminor:1'),
+            ('Created', 'before', '2020-03-01', 'created_at:[* TO 2020-02-29]'),
+            ('Tag', 'is', 'RELEASED', 'tags:RELEASED'),
+        ]:
+            self.assertEqual(expected, self.get_query({
+                'search-0.table': table,
+                'search-0.operation': operation,
+                'search-0.value': value,
+            }))
+        self.assertEqual('distro:*RHEL*', self.get_query({'simplesearch': 'RHEL'}))

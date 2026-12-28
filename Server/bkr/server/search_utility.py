@@ -732,8 +732,6 @@ class JobSearch(Search):
 class TaskSearch(Search):
     search_table = []
 
-class DistroTreeSearch(Search): pass
-
 class KeySearch(Search):
     search_table = []
 
@@ -1071,33 +1069,6 @@ class Recipe(SystemObject):
     search_values_dict = {'Status' : lambda: model.TaskStatus.values(),
                           'Result' : lambda: model.TaskResult.values()}
     
-
-class DistroTree(SystemObject):
-    search = DistroTreeSearch
-    searchable_columns = {
-        'Name':    MyColumn(col_type='string', column=model.Distro.name, relations='distro'),
-        'Variant': MyColumn(col_type='string', column=model.DistroTree.variant),
-        'Arch':    MyColumn(col_type='string', column=model.Arch.arch, relations='arch'),
-        'OSMajor': MyColumn(col_type='string', column=model.OSMajor.osmajor,
-                            relations=['distro', 'osversion', 'osmajor']),
-        'OSMinor' : MyColumn(col_type='string', column=model.OSVersion.osminor,
-            relations=[model.Distro.osversion]),
-        'Created' : MyColumn(col_type='date', column=model.DistroTree.date_created),
-        'Tag':     MyColumn(col_type='string', column=model.DistroTag.tag,
-                            relations=['distro', '_tags']),
-    }
-    search_values_dict = {
-        'Arch':    lambda: [six.text_type(arch) for arch in model.Arch.query.order_by(model.Arch.arch)],
-        'Tag':     lambda: [six.text_type(tag) for tag in model.DistroTag.query.order_by(model.DistroTag.tag)],
-    }
-
-    @classmethod
-    def tag_is_not_filter(cls,col,val):
-        """
-        tag_is_not_filter is a function dynamically called from append_results.
-        """
-        return not_(model.Distro._tags.any(model.DistroTag.tag == val))
-
 
 class Activity(SystemObject):
     search = ActivitySearch    

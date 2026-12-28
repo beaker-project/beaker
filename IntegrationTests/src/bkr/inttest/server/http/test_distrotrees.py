@@ -4,6 +4,8 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
+from datetime import datetime
+
 import requests
 from bkr.server.database import session
 from bkr.server.model import DistroTreeRepo
@@ -88,3 +90,72 @@ class YumConfigHTTPTest(DatabaseTestCase):
             distro_tree = data_setup.create_distro_tree()
             distro_tree.lab_controller_assocs[:] = []
         self.assertEqual(self.get_yum_config(distro_tree.id).status_code, 404)
+
+
+class DistroTreesHTTPTest(DatabaseTestCase):
+
+    def setUp(self):
+        self.prefix = data_setup.unique_name(u'httptree%s')
+        with session.begin():
+            data_setup.create_labcontroller()
+            self.old = self.create_distro_tree(
+                u'A', u'AOldLinux1', u'1', datetime(2020, 1, 15), variant=u'Client',
+                arch=u'i386', tags=[u'STABLE', u'RELEASED'])
+            self.new = self.create_distro_tree(
+                u'B', u'BNewLinux2', u'2', datetime(2021, 1, 15), variant=u'Server',
+                arch=u'x86_64', tags=[u'STABLE'])
+
+    def create_distro_tree(self, suffix, osmajor, osminor, date_created, variant, arch, tags):
+        distro = data_setup.create_distro(name=self.prefix + suffix, osmajor=osmajor,
+                                          osminor=osminor, tags=tags)
+        return data_setup.create_distro_tree(distro=distro, variant=variant, arch=arch,
+                                             date_created=date_created)
+
+    def get(self, q=u'', **params):
+        params['q'] = (u'distro:%s* %s' % (self.prefix, q)).strip()
+        response = requests.get(get_server_base() + 'distrotrees', params=params,
+                                headers={'Accept': 'application/json'})
+        response.raise_for_status()
+        return response.json()
+
+    def get_ids(self, q=u'', **params):
+        return [entry['id'] for entry in self.get(q, **params)['entries']]
+
+    def test_describes_distro_trees_newest_first(self):
+        new, old = self.get()['entries']
+        self.assertEqual({
+            'id': self.old.id,
+            'distro_id': self.old.distro.id,
+            'distro': self.old.distro.name,
+            'variant': 'Client',
+            'arch': 'i386',
+            'osmajor': 'AOldLinux1',
+            'osminor': '1',
+            'created_at': '2020-01-15T00:00:00Z',
+            'tags': ['RELEASED', 'STABLE'],
+        }, old)
+        self.assertEqual(self.new.id, new['id'])
+
+    def test_leaves_out_trees_which_are_not_in_any_lab(self):
+        with session.begin():
+            self.new.lab_controller_assocs[:] = []
+        self.assertEqual([self.old.id], self.get_ids())
+
+    def test_filters_by_every_field(self):
+        for q in (u'id:%s' % self.old.id, u'distro:%s' % self.old.distro.name,
+                  u'variant:Client', u'arch:i386', u'osmajor:AOldLinux1', u'osminor:1',
+                  u'created_at:2020-01-15', u'created_at:[* TO 2020-12-31]',
+                  u'tags:RELEASED', u'RELEASED'):
+            self.assertEqual([self.old.id], self.get_ids(q), q)
+        self.assertEqual([self.new.id], self.get_ids(u'-tags:RELEASED'))
+
+    def test_sorts_by_every_field(self):
+        ids = [self.old.id, self.new.id]
+        for name in ('id', 'distro', 'variant', 'arch', 'osmajor', 'osminor', 'created_at'):
+            self.assertEqual(ids, self.get_ids(sort_by=name))
+            self.assertEqual(ids[::-1], self.get_ids(sort_by=name, order='desc'))
+
+    def test_pages(self):
+        result = self.get(page_size=1, page=2)
+        self.assertEqual(2, result['count'])
+        self.assertEqual([self.old.id], [entry['id'] for entry in result['entries']])

@@ -70,6 +70,7 @@ import bkr.server.api.csv_exports
 import bkr.server.api.csv_imports
 import bkr.server.api.devices
 import bkr.server.api.distros
+import bkr.server.api.distrotrees
 import bkr.server.api.job_matrix
 import bkr.server.api.keytypes
 import bkr.server.api.os_versions
@@ -105,7 +106,6 @@ import bkr.server.labcontroller
 import bkr.server.retention_tags
 import bkr.server.tag
 import bkr.server.tasks
-import bkr.server.distrotrees
 import bkr.server.controllers
 
 
