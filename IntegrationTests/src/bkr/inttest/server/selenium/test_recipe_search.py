@@ -68,6 +68,18 @@ class SearchRecipes(WebDriverTestCase):
                             '&recipesearch-1.value=%s' % recipe_id,
                             'status:Queued id:%s' % recipe_id)
 
+    def test_shows_message_for_invalid_recipe_once(self):
+        with session.begin():
+            user = data_setup.create_user(password=u'password')
+            user.use_old_job_page = True
+        b = self.browser
+        login(b, user=user.user_name, password=u'password')
+        b.get(get_server_base() + 'recipes/0')
+        b.find_element_by_xpath('//div[contains(@class, "flash") and '
+                                'contains(., "Invalid recipe id 0")]')
+        b.refresh()
+        b.find_element_by_xpath('//body[not(.//div[contains(@class, "flash")])]')
+
 
 class RecipeGridTest(WebDriverTestCase):
 

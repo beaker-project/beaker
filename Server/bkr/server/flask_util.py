@@ -10,7 +10,7 @@ Utilities to help with Flask based web interfaces
 import contextlib
 import functools
 from werkzeug.exceptions import HTTPException
-from flask import request, redirect
+from flask import after_this_request, request, redirect
 from sqlalchemy.orm.exc import NoResultFound
 from bkr.server import identity
 from bkr.server.bexceptions import BX, InsufficientSystemPermissions, DatabaseLookupError, \
@@ -123,11 +123,18 @@ def json_collection(query, columns=None, extra_sort_columns=None, max_page_size=
             result['count'] = (page - 1) * page_size + len(result['entries'])
     return result
 
+def _delete_flash_cookie(response):
+    response.delete_cookie('tg_flash')
+    return response
+
+
 def render_tg_template(template_name, data):
     """
     Helper for Flask handlers to render a Kid template in 
     a TurboGears-compatible way. This reimplements the bare minimum TG magic 
     bits needed to successfully render a template inheriting from master.kid.
+
+    The message left by a redirect from another page is shown once.
     """
     from turbogears.view import render
     # These are the widgets which are always included on every page (as defined 
@@ -138,6 +145,9 @@ def render_tg_template(template_name, data):
     data['tg_js_head'] = jquery.retrieve_javascript() + beaker_js.retrieve_javascript()
     data['tg_js_bodytop'] = []
     data['tg_js_bodybottom'] = []
+    if 'tg_flash' in request.cookies:
+        data['tg_flash'] = request.cookies['tg_flash']
+        after_this_request(_delete_flash_cookie)
     # If the worker has previously handled a CherryPy request then 
     # cherrypy.request will be left behind from that, and 
     # turbogears.util.request_available will be fooled into thinking we are 

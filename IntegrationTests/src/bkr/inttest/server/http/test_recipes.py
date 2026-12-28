@@ -374,6 +374,15 @@ class RecipeListHTTPTest(DatabaseTestCase):
             self.assertEqual(ids, [self.recipe.id], query)
         self.assertEqual(self.get_ids(q='id:%s status:Running' % self.recipe.id), [])
 
+    def test_negative_search_includes_recipes_without_a_value(self):
+        with session.begin():
+            system = data_setup.create_system(
+                arch=u'ppc64le', lab_controller=data_setup.create_labcontroller())
+            data_setup.mark_recipe_running(self.recipe, system=system)
+        query = 'id:%s -system:' + system.fqdn
+        self.assertEqual(self.get_ids(q=query % self.other_recipe.id), [self.other_recipe.id])
+        self.assertEqual(self.get_ids(q=query % self.recipe.id), [])
+
     def test_number_finds_the_recipe_with_that_id(self):
         self.assertIn(self.recipe.id, self.get_ids(q=self.recipe.id))
         self.assertNotIn(self.other_recipe.id, self.get_ids(q=self.recipe.id))

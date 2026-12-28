@@ -151,6 +151,11 @@ class DistroTreesHTTPTest(DatabaseTestCase):
             self.assertEqual([self.old.id], self.get_ids(q), q)
         self.assertEqual([self.new.id], self.get_ids(u'-tags:RELEASED'))
 
+    def test_negative_search_includes_trees_without_a_value(self):
+        with session.begin():
+            self.new.variant = None
+        self.assertEqual([self.new.id], self.get_ids(u'-variant:Client'))
+
     def test_sorts_by_every_field(self):
         ids = [self.old.id, self.new.id]
         for name in ('id', 'distro', 'variant', 'arch', 'osmajor', 'osminor', 'created_at'):

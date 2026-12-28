@@ -121,6 +121,13 @@ def _apply_lucene_query(lucene_query, chain):
     else:
         return chain[0].any(_apply_lucene_query(lucene_query, chain[1:]))
 
+def _negate_lucene_query(lucene_query, chain):
+    """Return a clause for the rows which don't match, including empty values."""
+    clause = not_(_apply_lucene_query(lucene_query, chain))
+    if isinstance(chain, tuple):
+        return clause
+    return or_(clause, chain == None)
+
 _lucene_query_pattern = re.compile(r"""
     (?P<negation>-)?
     (?:(?P<field>[^'"\s]+):)?
@@ -178,17 +185,20 @@ def lucene_to_sqlalchemy(querystring, search_columns, default_columns):
         else:
             lucene_query = _LuceneTermQuery(match.group('term'))
         if match.group('field') is None:
-            alternatives = []
-            for column in default_columns:
-                alternatives.append(_apply_lucene_query(lucene_query, column))
-            clause = or_(*alternatives)
+            if match.group('negation'):
+                clause = and_(*[_negate_lucene_query(lucene_query, column)
+                                for column in default_columns])
+            else:
+                clause = or_(*[_apply_lucene_query(lucene_query, column)
+                               for column in default_columns])
         elif match.group('field') in search_columns:
             column = search_columns[match.group('field')]
-            clause = _apply_lucene_query(lucene_query, column)
+            if match.group('negation'):
+                clause = _negate_lucene_query(lucene_query, column)
+            else:
+                clause = _apply_lucene_query(lucene_query, column)
         else:
-            clause = false()
-        if match.group('negation'):
-            clause = not_(clause)
+            clause = true() if match.group('negation') else false()
         clauses.append(clause)
     return and_(*clauses)
 

@@ -222,6 +222,13 @@ class ExecutedTasksHTTPTest(DatabaseTestCase):
         self.assertEqual([recipe.tasks[0].id for recipe in reversed(self.recipes)],
                          self.get_ids(page_size=3))
 
+    def test_negative_search_includes_tasks_without_a_value(self):
+        with session.begin():
+            queued = data_setup.create_job().recipesets[0].recipes[0]
+        query = 'id:%s -system:' + self.recipes[0].resource.fqdn
+        self.assertEqual([queued.tasks[0].id], self.get_ids(q=query % queued.tasks[0].id))
+        self.assertEqual([], self.get_ids(q=query % self.recipes[0].tasks[0].id))
+
     def test_openstack_instance(self):
         with session.begin():
             recipe = data_setup.create_recipe()
