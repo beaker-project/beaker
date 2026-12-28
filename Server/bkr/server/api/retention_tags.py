@@ -67,8 +67,8 @@ def _validate_expire_in_days(days):
     return days
 
 
-@app.route('/retention-tags', methods=['GET'])
-def get_retention_tags():
+def list_retention_tags():
+    """Return one page of retention tags, filtered and sorted by the query string."""
     query = RetentionTag.query.order_by(RetentionTag.tag)
     result = json_collection(query, columns={
         'tag': RetentionTag.tag,
@@ -78,7 +78,12 @@ def get_retention_tags():
     })
     result['entries'] = [_serialize_retention_tag(retention_tag)
                          for retention_tag in result['entries']]
-    return jsonify(result)
+    return result
+
+
+@app.route('/retention-tags', methods=['GET'])
+def get_retention_tags():
+    return jsonify(list_retention_tags())
 
 
 @app.route('/retention-tags/<tag>', methods=['GET'])

@@ -85,6 +85,7 @@ import bkr.server.recipetasks
 import bkr.server.keytypes
 import bkr.server.power
 import bkr.server.labcontroller
+import bkr.server.retention_tags
 import bkr.server.tasks
 import bkr.server.distrotrees
 import bkr.server.controllers
