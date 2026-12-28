@@ -104,6 +104,7 @@ import bkr.server.osversion
 import bkr.server.pools
 import bkr.server.job_matrix
 import bkr.server.jobs
+import bkr.server.new_job
 import bkr.server.recipesets
 import bkr.server.recipes
 import bkr.server.recipetasks
