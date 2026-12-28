@@ -1,0 +1,35 @@
+<% if (job_count > job_ids.length) { %>
+<div class="alert">Your whiteboard contains <%- job_count %> jobs, only <%- job_ids.length %> will be used</div>
+<% } %>
+<div id="matrix-report">
+  <table id="matrix_datagrid">
+    <thead>
+      <tr>
+        <th class="task-header">Task</th>
+        <% _.each(arches, function (arch) { %>
+        <th class="matrix-header" colspan="<%- arch.colspan %>"><%- arch.name %></th>
+        <% }) %>
+      </tr>
+      <tr>
+        <th class="matrix-whiteboard task"></th>
+        <% _.each(columns, function (column) { %>
+        <th class="matrix-whiteboard"><%- column.whiteboard %></th>
+        <% }) %>
+      </tr>
+    </thead>
+    <tbody>
+      <% _.each(rows, function (row) { %>
+      <tr>
+        <td class="task"><%- row.task %></td>
+        <% _.each(row.cells, function (results) { %>
+        <td class="results">
+          <% _.each(results, function (result) { %>
+          <div><span class="label label-result-<%- result.name.toLowerCase() %>"><a href="<%- result.href %>"><%- result.name %>: <%- result.count %></a></span></div>
+          <% }) %>
+        </td>
+        <% }) %>
+      </tr>
+      <% }) %>
+    </tbody>
+  </table>
+</div>

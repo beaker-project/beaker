@@ -42,7 +42,6 @@ from bkr.server.legacy.distro import Distros
 from bkr.server.legacy.distrotrees import DistroTrees
 from bkr.server.rpc.group import Groups
 from bkr.server.helpers import make_link
-from bkr.server.job_matrix import JobMatrix
 from bkr.server.legacy.jobs import Jobs
 from bkr.server.rpc.labcontroller import LabControllers
 from bkr.server.model import (TaskBase, Device, System,
@@ -162,7 +161,6 @@ class Root(RPCRoot, RootRPC):
     tasks = Tasks()
     taskactions = TaskActions()
     reports = Reports()
-    matrix = JobMatrix()
     reserveworkflow = ReserveWorkflow()
     watchdogs = Watchdogs()
     system_action = SystemActionController()
