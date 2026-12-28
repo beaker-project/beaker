@@ -116,6 +116,7 @@ def _create_env(source_dir, output_dir, **kwargs):
             'system-pool-access-policy.js',
             'system-pool-info.js',
             'system-pool-systems.js',
+            'key-types.js',
             'power-types-model.js',
             'power-types.js',
             'group-details.js',

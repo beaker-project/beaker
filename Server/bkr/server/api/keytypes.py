@@ -56,15 +56,20 @@ def _validate_numeric(numeric):
     return numeric
 
 
-@app.route('/key-types', methods=['GET'])
-def get_key_types():
+def list_key_types():
+    """Return one page of key types, filtered and sorted by the query string."""
     query = Key.query.order_by(Key.key_name)
     result = json_collection(query, columns={
         'key_name': Key.key_name,
         'numeric': Key.numeric,
     })
     result['entries'] = [_serialize_key_type(key) for key in result['entries']]
-    return jsonify(result)
+    return result
+
+
+@app.route('/key-types', methods=['GET'])
+def get_key_types():
+    return jsonify(list_key_types())
 
 
 @app.route('/key-types/<key_name>', methods=['GET'])
