@@ -8,7 +8,7 @@ from bkr.server.database import session
 from sqlalchemy.exc import InvalidRequestError
 from bkr.server import identity
 from bkr.server.util import ensure_str
-from bkr.server.model import (System, SystemType, Activity, SystemActivity,
+from bkr.server.model import (System, SystemType,
                               User, Group, LabController, LabInfo,
                               OSMajor, OSVersion,
                               ExcludeOSMajor, ExcludeOSVersion,
@@ -36,19 +36,19 @@ def smart_bool(s):
 
 # Adapted from the recipe at 
 # https://docs.python.org/2/library/csv.html#csv-examples
-class UnicodeDictReader():
+class UnicodeDictReader(six.Iterator):
 
     def __init__(self, f, **kw):
         self.reader = csv.DictReader(f, **kw)
 
-    def next(self):
+    def __next__(self):
         row = next(self.reader)
         d = {}
         for k, v in six.iteritems(row):
 
-            if isinstance(k, str):
+            if isinstance(k, six.binary_type):
                 k = k.decode('utf8')
-            if isinstance(v, str):
+            if isinstance(v, six.binary_type):
                 v = v.decode('utf8')
 
             d[k] = v
@@ -71,7 +71,7 @@ def _import_row(data, log):
         if data.get('id', None):
             try:
                 system = System.query.filter(System.id == data['id']).one()
-            except InvalidRequestError as e:
+            except InvalidRequestError:
                 raise ValueError('Non-existent system id')
         else:
             try:
@@ -109,7 +109,6 @@ def import_csv(csv_file):
     """Import rows from the given file and return a list of errors."""
     log = []
     try:
-        # ... process CSV file contents here ...
         missing = object()
         reader = UnicodeDictReader(csv_file, restkey=missing, restval=missing)
         is_empty = True
@@ -135,7 +134,6 @@ def import_csv(csv_file):
                 with session.begin_nested():
                     _import_row(data, log)
             except Exception as e:
-                # log and continue processing more rows
                 log.append('Error importing line %s: %s' % (reader.line_num, e))
 
         if is_empty:
@@ -902,7 +900,6 @@ class CSV_SystemPool(CSV):
 
 system_types = ['system', 'labinfo', 'exclude','install','keyvalue',
                 'system_pool', 'power']
-user_types   = ['user_group']
 csv_types = dict( system = CSV_System,
                   system_id = CSV_System_id,
                   labinfo = CSV_LabInfo,

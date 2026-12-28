@@ -1,0 +1,10 @@
+<table class="table table-striped" id="csv-import-log">
+  <thead>
+    <tr><th>Error Log</th></tr>
+  </thead>
+  <tbody>
+    <% _.each(errors.length ? errors : ['No Errors'], function (line) { %>
+    <tr><td><%- line %></td></tr>
+    <% }) %>
+  </tbody>
+</table>

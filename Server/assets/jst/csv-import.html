@@ -1,0 +1,16 @@
+<form class="form-horizontal">
+  <fieldset>
+    <div class="control-group">
+      <label class="control-label" for="csv_file">Import CSV</label>
+      <div class="controls">
+        <input type="file" id="csv_file" name="csv_file" required="required" />
+        <span class="help-block">Refer to the <a href="http://beaker-project.org/docs/admin-guide/interface.html#import" target="_blank">documentation</a> for details about the supported CSV format.</span>
+      </div>
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary"
+        data-loading-text="&lt;i class=&quot;fa fa-spinner fa-spin&quot;&gt;&lt;/i&gt; Importing&hellip;">Import CSV</button>
+    </div>
+  </fieldset>
+</form>
+<div class="import-result"></div>
