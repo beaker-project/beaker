@@ -33,6 +33,19 @@
         new SystemSchedulerSettingsView({model: system, el: $('#scheduler-settings')});
         new SystemNotesView({model: system, el: $('#notes')});
         new SystemAccessPolicyView({model: system, el: $('#access-policy')});
+        var can_edit = ${tg.to_json(not readonly)};
+        new SystemKeyValuesView({
+            collection: new SystemKeyValues(${tg.to_json(key_values)}, {system: system, parse: true}),
+            el: $('#keys'),
+            can_edit: can_edit,
+        });
+        if ($('#labinfo').length) {
+            new SystemLabInfoView({
+                model: new SystemLabInfo(${tg.to_json(lab_info)}, {system: system}),
+                el: $('#labinfo'),
+                can_edit: can_edit,
+            });
+        }
         new SystemActivityView({model: system, el: $('#history')});
         new SystemExecutedTasksView({model: system, el: $('#tasks')});
         new SystemCommandsView({model: system, el: $('#power')});
@@ -61,7 +74,7 @@
       <li><a data-toggle="tab" href="#essentials">Essentials</a></li>
       <li><a data-toggle="tab" href="#details">Details</a></li>
       <li><a data-toggle="tab" href="#keys">Key/Values</a></li>
-      <li py:if="widgets['labinfo']"><a data-toggle="tab" href="#labinfo">Lab Info</a></li>
+      <li py:if="lab_info"><a data-toggle="tab" href="#labinfo">Lab Info</a></li>
       <li class="nav-header">Control</li>
       <li><a data-toggle="tab" href="#power">Power</a></li>
       <li><a data-toggle="tab" href="#provision">Provision</a></li>
@@ -90,9 +103,7 @@
         <div class="system-hardware-details"></div>
     ${widgets['details'].display(system=value)} 
       </div>
-   <div class="tab-pane" id="keys">
-    ${widgets['keys'].display(method='get', action=widgets_action['keys'], value=value, options=widgets_options['keys'])} 
-   </div>
+      <div class="tab-pane" id="keys"></div>
       <div class="tab-pane" id="owner"></div>
    <div class="tab-pane" id="pools"> </div>
       <div class="tab-pane" id="loan"></div>
@@ -118,9 +129,7 @@
     </span>
    </div>
       <div class="tab-pane" id="provision"/>
-   <div class="tab-pane" id="labinfo" py:if="widgets['labinfo']">
-    ${widgets['labinfo'].display(method='get', action=widgets_action['labinfo'], value=value, options=widgets_options['labinfo'])}
-   </div>
+      <div class="tab-pane" id="labinfo" py:if="lab_info"></div>
       <div class="tab-pane" id="history"></div>
       <div class="tab-pane" id="tasks"></div>
     </div>

@@ -5,7 +5,6 @@
 
 import logging
 import re
-from decimal import Decimal
 
 import cherrypy
 import kid
@@ -18,7 +17,7 @@ from datetime import datetime
 from flask import redirect as flask_redirect
 from sqlalchemy.exc import InvalidRequestError
 from sqlalchemy.orm.exc import NoResultFound
-from turbogears import expose, flash, validate, error_handler
+from turbogears import expose, flash
 from turbogears import redirect
 from bkr.server import config
 from bkr.server.database import session
@@ -29,6 +28,8 @@ import bkr.server.recipes
 import bkr.server.search_utility as su
 import bkr.server.stdvars
 from bkr.server import metrics, identity
+from bkr.server.api.system_key_values import list_key_values
+from bkr.server.api.system_lab_info import describe_lab_info
 from bkr.server.app import app
 from bkr.server.rpc.authentication import Auth
 from bkr.server.bexceptions import DatabaseLookupError
@@ -39,12 +40,11 @@ from bkr.server.rpc.group import Groups
 from bkr.server.legacy.jobs import Jobs
 from bkr.server.rpc.labcontroller import LabControllers
 from bkr.server.model import (TaskBase, System,
-                              Key, OSMajor, DistroTree, Arch, TaskPriority,
-                              RecipeSet, User, LabInfo,
+                              OSMajor, DistroTree, Arch, TaskPriority,
+                              RecipeSet, User,
                               LabController, Distro, ExcludeOSMajor,
                               ExcludeOSVersion, OSVersion, Provision, ProvisionFamily,
-                              ProvisionFamilyUpdate, Key_Value_Int, Key_Value_String,
-                              DistroTag)
+                              ProvisionFamilyUpdate, DistroTag)
 from bkr.server.legacy.preferences import Preferences
 from bkr.server.legacy.recipes import Recipes
 from bkr.server.legacy.recipesets import RecipeSets
@@ -58,9 +58,7 @@ from bkr.server.legacy.tasks import Tasks
 from bkr.server.rpc.user import Users
 from bkr.server.util import absolute_url, url
 from bkr.server.rpc.watchdogs import Watchdogs
-from bkr.server.widgets import SystemInstallOptions, \
-    SystemKeys, SystemExclude, SystemDetails, \
-    LabInfoForm
+from bkr.server.widgets import SystemInstallOptions, SystemExclude, SystemDetails
 from bkr.server.xmlrpccontroller import RPCRoot
 
 import six
@@ -107,10 +105,8 @@ class Root(RPCRoot, RootRPC):
                  controller, entry_point.name)
         locals()[entry_point.name] = controller
 
-    labinfo_form = LabInfoForm(name='labinfo')
     system_details = SystemDetails()
     system_exclude = SystemExclude(name='excluded_families')
-    system_keys = SystemKeys(name='keys')
     system_installoptions = SystemInstallOptions(name='installoptions')
 
     @expose(format='json')
@@ -215,45 +211,6 @@ class Root(RPCRoot, RootRPC):
         matches = [match.fqdn for match in search]
         return dict(matches=matches)
 
-    @expose()
-    @identity.require(identity.not_anonymous())
-    @restrict_http_method('post')
-    def key_remove(self, system_id=None, key_type=None, key_value_id=None):
-        removed = None
-        if system_id and key_value_id and key_type:
-            try:
-                system = System.by_id(system_id, identity.current.user)
-            except NoResultFound:
-                flash(u"Invalid Permission")
-                redirect("/")
-        else:
-            flash(u"system_id, key_value_id and key_type must be provided")
-            redirect("/")
-
-        if system.can_edit(identity.current.user):
-            if key_type == 'int':
-                key_values = system.key_values_int
-            else:
-                key_values = system.key_values_string
-            for key_value in key_values:
-                if key_value.id == int(key_value_id):
-                    if key_type == 'int':
-                        system.key_values_int.remove(key_value)
-                    else:
-                        system.key_values_string.remove(key_value)
-                    removed = key_value
-                    system.record_activity(user=identity.current.user, service=u'WEBUI',
-                                           action=u'Removed', field=u'Key/Value',
-                                           old=u"%s/%s" % (removed.key.key_name, removed.key_value),
-                                           new=u"")
-
-        if removed:
-            system.date_modified = datetime.utcnow()
-            flash(u"removed %s/%s" % (removed.key.key_name, removed.key_value))
-        else:
-            flash(u"Key_Value_Id not Found")
-        redirect("./view/%s" % system.fqdn)
-
     @expose(template="bkr.server.templates.system")
     def _view_system_as_html(self, fqdn=None, **kw):
         if fqdn:
@@ -314,28 +271,22 @@ class Root(RPCRoot, RootRPC):
         widgets = dict(
             details=self.system_details,
             exclude=self.system_exclude,
-            keys=self.system_keys,
         )
-        # Lab Info is deprecated, only show it if the system has existing data
-        widgets['labinfo'] = self.labinfo_form if system.labinfo else None
 
         return dict(
             title=title,
             readonly=readonly,
             value=system,
+            key_values=list_key_values(system),
+            # Lab Info is deprecated, only show it if the system has existing data
+            lab_info=describe_lab_info(system) if system.labinfo else None,
             options=options,
             install_widget=self.system_installoptions,
             widgets=widgets,
-            widgets_action=dict(labinfo=url('/save_labinfo'),
-                                exclude=url('/save_exclude'),
-                                keys=url('/save_keys'),
+            widgets_action=dict(exclude=url('/save_exclude'),
                                 install=url('/save_install'),
                                 ),
-            widgets_options=dict(labinfo=options,
-                                 exclude=options,
-                                 keys=dict(readonly=readonly,
-                                           key_values_int=system.key_values_int,
-                                           key_values_string=system.key_values_string),
+            widgets_options=dict(exclude=options,
                                  install=dict(readonly=readonly,
                                               provisions=system.provisions,
                                               prov_arch=[(arch.id, arch.arch) for arch in
@@ -371,67 +322,6 @@ class Root(RPCRoot, RootRPC):
             return self._view_system_as_rdf(fqdn, **kwargs)
         else:
             return self._view_system_as_html(fqdn, **kwargs)
-
-    @error_handler(view)
-    @expose()
-    @identity.require(identity.not_anonymous())
-    @validate(form=labinfo_form)
-    def save_labinfo(self, **kw):
-        try:
-            system = System.by_id(kw['id'], identity.current.user)
-        except InvalidRequestError:
-            flash(u"Unable to save Lab Info for %s" % kw['id'])
-            redirect("/")
-        if system.labinfo:
-            labinfo = system.labinfo
-        else:
-            labinfo = LabInfo()
-
-        for field in LabInfo.fields:
-            if kw.get(field):
-                orig_value = getattr(labinfo, field)
-                # Convert to Decimal for Comparisons.
-                if type(orig_value) == Decimal:
-                    new_value = Decimal('%s' % kw[field])
-                else:
-                    new_value = kw[field]
-                if new_value != orig_value:
-                    system.record_activity(user=identity.current.user, service=u'WEBUI',
-                                           action=u'Changed', field=field,
-                                           old=u'%s' % orig_value, new=kw[field])
-                    setattr(labinfo, field, kw[field])
-        system.labinfo = labinfo
-        system.date_modified = datetime.utcnow()
-        flash(u"Saved Lab Info")
-        redirect("/view/%s" % system.fqdn)
-
-    @expose()
-    @identity.require(identity.not_anonymous())
-    def save_keys(self, id, **kw):
-        try:
-            system = System.by_id(id, identity.current.user)
-        except InvalidRequestError:
-            flash(u"Unable to Add Key for %s" % id)
-            redirect("/")
-        # Add a Key/Value Pair
-        if kw.get('key_name') and kw.get('key_value'):
-            try:
-                key = Key.by_name(kw['key_name'])
-            except InvalidRequestError:
-                # FIXME allow user to create new keys
-                flash(u"Invalid key %s" % kw['key_name'])
-                redirect("/view/%s" % system.fqdn)
-            if key.numeric:
-                key_value = Key_Value_Int(key, kw['key_value'])
-                system.key_values_int.append(key_value)
-            else:
-                key_value = Key_Value_String(key, kw['key_value'])
-                system.key_values_string.append(key_value)
-            system.record_activity(user=identity.current.user, service=u'WEBUI',
-                                   action=u'Added', field=u'Key/Value', old=u"",
-                                   new=u"%s/%s" % (kw['key_name'], kw['key_value']))
-            system.date_modified = datetime.utcnow()
-        redirect("/view/%s" % system.fqdn)
 
     @expose()
     @identity.require(identity.not_anonymous())

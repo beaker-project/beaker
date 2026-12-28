@@ -13,7 +13,14 @@ from sqlalchemy.orm.exc import NoResultFound
 
 from bkr.server import identity
 from bkr.server.app import app
-from bkr.server.flask_util import BadRequest400, Unauthorised401, json_collection
+from bkr.server.bexceptions import DatabaseLookupError
+from bkr.server.flask_util import (
+    BadRequest400,
+    Forbidden403,
+    NotFound404,
+    Unauthorised401,
+    json_collection,
+)
 from bkr.server.model import (
     Arch,
     Cpu,
@@ -178,6 +185,20 @@ def _systems_in_scope(scope):
     if scope == 'free':
         query = query.filter(System.is_free(user))
     return query
+
+
+def get_system_by_fqdn(fqdn):
+    try:
+        return System.by_fqdn(fqdn, identity.current.user)
+    except DatabaseLookupError:
+        raise NotFound404('System not found')
+
+
+def get_editable_system(fqdn):
+    system = get_system_by_fqdn(fqdn)
+    if not system.can_edit(identity.current.user):
+        raise Forbidden403('You do not have permission to edit this system')
+    return system
 
 
 def _get_distro_tree(id):
