@@ -1,0 +1,65 @@
+<% if (can_edit) { %>
+  <button type="button" class="btn toggle-all"><strong>Toggle All Architectures/Families</strong></button>
+  <button type="button" class="btn btn-primary save" data-loading-text="<i class='fa fa-spinner fa-spin'></i> Saving&hellip;">Save Exclude Changes</button>
+<% } %>
+<div class="excludedfamilies">
+  <div class="filter">
+    <strong>Filter by OS family:</strong>
+    <input type="text" placeholder="Type here to apply filter" />
+  </div>
+  <p><strong>Available architectures:</strong></p>
+  <ul class="nav nav-tabs available-archs" role="tablist">
+    <% _.each(arches, function (arch) { %>
+      <li><a href="#arch-<%- arch %>" class="nav-link" id="<%- arch %>-tab" data-toggle="tab"><%- arch %></a></li>
+    <% }) %>
+  </ul>
+  <div class="tab-content archs-list">
+    <% _.each(arches, function (arch) { %>
+      <div id="arch-<%- arch %>" class="tab-pane fade" data-arch="<%- arch %>">
+        <div class="arch-title excluded-families-title">
+          <span>Architecture: <%- arch %></span>
+          <% if (can_edit) { %>
+            <button type="button" class="btn toggle-arch">Toggle <%- arch %></button>
+          <% } %>
+        </div>
+        <% _.each(categories, function (category) { %>
+          <div class="category-list">
+            <div class="category-title excluded-families-title">
+              <span><%- category.name %></span>
+              <% if (can_edit) { %>
+                <button type="button" class="btn toggle-category">Toggle</button>
+              <% } %>
+            </div>
+            <% _.each(category.families, function (family) { %>
+              <div class="os-family" data-osmajor="<%- family.osmajor %>">
+                <label class="with-arrow">
+                  <input type="checkbox" class="majorCheckbox" name="excluded_families.<%- arch %>"
+                         <% if (is_excluded(arch, family.osmajor, null)) { %>checked<% } %>
+                         <% if (!can_edit) { %>disabled<% } %> />
+                  <span><%- family.osmajor %></span>
+                </label>
+                <i class="fa fa-angle-down toggle-versions"></i>
+                <ul class="collapse os-version-list">
+                  <% _.each(family.osminors, function (osminor) { %>
+                    <li>
+                      <label>
+                        <input type="checkbox" name="excluded_families_subsection.<%- arch %>"
+                               value="<%- family.osmajor %>.<%- osminor %>" data-osminor="<%- osminor %>"
+                               <% if (is_excluded(arch, family.osmajor, osminor)) { %>checked<% } %>
+                               <% if (!can_edit) { %>disabled<% } %> />
+                        <span><%- family.osmajor %>.<%- osminor %></span>
+                      </label>
+                    </li>
+                  <% }) %>
+                </ul>
+              </div>
+            <% }) %>
+          </div>
+        <% }) %>
+      </div>
+    <% }) %>
+  </div>
+  <div class="back-to-top">
+    <button type="button">Back to Top <i class="fa fa-arrow-up"></i></button>
+  </div>
+</div>

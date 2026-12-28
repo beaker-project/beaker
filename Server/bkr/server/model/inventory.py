@@ -824,19 +824,6 @@ class System(DeclarativeMappedObject, ActivityMixin):
         self.unreserve(reservation=open_reservation, *args, **kw)
         return open_reservation
 
-    def excluded_families(self):
-        """
-        massage excluded_osmajor for Checkbox values
-        """
-        major = {}
-        version = {}
-        for arch in self.arch:
-            major[arch.arch] = [osmajor.osmajor.id for osmajor in self.excluded_osmajor_byarch(arch)]
-            version[arch.arch] = [osversion.osversion.id for osversion in self.excluded_osversion_byarch(arch)]
-
-        return (major,version)
-    excluded_families=property(excluded_families)
-
     def install_options(self, arch, osmajor, osminor):
         """
         Yields install options based on distro selected.
