@@ -34,16 +34,6 @@ def make_link(url, text, elem_class=None, **kwargs):
     a.attrib.update(kwargs)
     return a
 
-def make_edit_link(name, id):
-    # make an edit link
-    return make_link(url  = 'edit?id=%s' % id,
-                     text = name)
-
-def make_remove_link(id):
-    # make a remove link
-    return lxml.etree.fromstring('<a class="btn" href="remove?id=%s">'
-            '<i class="fa fa-times"/> Remove</a>' % id)
-
 def make_fake_link(name=None,id=None,text=None,attrs=None):
     # make something look like a href
     a  = Element('a')

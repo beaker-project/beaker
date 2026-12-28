@@ -1209,15 +1209,6 @@ class PriorityWidget(SingleSelectField):
            value = obj.priority
        return super(PriorityWidget,self).display(value or None,**params)
 
-class AlphaNavBar(Widget):
-    template = "bkr.server.templates.alpha_navbar"
-    params = ['letters','keyword']
-
-    def __init__(self,letters,keyword='alpha',*args,**kw):
-        self.letters = letters 
-        self.keyword = keyword
-
-
 class JobWhiteboard(RPC, CompoundWidget):
     """
     Widget for displaying/updating a job's whiteboard. Saves asynchronously using js.

@@ -87,6 +87,7 @@ def _create_env(source_dir, output_dir, **kwargs):
             'distro-picker.js',
             'identity-model.js',
             'lab-model.js',
+            'os-versions.js',
             'pool-create.js',
             'pools.js',
             'query-builder.js',

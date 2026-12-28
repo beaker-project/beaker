@@ -1,0 +1,14 @@
+<% _.each(entries, function (entry) { %>
+<fieldset id="install_options_<%- entry.arch || 'all' %>" data-arch="<%- entry.arch %>">
+  <legend><%- entry.arch || 'All arches' %></legend>
+  <label>Kickstart Metadata
+    <input type="text" name="ks_meta" class="input-block-level" maxlength="1024" value="<%- entry.ks_meta %>" />
+  </label>
+  <label>Kernel Options
+    <input type="text" name="kernel_options" class="input-block-level" maxlength="1024" value="<%- entry.kernel_options %>" />
+  </label>
+  <label>Kernel Options Post
+    <input type="text" name="kernel_options_post" class="input-block-level" maxlength="1024" value="<%- entry.kernel_options_post %>" />
+  </label>
+</fieldset>
+<% }); %>
