@@ -200,3 +200,55 @@ class TaskExecutedTasksHTTPTest(DatabaseTestCase):
     def test_unknown_task(self):
         self.assertEqual(404, requests.get(
             get_server_base() + 'tasks/0/executed-tasks/').status_code)
+
+
+class ExecutedTasksHTTPTest(DatabaseTestCase):
+
+    def setUp(self):
+        with session.begin():
+            self.jobs = [data_setup.create_completed_job() for _ in range(3)]
+        self.recipes = [job.recipesets[0].recipes[0] for job in self.jobs]
+
+    def get(self, **params):
+        return requests.get(get_server_base() + 'tasks/executed', params=params,
+                            headers={'Accept': 'application/json'})
+
+    def get_ids(self, **params):
+        response = self.get(**params)
+        response.raise_for_status()
+        return [entry['id'] for entry in response.json()['entries']]
+
+    def test_lists_all_newest_first(self):
+        self.assertEqual([recipe.tasks[0].id for recipe in reversed(self.recipes)],
+                         self.get_ids(page_size=3))
+
+    def test_filters_by_ids(self):
+        first, second, _ = self.recipes
+        both = [second.tasks[0].id, first.tasks[0].id]
+        job_ids = [first.recipeset.job.id, second.recipeset.job.id]
+        self.assertEqual(both, self.get_ids(job_id=job_ids))
+        self.assertEqual(both, self.get_ids(job_id='%s,%s' % tuple(job_ids)))
+        self.assertEqual(both, self.get_ids(recipe_task_id=both))
+        self.assertEqual(both[1:], self.get_ids(
+            job_id=job_ids, q=u'system:%s' % first.resource.fqdn))
+        for name, value in (('task_id', first.tasks[0].task_id),
+                            ('distro_id', first.distro_tree.distro.id),
+                            ('distro_tree_id', first.distro_tree.id)):
+            self.assertIn(both[1], self.get_ids(**{name: value, 'job_id': job_ids}))
+            self.assertEqual([], self.get_ids(**{name: 0}))
+
+    def test_rejects_ids_which_are_not_numbers(self):
+        self.assertEqual(400, self.get(job_id='x').status_code)
+
+
+class TaskByNameHTTPTest(DatabaseTestCase):
+
+    def test_redirects_to_task(self):
+        with session.begin():
+            task = data_setup.create_task()
+        for path in ('tasks%s', 'tasks/%s', 'tasks%s/'):
+            response = requests.get(get_server_base() + path % task.name,
+                                    headers={'Accept': 'application/json'})
+            response.raise_for_status()
+            self.assertEqual(get_server_base() + 'tasks/%s' % task.id, response.url)
+            self.assertEqual(task.name, response.json()['name'])

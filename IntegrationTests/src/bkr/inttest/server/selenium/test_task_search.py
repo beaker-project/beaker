@@ -5,29 +5,25 @@
 # (at your option) any later version.
 
 import datetime
+import urllib
+
 from bkr.inttest.server.selenium import WebDriverTestCase
 from bkr.inttest.server.webdriver_utils import check_task_search_results, search_systems_grid
-from bkr.inttest import data_setup, get_server_base, DatabaseTestCase
+from bkr.inttest import data_setup, get_server_base
 from bkr.server.database import session
-from bkr.server.model import OSMajor
-from bkr.server.legacy.tasks import Tasks
+from bkr.server.model import RecipeTaskResult, TaskResult
 
 class ExecutedTasksTest(WebDriverTestCase):
 
     def setUp(self):
         self.browser = self.get_browser()
 
-    def check_recipetask_present_in_results(self, recipetask):
-        return self.browser.find_element_by_xpath("//div[@id='task_items']//"
-                "a[normalize-space(text())='%s']" % recipetask.t_id)
-
-    def assert_grid_shows(self, *recipetasks):
+    def assert_grid_shows(self, *recipetasks, **kwargs):
         b = self.browser
-        b.find_element_by_xpath('//div[@id="executed-tasks"]//tbody[count(tr)=%s]'
-                                % len(recipetasks))
+        grid = '//div[@id="%s"]//tbody' % kwargs.get('grid', 'executed-tasks')
+        b.find_element_by_xpath('%s[count(tr)=%s]' % (grid, len(recipetasks)))
         for recipetask in recipetasks:
-            b.find_element_by_xpath('//div[@id="executed-tasks"]//tbody/tr/td[1]/a[text()="%s"]'
-                                    % recipetask.t_id)
+            b.find_element_by_xpath('%s/tr/td[1]/a[text()="%s"]' % (grid, recipetask.t_id))
 
     def go_to_task(self, task):
         self.browser.get(get_server_base() + 'tasks/%s' % task.id)
@@ -44,29 +40,123 @@ class ExecutedTasksTest(WebDriverTestCase):
         self.assertEqual(get_server_base() + 'distrotrees/%s' % recipe.distro_tree.id,
                          link.get_attribute('href'))
 
-        b.get(get_server_base() + 'tasks/executed?recipe_task_id=%s' % recipe.tasks[0].id)
-        self.check_recipetask_present_in_results(recipe.tasks[0])
-        b.get(get_server_base() + 'tasks/executed?recipe_task_id=%s&recipe_task_id=%s'
-              % (recipe.tasks[1].id, recipe.tasks[0].id))
-        self.check_recipetask_present_in_results(recipe.tasks[0])
-        self.check_recipetask_present_in_results(recipe.tasks[1])
-
-    # https://bugzilla.redhat.com/show_bug.cgi?id=840720
-    def test_executed_tasks_family_sorting(self):
+    def test_duration_and_logs(self):
+        started = datetime.datetime(2020, 1, 1, 10, 0, 0)
         with session.begin():
             task = data_setup.create_task()
-            data_setup.create_completed_job(task_name=task.name,
-                    distro_tree=data_setup.create_distro_tree(osmajor=u'BlueShoe10'))
-            data_setup.create_completed_job(task_name=task.name,
-                    distro_tree=data_setup.create_distro_tree(osmajor=u'BlueShoe9'))
-            # plus one that is never used
-            OSMajor.lazy_create(osmajor=u'neverused666')
+            done, long_ago = [data_setup.create_completed_job(
+                task_name=task.name, task_start_time=started, finish_time=finished)
+                .recipesets[0].recipes[0].tasks[0]
+                for finished in (started + datetime.timedelta(minutes=62, seconds=3),
+                                 started + datetime.timedelta(days=2, seconds=5))]
+            running = data_setup.create_running_job(task_name=task.name) \
+                .recipesets[0].recipes[0].tasks[0]
+        b = self.browser
+        self.go_to_task(task)
+        self.assert_grid_shows(done, long_ago, running)
+        def cell(recipetask, class_name):
+            return b.find_element_by_xpath(
+                '//tr[td[1]/a/text()="%s"]/td[contains(@class, "%s")]'
+                % (recipetask.t_id, class_name))
+        self.assertEqual('1:02:03', cell(done, 'duration-cell').text)
+        self.assertEqual('2 days 0:00:05', cell(long_ago, 'duration-cell').text)
+        self.assertIn('Time Remaining ', cell(running, 'duration-cell').text)
+        log = cell(done, 'logs-cell').find_element_by_link_text('tasks/dummy.txt')
+        self.assertEqual(get_server_base().rstrip('/') + done.logs[0].href,
+                         log.get_attribute('href'))
+        self.assertEqual('', cell(running, 'logs-cell').text)
+
+    def test_results_open_and_close(self):
+        with session.begin():
+            task = data_setup.create_task()
+            done = data_setup.create_completed_job(task_name=task.name) \
+                .recipesets[0].recipes[0].tasks[0]
+            done.results.append(RecipeTaskResult(
+                path=task.name + u'/second', result=TaskResult.fail, score=42))
+            running = data_setup.create_running_job(task_name=task.name) \
+                .recipesets[0].recipes[0].tasks[0]
+        b = self.browser
+        self.go_to_task(task)
+        self.assert_grid_shows(running, done)
+        def toggle(recipetask):
+            b.find_element_by_xpath('//tr[td[1]/a/text()="%s"]//button[@aria-label="Results"]'
+                                    % recipetask.t_id).click()
+        toggle(done)
+        rows = '//tr[td[1]/a/text()="%s"]/following-sibling::tr' % done.t_id
+        first = b.find_element_by_xpath(rows + '[1][td[2]="./"]')
+        self.assertEqual(
+            get_server_base().rstrip('/') + done.results[0].logs[0].href,
+            first.find_element_by_link_text('result.txt').get_attribute('href'))
+        self.assertIn('Pass 0', first.text)
+        self.assertIn('Fail 42', b.find_element_by_xpath(rows + '[2][td[2]="second"]').text)
+        toggle(done)
+        self.assert_grid_shows(running, done)
+        toggle(running)
+        b.find_element_by_xpath('//tr[@class="task-result"]/td[text()="No results"]')
+
+    def go_to_executed_tasks(self, **params):
+        self.browser.get(get_server_base() + 'tasks/executed?' + urllib.urlencode(params, True))
+
+    def assert_search_box(self, value):
+        self.assertEqual(value, self.browser.find_element_by_css_selector(
+            '.grid-filter input[type=search]').get_attribute('value'))
+
+    def test_executed_tasks_page(self):
+        with session.begin():
+            task = data_setup.create_task()
+            old, new = [data_setup.create_completed_job(
+                task_name=task.name, distro_tree=data_setup.create_distro_tree(osmajor=osmajor))
+                .recipesets[0].recipes[0] for osmajor in (u'BlueShoe9', u'BlueShoe10')]
         b = self.browser
         b.get(get_server_base() + 'tasks/executed')
-        options = [element.text for element in
-                b.find_elements_by_xpath("//select[@name='osmajor_id']/option")]
-        self.assertTrue(options.index('BlueShoe9') < options.index('BlueShoe10'), options)
-        self.assertTrue('neverused666' not in options, options)
+        b.find_element_by_xpath('//h1[text()="Executed Tasks"]')
+        search_systems_grid(b, u'name:%s' % task.name)
+        self.assert_grid_shows(new.tasks[0], old.tasks[0], grid='grid')
+        search_systems_grid(b, u'name:%s osmajor:BlueShoe9' % task.name)
+        self.assert_grid_shows(old.tasks[0], grid='grid')
+
+    def test_ids_in_links_are_kept_when_searching(self):
+        with session.begin():
+            jobs = [data_setup.create_completed_job() for _ in range(3)]
+        tasks = [job.recipesets[0].recipes[0].tasks[0] for job in jobs]
+        b = self.browser
+        self.go_to_executed_tasks(recipe_task_id=tasks[0].id)
+        self.assert_grid_shows(tasks[0], grid='grid')
+        self.go_to_executed_tasks(recipe_task_id=[tasks[0].id, tasks[1].id])
+        self.assert_grid_shows(tasks[0], tasks[1], grid='grid')
+        self.go_to_executed_tasks(job_id=[jobs[0].id, jobs[1].id])
+        self.assert_grid_shows(tasks[0], tasks[1], grid='grid')
+        search_systems_grid(b, u'system:%s' % jobs[1].recipesets[0].recipes[0].resource.fqdn)
+        self.assert_grid_shows(tasks[1], grid='grid')
+        b.refresh()
+        self.assert_grid_shows(tasks[1], grid='grid')
+
+    def test_links_with_search_form_fields_still_work(self):
+        with session.begin():
+            task = data_setup.create_task()
+            distro_tree = data_setup.create_distro_tree(osmajor=u'BlueShoe9', arch=u'ppc64')
+            whiteboard = data_setup.unique_name(u'breakage lol \'#&^!<%s')
+            job = data_setup.create_completed_job(task_name=task.name, distro_tree=distro_tree,
+                                                  recipe_whiteboard=whiteboard)
+            recipe = job.recipesets[0].recipes[0]
+            recipe.tasks[0].version = u'1.0-0'
+            failed = data_setup.create_completed_job(
+                task_name=task.name, result=TaskResult.fail,
+                distro_tree=data_setup.create_distro_tree(osmajor=u'BlueShoe10', arch=u'i386'))
+        for name, value in [
+                ('version', recipe.tasks[0].version), ('system', recipe.resource.fqdn[1:-1]),
+                ('distro', distro_tree.distro.name[1:]), ('arch_id', distro_tree.arch.id),
+                ('osmajor_id', distro_tree.distro.osversion.osmajor.id),
+                ('whiteboard', whiteboard), ('status', 'Completed'), ('result', 'Pass'),
+                ('recipe_id', recipe.id), ('system_id', recipe.resource.system.id),
+                ('distro_id', distro_tree.distro.id), ('distro_tree_id', distro_tree.id),
+                ('task_id', task.id)]:
+            self.go_to_executed_tasks(**{'task': task.name, 'result': 'Pass', name: value})
+            self.assert_grid_shows(recipe.tasks[0], grid='grid')
+        self.go_to_executed_tasks(task=task.name, is_failed=1, arch_id=0, system='')
+        self.assert_grid_shows(failed.recipesets[0].recipes[0].tasks[0], grid='grid')
+        self.go_to_executed_tasks(task=task.name)
+        self.assert_search_box('name:%s' % task.name)
 
     def test_executed_tasks_system_filter(self):
         with session.begin():
@@ -165,55 +255,3 @@ class Search(WebDriverTestCase):
         b.find_element_by_class_name('grid-filter').submit()
         check_task_search_results(b, absent=[self.task_three],
                 present=[self.task_one, self.task_two])
-
-
-
-class TaskSearchControllerTest(DatabaseTestCase):
-
-    def get_task_query(self, kw, filter_on_recipe_task_ids=True):
-        t = Tasks()
-        if filter_on_recipe_task_ids:
-            kw['recipe_task_id'] = [r.id for r in self.recipe_tasks]
-        ret = t._do_search({}, **kw)
-        return ret['tasks']
-
-    def assert_result_counts_match(self, search_key, items):
-        for [id, count] in [[x, items.count(x)] for x in set(items)]:
-            query = self.get_task_query({search_key: id})
-            self.assertEqual(count, query.count())
-
-    # Tests to ensure there are no regressions from query refactor
-    # https://bugzilla.redhat.com/show_bug.cgi?id=1224848
-    def test_search_api_directly(self):
-        with session.begin():
-            self.arch_one = u'i386'
-            self.osmajor_one = u'testosmajor'
-            self.task_one = data_setup.create_task(name=u'/a/b/a', exclude_arches=[self.arch_one])
-            self.task_two = data_setup.create_task(name=u'/a/b/b', exclude_arches=[self.arch_one])
-            self.task_three = data_setup.create_task(name=u'/a/b/c', exclude_osmajors=[self.osmajor_one])
-            data_setup.create_completed_job(task_list=[self.task_one, self.task_two, self.task_three])
-            self.recipe_tasks = []
-            for id in [t.id for t in [self.task_one, self.task_two, self.task_three]]:
-                self.recipe_tasks.extend(self.get_task_query({'task_id': id}, False).all())
-
-        all_tasks = self.recipe_tasks
-        self.assertEqual(3, len(all_tasks))
-
-        self.assert_result_counts_match('distro_tree_id', [t.recipe.distro_tree.id for t in all_tasks])
-        self.assert_result_counts_match('distro_id', [t.recipe.distro_tree.distro.id for t in all_tasks])
-        self.assert_result_counts_match('distro', [t.recipe.distro_tree.distro.name for t in all_tasks])
-        self.assert_result_counts_match('arch_id', [t.recipe.distro_tree.arch_id for t in all_tasks])
-        self.assert_result_counts_match('task_id', [t.task_id for t in all_tasks])
-        self.assert_result_counts_match('task', [t.name for t in all_tasks])
-        self.assert_result_counts_match('status', [t.status for t in all_tasks])
-        self.assert_result_counts_match('result', [t.result for t in all_tasks])
-        self.assert_result_counts_match('osmajor_id', [t.recipe.distro_tree.distro.osversion.osmajor_id for t in all_tasks])
-
-        self.assertEqual(0, self.get_task_query({'is_failed': True}).count())
-
-        self.assertEqual(0, self.get_task_query({'whiteboard': 'foo'}).count())
-        self.assertEqual(3, self.get_task_query({'whiteboard': None}).count())
-
-        system = all_tasks[0].recipe.resource.system
-        self.assertEqual(3, self.get_task_query({'system': system.fqdn}).count())
-        self.assertEqual(3, self.get_task_query({'system_id': system.id}).count())

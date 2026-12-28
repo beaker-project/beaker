@@ -4,10 +4,11 @@
 # (at your option) any later version.
 
 import isodate
-from sqlalchemy import not_
-from sqlalchemy.orm import contains_eager
+from flask import request
+from sqlalchemy import and_, not_
+from sqlalchemy.orm import contains_eager, joinedload
 
-from bkr.server.flask_util import json_collection
+from bkr.server.flask_util import convert_internal_errors, json_collection
 from bkr.server.model import (
     Arch,
     Distro,
@@ -20,6 +21,15 @@ from bkr.server.model import (
     RecipeSet,
     RecipeTask,
 )
+from bkr.server.util import url
+
+ID_FILTERS = {
+    'distro_id': Distro.id,
+    'distro_tree_id': DistroTree.id,
+    'job_id': Job.id,
+    'recipe_task_id': RecipeTask.id,
+    'task_id': RecipeTask.task_id,
+}
 
 
 def format_time(time):
@@ -28,9 +38,14 @@ def format_time(time):
     return isodate.datetime_isoformat(time.replace(microsecond=0, tzinfo=isodate.UTC))
 
 
+def serialize_logs(logs):
+    return [{'id': log.id, 'path': log.combined_path, 'href': url(log.href)} for log in logs]
+
+
 def _serialize_executed_task(recipe_task):
     recipe = recipe_task.recipe
     distro_tree = recipe.distro_tree
+    watchdog = recipe_task.watchdog
     return {
         'id': recipe_task.id,
         't_id': recipe_task.t_id,
@@ -47,13 +62,28 @@ def _serialize_executed_task(recipe_task):
         'system_type': recipe.resource.type if recipe.resource else None,
         'started_at': format_time(recipe_task.start_time),
         'finished_at': format_time(recipe_task.finish_time),
+        'kill_time': format_time(watchdog.kill_time) if watchdog else None,
+        'logs': serialize_logs(recipe_task.logs),
         'status': recipe_task.status,
         'result': recipe_task.result,
     }
 
 
-def list_executed_tasks(criterion):
-    """Return one page of the tasks in recipes which match the criterion."""
+def get_id_filters():
+    """Return the ids to filter by, from query parameters like job_id=1,2."""
+    filters = {}
+    with convert_internal_errors():
+        for name in ID_FILTERS:
+            ids = [int(value) for value in ','.join(request.args.getlist(name)).split(',')
+                   if value]
+            if ids:
+                filters[name] = ids
+    return filters
+
+
+def list_executed_tasks(*criteria):
+    """Return one page of the tasks in recipes which match all the criteria."""
+    ids_match = [ID_FILTERS[name].in_(ids) for name, ids in get_id_filters().items()]
     query = (
         RecipeTask.query
         .join(RecipeTask.recipe)
@@ -65,14 +95,15 @@ def list_executed_tasks(criterion):
         .outerjoin(Distro.osversion)
         .outerjoin(OSVersion.osmajor)
         .outerjoin(Recipe.resource)
-        .filter(criterion)
-        .filter(not_(Job.is_deleted))
+        .filter(and_(not_(Job.is_deleted), *(list(criteria) + ids_match)))
         .options(
             contains_eager(RecipeTask.recipe),
             contains_eager(RecipeTask.recipe, Recipe.distro_tree),
             contains_eager(RecipeTask.recipe, Recipe.distro_tree, DistroTree.arch),
             contains_eager(RecipeTask.recipe, Recipe.distro_tree, DistroTree.distro),
             contains_eager(RecipeTask.recipe, Recipe.resource),
+            joinedload(RecipeTask.logs),
+            joinedload(RecipeTask.watchdog),
         )
         .order_by(RecipeTask.id.desc())
     )

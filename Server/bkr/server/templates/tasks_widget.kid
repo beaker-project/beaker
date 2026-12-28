@@ -1,26 +1,4 @@
 <div xmlns:py="http://purl.org/kid/ns#">
- <?python
-  from bkr.server.model import RecipeTask, RecipeTaskResult
-  from urlparse import urlparse
-  from cgi import  parse_qs
-  if getattr(tg, 'paginate', False):
-      if tg.paginate.href_first:
-          data_first = parse_qs(urlparse(tg.paginate.href_first)[4])
-      if tg.paginate.href_prev:
-          data_prev = parse_qs(urlparse(tg.paginate.href_prev)[4])
-      if tg.paginate.href_next:
-          data_next = parse_qs(urlparse(tg.paginate.href_next)[4])
-      if tg.paginate.href_last: 
-          data_last = parse_qs(urlparse(tg.paginate.href_last)[4])
- ?>
-  <div class="pagination pagination-right" py:if="tg.paginate.page_count > 2">
-    <ul>
-      <li py:if="tg.paginate.href_prev">${link.display("&lt;&lt;", action=tg.url(action), data=data_first, update="task_items")}</li>
-      <li py:if="tg.paginate.href_prev">${link.display("&lt;", action=tg.url(action), data=data_prev, update="task_items")}</li>
-      <li py:if="tg.paginate.href_next">${link.display("&gt;", action=tg.url(action), data=data_next, update="task_items")}</li>
-      <li py:if="tg.paginate.href_next">${link.display("&gt;&gt;", action=tg.url(action), data=data_last, update="task_items")}</li>
-    </ul>
-  </div>
   <table class="table table-condensed table-hover tasks"
         py:if="tasks">
   <thead>
