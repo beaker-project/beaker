@@ -10,6 +10,8 @@ import requests
 from bkr.server.database import session
 from bkr.server.model import DistroTreeRepo
 from bkr.inttest import data_setup, get_server_base, DatabaseTestCase
+from bkr.inttest.server.requests_utils import login as requests_login
+from bkr.inttest.server.requests_utils import patch_json, post_json
 
 
 class YumConfigHTTPTest(DatabaseTestCase):
@@ -159,3 +161,163 @@ class DistroTreesHTTPTest(DatabaseTestCase):
         result = self.get(page_size=1, page=2)
         self.assertEqual(2, result['count'])
         self.assertEqual([self.old.id], [entry['id'] for entry in result['entries']])
+
+
+class DistroTreeHTTPTest(DatabaseTestCase):
+
+    def setUp(self):
+        with session.begin():
+            self.lc = data_setup.create_labcontroller()
+            self.other_lc = data_setup.create_labcontroller()
+            self.distro = data_setup.create_distro(osmajor=u'TreeDetailLinux', osminor=u'3',
+                                                   tags=[u'STABLE'])
+            self.tree = data_setup.create_distro_tree(
+                distro=self.distro, variant=u'Client', arch=u'x86_64',
+                date_created=datetime(2020, 1, 15), lab_controllers=[self.lc],
+                urls=[u'http://lab.example.invalid/tree/', u'nfs://lab.example.invalid:/tree/'])
+            self.tree.ks_meta = u'no_debug_repos'
+            self.tree.repos[:] = [
+                DistroTreeRepo(repo_id=u'Server', repo_type=u'variant', path=u'Server')]
+        self.url = get_server_base() + 'distrotrees/%s' % self.tree.id
+        self.s = requests.Session()
+        self.s.headers['Accept'] = 'application/json'
+
+    def get(self):
+        response = self.s.get(self.url)
+        response.raise_for_status()
+        return response.json()
+
+    def get_locations(self):
+        return [(location['lab_controller'], location['url'])
+                for location in self.get()['lab_controllers']]
+
+    def add_location(self, url, lab_controller=None):
+        return post_json(self.url + '/lab-controllers/', session=self.s, data={
+            'lab_controller': (lab_controller or self.lc).fqdn, 'url': url}).status_code
+
+    def get_activity(self):
+        with session.begin():
+            session.refresh(self.tree)
+            return [(activity.service, activity.action, activity.field_name,
+                     activity.old_value, activity.new_value)
+                    for activity in self.tree.activity]
+
+    def test_describes_a_distro_tree(self):
+        self.assertEqual({
+            'id': self.tree.id,
+            'distro_id': self.distro.id,
+            'distro': self.distro.name,
+            'variant': 'Client',
+            'arch': 'x86_64',
+            'osmajor': 'TreeDetailLinux',
+            'osminor': '3',
+            'created_at': '2020-01-15T00:00:00Z',
+            'tags': ['STABLE'],
+            'ks_meta': 'no_debug_repos',
+            'kernel_options': None,
+            'kernel_options_post': None,
+            'lab_controllers': [
+                {'id': assoc.id, 'lab_controller': self.lc.fqdn, 'url': assoc.url}
+                for assoc in sorted(self.tree.lab_controller_assocs,
+                                    key=lambda assoc: assoc.url)],
+            'repos': [{'repo_id': 'Server', 'type': 'variant', 'path': 'Server'}],
+            'images': [{'type': 'kernel', 'kernel_type': 'default', 'path': 'pxeboot/vmlinuz'},
+                       {'type': 'initrd', 'kernel_type': 'default', 'path': 'pxeboot/initrd'}],
+        }, self.get())
+
+    def test_leaves_out_removed_lab_controllers(self):
+        with session.begin():
+            self.lc.removed = datetime.utcnow()
+        self.assertEqual([], self.get_locations())
+
+    def test_unknown_distro_tree(self):
+        requests_login(self.s)
+        url = get_server_base() + 'distrotrees/0'
+        self.assertEqual([404] * 5, [response.status_code for response in (
+            self.s.get(url),
+            self.s.get(url + '/executed-tasks/'),
+            patch_json(url, session=self.s, data={'ks_meta': 'x'}),
+            post_json(url + '/lab-controllers/', session=self.s, data={'url': 'http://x/'}),
+            self.s.delete(url + '/lab-controllers/1'))])
+
+    def test_updates_install_options(self):
+        requests_login(self.s)
+        response = patch_json(self.url, session=self.s, data={
+            'ks_meta': 'no_addon_repos', 'kernel_options': 'repo=qwerty',
+            'kernel_options_post': ''})
+        response.raise_for_status()
+        self.assertEqual('no_addon_repos', response.json()['ks_meta'])
+        self.assertEqual('repo=qwerty', response.json()['kernel_options'])
+        self.assertEqual({
+            (u'HTTP', u'Changed', u'InstallOption:ks_meta', u'no_debug_repos',
+             u'no_addon_repos'),
+            (u'HTTP', u'Changed', u'InstallOption:kernel_options', None, u'repo=qwerty'),
+        }, set(self.get_activity()))
+
+    def test_rejects_invalid_install_options(self):
+        requests_login(self.s)
+        response = patch_json(self.url, session=self.s, data={'ks_meta': 1})
+        self.assertEqual(400, response.status_code)
+
+    def test_adds_a_location(self):
+        requests_login(self.s)
+        self.assertEqual(204, self.add_location(' http://new.example.invalid/tree ',
+                                                self.other_lc))
+        self.assertIn((self.other_lc.fqdn, 'http://new.example.invalid/tree/'),
+                      self.get_locations())
+        self.assertEqual([(u'HTTP', u'Added', u'lab_controller_assocs', None,
+                           u'%s http://new.example.invalid/tree/' % self.other_lc.fqdn)],
+                         self.get_activity())
+
+    def test_replaces_the_location_with_the_same_scheme(self):
+        requests_login(self.s)
+        self.assertEqual(204, self.add_location('http://new.example.invalid/tree/'))
+        self.assertEqual([(self.lc.fqdn, 'http://new.example.invalid/tree/'),
+                          (self.lc.fqdn, 'nfs://lab.example.invalid:/tree/')],
+                         self.get_locations())
+
+    def test_rejects_an_invalid_location(self):
+        requests_login(self.s)
+        for location in ('', 'lab.example.invalid/tree/', 'http://x/' + 'x' * 255):
+            self.assertEqual(400, self.add_location(location), location)
+        response = post_json(self.url + '/lab-controllers/', session=self.s, data={
+            'lab_controller': 'nonexistent.invalid', 'url': 'http://x/'})
+        self.assertEqual(400, response.status_code)
+
+    def test_removes_a_location(self):
+        requests_login(self.s)
+        location = self.get()['lab_controllers'][0]
+        url = self.url + '/lab-controllers/%s' % location['id']
+        self.assertEqual(204, self.s.delete(url).status_code)
+        self.assertEqual([(self.lc.fqdn, 'nfs://lab.example.invalid:/tree/')],
+                         self.get_locations())
+        self.assertEqual([(u'HTTP', u'Removed', u'lab_controller_assocs',
+                           u'%s http://lab.example.invalid/tree/' % self.lc.fqdn, None)],
+                         self.get_activity())
+        self.assertEqual(404, self.s.delete(url).status_code)
+
+    def test_only_admins_can_change_a_distro_tree(self):
+        def statuses():
+            return [patch_json(self.url, session=self.s, data={'ks_meta': 'x'}).status_code,
+                    self.add_location('http://x/'),
+                    self.s.delete(self.url + '/lab-controllers/%s'
+                                  % self.tree.lab_controller_assocs[0].id).status_code]
+        self.assertEqual([401] * 3, statuses())
+        with session.begin():
+            user = data_setup.create_user(password=u'password')
+        requests_login(self.s, user, u'password')
+        self.assertEqual([403] * 3, statuses())
+        self.assertEqual([], self.get_activity())
+
+    def test_lists_executed_tasks(self):
+        with session.begin():
+            other_tree = data_setup.create_distro_tree(distro=self.distro, variant=u'Server')
+            recipes = [data_setup.create_recipe(distro_tree=tree)
+                       for tree in (self.tree, other_tree)]
+            for recipe in recipes:
+                data_setup.create_job_for_recipes([recipe])
+                data_setup.mark_recipe_complete(recipe, lab_controller=self.lc)
+        response = self.s.get(self.url + '/executed-tasks/')
+        response.raise_for_status()
+        self.assertEqual([task.id for task in reversed(recipes[0].tasks)],
+                         [entry['id'] for entry in response.json()['entries']])

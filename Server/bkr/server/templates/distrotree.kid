@@ -4,7 +4,37 @@
 <head>
     <meta content="text/html; charset=UTF-8" http-equiv="content-type" py:replace="''"/>
     <title>${value}</title>
-    <script src="${tg.url('/static/javascript/magic_forms.js')}" type='text/javascript'/>
+    <script type="text/javascript">
+    var distro_tree = new Backbone.Model(${tg.to_json(distro_tree)});
+    distro_tree.url = ${tg.to_json(url)};
+    $(function () {
+        new DistroTreeLabControllers({
+            model: distro_tree,
+            el: $('#lab-controllers'),
+            can_edit: ${tg.to_json(can_edit)},
+            lab_controllers: ${tg.to_json(lab_controllers)},
+        });
+        new DistroTreeInstallOptions({
+            model: distro_tree,
+            el: $('#install-options'),
+            can_edit: ${tg.to_json(can_edit)},
+        });
+        new DistroTreeYumConfigs({
+            model: distro_tree,
+            el: $('#yum-configs'),
+            filename: ${tg.to_json('%s.repo' % unicode(value).replace(' ', '-'))},
+        });
+        var executed_tasks = new ExecutedTasksView({
+            model: distro_tree,
+            el: $('#executed-tasks'),
+            hide_distro_tree: true,
+        });
+        $('.nav-tabs a[href="#executed-tasks"]').one('show', function () {
+            executed_tasks.collection.fetch({reset: true});
+        });
+        link_tabs_to_anchor('beaker_distrotree_tabs', '.nav-tabs');
+    });
+    </script>
 </head>
 <body class="with-localised-datetimes">
 <div class="page-header">
@@ -46,61 +76,9 @@
 
 <div class="tab-content">
 
-<div class="tab-pane" id="lab-controllers">
-<table class="table table-one-line-per-row">
-    <thead>
-        <tr>
-            <th>Lab Controller</th>
-            <th>URL</th>
-            <th></th>
-        </tr>
-    </thead>
-    <tbody>
-      <span py:for="lab_controller in lab_controllers" py:if="lab_controller_assocs[lab_controller]" py:strip="True">
-        <tr py:for="j, lca in enumerate(lab_controller_assocs[lab_controller])">
-            <td py:if="j == 0" rowspan="${len(lab_controller_assocs[lab_controller])}">${lab_controller}</td>
-            <td>
-                <a href="${lca.url}"
-                 py:strip="lca.url.startswith('nfs://') or lca.url.startswith('file://')">
-                    ${lca.url}
-                </a>
-            </td>
-            <td>
-             <span py:if='not readonly' py:strip='1'>
-              ${delete_link.display(dict(id=lca.id), action=tg.url('./lab_controller_remove'))}
-             </span>
-            </td>
-        </tr>
-      </span>
-    </tbody>
-    <tfoot py:if="not readonly">
-        <tr>
-            <td>
-                <select id="lab_controller_id">
-                    <option py:for="lab_controller in lab_controllers"
-                            value="${lab_controller.id}">${lab_controller}</option>
-                </select>
-            </td>
-            <td>
-                <input id="url" type="text" size="100" maxlength="255"/>
-            </td>
-            <td>
+<div class="tab-pane" id="lab-controllers"></div>
 
-            <form action="lab_controller_add" method="post" name="lab_controller_add_form" onsubmit="populate_form_elements(this);">
-                <input type="hidden" name="distro_tree_id" value="${value.id}" />
-                <input type="hidden" id="url_hidden" name="url" />
-                <input type="hidden" id="lab_controller_id_hidden" name="lab_controller_id" />
-                <button class="btn btn-primary" type="submit"><i class="fa fa-plus"/> Add</button>
-                </form>
-            </td>
-        </tr>
-    </tfoot>
-</table>
-</div>
-
-<div class="tab-pane" id="install-options">
-${install_options_widget.display(value, readonly=readonly)}
-</div>
+<div class="tab-pane" id="install-options"></div>
 
 <div class="tab-pane" id="repos">
 <table class="table table-one-line-per-row table-striped">
@@ -121,24 +99,7 @@ ${install_options_widget.display(value, readonly=readonly)}
 </table>
 
 <h3>Download Yum Config</h3>
-<table class="yum_config table table-one-line-per-row table-striped">
-    <thead>
-        <tr>
-            <th>Lab Controller</th>
-            <th style="width: 70%;">Yum Config</th>
-        </tr>
-    </thead>
-    <tbody>
-        <tr py:for="lab_controller in lab_controllers"
-            py:if="lab_controller_assocs[lab_controller]">
-            <td>${lab_controller}</td>
-            <td>
-                <?python filename = '%s.repo' % unicode(value).replace(' ', '-') ?>
-                <a href="yum_config/${value.id}/${filename}?lab=${lab_controller.fqdn}">${filename}</a>
-            </td>
-        </tr>
-    </tbody>
-</table>
+<div id="yum-configs"></div>
 </div>
 
 <div class="tab-pane" id="images">
@@ -160,17 +121,8 @@ ${install_options_widget.display(value, readonly=readonly)}
 </table>
 </div>
 
-<div class="tab-pane" id="executed-tasks">
-${form_task.display(value=dict(distro_tree_id=value.id),
-        target_dom='task_items',
-        update='task_items')}
-<div id="task_items" />
-</div>
+<div class="tab-pane" id="executed-tasks"></div>
 
 </div>
-
-<script type="text/javascript">
-    $(function () { link_tabs_to_anchor('beaker_distrotree_tabs', '.nav-tabs'); });
-</script>
 </body>
 </html>

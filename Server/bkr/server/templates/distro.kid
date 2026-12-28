@@ -10,7 +10,8 @@
     distro.url = ${tg.to_json(url)};
     $(function () {
         new DistroTagsEditor({model: distro, el: $('.tags'), can_edit: ${tg.to_json(can_edit)}});
-        new DistroExecutedTasksView({model: distro, el: $('#executed-tasks')});
+        new ExecutedTasksView({model: distro, el: $('#executed-tasks')})
+            .collection.fetch({reset: true});
     });
   </script>
  </head>

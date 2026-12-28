@@ -3,14 +3,13 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-import isodate
 import six
 from flask import jsonify, request
-from sqlalchemy import not_
 from sqlalchemy.orm import contains_eager, subqueryload
 from sqlalchemy.orm.exc import NoResultFound
 
 from bkr.server import identity
+from bkr.server.api.executed_tasks import format_time, list_executed_tasks
 from bkr.server.app import app
 from bkr.server.flask_util import (
     BadRequest400,
@@ -21,25 +20,7 @@ from bkr.server.flask_util import (
     read_json_request,
     request_wants_json,
 )
-from bkr.server.model import (
-    Arch,
-    Distro,
-    DistroTag,
-    DistroTree,
-    Job,
-    OSMajor,
-    OSVersion,
-    Recipe,
-    RecipeResource,
-    RecipeSet,
-    RecipeTask,
-)
-
-
-def _format_time(time):
-    if time is None:
-        return None
-    return isodate.datetime_isoformat(time.replace(microsecond=0, tzinfo=isodate.UTC))
+from bkr.server.model import Distro, DistroTag, DistroTree, OSMajor, OSVersion
 
 
 def _serialize_distro(distro):
@@ -48,7 +29,7 @@ def _serialize_distro(distro):
         'name': distro.name,
         'osmajor': distro.osversion.osmajor.osmajor,
         'osminor': distro.osversion.osminor,
-        'created_at': _format_time(distro.date_created),
+        'created_at': format_time(distro.date_created),
         'tags': sorted(distro.tags),
     }
 
@@ -60,28 +41,6 @@ def _serialize_distro_tree(distro_tree):
         'arch': distro_tree.arch.arch,
         'lab_controllers': sorted(set(
             assoc.lab_controller.fqdn for assoc in distro_tree.lab_controller_assocs)),
-    }
-
-
-def _serialize_executed_task(recipe_task):
-    recipe = recipe_task.recipe
-    return {
-        'id': recipe_task.id,
-        't_id': recipe_task.t_id,
-        'recipe_id': recipe.id,
-        'whiteboard': recipe.whiteboard,
-        'name': recipe_task.name,
-        'version': recipe_task.version,
-        'task_id': recipe_task.task_id,
-        'distro_tree_id': recipe.distro_tree.id,
-        'variant': recipe.distro_tree.variant,
-        'arch': recipe.distro_tree.arch.arch,
-        'system': recipe.resource.fqdn if recipe.resource else None,
-        'system_type': recipe.resource.type if recipe.resource else None,
-        'started_at': _format_time(recipe_task.start_time),
-        'finished_at': _format_time(recipe_task.finish_time),
-        'status': recipe_task.status,
-        'result': recipe_task.result,
     }
 
 
@@ -185,37 +144,4 @@ def remove_distro_tag(distro_id, tag):
 @app.route('/distros/<int:distro_id>/executed-tasks/', methods=['GET'])
 def get_distro_executed_tasks(distro_id):
     distro = _get_distro(distro_id)
-    query = (
-        RecipeTask.query
-        .join(RecipeTask.recipe)
-        .join(Recipe.recipeset)
-        .join(RecipeSet.job)
-        .join(Recipe.distro_tree)
-        .join(DistroTree.arch)
-        .outerjoin(Recipe.resource)
-        .filter(DistroTree.distro == distro)
-        .filter(not_(Job.is_deleted))
-        .options(
-            contains_eager(RecipeTask.recipe),
-            contains_eager(RecipeTask.recipe, Recipe.distro_tree),
-            contains_eager(RecipeTask.recipe, Recipe.distro_tree, DistroTree.arch),
-            contains_eager(RecipeTask.recipe, Recipe.resource),
-        )
-        .order_by(RecipeTask.id.desc())
-    )
-    result = json_collection(query, columns={
-        'id': RecipeTask.id,
-        'recipe_id': Recipe.id,
-        'whiteboard': Recipe.whiteboard,
-        'name': RecipeTask.name,
-        'version': RecipeTask.version,
-        'variant': DistroTree.variant,
-        'arch': Arch.arch,
-        'system': RecipeResource.fqdn,
-        'started_at': RecipeTask.start_time,
-        'finished_at': RecipeTask.finish_time,
-        'status': RecipeTask.status,
-        'result': RecipeTask.result,
-    }, extra_sort_columns={'t_id': RecipeTask.id}, skip_count=True)
-    result['entries'] = [_serialize_executed_task(task) for task in result['entries']]
-    return jsonify(result)
+    return jsonify(list_executed_tasks(DistroTree.distro == distro))
