@@ -1,0 +1,18 @@
+<div class="submit-error"></div>
+<form class="clone-job">
+<% if (job_xml === null) { %>
+  <div class="control-group">
+    <label class="control-label" for="job_file">Job XML</label>
+    <input type="file" id="job_file" />
+  </div>
+<% } %>
+  <div class="row-fluid">
+    <div class="span10">
+      <textarea name="textxml" rows="40" class="input-block-level" required="required">
+<%- job_xml %></textarea>
+    </div>
+    <div class="span2">
+      <button type="submit" class="btn btn-primary btn-block queue-button">Queue</button>
+    </div>
+  </div>
+</form>

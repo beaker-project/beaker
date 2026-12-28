@@ -4,43 +4,17 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-import logging
-import cgi
-import lxml.etree
-
 import cherrypy
 from sqlalchemy.exc import InvalidRequestError
-from turbogears import expose, flash, widgets, validate, validators, redirect
-from bkr.server.database import session
+from turbogears import expose, flash, widgets, redirect
 from bkr.server.widgets import RecipeWidget, RecipeSetWidget, PriorityWidget, \
     RetentionTagWidget, JobWhiteboard, ProductWidget, JobActionWidget, \
-    HorizontalForm, BeakerDataGrid
+    BeakerDataGrid
 from bkr.server.xmlrpccontroller import RPCRoot
 from bkr.server import identity
 from bkr.server.job_utilities import Utility
 from bkr.server.rpc.jobs import Jobs as JobsRPC
-import six
 from bkr.server.model import (Job, RecipeSet, RetentionTag, Product, RecipeSetActivity)
-
-
-log = logging.getLogger(__name__)
-
-
-class JobForm(widgets.Form):
-
-    template = 'bkr.server.templates.job_form'
-    name = 'job'
-    submit_text = u'Queue'
-    fields = [widgets.TextArea(name='textxml')]
-    hidden_fields = [widgets.HiddenField(name='confirmed', validator=validators.StringBool())]
-    params = ['xsd_errors']
-    xsd_errors = None
-
-    def update_params(self, d):
-        super(JobForm, self).update_params(d)
-        if 'xsd_errors' in d['options']:
-            d['xsd_errors'] = d['options']['xsd_errors']
-            d['submit_text'] = u'Queue despite validation errors'
 
 
 class Jobs(RPCRoot, JobsRPC):
@@ -55,107 +29,6 @@ class Jobs(RPCRoot, JobsRPC):
                  'J'  : Job
                }
     whiteboard_widget = JobWhiteboard()
-
-    _upload = widgets.FileField(name='filexml', label='Job XML')
-    form = HorizontalForm(
-        'jobs',
-        fields = [_upload],
-        action = 'save_data',
-        submit_text = u'Submit Data'
-    )
-    del _upload
-
-    job_form = JobForm()
-
-    @classmethod
-    def success_redirect(cls, id, url='/jobs/mine', *args, **kw):
-        flash(u'Success! job id: %s' % id)
-        redirect('%s' % url)
-
-    @expose(template='bkr.server.templates.form-post')
-    @identity.require(identity.not_anonymous())
-    def new(self, **kw):
-        return dict(
-            title = 'New Job',
-            form = self.form,
-            action = './clone',
-            options = {},
-            value = kw,
-        )
-
-    @identity.require(identity.not_anonymous())
-    @expose(template="bkr.server.templates.form-post")
-    @validate(validators={'confirmed': validators.StringBool()})
-    def clone(self, job_id=None, recipe_id=None, recipeset_id=None,
-            textxml=None, filexml=None, confirmed=False, **kw):
-        """
-        Review cloned xml before submitting it.
-        """
-        title = 'Clone Job'
-        if job_id:
-            # Clone from Job ID
-            title = 'Clone Job %s' % job_id
-            try:
-                job = Job.by_id(job_id)
-            except InvalidRequestError:
-                flash(u"Invalid job id %s" % job_id)
-                redirect(".")
-            textxml = lxml.etree.tostring(job.to_xml(clone=True),
-                                          pretty_print=True, encoding=six.text_type)
-        elif recipeset_id:
-            title = 'Clone Recipeset %s' % recipeset_id
-            try:
-                recipeset = RecipeSet.by_id(recipeset_id)
-            except InvalidRequestError:
-                flash(u"Invalid recipeset id %s" % recipeset_id)
-                redirect(".")
-            textxml = lxml.etree.tostring(
-                    recipeset.to_xml(clone=True, include_enclosing_job=True),
-                    pretty_print=True, encoding=six.text_type)
-        elif isinstance(filexml, cgi.FieldStorage):
-            # Clone from file
-            try:
-                textxml = filexml.value.decode('utf8')
-            except UnicodeDecodeError as e:
-                flash(u'Invalid job XML: %s' % e)
-                redirect('.')
-        elif textxml:
-            try:
-                if not confirmed:
-                    job_schema = lxml.etree.RelaxNG(self.job_schema_doc)
-                    if not job_schema.validate(lxml.etree.fromstring(textxml.encode('utf8'))):
-                        log.debug('Job failed validation, with errors: %r',
-                                job_schema.error_log)
-                        return dict(
-                            title = title,
-                            form = self.job_form,
-                            action = 'clone',
-                            options = {'xsd_errors': job_schema.error_log},
-                            value = dict(textxml=textxml, confirmed=True),
-                        )
-                from bkr.server.util import parse_untrusted_xml
-                xmljob = parse_untrusted_xml(textxml.encode('utf8'))
-                job = self.process_xmljob(xmljob, identity.current.user)
-                session.flush()
-            except Exception as err:
-                session.rollback()
-                flash(u'Failed to import job because of: %s' % err)
-                return dict(
-                    title = title,
-                    form = self.job_form,
-                    action = './clone',
-                    options = {},
-                    value = dict(textxml = "%s" % textxml, confirmed=confirmed),
-                )
-            else:
-                self.success_redirect(job.id)
-        return dict(
-            title = title,
-            form = self.job_form,
-            action = './clone',
-            options = {},
-            value = dict(textxml = "%s" % textxml, confirmed=confirmed),
-        )
 
     @expose('json')
     def update_recipe_set_response(self, recipe_set_id, response_id):

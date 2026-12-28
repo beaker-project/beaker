@@ -140,11 +140,6 @@ beaker_js = LocalJSBundleLink('js', order=5)
 beaker_css = LocalCSSBundleLink('css')
 
 
-class HorizontalForm(Form):
-    template = 'bkr.server.templates.horizontal_form'
-    params = ['legend_text']
-
-
 class InlineForm(Form):
     template = 'bkr.server.templates.inline_form'
 

@@ -1,0 +1,8 @@
+<div class="alert alert-block alert-error">
+  <h4>Job failed schema validation. Please confirm that you want to submit it.</h4>
+  <ul class="xsd-error-list">
+    <% _.each(errors, function (error) { %>
+    <li>Line <%- error.line %>, col <%- error.column %>: <%- error.message %></li>
+    <% }); %>
+  </ul>
+</div>

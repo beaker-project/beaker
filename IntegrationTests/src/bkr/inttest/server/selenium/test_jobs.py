@@ -684,6 +684,12 @@ class TestViewJob(WebDriverTestCase):
         self.assertEqual(recipe_row.get_attribute('innerHTML'), u'')
 
 
+def queue_loaded_job(browser):
+    wait_for_condition(
+        lambda: browser.find_element_by_name('textxml').get_attribute('value').strip())
+    browser.find_element_by_xpath('//button[text()="Queue"]').click()
+
+
 class NewJobTestWD(WebDriverTestCase):
 
     def setUp(self):
@@ -718,9 +724,8 @@ class NewJobTestWD(WebDriverTestCase):
             </job>
             ''')
         xml_file.flush()
-        b.find_element_by_xpath("//input[@id='jobs_filexml']").send_keys(xml_file.name)
-        b.find_element_by_xpath("//button[text()='Submit Data']").click()
-        b.find_element_by_xpath("//button[text()='Queue']").click()
+        b.find_element_by_id('job_file').send_keys(xml_file.name)
+        queue_loaded_job(b)
         b.find_element_by_xpath('//div[contains(@class, "alert")]'
                                 '/h4[contains(text(), "Job failed schema validation")]')
 
@@ -750,9 +755,8 @@ class NewJobTestWD(WebDriverTestCase):
             </job>
             ''')
         xml_file.flush()
-        b.find_element_by_xpath("//input[@id='jobs_filexml']").send_keys(xml_file.name)
-        b.find_element_by_xpath("//button[text()='Submit Data']").click()
-        b.find_element_by_xpath("//button[text()='Queue']").click()
+        b.find_element_by_id('job_file').send_keys(xml_file.name)
+        queue_loaded_job(b)
         b.find_element_by_xpath('//div[contains(@class, "alert")]'
                                 '/h4[contains(text(), "Job failed schema validation")]')
 
@@ -783,9 +787,8 @@ class NewJobTestWD(WebDriverTestCase):
             </job>
             ''' % user.user_name)
         xml_file.flush()
-        b.find_element_by_xpath("//input[@id='jobs_filexml']").send_keys(xml_file.name)
-        b.find_element_by_xpath("//button[text()='Submit Data']").click()
-        b.find_element_by_xpath("//button[text()='Queue']").click()
+        b.find_element_by_id('job_file').send_keys(xml_file.name)
+        queue_loaded_job(b)
         flash_text = b.find_element_by_class_name('flash').text
         self.assertTrue('Success!' in flash_text, flash_text)
         self.assertEqual(b.title, 'My Jobs')
@@ -819,13 +822,12 @@ class NewJobTestWD(WebDriverTestCase):
             </job>
             ''' % user.user_name)
         xml_file.flush()
-        b.find_element_by_xpath("//input[@id='jobs_filexml']").send_keys(xml_file.name)
-        b.find_element_by_xpath("//button[text()='Submit Data']").click()
-        b.find_element_by_xpath("//button[text()='Queue']").click()
-        flash_text = b.find_element_by_class_name('flash').text
-        self.assertEqual('Failed to import job because of: %s is not a valid'
+        b.find_element_by_id('job_file').send_keys(xml_file.name)
+        queue_loaded_job(b)
+        error = b.find_element_by_class_name('alert-error').text
+        self.assertIn('Failed to import job because of: %s is not a valid'
                           ' submission delegate for %s' % (
-                          invalid_delegate.user_name, user.user_name), flash_text, flash_text)
+                          invalid_delegate.user_name, user.user_name), error)
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=972412
     def test_invalid_utf8_chars(self):
@@ -835,12 +837,9 @@ class NewJobTestWD(WebDriverTestCase):
         xml_file = tempfile.NamedTemporaryFile()
         xml_file.write('\x89')
         xml_file.flush()
-        b.find_element_by_xpath("//input[@id='jobs_filexml']").send_keys(xml_file.name)
-        b.find_element_by_xpath("//button[text()='Submit Data']").click()
-        flash_text = b.find_element_by_class_name('flash').text
-        self.assertEqual(flash_text,
-                          "Invalid job XML: 'utf8' codec can't decode byte 0x89 "
-                          "in position 0: invalid start byte")
+        b.find_element_by_id('job_file').send_keys(xml_file.name)
+        self.assertEqual(b.find_element_by_class_name('alert-error').text,
+                         'Invalid job XML: the file is not valid UTF-8')
 
 
 class NewJobTest(WebDriverTestCase):
@@ -875,9 +874,8 @@ class NewJobTest(WebDriverTestCase):
             </job>
             ''')
         xml_file.flush()
-        b.find_element_by_id('jobs_filexml').send_keys(xml_file.name)
-        b.find_element_by_xpath('//button[text()="Submit Data"]').click()
-        b.find_element_by_xpath('//button[text()="Queue"]').click()
+        b.find_element_by_id('job_file').send_keys(xml_file.name)
+        queue_loaded_job(b)
         self.assertEqual(b.find_element_by_css_selector('.alert-error h4').text,
                          'Job failed schema validation. Please confirm that you want to submit it.')
         b.find_element_by_xpath('//ul[@class="xsd-error-list"]/li')
@@ -898,11 +896,9 @@ class NewJobTest(WebDriverTestCase):
             </job>
             ''')
         xml_file.flush()
-        b.find_element_by_id('jobs_filexml').send_keys(xml_file.name)
-        b.find_element_by_xpath('//button[text()="Submit Data"]').click()
-        b.find_element_by_xpath('//button[text()="Queue"]').click()
-        flash_message = b.find_element_by_class_name('flash').text
-        self.assertIn('Failed to import job', flash_message)
+        b.find_element_by_id('job_file').send_keys(xml_file.name)
+        queue_loaded_job(b)
+        self.assertIn('Failed to import job', b.find_element_by_class_name('alert-error').text)
 
     def test_valid_job_xml_doesnt_trigger_xsd_warning(self):
         with session.begin():
@@ -914,10 +910,9 @@ class NewJobTest(WebDriverTestCase):
         login(b, user=user.user_name, password='hornet')
         b.get(get_server_base())
         click_menu_item(b, 'Scheduler', 'New Job')
-        b.find_element_by_id('jobs_filexml').send_keys(
+        b.find_element_by_id('job_file').send_keys(
             pkg_resources.resource_filename('bkr.inttest', 'complete-job.xml'))
-        b.find_element_by_xpath('//button[text()="Submit Data"]').click()
-        b.find_element_by_xpath('//button[text()="Queue"]').click()
+        queue_loaded_job(b)
         flash_message = b.find_element_by_class_name('flash').text
         self.assertTrue(flash_message.startswith('Success!'), flash_message)
 
@@ -946,9 +941,8 @@ class NewJobTest(WebDriverTestCase):
             </job>
             ''')
         xml_file.flush()
-        b.find_element_by_id('jobs_filexml').send_keys(xml_file.name)
-        b.find_element_by_xpath('//button[text()="Submit Data"]').click()
-        b.find_element_by_xpath('//button[text()="Queue"]').click()
+        b.find_element_by_id('job_file').send_keys(xml_file.name)
+        queue_loaded_job(b)
         flash_message = b.find_element_by_class_name('flash').text
         self.assertTrue(flash_message.startswith('Success!'), flash_message)
 
@@ -974,9 +968,8 @@ class NewJobTest(WebDriverTestCase):
             </job>
             ''')
         xml_file.flush()
-        b.find_element_by_id('jobs_filexml').send_keys(xml_file.name)
-        b.find_element_by_xpath('//button[text()="Submit Data"]').click()
-        b.find_element_by_xpath('//button[text()="Queue"]').click()
+        b.find_element_by_id('job_file').send_keys(xml_file.name)
+        queue_loaded_job(b)
         flash_message = b.find_element_by_class_name('flash').text
         self.assertTrue(flash_message.startswith('Success!'), flash_message)
 
@@ -1002,18 +995,48 @@ class NewJobTest(WebDriverTestCase):
             </job>
             ''')
         xml_file.flush()
-        b.find_element_by_id('jobs_filexml').send_keys(xml_file.name)
-        b.find_element_by_xpath('//button[text()="Submit Data"]').click()
-        b.find_element_by_xpath('//button[text()="Queue"]').click()
-        self.assertEqual(b.find_element_by_class_name('flash').text,
-                          'Failed to import job because of: '
-                          'Error parsing ks_meta: No closing quotation')
+        b.find_element_by_id('job_file').send_keys(xml_file.name)
+        queue_loaded_job(b)
+        self.assertIn('Failed to import job because of: '
+                      'Error parsing ks_meta: No closing quotation',
+                      b.find_element_by_class_name('alert-error').text)
 
 
 class CloneJobTest(WebDriverTestCase):
 
     def setUp(self):
         self.browser = self.get_browser()
+
+    def test_edit_and_queue_cloned_job(self):
+        with session.begin():
+            user = data_setup.create_user(password=u'password')
+            job = data_setup.create_job(owner=user, whiteboard=u'<before> & \u044f')
+        b = self.browser
+        login(b, user=user.user_name, password='password')
+        b.get(get_server_base() + 'jobs/clone?job_id=%s' % job.id)
+        b.find_element_by_xpath('//title[text()="Clone Job %s"]' % job.id)
+        self.assertEqual(b.find_elements_by_id('job_file'), [])
+        textarea = b.find_element_by_name('textxml')
+        xml = textarea.get_attribute('value')
+        self.assertIn(u'&lt;before&gt; &amp; \u044f', xml)
+        b.execute_script('arguments[0].value = arguments[1]', textarea,
+                         xml.replace('before', 'after'))
+        b.find_element_by_xpath('//button[text()="Queue"]').click()
+        flash = b.find_element_by_xpath('//div[contains(@class, "flash")]').text
+        self.assertIn('Success! job id: ', flash)
+        self.assertEqual(b.title, 'My Jobs')
+        with session.begin():
+            new_job = Job.by_id(int(flash.split(': ')[1]))
+            self.assertEqual(new_job.whiteboard, u'<after> & \u044f')
+
+    def test_invalid_ids(self):
+        b = self.browser
+        login(b)
+        for param, message in [('job_id', 'Invalid job id 0'),
+                               ('recipeset_id', 'Invalid recipeset id 0')]:
+            b.get(get_server_base() + 'jobs/clone?%s=0' % param)
+            b.find_element_by_xpath(
+                '//div[contains(@class, "flash") and contains(., "%s")]' % message)
 
     def test_cloning_recipeset_from_job_with_product(self):
         with session.begin():

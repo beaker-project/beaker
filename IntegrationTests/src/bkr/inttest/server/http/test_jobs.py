@@ -12,7 +12,7 @@ from bkr.inttest import data_setup, get_server_base, DatabaseTestCase
 from bkr.inttest.server.requests_utils import login as requests_login, \
         patch_json, post_json
 from bkr.server.database import session
-from bkr.server.model import RecipeSetComment, TaskPriority, TaskStatus
+from bkr.server.model import Job, RecipeSetComment, TaskPriority, TaskStatus
 
 
 class SystemUpdateInventoryHTTPTest(DatabaseTestCase):
@@ -842,3 +842,81 @@ class JobListHTTPTest(DatabaseTestCase):
             response = requests.get(get_server_base() + path,
                                     headers={'Accept': 'application/json'})
             self.assertEqual(response.status_code, 401)
+
+
+class JobSubmitHTTPTest(DatabaseTestCase):
+
+    job_xml = u'''<?xml version="1.0" encoding="utf-8"?>
+        <job>
+            <whiteboard>submitted \u044f</whiteboard>
+            <recipeSet>
+                <recipe>
+                    <distroRequires>
+                        <distro_name op="=" value="BlueShoeLinux5-5"/>
+                    </distroRequires>
+                    <hostRequires/>
+                    <task name="/distribution/check-install"/>
+                    %s
+                </recipe>
+            </recipeSet>
+        </job>'''
+
+    def setUp(self):
+        with session.begin():
+            self.user = data_setup.create_user(password=u'password')
+        self.session = requests.Session()
+        requests_login(self.session, user=self.user, password=u'password')
+
+    def submit(self, xml, content_type='application/xml', **params):
+        return self.session.post(get_server_base() + 'jobs/', params=params,
+                                 data=xml.encode('utf8'), headers={'Content-Type': content_type})
+
+    def assert_no_job(self):
+        with session.begin():
+            self.assertEqual(Job.query.filter(Job.owner == self.user).count(), 0)
+
+    def test_submit(self):
+        response = self.submit(self.job_xml % u'')
+        self.assertEqual(response.status_code, 201, response.text)
+        with session.begin():
+            job = Job.query.filter(Job.owner == self.user).one()
+            self.assertEqual(response.json(), {'id': job.id, 't_id': job.t_id})
+            self.assertEqual(response.headers['Location'], get_server_base() + 'jobs/%s' % job.id)
+            self.assertEqual(job.whiteboard, u'submitted \u044f')
+            self.assertEqual(job.submitter, self.user)
+
+    def test_schema_errors(self):
+        xml = self.job_xml % u'<brokenElement/>'
+        response = self.submit(xml)
+        self.assertEqual(response.status_code, 400)
+        errors = response.json()['errors']
+        self.assertTrue(errors)
+        for error in errors:
+            self.assertEqual(sorted(error), ['column', 'line', 'message'])
+        self.assert_no_job()
+        response = self.submit(xml, ignore_validation_errors='true')
+        self.assertEqual(response.status_code, 201, response.text)
+
+    def test_invalid_jobs(self):
+        for xml, message in [
+                (u'<job>', u''),
+                (u'', u''),
+                (u'<!DOCTYPE job [<!ENTITY x SYSTEM "file:///etc/passwd">]><job>&x;</job>',
+                 u'not permitted'),
+                ((self.job_xml % u'').replace(u'<job>', u'<job user="nobody">'),
+                 u'nobody is not a valid user name'),
+        ]:
+            response = self.submit(xml)
+            self.assertEqual(response.status_code, 400, xml)
+            self.assertIn(u'Failed to import job because of: ', response.text)
+            self.assertIn(message, response.text)
+        self.assert_no_job()
+
+    def test_needs_xml_content_type(self):
+        response = self.submit(self.job_xml % u'', content_type='text/plain')
+        self.assertEqual(response.status_code, 415)
+        self.assert_no_job()
+
+    def test_needs_login(self):
+        self.session = requests.Session()
+        self.assertEqual(self.submit(self.job_xml % u'').status_code, 401)

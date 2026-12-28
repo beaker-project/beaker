@@ -153,6 +153,7 @@ def _create_env(source_dir, output_dir, **kwargs):
             'job-matrix.js',
             'job-recipes.js',
             'jobs.js',
+            'new-job.js',
             'recipe-progress.js',
             'users.js',
             'watchdogs.js',
