@@ -1,0 +1,17 @@
+<form class="os-major">
+  <div class="modal-header">
+    <a href="#" class="close" data-dismiss="modal" aria-hidden="true">&times;</a>
+    <h3><%- osmajor %></h3>
+  </div>
+  <div class="modal-body">
+    <label for="alias">Alias</label>
+    <input type="text" id="alias" name="alias" class="input-block-level" maxlength="25" value="<%- alias || '' %>" />
+    <h4>Install Options</h4>
+    <div class="install-options"><i class="fa fa-spinner fa-spin"></i> Loading&hellip;</div>
+  </div>
+  <div class="modal-footer">
+    <div class="sync-status"></div>
+    <button type="button" class="btn" data-dismiss="modal" data-loading-text="Cancel">Cancel</button>
+    <button type="submit" class="btn btn-primary" disabled data-loading-text="<i class='fa fa-spinner fa-spin'></i> Saving&hellip;">Save</button>
+  </div>
+</form>

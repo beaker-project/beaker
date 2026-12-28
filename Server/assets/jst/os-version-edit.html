@@ -1,0 +1,20 @@
+<form class="os-version">
+  <div class="modal-header">
+    <a href="#" class="close" data-dismiss="modal" aria-hidden="true">&times;</a>
+    <h3><%- osmajor %>.<%- osminor %></h3>
+  </div>
+  <div class="modal-body">
+    <p>Arches</p>
+    <% _.each(all_arches, function (arch) { %>
+    <label class="checkbox">
+      <input type="checkbox" name="arches" value="<%- arch %>" <%- _.contains(arches, arch) ? 'checked' : '' %> />
+      <%- arch %>
+    </label>
+    <% }); %>
+  </div>
+  <div class="modal-footer">
+    <div class="sync-status"></div>
+    <button type="button" class="btn" data-dismiss="modal" data-loading-text="Cancel">Cancel</button>
+    <button type="submit" class="btn btn-primary" data-loading-text="<i class='fa fa-spinner fa-spin'></i> Saving&hellip;">Save</button>
+  </div>
+</form>

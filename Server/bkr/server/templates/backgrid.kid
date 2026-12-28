@@ -23,13 +23,13 @@ collection.on('request', function (model_or_collection, xhr, options) {
     window.history.replaceState(undefined, undefined, '?' + $.param(options.data));
 });
 $(function () {
-    new ${grid_view_type}({
+    new ${grid_view_type}(_.extend({
         model: collection,
         el: $('#grid'),
         add_label: ${tg.to_json(value_of('grid_add_label', None))},
         add_view_type: ${value_of('grid_add_view_type', 'null')},
         add_view_options: ${tg.to_json(value_of('grid_add_view_options', dict()))},
-    });
+    }, ${tg.to_json(value_of('grid_view_options', dict()))}));
 });
 </script>
 <div id="grid"></div>

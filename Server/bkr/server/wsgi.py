@@ -78,6 +78,7 @@ import bkr.server.user
 import bkr.server.group
 import bkr.server.systems
 import bkr.server.reserve_workflow
+import bkr.server.osversion
 import bkr.server.pools
 import bkr.server.jobs
 import bkr.server.recipesets

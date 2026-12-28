@@ -108,8 +108,8 @@ def _validate_install_options(entry):
     return options
 
 
-@app.route('/os-versions', methods=['GET'])
-def get_os_versions():
+def list_os_versions():
+    """Return one page of OS versions, filtered and sorted by the query string."""
     query = (
         OSVersion.query.join(OSVersion.osmajor)
         .options(contains_eager(OSVersion.osmajor), subqueryload(OSVersion.arches))
@@ -122,7 +122,12 @@ def get_os_versions():
     })
     result['entries'] = [_serialize_os_version(osversion)
                          for osversion in result['entries']]
-    return jsonify(result)
+    return result
+
+
+@app.route('/os-versions', methods=['GET'])
+def get_os_versions():
+    return jsonify(list_os_versions())
 
 
 @app.route('/os-versions/<int:id>', methods=['GET'])

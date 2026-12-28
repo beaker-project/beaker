@@ -39,7 +39,6 @@ from bkr.server.cherrypy_util import PlainTextHTTPException
 from bkr.server.controller_utilities import Utility, \
     restrict_http_method
 from bkr.server.legacy.distro import Distros
-from bkr.server.distro_family import DistroFamily
 from bkr.server.legacy.distrotrees import DistroTrees
 from bkr.server.rpc.group import Groups
 from bkr.server.helpers import make_link
@@ -54,7 +53,6 @@ from bkr.server.model import (TaskBase, Device, System,
                               ProvisionFamilyUpdate, SystemStatus, Key_Value_Int, Key_Value_String,
                               DistroTag)
 from bkr.server.needpropertyxml import XmlHost
-from bkr.server.osversion import OSVersions
 from bkr.server.legacy.preferences import Preferences
 from bkr.server.legacy.recipes import Recipes
 from bkr.server.legacy.recipesets import RecipeSets
@@ -153,8 +151,6 @@ class Root(RPCRoot, RootRPC):
     devices = Devices()
     groups = Groups()
     tags = Tags()
-    distrofamily = DistroFamily()
-    osversions = OSVersions()
     labcontrollers = LabControllers()
     distros = Distros()
     distrotrees = DistroTrees()
