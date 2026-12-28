@@ -103,9 +103,8 @@ def _get_config_value(item, id):
     return value
 
 
-@app.route('/settings', methods=['GET'])
-@admin_auth_required
-def get_config_items():
+def list_config_items():
+    """Return one page of settings, filtered and sorted by the query string."""
     query = ConfigItem.query.order_by(ConfigItem.name)
     result = json_collection(query, columns={
         'name': ConfigItem.name,
@@ -115,7 +114,13 @@ def get_config_items():
     })
     result['entries'] = [_serialize_config_item(item)
                          for item in result['entries']]
-    return jsonify(result)
+    return result
+
+
+@app.route('/settings', methods=['GET'])
+@admin_auth_required
+def get_config_items():
+    return jsonify(list_config_items())
 
 
 @app.route('/settings/<name>', methods=['GET'])

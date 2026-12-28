@@ -36,7 +36,6 @@ from bkr.server.app import app
 from bkr.server.rpc.authentication import Auth
 from bkr.server.bexceptions import DatabaseLookupError
 from bkr.server.cherrypy_util import PlainTextHTTPException
-from bkr.server.configuration import Configuration
 from bkr.server.controller_utilities import Utility, \
     restrict_http_method
 from bkr.server.legacy.distro import Distros
@@ -153,7 +152,6 @@ class Devices:
 class Root(RPCRoot, RootRPC):
     devices = Devices()
     groups = Groups()
-    configuration = Configuration()
     tags = Tags()
     distrofamily = DistroFamily()
     osversions = OSVersions()
