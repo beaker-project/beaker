@@ -1,0 +1,19 @@
+<form class="form-horizontal">
+  <fieldset>
+    <div class="control-group">
+      <label class="control-label">CSV Type</label>
+      <div class="controls">
+        <% _.each(types, function (type) { %>
+        <label class="radio">
+          <input type="radio" name="csv_type" value="<%- type[0] %>" <% if (type[0] == csv_type) { %>checked="checked"<% } %> />
+          <%- type[1] %>
+        </label>
+        <% }) %>
+        <span class="help-block">Refer to the <a href="http://beaker-project.org/docs/admin-guide/interface.html#export" target="_blank">documentation</a> to learn more about the exported data.</span>
+      </div>
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">Export CSV</button>
+    </div>
+  </fieldset>
+</form>

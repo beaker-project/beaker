@@ -5,13 +5,9 @@
 # (at your option) any later version.
 
 from bkr.server.database import session
-from turbogears import expose, widgets
 from sqlalchemy.exc import InvalidRequestError
 from bkr.server import identity
 from bkr.server.util import ensure_str
-from bkr.server.xmlrpccontroller import RPCRoot
-from tempfile import NamedTemporaryFile
-from cherrypy.lib.cptools import serve_file
 from bkr.server.model import (System, SystemType, Activity, SystemActivity,
                               User, Group, LabController, LabInfo,
                               OSMajor, OSVersion,
@@ -21,8 +17,6 @@ from bkr.server.model import (System, SystemType, Activity, SystemActivity,
                               ProvisionFamilyUpdate,
                               Key, Key_Value_Int, Key_Value_String,
                               SystemAccessPolicy, SystemPermission, SystemPool)
-from bkr.server.widgets import HorizontalForm, RadioButtonList
-import lxml.etree
 import six
 
 import csv
@@ -72,174 +66,98 @@ class UnicodeDictReader():
     def fieldnames(self):
         return self.reader.fieldnames
 
-class CSV(RPCRoot):
-    # For XMLRPC methods in this class.
-    exposed = False
-
-    export_help_text = lxml.etree.fromstring(u'<span>Refer to the <a href="http://beaker-project.org/docs/'
-                           'admin-guide/interface.html#export" target="_blank">'
-                           'documentation</a> to learn more about the exported data.</span>')
-    import_help_text = lxml.etree.fromstring(u'<span>Refer to the <a href="http://beaker-project.org/docs/'
-                           'admin-guide/interface.html#import" target="_blank">'
-                           'documentation</a> for details about the supported CSV format.</span>')
-
-    upload     = widgets.FileField(name='csv_file', label='Import CSV', \
-                                   help_text = import_help_text)
-    download   = RadioButtonList(name='csv_type', label='CSV Type',
-                               options=[('system', 'Systems'),
-                                        ('system_id', 'Systems (for modification)'), 
-                                        ('labinfo', 'System LabInfo'), 
-                                        ('power', 'System Power'),
-                                        ('exclude', 'System Excluded Families'), 
-                                        ('install', 'System Install Options'),
-                                        ('keyvalue', 'System Key/Values'),
-                                        ('system_pool', 'System Pools'),
-                                        ('user_group', 'User Groups')], 
-                                 default='system',
-                                 help_text = export_help_text)
-
-    importform = HorizontalForm(
-        'import',
-        fields = [upload],
-        action = 'import data',
-        submit_text = u'Import CSV',
-    )
-
-    exportform = HorizontalForm(
-        'export',
-        fields = [download],
-        action = 'export data',
-        submit_text = u'Export CSV',
-    )
-
-    @expose(template='bkr.server.templates.form')
-    @identity.require(identity.not_anonymous())
-    def index(self, **kw):
-        return dict(
-            form = self.exportform,
-            title=u'CSV Export',
-            action = './action_export',
-            options = {},
-            value = kw,
-        )
-
-    @expose(template='bkr.server.templates.form-post')
-    @identity.require(identity.in_group('admin'))
-    def csv_import(self, **kw):
-        return dict(
-            form = self.importform,
-            title=u'CSV Import',
-            action = './action_import',
-            options = {},
-            value = kw,
-        )
-
-    @expose()
-    @identity.require(identity.not_anonymous())
-    def action_export(self, csv_type, *args, **kw):
-        file = NamedTemporaryFile()
-        log = self.to_csv(file, csv_type)
-        file.seek(0)
-
-        return serve_file(file.name, contentType="text/csv",
-                                     disposition="attachment",
-                                     name="%s.csv" % csv_type)
-
-    def _import_row(self, data, log):
-        if data['csv_type'] in system_types and ('fqdn' in data or 'id' in data):
-            if data.get('id', None):
-                try:
-                    system = System.query.filter(System.id == data['id']).one()
-                except InvalidRequestError as e:
-                    raise ValueError('Non-existent system id')
-            else:
-                try:
-                    system = System.query.filter(System.fqdn == data['fqdn']).one()
-                except InvalidRequestError:
-                    # Create new system with some defaults
-                    # Assume the system is broken until proven otherwise.
-                    # Also assumes its a machine.  we have to pick something
-                    system = System(fqdn=data['fqdn'],
-                                owner=identity.current.user,
-                                type=SystemType.machine,
-                                status=SystemStatus.broken)
-                    session.add(system)
-                    # new systems are visible to everybody by default
-                    system.custom_access_policy = SystemAccessPolicy()
-                    system.custom_access_policy.add_rule(
-                            SystemPermission.view, everybody=True)
-            if not system.can_edit(identity.current.user):
-                raise ValueError('You are not the owner of %s' % system.fqdn)
-            # we change the FQDN only when a valid system id is supplied
-            if not data.get('id', None):
-                data.pop('fqdn')
-            self.from_csv(system, data, log)
-        elif data['csv_type'] == 'user_group' and 'user' in data:
-            user = User.by_user_name(data['user'])
-            if user is None:
-                raise ValueError('%s is not a valid user' % data['user'])
-            CSV_GroupUser.from_csv(user, data, log)
+def _import_row(data, log):
+    if data['csv_type'] in system_types and ('fqdn' in data or 'id' in data):
+        if data.get('id', None):
+            try:
+                system = System.query.filter(System.id == data['id']).one()
+            except InvalidRequestError as e:
+                raise ValueError('Non-existent system id')
         else:
-            raise ValueError('Invalid csv_type %s or missing required fields'
-                    % data['csv_type'])
+            try:
+                system = System.query.filter(System.fqdn == data['fqdn']).one()
+            except InvalidRequestError:
+                # Create new system with some defaults
+                # Assume the system is broken until proven otherwise.
+                # Also assumes its a machine.  we have to pick something
+                system = System(fqdn=data['fqdn'],
+                            owner=identity.current.user,
+                            type=SystemType.machine,
+                            status=SystemStatus.broken)
+                session.add(system)
+                # new systems are visible to everybody by default
+                system.custom_access_policy = SystemAccessPolicy()
+                system.custom_access_policy.add_rule(
+                        SystemPermission.view, everybody=True)
+        if not system.can_edit(identity.current.user):
+            raise ValueError('You are not the owner of %s' % system.fqdn)
+        # we change the FQDN only when a valid system id is supplied
+        if not data.get('id', None):
+            data.pop('fqdn')
+        CSV.from_csv(system, data, log)
+    elif data['csv_type'] == 'user_group' and 'user' in data:
+        user = User.by_user_name(data['user'])
+        if user is None:
+            raise ValueError('%s is not a valid user' % data['user'])
+        CSV_GroupUser.from_csv(user, data, log)
+    else:
+        raise ValueError('Invalid csv_type %s or missing required fields'
+                % data['csv_type'])
 
-    @expose(template='bkr.server.templates.csv_import')
-    @identity.require(identity.in_group('admin'))
-    def action_import(self, csv_file, *args, **kw):
-        """
-        TurboGears method to import data from csv
-        """
 
-        log = []
-        try:
-            # ... process CSV file contents here ...
-            missing = object()
-            reader = UnicodeDictReader(csv_file.file, restkey=missing, restval=missing)
-            is_empty = True
+def import_csv(csv_file):
+    """Import rows from the given file and return a list of errors."""
+    log = []
+    try:
+        # ... process CSV file contents here ...
+        missing = object()
+        reader = UnicodeDictReader(csv_file, restkey=missing, restval=missing)
+        is_empty = True
 
-            for data in reader:
+        for data in reader:
 
-                is_empty = False
+            is_empty = False
 
-                if missing in data:
-                    log.append('Too many fields on line %s (expecting %s)'
-                            % (reader.line_num, len(reader.fieldnames)))
-                    continue
-                if any(value is missing for value in six.itervalues(data)):
-                    missing_fields = [field for field, value in six.iteritems(data)
-                            if value is missing]
-                    log.append('Missing fields on line %s: %s' % (reader.line_num,
-                            ', '.join(missing_fields)))
-                    continue
-                if 'csv_type' not in data:
-                    log.append('Missing csv_type on line %s' % reader.line_num)
-                    continue
-                try:
-                    with session.begin_nested():
-                        self._import_row(data, log)
-                except Exception as e:
-                    # log and continue processing more rows
-                    log.append('Error importing line %s: %s' % (reader.line_num, e))
+            if missing in data:
+                log.append('Too many fields on line %s (expecting %s)'
+                        % (reader.line_num, len(reader.fieldnames)))
+                continue
+            if any(value is missing for value in six.itervalues(data)):
+                missing_fields = [field for field, value in six.iteritems(data)
+                        if value is missing]
+                log.append('Missing fields on line %s: %s' % (reader.line_num,
+                        ', '.join(missing_fields)))
+                continue
+            if 'csv_type' not in data:
+                log.append('Missing csv_type on line %s' % reader.line_num)
+                continue
+            try:
+                with session.begin_nested():
+                    _import_row(data, log)
+            except Exception as e:
+                # log and continue processing more rows
+                log.append('Error importing line %s: %s' % (reader.line_num, e))
 
-            if is_empty:
-                log.append('Empty CSV file supplied')
+        if is_empty:
+            log.append('Empty CSV file supplied')
 
-        except csv.Error as e:
-            session.rollback()
-            log.append('Error parsing CSV file: %s' % e)
+    except csv.Error as e:
+        session.rollback()
+        log.append('Error parsing CSV file: %s' % e)
 
-        if log:
-            logger.debug('CSV import failed with errors: %r', log)
-        return dict(log = log)
+    if log:
+        logger.debug('CSV import failed with errors: %r', log)
+    return log
 
-    @classmethod
-    def to_csv(cls, file, csv_type):
-        log = []
-        if csv_type in csv_types:
-            csv_types[csv_type]._to_csv(file)
-        else:
-            log.append("Invalid csv_type %s" % csv_type)
-        return log
+
+def export_csv(csv_type):
+    """Return the CSV file of the given type as a native string."""
+    file = six.StringIO()
+    csv_types[csv_type]._to_csv(file)
+    return file.getvalue()
+
+
+class CSV(object):
 
     # Defined on subclasses
     csv_type = None

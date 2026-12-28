@@ -31,13 +31,13 @@ import bkr.server.recipes
 import bkr.server.search_utility as su
 import bkr.server.stdvars
 from bkr.server import metrics, identity
-from bkr.server.CSV_import_export import CSV
 from bkr.server.app import app
 from bkr.server.rpc.authentication import Auth
 from bkr.server.bexceptions import DatabaseLookupError
 from bkr.server.cherrypy_util import PlainTextHTTPException
 from bkr.server.controller_utilities import Utility, \
     restrict_http_method
+from bkr.server.legacy.csv_import import CSVImport
 from bkr.server.legacy.distro import Distros
 from bkr.server.legacy.distrotrees import DistroTrees
 from bkr.server.rpc.group import Groups
@@ -154,7 +154,7 @@ class Root(RPCRoot, RootRPC):
     users = Users()
     arches = Arches()
     auth = Auth()
-    csv = CSV()
+    csv = CSVImport()
     jobs = Jobs()
     recipesets = RecipeSets()
     recipes = Recipes()
