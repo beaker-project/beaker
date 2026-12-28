@@ -222,6 +222,15 @@ class ExecutedTasksHTTPTest(DatabaseTestCase):
         self.assertEqual([recipe.tasks[0].id for recipe in reversed(self.recipes)],
                          self.get_ids(page_size=3))
 
+    def test_openstack_instance(self):
+        with session.begin():
+            recipe = data_setup.create_recipe()
+            data_setup.create_job_for_recipes([recipe])
+            data_setup.mark_recipe_running(recipe, virt=True)
+        entry, = self.get(recipe_task_id=recipe.tasks[0].id).json()['entries']
+        self.assertEqual('virt', entry['system_type'])
+        self.assertEqual(str(recipe.resource.instance_id), entry['openstack_instance']['id'])
+
     def test_filters_by_ids(self):
         first, second, _ = self.recipes
         both = [second.tasks[0].id, first.tasks[0].id]

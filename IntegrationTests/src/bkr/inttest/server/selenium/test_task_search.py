@@ -66,6 +66,17 @@ class ExecutedTasksTest(WebDriverTestCase):
                          log.get_attribute('href'))
         self.assertEqual('', cell(running, 'logs-cell').text)
 
+    def test_openstack_instance(self):
+        with session.begin():
+            task = data_setup.create_task()
+            recipe = data_setup.create_recipe(task_list=[task])
+            data_setup.create_job_for_recipes([recipe])
+            data_setup.mark_recipe_running(recipe, virt=True)
+        self.go_to_task(task)
+        self.assert_grid_shows(recipe.tasks[0])
+        cell = self.browser.find_element_by_css_selector('#executed-tasks td.system-cell')
+        self.assertIn('(OpenStack instance %s)' % recipe.resource.instance_id, cell.text)
+
     def test_results_open_and_close(self):
         with session.begin():
             task = data_setup.create_task()

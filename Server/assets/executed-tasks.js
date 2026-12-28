@@ -116,16 +116,6 @@ var LogsCell = Backgrid.Cell.extend({
     },
 });
 
-var ExecutedTaskSystemCell = Backgrid.StringCell.extend({
-    className: 'system-cell',
-    render: function () {
-        var fqdn = this.model.get('system') || '';
-        this.$el.empty().append(this.model.get('system_type') == 'system' ?
-            link('view/' + encodeURIComponent(fqdn), fqdn) : document.createTextNode(fqdn));
-        return this;
-    },
-});
-
 var DistroTreeIdCell = Backgrid.Cell.extend({
     className: 'distro-tree-cell',
     render: function () {
@@ -153,7 +143,7 @@ window.ExecutedTasksView = BeakerGrid.extend({
             {name: 'name', label: 'Task', cell: ExecutedTaskCell, editable: false},
             {name: 'version', label: 'Version', cell: 'string', editable: false},
             {name: 'distro_tree_id', label: 'Distro Tree', cell: DistroTreeIdCell, editable: false, sortable: false},
-            {name: 'system', label: 'System', cell: ExecutedTaskSystemCell, editable: false},
+            {name: 'system', label: 'System', cell: BackgridRecipeSystemCell, editable: false},
             {name: 'started_at', label: 'Start Time', cell: BackgridDateTimeCell, editable: false},
             {name: 'finished_at', label: 'Finish Time', cell: BackgridDateTimeCell, editable: false},
             {name: 'duration', label: 'Duration', cell: DurationCell, editable: false, sortable: false},
