@@ -1,0 +1,212 @@
+# This program is free software; you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation; either version 2 of the License, or
+# (at your option) any later version.
+
+from datetime import datetime
+
+import requests
+
+from bkr.inttest import DatabaseTestCase, data_setup, get_server_base
+from bkr.inttest.server.requests_utils import login
+from bkr.server.model import (
+    Cpu,
+    Device,
+    DeviceClass,
+    Disk,
+    Hypervisor,
+    Key,
+    Key_Value_Int,
+    Key_Value_String,
+    Note,
+    Numa,
+    SystemPermission,
+    SystemStatus,
+    SystemType,
+    session,
+)
+
+
+class SystemListHTTPTest(DatabaseTestCase):
+
+    def setUp(self):
+        with session.begin():
+            self.user = data_setup.create_user(password=u'password')
+            self.vendor = data_setup.unique_name(u'vendor%s')
+            self.lc = data_setup.create_labcontroller()
+            self.full = self.create_system(
+                fqdn=data_setup.unique_name(u'a%s.example.invalid'),
+                arch=[u'i386', u'x86_64'], lab_controller=self.lc, model=u'M1',
+                serial=u'S1', location=u'rack 1', lender=u'Acme', memory=2048,
+                type=SystemType.laptop, status=SystemStatus.manual,
+                loaned=data_setup.create_user())
+            self.full.loan_comment = u'for testing'
+            self.full.hypervisor = Hypervisor.by_name(u'KVM')
+            self.full.date_added = datetime(2020, 1, 2, 3, 4, 5)
+            self.full.date_lastcheckin = datetime(2021, 1, 2, 3, 4, 5)
+            self.full.numa = Numa(nodes=4)
+            self.full.cpu = Cpu(vendor=u'GenuineIntel', model=42, model_name=u'Xeon',
+                                family=6, stepping=7, speed=2400.0, processors=8, cores=4,
+                                sockets=2, flags=[u'vmx', u'lm'])
+            self.full.disks[:] = [Disk(model=u'big', size=1000, sector_size=4096,
+                                       phys_sector_size=4096)]
+            self.full.devices.append(Device.lazy_create(
+                vendor_id=u'8086', device_id=u'1234', subsys_vendor_id=u'0000',
+                subsys_device_id=u'0000', bus=u'pci', driver=u'e1000',
+                description=u'Network card', fw_version=None,
+                device_class_id=DeviceClass.lazy_create(device_class=u'NETWORK').id))
+            self.full.key_values_int.append(Key_Value_Int(Key.by_name(u'MEMORY'), 2048))
+            self.full.key_values_string.append(
+                Key_Value_String(Key.by_name(u'VENDOR'), u'Acme'))
+            self.full.notes.append(Note(text=u'visible', user=self.user))
+            deleted = Note(text=u'gone', user=self.user)
+            deleted.deleted = datetime.utcnow()
+            self.full.notes.append(deleted)
+            self.pool = data_setup.create_system_pool(systems=[self.full])
+            data_setup.configure_system_power(self.full, power_type=u'drac')
+            self.borrower = data_setup.create_user()
+            data_setup.create_manual_reservation(self.full, datetime(2022, 1, 2, 3, 4, 5),
+                                                 user=self.borrower)
+            self.plain = self.create_system(
+                fqdn=data_setup.unique_name(u'b%s.example.invalid'), with_power=False)
+        self.s = requests.Session()
+        self.s.headers['Accept'] = 'application/json'
+
+    def create_system(self, **kwargs):
+        return data_setup.create_system(vendor=self.vendor, **kwargs)
+
+    def get(self, q=u'', **params):
+        params['q'] = (u'vendor:%s %s' % (self.vendor, q)).strip()
+        return self.s.get(get_server_base() + 'systems', params=params)
+
+    def get_entries(self, q=u'', **params):
+        response = self.get(q, **params)
+        response.raise_for_status()
+        return response.json()['entries']
+
+    def get_fqdns(self, q=u'', **params):
+        return [entry['fqdn'] for entry in self.get_entries(q, **params)]
+
+    def test_describes_systems(self):
+        full, plain = self.get_entries()
+        self.assertEqual({
+            'id': self.full.id,
+            'fqdn': self.full.fqdn,
+            'status': 'Manual',
+            'type': 'Laptop',
+            'vendor': self.vendor,
+            'model': 'M1',
+            'serial': 'S1',
+            'location': 'rack 1',
+            'lender': 'Acme',
+            'memory': 2048,
+            'hypervisor': 'KVM',
+            'numa_nodes': 4,
+            'arches': ['i386', 'x86_64'],
+            'pools': [self.pool.name],
+            'owner': self.full.owner.user_name,
+            'user': self.borrower.user_name,
+            'loaned_to': self.full.loaned.user_name,
+            'loan_comment': 'for testing',
+            'lab_controller': self.lc.fqdn,
+            'power_type': 'drac',
+            'notes': ['visible'],
+            'added_at': '2020-01-02T03:04:05Z',
+            'inventoried_at': '2021-01-02T03:04:05Z',
+            'reserved_at': '2022-01-02T03:04:05Z',
+            'cpu': {'vendor': 'GenuineIntel', 'model': 42, 'model_name': 'Xeon',
+                    'family': 6, 'stepping': 7, 'speed': 2400.0, 'processors': 8,
+                    'cores': 4, 'sockets': 2, 'hyper': full['cpu']['hyper']},
+        }, full)
+        self.assertEqual(self.plain.fqdn, plain['fqdn'])
+        for name in ('hypervisor', 'numa_nodes', 'user', 'loaned_to', 'lab_controller',
+                     'power_type', 'inventoried_at', 'reserved_at', 'cpu'):
+            self.assertIsNone(plain[name], name)
+        self.assertEqual(([], []), (plain['pools'], plain['notes']))
+
+    def test_filters_by_every_field(self):
+        for q in (u'id:%s' % self.full.id,
+                  u'fqdn:%s*' % self.full.fqdn[:-3],
+                  u'status:Manual type:Laptop',
+                  u'model:M1', u'serial:S1', u'location:"rack 1"', u'lender:Acme',
+                  u'memory:[2000 TO 3000]', u'hypervisor:KVM', u'numa_nodes:4',
+                  u'arches:x86_64', u'pools:%s' % self.pool.name,
+                  u'owner:%s' % self.full.owner.user_name,
+                  u'user:%s' % self.borrower.user_name,
+                  u'loaned_to:%s' % self.full.loaned.user_name,
+                  u'loan_comment:*testing*', u'lab_controller:%s' % self.lc.fqdn,
+                  u'power_type:drac', u'notes:visible', u'added_at:2020-01-02',
+                  u'inventoried_at:[2021-01-01 TO 2021-02-01]', u'reserved_at:2022-01-02',
+                  u'cpu.vendor:GenuineIntel', u'cpu.cores:4', u'cpu.speed:[2000 TO *]',
+                  u'cpu.flags:vmx cpu.flags:lm',
+                  u'devices.class:NETWORK devices.driver:e1000',
+                  u'devices.description:Network*', u'disks.size:[500 TO *]',
+                  u'disks.model:big', u'key.MEMORY:[2000 TO *]', u'key.VENDOR:Acme'):
+            self.assertEqual([self.full.fqdn], self.get_fqdns(q), q)
+        self.assertEqual([], self.get_fqdns(u'notes:gone'))
+
+    def test_excluding_a_value_keeps_systems_which_have_none(self):
+        for q in (u'-hypervisor:KVM', u'-cpu.flags:vmx', u'-user:%s' % self.borrower.user_name,
+                  u'-lab_controller:%s' % self.lc.fqdn, u'-power_type:drac',
+                  u'-key.VENDOR:Acme', u'-disks.model:big', u'-arches:x86_64'):
+            self.assertEqual([self.plain.fqdn], self.get_fqdns(q), q)
+
+    def test_term_without_a_field_searches_the_main_ones(self):
+        self.assertEqual([self.full.fqdn], self.get_fqdns(self.pool.name))
+        self.assertEqual([self.full.fqdn], self.get_fqdns(self.borrower.user_name))
+        self.assertEqual([], self.get_fqdns(u'visible'))
+
+    def test_sorts_by_every_field(self):
+        both = [self.full.fqdn, self.plain.fqdn]
+        for name in ('fqdn', 'id'):
+            self.assertEqual(both, self.get_fqdns(sort_by=name))
+            self.assertEqual(both[::-1], self.get_fqdns(sort_by=name, order='desc'))
+        for name in ('hypervisor', 'numa_nodes', 'user', 'loaned_to', 'lab_controller',
+                     'power_type', 'inventoried_at', 'reserved_at', 'memory', 'serial',
+                     'model', 'location', 'loan_comment', 'cpu.vendor', 'cpu.cores'):
+            self.assertEqual(both, self.get_fqdns(sort_by=name, order='desc'), name)
+            self.assertEqual(both[::-1], self.get_fqdns(sort_by=name), name)
+
+    def test_pages(self):
+        response = self.get(page_size=1, page=2)
+        self.assertEqual(2, response.json()['count'])
+        self.assertEqual([self.plain.fqdn],
+                         [entry['fqdn'] for entry in response.json()['entries']])
+
+    def test_removed_systems_have_their_own_scope(self):
+        with session.begin():
+            self.plain.status = SystemStatus.removed
+        self.assertEqual([self.full.fqdn], self.get_fqdns())
+        self.assertEqual([self.plain.fqdn], self.get_fqdns(scope='removed'))
+
+    def test_scopes_of_the_current_user(self):
+        for scope in ('available', 'free', 'mine'):
+            self.assertEqual(401, self.get(scope=scope).status_code)
+        with session.begin():
+            closed = self.create_system(
+                fqdn=data_setup.unique_name(u'c%s.example.invalid'), shared=False)
+            loaned = self.create_system(
+                fqdn=data_setup.unique_name(u'd%s.example.invalid'), shared=False,
+                loaned=self.user)
+            self.create_system(status=SystemStatus.broken)
+        login(self.s, user=self.user.user_name, password=u'password')
+        self.assertEqual([self.full.fqdn, self.plain.fqdn, loaned.fqdn],
+                         self.get_fqdns(scope='available'))
+        self.assertEqual([self.plain.fqdn, loaned.fqdn], self.get_fqdns(scope='free'))
+        self.assertEqual([loaned.fqdn], self.get_fqdns(scope='mine'))
+        self.assertIn(closed.fqdn, self.get_fqdns())
+
+    def test_hides_systems_the_user_cannot_view(self):
+        with session.begin():
+            hidden = self.create_system(private=True)
+            fqdn = hidden.fqdn
+        self.assertNotIn(fqdn, self.get_fqdns())
+        login(self.s, user=self.user.user_name, password=u'password')
+        self.assertNotIn(fqdn, self.get_fqdns())
+        with session.begin():
+            hidden.custom_access_policy.add_rule(SystemPermission.view, user=self.user)
+        self.assertIn(fqdn, self.get_fqdns())
+
+    def test_rejects_bad_parameters(self):
+        self.assertEqual(400, self.get(scope='nonsense').status_code)
+        self.assertEqual(400, self.get(u'key.NONSENSE:1').status_code)
