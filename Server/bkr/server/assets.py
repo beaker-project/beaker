@@ -119,6 +119,7 @@ def _create_env(source_dir, output_dir, **kwargs):
             'key-types.js',
             'power-types-model.js',
             'power-types.js',
+            'retention-tags.js',
             'group-details.js',
             'group-members.js',
             'group-owners.js',

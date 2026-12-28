@@ -62,7 +62,6 @@ from bkr.server.legacy.recipesets import RecipeSets
 from bkr.server.reports import Reports
 from bkr.server.rpc.reserve_workflow import ReserveWorkflow
 from bkr.server.rpc.root import Root as RootRPC
-from bkr.server.retention_tags import RetentionTag as RetentionTagController
 from bkr.server.system_action import SystemAction as SystemActionController
 from bkr.server.legacy.systems import SystemsController
 from bkr.server.tag import Tags
@@ -174,7 +173,6 @@ class Root(RPCRoot, RootRPC):
     matrix = JobMatrix()
     reserveworkflow = ReserveWorkflow()
     watchdogs = Watchdogs()
-    retentiontag = RetentionTagController()
     system_action = SystemActionController()
     systems = SystemsController()
     prefs = Preferences()

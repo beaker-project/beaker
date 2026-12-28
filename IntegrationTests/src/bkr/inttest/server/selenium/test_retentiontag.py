@@ -4,32 +4,78 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-from bkr.server.database import session
-from selenium.webdriver.support.ui import Select
-from bkr.inttest.server.selenium import WebDriverTestCase
-from bkr.inttest.server.webdriver_utils import login
 from bkr.inttest import data_setup, get_server_base
+from bkr.inttest.server.selenium import WebDriverTestCase
+from bkr.inttest.server.webdriver_utils import click_menu_item, login
+from bkr.server.database import session
+from bkr.server.model import RetentionTag
+
 
 class RetentionTagTest(WebDriverTestCase):
 
     def setUp(self):
         self.browser = self.get_browser()
+        with session.begin():
+            self.original_default = RetentionTag.get_default().tag
+        self.addCleanup(self.restore_default)
+
+    def restore_default(self):
+        with session.begin():
+            session.expire_all()
+            RetentionTag.by_tag(self.original_default).default = True
+
+    def open_page(self, search=None):
+        b = self.browser
+        b.get(get_server_base() + 'retentiontag/admin'
+              + ('?q=tag:%s' % search if search else ''))
+        b.find_element_by_xpath('//h1[text()="Retention Tags"]')
+
+    def open_add_modal(self):
+        b = self.browser
+        b.find_element_by_xpath('//button[normalize-space(string(.))="Add"]').click()
+        modal = b.find_element_by_class_name('modal')
+        modal.find_element_by_xpath('.//h3[text()="New Retention Tag"]')
+        return modal
+
+    def open_edit_modal(self, tag):
+        b = self.browser
+        self.open_page(search=tag)
+        b.find_element_by_link_text(tag).click()
+        modal = b.find_element_by_class_name('modal')
+        modal.find_element_by_xpath('.//h3[text()="Edit Retention Tag"]')
+        return modal
+
+    def save(self, modal):
+        modal.find_element_by_tag_name('form').submit()
+        self.browser.find_element_by_xpath('//body[not(.//div[contains(@class, "modal")])]')
+
+    def delete(self, tag):
+        b = self.browser
+        self.open_page(search=tag)
+        b.find_element_by_xpath('//tr[td[1]/a/text()="%s"]'
+                '//button[normalize-space(string(.))="Delete"]' % tag).click()
+        b.find_element_by_xpath('//div[contains(@class, "modal")]'
+                '//button[text()="OK"]').click()
+
+    def test_menu_link_opens_retention_tags_page(self):
+        b = self.browser
+        login(b)
+        click_menu_item(b, 'Admin', 'Retention Tags')
+        b.find_element_by_xpath('//title[text()="Retention Tags"]')
+        b.find_element_by_xpath('//button[normalize-space(string(.))="Add"]')
 
     def test_edit(self):
         with session.begin():
             tag = data_setup.create_retention_tag()
             tag.expire_in_days = 30
             tag.needs_product = True
-        b = self.browser
-        login(b)
-        b.get(get_server_base() + 'retentiontag/admin')
-        b.find_element_by_link_text(tag.tag).click()
-        b.find_element_by_name('expire_in_days').clear()
-        b.find_element_by_name('expire_in_days').send_keys('60')
-        self.assertTrue(b.find_element_by_name('needs_product').is_selected())
-        b.find_element_by_name('needs_product').click()
-        b.find_element_by_id('Retention Tag').submit()
-        self.assertEqual(b.find_element_by_class_name('flash').text, 'OK')
+        login(self.browser)
+        modal = self.open_edit_modal(tag.tag)
+        modal.find_element_by_name('expire_in_days').clear()
+        modal.find_element_by_name('expire_in_days').send_keys('60')
+        self.assertTrue(modal.find_element_by_name('needs_product').is_selected())
+        modal.find_element_by_name('needs_product').click()
+        self.save(modal)
         with session.begin():
             session.refresh(tag)
             self.assertEqual(tag.expire_in_days, 60)
@@ -38,14 +84,11 @@ class RetentionTagTest(WebDriverTestCase):
     def test_rename(self):
         with session.begin():
             tag = data_setup.create_retention_tag()
-        b = self.browser
-        login(b)
-        b.get(get_server_base() + 'retentiontag/admin')
-        b.find_element_by_link_text(tag.tag).click()
-        b.find_element_by_name('tag').clear()
-        b.find_element_by_name('tag').send_keys('pink-fluffy-unicorns')
-        b.find_element_by_id('Retention Tag').submit()
-        self.assertEqual(b.find_element_by_class_name('flash').text, 'OK')
+        login(self.browser)
+        modal = self.open_edit_modal(tag.tag)
+        modal.find_element_by_name('tag').clear()
+        modal.find_element_by_name('tag').send_keys('pink-fluffy-unicorns')
+        self.save(modal)
         with session.begin():
             session.refresh(tag)
             self.assertEqual(tag.tag, u'pink-fluffy-unicorns')
@@ -54,70 +97,100 @@ class RetentionTagTest(WebDriverTestCase):
         with session.begin():
             existing_tag = data_setup.create_retention_tag()
             tag_to_edit = data_setup.create_retention_tag()
-        b = self.browser
-        login(b)
-        b.get(get_server_base() + 'retentiontag/admin')
-        b.find_element_by_link_text(tag_to_edit.tag).click()
-        b.find_element_by_name('tag').clear()
-        b.find_element_by_name('tag').send_keys(existing_tag.tag)
-        b.find_element_by_id('Retention Tag').submit()
-        b.find_element_by_xpath('//div[@class="control-group error" and .//input[@name="tag"]]'
-                '//span[string(.)="Retention tag already exists"]')
+        login(self.browser)
+        modal = self.open_edit_modal(tag_to_edit.tag)
+        modal.find_element_by_name('tag').clear()
+        modal.find_element_by_name('tag').send_keys(existing_tag.tag)
+        modal.find_element_by_tag_name('form').submit()
+        self.assertIn('Retention tag %s already exists' % existing_tag.tag,
+                      modal.find_element_by_class_name('alert-error').text)
 
-    def test_tag_delete(self):
+    def test_can_edit_default_tag_but_not_unset_it(self):
         with session.begin():
-            default_tag = data_setup.create_retention_tag(default=True)
-            tag_with_job = data_setup.create_retention_tag(default=False)
-            new_job = data_setup.create_job()
-            new_job.retention_tag = tag_with_job
-            non_default_tag = data_setup.create_retention_tag(default=False)
+            tag = data_setup.create_retention_tag(default=True)
+        login(self.browser)
+        modal = self.open_edit_modal(tag.tag)
+        self.assertTrue(modal.find_element_by_name('default').is_selected())
+        self.assertFalse(modal.find_element_by_name('default').is_enabled())
+        modal.find_element_by_name('expire_in_days').clear()
+        modal.find_element_by_name('expire_in_days').send_keys('45')
+        self.save(modal)
+        with session.begin():
+            session.refresh(tag)
+            self.assertEqual(tag.expire_in_days, 45)
+            self.assertTrue(tag.default)
+
+    def test_cannot_delete_default_tag(self):
+        with session.begin():
+            tag = data_setup.create_retention_tag(default=True)
         b = self.browser
         login(b)
-        b.get(get_server_base() + 'retentiontag/delete/%s' % default_tag.id)
-        self.assertEqual(b.find_element_by_class_name('flash').text,
-                '%s is not applicable for deletion' % default_tag.tag)
+        self.open_page(search=tag.tag)
+        b.find_element_by_xpath('//tr[td[1]/a/text()="%s" and td[2]/text()="Yes"'
+                ' and not(.//button)]' % tag.tag)
 
-        b.get(get_server_base() + 'retentiontag/delete/%s' % tag_with_job.id)
-        self.assertEqual(b.find_element_by_class_name('flash').text,
-                '%s is not applicable for deletion' % tag_with_job.tag)
+    def test_cannot_delete_tag_used_by_job(self):
+        with session.begin():
+            tag = data_setup.create_retention_tag(default=False)
+            job = data_setup.create_job()
+            job.retention_tag = tag
+        login(self.browser)
+        self.delete(tag.tag)
+        self.browser.find_element_by_xpath('//div[contains(@class, "alert-error") and '
+                'contains(string(.), "Retention tag %s is used by jobs")]' % tag.tag)
+        with session.begin():
+            self.assertEqual(1, RetentionTag.query.filter_by(tag=tag.tag).count())
 
-        b.get(get_server_base() + 'retentiontag/delete/%s' % non_default_tag.id)
-        self.assertEqual(b.find_element_by_class_name('flash').text,
-                'Successfully deleted %s' % non_default_tag.tag)
+    def test_delete_tag(self):
+        with session.begin():
+            tag = data_setup.create_retention_tag(default=False).tag
+        login(self.browser)
+        self.delete(tag)
+        self.browser.find_element_by_xpath('//div[@id="grid"]/table/tbody'
+                '[not(tr/td[1]/a/text()="%s")]' % tag)
+        with session.begin():
+            self.assertEqual(0, RetentionTag.query.filter_by(tag=tag).count())
 
-    def test_tag_add(self):
-        b = self.browser
-        login(b)
-        tag_to_add = 'foo'
-        b.get(get_server_base() + 'retentiontag/admin')
-        b.find_element_by_link_text('Add').click()
-        b.find_element_by_name('tag').send_keys(tag_to_add)
-        Select(b.find_element_by_name('default')).select_by_visible_text('True')
-        b.find_element_by_name('needs_product').click()
-        b.find_element_by_id('Retention Tag').submit()
-        self.assertEqual(b.find_element_by_class_name('flash').text, 'OK')
-        b.find_element_by_xpath(
-                '//table/tbody/tr/td[1][normalize-space(string(.))="%s"]' % tag_to_add)
+    def test_add_default_tag(self):
+        login(self.browser)
+        tag = data_setup.unique_name(u'foo%s')
+        self.open_page(search=tag)
+        modal = self.open_add_modal()
+        modal.find_element_by_name('tag').send_keys(tag)
+        modal.find_element_by_name('default').click()
+        modal.find_element_by_name('needs_product').click()
+        self.save(modal)
+        self.browser.find_element_by_xpath('//div[@id="grid"]/table/tbody/tr'
+                '[td[1]/a/text()="%s" and td[2]/text()="Yes" and td[4]/text()="Yes"]' % tag)
+        with session.begin():
+            self.assertEqual(tag, RetentionTag.get_default().tag)
 
-        tag_to_add = 'bar'
-        b.get(get_server_base() + 'retentiontag/admin')
-        b.find_element_by_link_text('Add').click()
-        b.find_element_by_name('tag').send_keys(tag_to_add)
-        Select(b.find_element_by_name('default')).select_by_visible_text('False')
-        b.find_element_by_id('Retention Tag').submit()
-        self.assertEqual(b.find_element_by_class_name('flash').text, 'OK')
-        b.find_element_by_link_text(tag_to_add).click()
-        self.assertFalse(b.find_element_by_name('needs_product').is_selected())
+    def test_add_tag(self):
+        login(self.browser)
+        tag = data_setup.unique_name(u'bar%s')
+        self.open_page(search=tag)
+        modal = self.open_add_modal()
+        modal.find_element_by_name('tag').send_keys(tag)
+        self.save(modal)
+        self.browser.find_element_by_link_text(tag).click()
+        modal = self.browser.find_element_by_class_name('modal')
+        self.assertFalse(modal.find_element_by_name('needs_product').is_selected())
+        self.assertFalse(modal.find_element_by_name('default').is_selected())
 
     def test_add_duplicate_tag(self):
         with session.begin():
             existing_tag = data_setup.create_retention_tag()
+        login(self.browser)
+        self.open_page()
+        modal = self.open_add_modal()
+        modal.find_element_by_name('tag').send_keys(existing_tag.tag)
+        modal.find_element_by_tag_name('form').submit()
+        self.assertIn('Retention tag %s already exists' % existing_tag.tag,
+                      modal.find_element_by_class_name('alert-error').text)
+
+    def test_anonymous_can_only_view(self):
         b = self.browser
-        login(b)
-        b.get(get_server_base() + 'retentiontag/admin')
-        b.find_element_by_link_text('Add').click()
-        b.find_element_by_name('tag').send_keys(existing_tag.tag)
-        Select(b.find_element_by_name('default')).select_by_visible_text('False')
-        b.find_element_by_id('Retention Tag').submit()
-        b.find_element_by_xpath('//div[@class="control-group error" and .//input[@name="tag"]]'
-                '//span[string(.)="Retention tag already exists"]')
+        b.get(get_server_base() + 'retentiontag/')
+        b.find_element_by_xpath('//div[@id="grid"]/table/tbody[tr/td and not(tr/td/a)]')
+        b.find_element_by_xpath('//div[@id="grid" and not(.//button[contains(., "Add")])'
+                ' and not(.//button[contains(., "Delete")])]')
