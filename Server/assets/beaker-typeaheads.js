@@ -87,6 +87,15 @@ $.fn.beaker_typeahead = function (type) {
             limit: 10,
             template: JST['beaker-typeaheads/permission-name'],
         },
+        'distro-tag': {
+            name: 'beaker-distro-tag',
+            remote: {
+                url: beaker_url_prefix + 'tags?page_size=10&q=tag:%22%QUERY*%22',
+                filter: function (response) { return response.entries; },
+            },
+            valueKey: 'tag',
+            limit: 10,
+        },
     })[type];
     this.typeahead(options);
 

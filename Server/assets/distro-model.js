@@ -11,7 +11,7 @@
  */
 
 window.Distro = Backbone.Model.extend({
-    _toHTML_template: _.template('<a href="<%- beaker_url_prefix %>distros/view?id=<%- id %>"><%- name %></a>'),
+    _toHTML_template: _.template('<a href="<%- beaker_url_prefix %>distros/<%- id %>"><%- name %></a>'),
     toHTML: function () {
         return this._toHTML_template(this.attributes);
     },

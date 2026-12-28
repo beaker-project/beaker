@@ -89,6 +89,7 @@ def _create_env(source_dir, output_dir, **kwargs):
             'distro-model.js',
             'distro-picker.js',
             'distro-tags.js',
+            'distro-details.js',
             'distros.js',
             'identity-model.js',
             'lab-model.js',
