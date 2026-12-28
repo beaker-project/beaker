@@ -39,6 +39,15 @@
             el: $('#keys'),
             can_edit: can_edit,
         });
+        if ($('.system-excluded-families').length) {
+            new SystemExcludedFamiliesView({
+                model: new SystemExcludedFamilies(${tg.to_json(excluded_families)}, {system: system}),
+                el: $('.system-excluded-families'),
+                can_edit: can_edit,
+                arches: ${tg.to_json([arch.arch for arch in value.arch])},
+                families: ${tg.to_json(families)},
+            });
+        }
         if ($('#labinfo').length) {
             new SystemLabInfoView({
                 model: new SystemLabInfo(${tg.to_json(lab_info)}, {system: system}),
@@ -110,7 +119,7 @@
       <div class="tab-pane" id="access-policy"></div>
    <div class="tab-pane" id="exclude">
     <span py:if="value.lab_controller and value.arch">
-     ${widgets['exclude'].display(method='get', action=widgets_action['exclude'], value=value, options=widgets_options['exclude'])} 
+     <div class="system-excluded-families"></div>
     </span>
     <span py:if="not value.lab_controller or not value.arch">
      System must be associated to a lab controller and have at least one architecture specified to edit exclude families.

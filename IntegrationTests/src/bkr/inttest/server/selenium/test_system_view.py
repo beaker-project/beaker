@@ -648,41 +648,42 @@ class SystemViewTestWD(WebDriverTestCase):
             distro_tree = data_setup.create_distro_tree(arch=u'x86_64')
             self.system.provisions[distro_tree.arch] = Provision(arch=distro_tree.arch)
 
-        self.go_to_system_view(tab='Excluded Families')
         b = self.browser
+        login(b)
+        self.go_to_system_view(tab='Excluded Families')
 
         # simulate the label click for i386
         # click the major version to open the submenu, wait for it to open, and then click the osversion
-        b.find_element_by_xpath('//div[@id="arch-i386"]//i[@data-target="#collapse-i386-DansAwesomeLinux6"]').click()
+        b.find_element_by_xpath('//div[@id="arch-i386"]//div[@data-osmajor="DansAwesomeLinux6"]/i').click()
         time.sleep(0.42)
         b.find_element_by_xpath('//div[@id="arch-i386"]//span[text()="DansAwesomeLinux6.9"]').click()
 
         # Now check if the appropriate checkbox was selected
         self.assertTrue(b.find_element_by_xpath(
                 '//input[@name="excluded_families_subsection.i386" and @value="%s"]'
-                % self.distro_tree.distro.osversion_id).is_selected())
+                % self.distro_tree.distro.osversion).is_selected())
         self.assertFalse(b.find_element_by_xpath(
                 '//input[@name="excluded_families_subsection.x86_64" and @value="%s"]'
-                % self.distro_tree.distro.osversion_id).is_selected())
+                % self.distro_tree.distro.osversion).is_selected())
 
         # Uncheck the i386 checkbox
         b.find_element_by_xpath(
                 '//input[@name="excluded_families_subsection.i386" and @value="%s"]'
-                % self.distro_tree.distro.osversion_id).click()
+                % self.distro_tree.distro.osversion).click()
 
         # Change the tab and simulate the label click for x86_64
         b.find_element_by_id('x86_64-tab').click()
-        b.find_element_by_xpath('//div[@id="arch-x86_64"]//i[@data-target="#collapse-x86_64-DansAwesomeLinux6"]').click()
+        b.find_element_by_xpath('//div[@id="arch-x86_64"]//div[@data-osmajor="DansAwesomeLinux6"]/i').click()
         time.sleep(0.42)
         b.find_element_by_xpath('//div[@id="arch-x86_64"]//span[text()="DansAwesomeLinux6.9"]').click()
 
         # Now check if the appropriate checkbox was selected
         self.assertTrue(b.find_element_by_xpath(
                 '//input[@name="excluded_families_subsection.x86_64" and @value="%s"]'
-                % self.distro_tree.distro.osversion_id).is_selected())
+                % self.distro_tree.distro.osversion).is_selected())
         self.assertFalse(b.find_element_by_xpath(
                 '//input[@name="excluded_families_subsection.i386" and @value="%s"]'
-                % self.distro_tree.distro.osversion_id).is_selected())
+                % self.distro_tree.distro.osversion).is_selected())
 
     def test_exclude_all(self):
         #view excluded families
@@ -692,7 +693,7 @@ class SystemViewTestWD(WebDriverTestCase):
         self.go_to_system_view(tab='Excluded Families')
         tab = b.find_element_by_id('exclude')
         #simulate click of exclude all button
-        tab.find_element_by_id('excludeButton').click()
+        tab.find_element_by_class_name('toggle-all').click()
         #find all major rel checkboxes
         checkboxes = b.find_elements_by_class_name('majorCheckbox')
         #assert all clicks are correct
@@ -704,20 +705,92 @@ class SystemViewTestWD(WebDriverTestCase):
             distro_names = [u'RenansAwesomeLinux3', u'AnyOtherLinux0']
             for distro_name in distro_names:
                 data_setup.create_distro_tree(osmajor=distro_name, osminor=u'2', lab_controllers=[self.lab_controller])
-        self.go_to_system_view(tab='Excluded Families')
         b = self.browser
+        login(b)
+        self.go_to_system_view(tab='Excluded Families')
 
         # type a string in the filter input field
         input_filter = b.find_element_by_css_selector('div.filter input').send_keys('awe')
         # check if the matching majors are being shown
-        b.find_element_by_xpath('//div[@id="arch-i386"]//i[@data-target="#collapse-i386-DansAwesomeLinux6"]').click()
-        b.find_element_by_xpath('//div[@id="arch-i386"]//i[@data-target="#collapse-i386-RenansAwesomeLinux3"]').click()
+        b.find_element_by_xpath('//div[@id="arch-i386"]//div[@data-osmajor="DansAwesomeLinux6"]/i').click()
+        b.find_element_by_xpath('//div[@id="arch-i386"]//div[@data-osmajor="RenansAwesomeLinux3"]/i').click()
         # check if the non-matching majors are not being shown
         try:
-            b.find_element_by_xpath('//div[@id="arch-i386"]//i[@data-target="#collapse-i386-AnyOtherLinux0"]').click()
+            b.find_element_by_xpath('//div[@id="arch-i386"]//div[@data-osmajor="AnyOtherLinux0"]/i').click()
         except ElementNotVisibleException:
             return
         self.fail('Element is displayed but it should not.')
+
+    def test_exclude_families_and_versions(self):
+        with session.begin():
+            data_setup.create_distro_tree(osmajor=u'WholeFamilyLinux1', osminor=u'0')
+            data_setup.create_distro_tree(osmajor=u'WholeFamilyLinux1', osminor=u'1')
+        b = self.browser
+        login(b)
+        def checkbox(osmajor, osminor=None):
+            family = b.find_element_by_xpath(
+                    '//div[@id="arch-i386"]//div[@data-osmajor="%s"]' % osmajor)
+            if osminor is None:
+                return family.find_element_by_class_name('majorCheckbox')
+            return family.find_element_by_xpath('.//input[@data-osminor="%s"]' % osminor)
+        def open_versions(osmajor):
+            b.find_element_by_xpath(
+                    '//div[@id="arch-i386"]//div[@data-osmajor="%s"]/i' % osmajor).click()
+            b.find_element_by_xpath('//div[@id="arch-i386"]//div[@data-osmajor="%s"]'
+                    '/ul[contains(@class, "in") and not(contains(@class, "collapsing"))]' % osmajor)
+        def save():
+            b.find_element_by_xpath('//button[text()="Save Exclude Changes"]').click()
+            b.find_element_by_xpath('//div[contains(@class, "bootstrap-growl") and '
+                    'contains(., "Saved Excluded Families")]')
+            self.go_to_system_view(tab='Excluded Families')
+        self.go_to_system_view(tab='Excluded Families')
+        open_versions('WholeFamilyLinux1')
+        checkbox('WholeFamilyLinux1', '1').click()
+        checkbox('WholeFamilyLinux1').click()
+        self.assertFalse(checkbox('WholeFamilyLinux1', '1').is_selected())
+        open_versions('DansAwesomeLinux6')
+        checkbox('DansAwesomeLinux6', '9').click()
+        save()
+        self.assertTrue(checkbox('WholeFamilyLinux1').is_selected())
+        self.assertFalse(checkbox('DansAwesomeLinux6').is_selected())
+        self.assertTrue(checkbox('DansAwesomeLinux6', '9').is_selected())
+        with session.begin():
+            session.refresh(self.system)
+            self.assertEqual([u'WholeFamilyLinux1'],
+                    [e.osmajor.osmajor for e in self.system.excluded_osmajor])
+            self.assertEqual([self.distro_tree.distro.osversion],
+                    [e.osversion for e in self.system.excluded_osversion])
+        checkbox('WholeFamilyLinux1').click()
+        save()
+        self.assertFalse(checkbox('WholeFamilyLinux1').is_selected())
+        self.assertTrue(checkbox('DansAwesomeLinux6', '9').is_selected())
+
+    def test_toggle_one_arch_or_category(self):
+        with session.begin():
+            self.system.arch.append(Arch.by_name(u'x86_64'))
+            data_setup.create_distro_tree(osmajor=u'Fedora90', osminor=u'0')
+        b = self.browser
+        login(b)
+        self.go_to_system_view(tab='Excluded Families')
+        def checked(arch, osmajor):
+            return b.find_element_by_xpath('//div[@id="arch-%s"]//div[@data-osmajor="%s"]'
+                    '//input[@class="majorCheckbox"]' % (arch, osmajor)).is_selected()
+        b.find_element_by_xpath('//div[@id="arch-i386"]//div[span="Fedora"]/button').click()
+        self.assertTrue(checked('i386', 'Fedora90'))
+        self.assertFalse(checked('i386', 'DansAwesomeLinux6'))
+        b.find_element_by_id('x86_64-tab').click()
+        b.find_element_by_xpath('//button[text()="Toggle x86_64"]').click()
+        self.assertTrue(checked('x86_64', 'Fedora90'))
+        self.assertTrue(checked('x86_64', 'DansAwesomeLinux6'))
+        self.assertFalse(checked('i386', 'DansAwesomeLinux6'))
+
+    def test_excluded_families_are_read_only_without_permission(self):
+        b = self.browser
+        login(b, user=self.unprivileged_user.user_name, password=u'password')
+        self.go_to_system_view(tab='Excluded Families')
+        b.find_element_by_xpath('//div[@id="exclude" and .//input[@disabled] and '
+                'not(.//div[@class="os-family"]//input[not(@disabled)]) and '
+                'not(.//button[contains(text(), "Toggle") or contains(text(), "Save")])]')
 
     def test_can_sort_activity_grid(self):
         with session.begin():

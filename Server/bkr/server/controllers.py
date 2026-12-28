@@ -16,11 +16,11 @@ from cherrypy import response
 from datetime import datetime
 from flask import redirect as flask_redirect
 from sqlalchemy.exc import InvalidRequestError
+from sqlalchemy.orm import subqueryload
 from sqlalchemy.orm.exc import NoResultFound
 from turbogears import expose, flash
 from turbogears import redirect
 from bkr.server import config
-from bkr.server.database import session
 
 import bkr
 import bkr.server.rdf
@@ -28,6 +28,7 @@ import bkr.server.recipes
 import bkr.server.search_utility as su
 import bkr.server.stdvars
 from bkr.server import metrics, identity
+from bkr.server.api.system_excluded_families import list_excluded_families
 from bkr.server.api.system_key_values import list_key_values
 from bkr.server.api.system_lab_info import describe_lab_info
 from bkr.server.app import app
@@ -42,8 +43,7 @@ from bkr.server.rpc.labcontroller import LabControllers
 from bkr.server.model import (TaskBase, System,
                               OSMajor, DistroTree, Arch, TaskPriority,
                               RecipeSet, User,
-                              LabController, Distro, ExcludeOSMajor,
-                              ExcludeOSVersion, OSVersion, Provision, ProvisionFamily,
+                              LabController, OSVersion, Provision, ProvisionFamily,
                               ProvisionFamilyUpdate, DistroTag)
 from bkr.server.legacy.preferences import Preferences
 from bkr.server.legacy.recipes import Recipes
@@ -58,10 +58,8 @@ from bkr.server.legacy.tasks import Tasks
 from bkr.server.rpc.user import Users
 from bkr.server.util import absolute_url, url
 from bkr.server.rpc.watchdogs import Watchdogs
-from bkr.server.widgets import SystemInstallOptions, SystemExclude, SystemDetails
+from bkr.server.widgets import SystemInstallOptions, SystemDetails
 from bkr.server.xmlrpccontroller import RPCRoot
-
-import six
 
 
 log = logging.getLogger("bkr.server.controllers")
@@ -106,7 +104,6 @@ class Root(RPCRoot, RootRPC):
         locals()[entry_point.name] = controller
 
     system_details = SystemDetails()
-    system_exclude = SystemExclude(name='excluded_families')
     system_installoptions = SystemInstallOptions(name='installoptions')
 
     @expose(format='json')
@@ -246,31 +243,11 @@ class Root(RPCRoot, RootRPC):
                         OSMajor.ordered_by_osmajor(OSMajor.in_lab(system.lab_controller))],
         }
 
-        if readonly:
-            attrs = dict(readonly='True')
-        else:
-            attrs = dict()
-        options = {}
-        options['readonly'] = readonly
-        options['reprovision_distro_tree_id'] = [(dt.id, six.text_type(dt)) for dt in
-                                                 system.distro_trees().order_by(Distro.name,
-                                                                                DistroTree.variant,
-                                                                                DistroTree.arch_id)]
-        # Excluded Family options
-        options['excluded_families'] = []
-        for arch in system.arch:
-            options['excluded_families'].append((arch.arch,
-                    [(osmajor.id, osmajor.osmajor,
-                     [(osversion.id, '%s' % osversion, attrs)
-                      for osversion in osmajor.osversions],
-                     attrs) for osmajor in OSMajor.query]))
-
         # If you have anything in your widgets 'javascript' variable,
         # do not return the widget here, the JS will not be loaded,
         # return it as an arg in return()
         widgets = dict(
             details=self.system_details,
-            exclude=self.system_exclude,
         )
 
         return dict(
@@ -280,14 +257,14 @@ class Root(RPCRoot, RootRPC):
             key_values=list_key_values(system),
             # Lab Info is deprecated, only show it if the system has existing data
             lab_info=describe_lab_info(system) if system.labinfo else None,
-            options=options,
+            excluded_families=list_excluded_families(system),
+            families=[{'osmajor': osmajor.osmajor,
+                       'osminors': [osversion.osminor or u'' for osversion in osmajor.osversions]}
+                      for osmajor in OSMajor.query.options(subqueryload(OSMajor.osversions))],
             install_widget=self.system_installoptions,
             widgets=widgets,
-            widgets_action=dict(exclude=url('/save_exclude'),
-                                install=url('/save_install'),
-                                ),
-            widgets_options=dict(exclude=options,
-                                 install=dict(readonly=readonly,
+            widgets_action=dict(install=url('/save_install')),
+            widgets_options=dict(install=dict(readonly=readonly,
                                               provisions=system.provisions,
                                               prov_arch=[(arch.id, arch.arch) for arch in
                                                          system.arch]),
@@ -322,68 +299,6 @@ class Root(RPCRoot, RootRPC):
             return self._view_system_as_rdf(fqdn, **kwargs)
         else:
             return self._view_system_as_html(fqdn, **kwargs)
-
-    @expose()
-    @identity.require(identity.not_anonymous())
-    def save_exclude(self, id, **kw):
-        try:
-            system = System.by_id(id, identity.current.user)
-        except InvalidRequestError:
-            flash(u"Unable to save Exclude flags for %s" % id)
-            redirect("/")
-        for arch in system.arch:
-            # Update Excluded Families
-            if kw.get('excluded_families') and arch.arch in kw['excluded_families']:
-                if isinstance(kw['excluded_families'][arch.arch], list):
-                    excluded_osmajor = [int(i) for i in kw['excluded_families'][arch.arch]]
-                else:
-                    excluded_osmajor = [int(kw['excluded_families'][arch.arch])]
-                for new_families in excluded_osmajor:
-                    if new_families not in [osmajor.osmajor.id for osmajor in
-                                            system.excluded_osmajor_byarch(arch)]:
-                        new_excluded_osmajor = ExcludeOSMajor(osmajor=OSMajor.by_id(new_families),
-                                                              arch=arch)
-                        system.record_activity(user=identity.current.user,
-                                               service=u'WEBUI', action=u'Added',
-                                               field=u'Excluded_families',
-                                               old=u"",
-                                               new=u"%s/%s" % (new_excluded_osmajor.osmajor, arch))
-                        system.excluded_osmajor.append(new_excluded_osmajor)
-            else:
-                excluded_osmajor = []
-            for old_families in system.excluded_osmajor_byarch(arch):
-                if old_families.osmajor.id not in excluded_osmajor:
-                    system.record_activity(user=identity.current.user, service=u'WEBUI',
-                                           action=u'Removed', field=u'Excluded_families',
-                                           old=u"%s/%s" % (old_families.osmajor, arch), new=u"")
-                    session.delete(old_families)
-
-            if (kw.get('excluded_families_subsection') and
-                    arch.arch in kw['excluded_families_subsection']):
-                if isinstance(kw['excluded_families_subsection'][arch.arch], list):
-                    excluded_osversion = [int(i) for i in
-                                          kw['excluded_families_subsection'][arch.arch]]
-                else:
-                    excluded_osversion = [int(kw['excluded_families_subsection'][arch.arch])]
-                for new_osversion in excluded_osversion:
-                    if new_osversion not in [osversion.osversion.id for osversion in
-                                             system.excluded_osversion_byarch(arch)]:
-                        new_excluded_osversion = ExcludeOSVersion(
-                            osversion=OSVersion.by_id(new_osversion), arch=arch)
-                        system.record_activity(user=identity.current.user, service=u'WEBUI',
-                                               action=u'Added', field=u'Excluded_families',
-                                               old=u"", new=u"%s/%s" % (
-                                new_excluded_osversion.osversion, arch))
-                        system.excluded_osversion.append(new_excluded_osversion)
-            else:
-                excluded_osversion = []
-            for old_osversion in system.excluded_osversion_byarch(arch):
-                if old_osversion.osversion.id not in excluded_osversion:
-                    system.record_activity(user=identity.current.user, service=u'WEBUI',
-                                           action=u'Removed', field=u'Excluded_families',
-                                           old=u"%s/%s" % (old_osversion.osversion, arch), new=u"")
-                    session.delete(old_osversion)
-        redirect("/view/%s" % system.fqdn)
 
     @expose()
     @identity.require(identity.not_anonymous())

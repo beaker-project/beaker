@@ -1,107 +1,147 @@
-function toggleExcludeAll(){
-    var major = $(".majorCheckbox");
-    major[0].checked = !major[0].checked;
-    for(var i = 1; i < major.length; i++){
-        major[i].checked = major[0].checked;
-        major[i].indeterminate = false;
-    }
-}
+// This program is free software; you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation; either version 2 of the License, or
+// (at your option) any later version.
 
-function toggleExclude(arch, value){
-    searchString = arch;
-    if(value){
-        searchString += ("_" +value);
-    }
-    var major = $("[id*="+searchString+"].majorCheckbox:not(.filtered-out)");
-    major[0].checked = !major[0].checked;
-    for(var i = 1; i < major.length; i++){
-        major[i].checked = major[0].checked;
-        checkMajor(major[i]);
-        major[i].indeterminate = false;
-    }
-}
+;(function () {
 
-function filterFamilies(filterString){
-    var labels = $(".excludedfamilies label");
-    for(var i=0; i<labels.length;i++){
-        if(labels[i].children[1].innerHTML.toLowerCase().search(filterString.toLowerCase()) == -1){
-            labels[i].parentElement.style.display = "none";
-            labels[i].children[0].classList.add("filtered-out");
-        }
-        else{
-            labels[i].parentElement.style.display = "";
-            labels[i].children[0].classList.remove("filtered-out");
-        }
-    }
-}
+window.SystemExcludedFamilies = Backbone.Model.extend({
+    initialize: function (attributes, options) {
+        this.system = options.system;
+    },
+    isNew: function () {
+        return false;
+    },
+    url: function () {
+        return _.result(this.system, 'url') + 'excluded-families';
+    },
+});
 
-function preventSubmit(event){
-    if(event.key == "Enter"){
-        event.preventDefault();
-    }
-}
+var CATEGORIES = [
+    {name: 'RHEL', prefix: 'RedHatEnterprise'},
+    {name: 'Fedora', prefix: 'Fedora'},
+    {name: 'Other', prefix: ''},
+];
 
-function _findParentElement(element, parentTag){
-    if(element.parentNode.tagName == parentTag){
-        return element.parentNode;
-    }
-    return _findParentElement(element.parentNode, parentTag);
-}
+var group_by_category = function (families) {
+    var groups = _.groupBy(_.sortBy(families, 'osmajor'), function (family) {
+        return _.find(CATEGORIES, function (category) {
+            return family.osmajor.startsWith(category.prefix);
+        }).name;
+    });
+    return _.map(CATEGORIES, function (category) {
+        return {name: category.name, families: groups[category.name] || []};
+    });
+};
 
-function checkMajor(checkBox){
-    if(checkBox.checked){
-        var parentDiv = _findParentElement(checkBox, "DIV");
-        var versions = parentDiv.querySelectorAll("input:not(.majorCheckbox)");
-        for(var i=0; i<versions.length; i++){
-            versions[i].checked = false;
-        }
-    }
-}
+window.SystemExcludedFamiliesView = Backbone.View.extend({
+    template: JST['system-excluded-families'],
+    events: {
+        'click .toggle-all': 'toggle_all',
+        'click .toggle-arch': 'toggle_arch',
+        'click .toggle-category': 'toggle_category',
+        'click .toggle-versions': 'toggle_versions',
+        'change .majorCheckbox': 'major_changed',
+        'change .os-version-list input': 'version_changed',
+        'input .filter input': 'filter_changed',
+        'click .save': 'save',
+        'click .back-to-top button': 'back_to_top',
+    },
+    initialize: function (options) {
+        this.can_edit = options.can_edit;
+        this.arches = options.arches;
+        this.families = options.families;
+        this.render();
+        $(window).on('scroll', _.bind(this.scrolled, this));
+    },
+    render: function () {
+        var excluded = _.groupBy(this.model.get('entries'), function (entry) {
+            return JSON.stringify([entry.arch, entry.osmajor, entry.osminor]);
+        });
+        this.$el.html(this.template({
+            can_edit: this.can_edit,
+            arches: this.arches,
+            categories: group_by_category(this.families),
+            is_excluded: function (arch, osmajor, osminor) {
+                return _.has(excluded, JSON.stringify([arch, osmajor, osminor]));
+            },
+        }));
+        this.update_majors(this.$('.majorCheckbox'));
+        this.$('.available-archs a:first').tab('show');
+        return this;
+    },
+    versions_of: function (major) {
+        return $(major).closest('.os-family').find('.os-version-list input');
+    },
+    update_majors: function (majors) {
+        var view = this;
+        _.each(majors, function (major) {
+            var versions = view.versions_of(major);
+            if (major.checked)
+                versions.prop('checked', false);
+            major.indeterminate = versions.is(':checked');
+        });
+    },
+    toggle: function (majors) {
+        majors.prop('checked', !majors.prop('checked'));
+        this.update_majors(majors);
+    },
+    toggle_all: function () {
+        this.toggle(this.$('.majorCheckbox'));
+    },
+    toggle_arch: function (evt) {
+        this.toggle($(evt.currentTarget).closest('.tab-pane')
+            .find('.majorCheckbox:not(.filtered-out)'));
+    },
+    toggle_category: function (evt) {
+        this.toggle($(evt.currentTarget).closest('.category-list')
+            .find('.majorCheckbox:not(.filtered-out)'));
+    },
+    toggle_versions: function (evt) {
+        $(evt.currentTarget).siblings('.os-version-list').collapse('toggle');
+    },
+    major_changed: function (evt) {
+        this.update_majors([evt.currentTarget]);
+    },
+    version_changed: function (evt) {
+        var major = $(evt.currentTarget).closest('.os-family').find('.majorCheckbox');
+        if (evt.currentTarget.checked)
+            major.prop('checked', false);
+        this.update_majors(major);
+    },
+    filter_changed: function (evt) {
+        var text = $(evt.currentTarget).val().toLowerCase();
+        this.$('.archs-list label').each(function () {
+            var matches = $(this).find('span').text().toLowerCase().indexOf(text) != -1;
+            $(this).parent().toggle(matches);
+            $(this).find('input').toggleClass('filtered-out', !matches);
+        });
+    },
+    save: function (evt) {
+        var $button = $(evt.currentTarget);
+        this.$('.alert').remove();
+        $button.button('loading');
+        var entries = _.map(this.$('.archs-list input:checked').get(), function (input) {
+            var major = $(input).hasClass('majorCheckbox');
+            return {
+                arch: $(input).closest('.tab-pane').attr('data-arch'),
+                osmajor: $(input).closest('.os-family').attr('data-osmajor'),
+                osminor: major ? null : $(input).attr('data-osminor'),
+            };
+        });
+        this.model.save({entries: entries}, {wait: true})
+            .always(function () { $button.button('reset'); })
+            .done(function () {
+                $.bootstrapGrowl('<h4>Saved Excluded Families</h4>', {type: 'success'});
+            })
+            .fail(function (xhr) { $button.after(alert_for_xhr(xhr)); });
+    },
+    back_to_top: function () {
+        $(window).scrollTop(0);
+    },
+    scrolled: function () {
+        this.$('.back-to-top').toggle(this.$el.is(':visible') && $(window).scrollTop() > 350);
+    },
+});
 
-function checkVersion(checkBox){
-    var parentDiv = _findParentElement(checkBox, "DIV");
-    var major = parentDiv.querySelector("input.majorCheckbox");
-    var versions = parentDiv.querySelectorAll("input:not(.majorCheckbox)");
-    if(checkBox.checked){
-        major.checked = false;
-        major.indeterminate = true;
-    }
-    else{
-        for(var i=0; i<versions.length; i++){
-            if(versions[i].checked){
-                return;
-            }
-        }
-        major.indeterminate = false;
-    }
-}
-
-function initializeExcludedFamilies(){
-    var majors = document.querySelector(".archs-list").querySelectorAll("input.majorCheckbox");
-    var versions = document.querySelector(".archs-list").querySelectorAll("input:not(.majorCheckbox)");
-    for(var i=0; i<majors.length; i++){
-        checkMajor(majors[i]);
-    }
-    for(var i=0; i<versions.length; i++){
-        checkVersion(versions[i]);
-    }
-
-    $('.nav-tabs li:first-child a').tab('show');
-}
-
-function backToTop(){
-    document.body.scrollTop = 0;
-    document.documentElement.scrollTop = 0;
-}
-
-function backToTopShow(event){
-    if(event.target.URL.search("#exclude") != -1){
-        if (document.body.scrollTop > 350 || document.documentElement.scrollTop > 350) {
-            document.querySelector(".back-to-top").style.display = "block";
-        } else {
-            document.querySelector(".back-to-top").style.display = "";
-        }
-    }
-}
-
-window.addEventListener("scroll", backToTopShow);
+})();
