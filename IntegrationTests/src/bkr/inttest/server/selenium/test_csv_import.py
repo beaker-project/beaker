@@ -35,6 +35,7 @@ class CSVImportTest(WebDriverTestCase):
         csv_file.flush()
         b.find_element_by_name('csv_file').send_keys(csv_file.name)
         b.find_element_by_name('csv_file').submit()
+        b.find_element_by_id('csv-import-log')
 
     def test_system(self):
         login(self.browser)
