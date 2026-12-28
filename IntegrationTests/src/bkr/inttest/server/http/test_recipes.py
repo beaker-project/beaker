@@ -10,7 +10,7 @@ from six import assertRegex, text_type
 from bkr.inttest import data_setup, get_server_base, DatabaseTestCase
 from bkr.inttest.server.requests_utils import login as requests_login, patch_json
 from bkr.server.database import session
-from bkr.server.model import LogRecipeTask, RecipeReservationCondition
+from bkr.server.model import LogRecipeTask, RecipeReservationCondition, TaskResult
 
 
 class RecipeHTTPTest(DatabaseTestCase):
@@ -424,3 +424,67 @@ class RecipeListHTTPTest(DatabaseTestCase):
             response = requests.get(get_server_base() + 'recipes/systems', params=params,
                                     headers={'Accept': 'application/json'})
             self.assertEqual(response.status_code, 400)
+
+
+class RecipeTasksHTTPTest(DatabaseTestCase):
+
+    def setUp(self):
+        with session.begin():
+            self.owner = data_setup.create_user(password=u'theowner')
+            tasks = [data_setup.create_task() for _ in range(3)]
+            self.recipe = data_setup.create_recipe(task_list=tasks)
+            self.job = data_setup.create_job_for_recipes([self.recipe], owner=self.owner)
+            data_setup.mark_recipe_complete(
+                self.recipe, server_log=True,
+                system=data_setup.create_system(
+                    lab_controller=data_setup.create_labcontroller()))
+            self.recipe.tasks[1].result = TaskResult.fail
+
+    def get(self, recipe_id=None, session=requests, **params):
+        return session.get(
+            get_server_base() + 'recipes/%s/tasks/' % (recipe_id or self.recipe.id),
+            params=params, headers={'Accept': 'application/json'})
+
+    def get_ids(self, **params):
+        response = self.get(**params)
+        response.raise_for_status()
+        return [entry['id'] for entry in response.json()['entries']]
+
+    def test_tasks_are_in_the_order_they_run(self):
+        self.assertEqual(self.get_ids(), [task.id for task in self.recipe.tasks])
+
+    def test_only_failed(self):
+        self.assertEqual(self.get_ids(only_failed='true'), [self.recipe.tasks[1].id])
+
+    def test_invalid_only_failed(self):
+        self.assertEqual(self.get(only_failed='asdf').status_code, 400)
+
+    def test_entry(self):
+        task = self.recipe.tasks[0]
+        result = task.results[0]
+        entry = self.get().json()['entries'][0]
+        self.assertEqual(entry['t_id'], task.t_id)
+        self.assertEqual(entry['name'], task.name)
+        self.assertEqual(entry['status'], 'Completed')
+        self.assertEqual(entry['result'], 'Pass')
+        self.assertEqual([log['id'] for log in entry['logs']], [log.id for log in task.logs])
+        self.assertEqual([r['id'] for r in entry['results']], [result.id])
+        self.assertEqual(entry['results'][0]['label'], result.display_label)
+        self.assertEqual([log['id'] for log in entry['results'][0]['logs']],
+                         [log.id for log in result.logs])
+
+    def test_does_not_mark_the_recipe_as_reviewed(self):
+        s = requests.Session()
+        requests_login(s, user=self.owner, password=u'theowner')
+        self.get(session=s).raise_for_status()
+        with session.begin():
+            session.expire_all()
+            self.assertFalse(self.recipe.get_reviewed_state(self.owner))
+
+    def test_deleted_job_has_no_tasks(self):
+        with session.begin():
+            self.job.deleted = datetime.datetime.utcnow()
+        self.assertEqual(self.get_ids(), [])
+
+    def test_unknown_recipe(self):
+        self.assertEqual(requests.get(get_server_base() + 'recipes/0/tasks/').status_code, 404)

@@ -10,13 +10,17 @@ from sqlalchemy.orm import contains_eager, joinedload
 from sqlalchemy.orm.exc import NoResultFound
 
 from bkr.server import identity
+from bkr.server.api.executed_tasks import list_recipe_tasks
 from bkr.server.api.watchdogs import serialize_openstack_instance
 from bkr.server.app import app
 from bkr.server.flask_util import (
     BadRequest400,
+    NotFound404,
     auth_required,
+    convert_internal_errors,
     json_collection,
     request_wants_json,
+    stringbool,
 )
 from bkr.server.model import (
     Arch,
@@ -147,3 +151,14 @@ def get_possible_systems():
         return jsonify(list_possible_systems(recipe))
     from bkr.server.recipes import render_possible_systems_page
     return render_possible_systems_page(recipe)
+
+
+@app.route('/recipes/<int:id>/tasks/', methods=['GET'])
+def get_recipe_tasks(id):
+    try:
+        recipe = Recipe.by_id(id)
+    except NoResultFound:
+        raise NotFound404('Recipe not found')
+    with convert_internal_errors():
+        only_failed = stringbool(request.args.get('only_failed', 'false'))
+    return jsonify(list_recipe_tasks(recipe, only_failed))

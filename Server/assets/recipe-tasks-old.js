@@ -41,22 +41,18 @@ window.RecipeTasksOldView = Backbone.View.extend({
         }
     },
     load_results: function () {
-        var $pane = this.$('.results-pane');
-        $pane.html('<i class="fa fa-spinner fa-spin"></i> Loading&hellip;');
-        return $.ajax({
-            url: '../tasks/do_search?tasks_tgp_order=id&tasks_tgp_limit=0&recipe_id=' + this.recipe_id,
-            dataType: 'html',
-            success: function (data) { $pane.html(data); },
-            error: function (jqxhr, status, error) { $pane.addClass('alert alert-error').text(error); },
-        });
+        return this.load_tasks(this.$('.results-pane'), {});
     },
     load_failed: function () {
-        var $pane = this.$('.failed-pane');
+        return this.load_tasks(this.$('.failed-pane'), {only_failed: true});
+    },
+    load_tasks: function ($pane, params) {
         $pane.html('<i class="fa fa-spinner fa-spin"></i> Loading&hellip;');
         return $.ajax({
-            url: '../tasks/do_search?tasks_tgp_order=id&tasks_tgp_limit=0&is_failed=1&recipe_id=' + this.recipe_id,
-            dataType: 'html',
-            success: function (data) { $pane.html(data); },
+            url: beaker_url_prefix + 'recipes/' + this.recipe_id + '/tasks/',
+            data: params,
+            dataType: 'json',
+            success: function (data) { $pane.html(JST['recipe-results']({tasks: data.entries})); },
             error: function (jqxhr, status, error) { $pane.addClass('alert alert-error').text(error); },
         });
     },

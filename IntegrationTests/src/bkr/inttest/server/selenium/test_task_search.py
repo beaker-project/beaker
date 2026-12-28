@@ -44,22 +44,24 @@ class ExecutedTasksTest(WebDriverTestCase):
         started = datetime.datetime(2020, 1, 1, 10, 0, 0)
         with session.begin():
             task = data_setup.create_task()
-            done, long_ago = [data_setup.create_completed_job(
+            done, long_ago, day_long = [data_setup.create_completed_job(
                 task_name=task.name, task_start_time=started, finish_time=finished)
                 .recipesets[0].recipes[0].tasks[0]
                 for finished in (started + datetime.timedelta(minutes=62, seconds=3),
-                                 started + datetime.timedelta(days=2, seconds=5))]
+                                 started + datetime.timedelta(days=2, seconds=5),
+                                 started + datetime.timedelta(days=1, seconds=5))]
             running = data_setup.create_running_job(task_name=task.name) \
                 .recipesets[0].recipes[0].tasks[0]
         b = self.browser
         self.go_to_task(task)
-        self.assert_grid_shows(done, long_ago, running)
+        self.assert_grid_shows(done, long_ago, day_long, running)
         def cell(recipetask, class_name):
             return b.find_element_by_xpath(
                 '//tr[td[1]/a/text()="%s"]/td[contains(@class, "%s")]'
                 % (recipetask.t_id, class_name))
         self.assertEqual('1:02:03', cell(done, 'duration-cell').text)
-        self.assertEqual('2 days 0:00:05', cell(long_ago, 'duration-cell').text)
+        self.assertEqual('2 days, 0:00:05', cell(long_ago, 'duration-cell').text)
+        self.assertEqual('1 day, 0:00:05', cell(day_long, 'duration-cell').text)
         self.assertIn('Time Remaining ', cell(running, 'duration-cell').text)
         log = cell(done, 'logs-cell').find_element_by_link_text('tasks/dummy.txt')
         self.assertEqual(get_server_base().rstrip('/') + done.logs[0].href,

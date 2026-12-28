@@ -488,11 +488,6 @@ class SystemDetails(Widget):
     template = "bkr.server.templates.system_details"
     params = ['system']
 
-class TasksWidget(CompoundWidget):
-    template = "bkr.server.templates.tasks_widget"
-    params = ['tasks', 'hidden']
-
-
 class RecipeSetWidget(CompoundWidget):
     javascript = []
     css = []

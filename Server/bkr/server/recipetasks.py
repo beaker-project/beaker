@@ -4,10 +4,9 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-from sqlalchemy.orm import joinedload
 from sqlalchemy.orm.exc import NoResultFound
 from bkr.server import identity
-from bkr.server.api.executed_tasks import format_time, serialize_logs
+from bkr.server.api.executed_tasks import serialize_task_results
 from bkr.server.model import (session, RecipeTask, RecipeTaskResult,
                               RecipeTaskComment, RecipeTaskResultComment)
 from flask import redirect, request, jsonify
@@ -90,20 +89,7 @@ def get_recipe_task_results(recipeid, taskid):
     :param taskid: Recipe task id.
     """
     task = _get_recipe_task_by_id(recipeid, taskid)
-    results = (
-        RecipeTaskResult.query
-        .filter(RecipeTaskResult.recipe_task_id == task.id)
-        .options(joinedload(RecipeTaskResult.logs))
-        .order_by(RecipeTaskResult.id)
-    )
-    return jsonify({'entries': [{
-        'id': result.id,
-        'label': result.display_label,
-        'result': result.result,
-        'score': int(result.score) if result.score is not None else None,
-        'started_at': format_time(result.start_time),
-        'logs': serialize_logs(result.logs),
-    } for result in results]})
+    return jsonify({'entries': serialize_task_results(task.results)})
 
 def _get_recipe_task_result_by_id(recipeid, taskid, resultid):
     try:
