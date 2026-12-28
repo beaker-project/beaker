@@ -6,7 +6,7 @@
 import isodate
 from flask import request
 from sqlalchemy import and_, not_
-from sqlalchemy.orm import contains_eager, joinedload
+from sqlalchemy.orm import contains_eager, joinedload, subqueryload
 
 from bkr.server.api.watchdogs import serialize_openstack_instance
 from bkr.server.flask_util import convert_internal_errors, json_collection
@@ -21,6 +21,7 @@ from bkr.server.model import (
     RecipeResource,
     RecipeSet,
     RecipeTask,
+    RecipeTaskResult,
 )
 from bkr.server.util import url
 
@@ -41,6 +42,17 @@ def format_time(time):
 
 def serialize_logs(logs):
     return [{'id': log.id, 'path': log.combined_path, 'href': url(log.href)} for log in logs]
+
+
+def serialize_task_results(results):
+    return [{
+        'id': result.id,
+        'label': result.display_label,
+        'result': result.result,
+        'score': int(result.score) if result.score is not None else None,
+        'started_at': format_time(result.start_time),
+        'logs': serialize_logs(result.logs),
+    } for result in sorted(results, key=lambda result: result.id)]
 
 
 def _serialize_executed_task(recipe_task):
@@ -127,3 +139,27 @@ def list_executed_tasks(*criteria):
     }, extra_sort_columns={'t_id': RecipeTask.id}, skip_count=True)
     result['entries'] = [_serialize_executed_task(task) for task in result['entries']]
     return result
+
+
+def list_recipe_tasks(recipe, only_failed=False):
+    """Return all tasks in the recipe with their results, in the order they run."""
+    query = (
+        RecipeTask.query
+        .join(RecipeTask.recipe)
+        .join(Recipe.recipeset)
+        .join(RecipeSet.job)
+        .filter(RecipeTask.recipe == recipe, not_(Job.is_deleted))
+        .options(
+            joinedload(RecipeTask.watchdog),
+            subqueryload(RecipeTask.logs),
+            subqueryload(RecipeTask.results),
+            subqueryload(RecipeTask.results, RecipeTaskResult.logs),
+        )
+        .order_by(RecipeTask.id)
+    )
+    if only_failed:
+        query = query.filter(RecipeTask.is_failed())
+    return {'entries': [
+        dict(_serialize_executed_task(task), results=serialize_task_results(task.results))
+        for task in query
+    ]}

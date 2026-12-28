@@ -52,7 +52,7 @@ from bkr.server.rpc.root import Root as RootRPC
 from bkr.server.system_action import SystemAction as SystemActionController
 from bkr.server.legacy.systems import SystemsController
 from bkr.server.legacy.task_actions import TaskActions
-from bkr.server.legacy.tasks import Tasks
+from bkr.server.rpc.tasks import Tasks
 from bkr.server.rpc.user import Users
 from bkr.server.util import absolute_url, url
 from bkr.server.rpc.watchdogs import Watchdogs

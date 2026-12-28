@@ -3568,28 +3568,6 @@ class RecipeTask(TaskBase):
 
     duration = property(_get_duration)
 
-    def link_id(self):
-        """ Return a link to this Executed Recipe->Task
-        """
-        return make_link(url='/recipes/%s#task%s' % (self.recipe.id, self.id),
-                         text='T:%s' % self.id)
-
-    link_id = property(link_id)
-
-    @property
-    def name_markup(self):
-        """
-        Returns HTML markup (in the form of a kid.Element) displaying the name.
-        The name is linked to the task library when applicable.
-        """
-        if self.task:
-            return make_link(url='/tasks/%s' % self.task.id,
-                             text=self.name)
-        else:
-            span = Element('span')
-            span.text = self.name
-            return span
-
     def all_logs(self, load_parent=True):
         """
         Returns an iterator all logs in this task.

@@ -87,23 +87,27 @@ var result_cell = function (column_name, result) {
     }
 };
 
+var format_duration = function (milliseconds) {
+    var duration = moment.duration(milliseconds);
+    if (Math.abs(milliseconds) < 24 * 60 * 60 * 1000)
+        return duration.format('h:mm:ss', {trim: false});
+    return duration.format(
+        Math.abs(Math.trunc(duration.asDays())) == 1 ? 'd [day], h:mm:ss' : 'd [days], h:mm:ss',
+        {trim: false});
+};
+
+window.executed_task_duration = function (task) {
+    if (task.started_at && task.finished_at)
+        return format_duration(moment(task.finished_at).diff(moment(task.started_at)));
+    if (task.started_at && task.kill_time)
+        return 'Time Remaining ' + format_duration(moment(task.kill_time).diff(moment()));
+    return '';
+};
+
 var DurationCell = Backgrid.Cell.extend({
     className: 'duration-cell',
-    format: function (milliseconds) {
-        return moment.duration(milliseconds).format(
-            Math.abs(milliseconds) < 24 * 60 * 60 * 1000 ? 'h:mm:ss' : 'd [days] h:mm:ss',
-            {trim: false});
-    },
     render: function () {
-        var started_at = this.model.get('started_at');
-        var finished_at = this.model.get('finished_at');
-        var kill_time = this.model.get('kill_time');
-        var text = '';
-        if (started_at && finished_at)
-            text = this.format(moment(finished_at).diff(moment(started_at)));
-        else if (started_at && kill_time)
-            text = 'Time Remaining ' + this.format(moment(kill_time).diff(moment()));
-        this.$el.text(text);
+        this.$el.text(executed_task_duration(this.model.attributes));
         return this;
     },
 });

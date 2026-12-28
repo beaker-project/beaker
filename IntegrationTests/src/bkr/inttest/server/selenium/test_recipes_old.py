@@ -11,7 +11,7 @@ from bkr.server.database import session
 from six import assertRegex
 from unittest import SkipTest
 
-from bkr.server.model import TaskStatus, TaskResult, RecipeTaskResult
+from bkr.server.model import TaskStatus, TaskResult, RecipeTask, RecipeTaskResult
 from bkr.inttest.server.selenium import WebDriverTestCase
 from bkr.inttest.server.webdriver_utils import login, is_text_present
 from bkr.inttest import data_setup, get_server_base
@@ -92,6 +92,50 @@ class TestRecipeView(WebDriverTestCase):
             "//table/tbody//tr[position()=6]/td//a").get_attribute('href')
         self.assertEqual(r_server_link,
                           get_server_base() + 'recipes/%s/logs/recipe_path/dummy.txt' % r.id)
+
+    def test_results_table(self):
+        started = datetime.datetime(2020, 1, 1, 10, 0, 0)
+        with session.begin():
+            library_task = data_setup.create_task()
+            recipe = data_setup.create_recipe(task_list=[library_task])
+            external_task = RecipeTask.from_fetch_url(
+                url=u'git://example.com/externaltasks/example#master', name=u'/example/<b>')
+            recipe.tasks.append(external_task)
+            data_setup.create_job_for_recipes([recipe], owner=self.user)
+            self.system.lab_controller = data_setup.create_labcontroller()
+            data_setup.mark_recipe_complete(recipe, system=self.system, server_log=True)
+            task = recipe.tasks[0]
+            task.start_time = started
+            task.finish_time = started + datetime.timedelta(minutes=62, seconds=3)
+            task.results.append(RecipeTaskResult(
+                path=task.name + u'/second', result=TaskResult.fail, score=42))
+        b = self.browser
+        self.go_to_recipe_view(recipe)
+        b.find_element_by_link_text('Show Results').click()
+        table = b.find_element_by_css_selector('#recipe-%s-results table.tasks' % recipe.id)
+        self.assertEqual(
+            [th.text for th in table.find_elements_by_css_selector('thead th')],
+            ['Run ID', 'Task', 'StartTime\n[FinishTime]\n[Duration]', 'Logs', 'Status',
+             'Result', 'Score'])
+        row = table.find_element_by_id('task%s' % task.id)
+        for text, path in [
+                (task.t_id, 'recipes/%s#task%s' % (recipe.id, task.id)),
+                (task.name, 'tasks/%s' % library_task.id),
+        ]:
+            self.assertEqual(row.find_element_by_link_text(text).get_attribute('href'),
+                             get_server_base() + path)
+        self.assertEqual(row.find_element_by_class_name('task-duration').text, '1:02:03')
+        self.assertEqual(row.find_element_by_class_name('statusCompleted').text, 'Completed')
+        self.assertEqual(row.find_element_by_class_name('resultPass').text, 'Pass')
+        second = table.find_element_by_xpath('.//tr[td[2]="second"]')
+        self.assertEqual(second.find_element_by_class_name('resultFail').text, 'Fail')
+        self.assertEqual(second.find_element_by_xpath('td[7]').text, '42')
+        first = table.find_element_by_xpath('tbody[1]/tr[2]')
+        self.assertEqual(
+            first.find_element_by_link_text('result.txt').get_attribute('href'),
+            get_server_base().rstrip('/') + task.results[0].logs[0].href)
+        external = table.find_element_by_id('task%s' % external_task.id)
+        self.assertEqual(external.find_element_by_xpath('td[2]').text, '/example/<b>')
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1072133
     def test_watchdog_time_remaining_display(self):
