@@ -92,6 +92,7 @@ def _create_env(source_dir, output_dir, **kwargs):
             'pool-create.js',
             'pools.js',
             'query-builder.js',
+            'reserve-report.js',
             'reserve-workflow.js',
             'installation-model.js',
             'task-library-model.js',
