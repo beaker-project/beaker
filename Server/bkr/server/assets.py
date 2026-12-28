@@ -82,6 +82,7 @@ def _create_env(source_dir, output_dir, **kwargs):
             'bootstrap-select-defaults.js',
             'activity-model.js',
             'activity.js',
+            'configuration.js',
             'distro-model.js',
             'distro-picker.js',
             'identity-model.js',

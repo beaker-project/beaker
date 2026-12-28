@@ -1,0 +1,29 @@
+<form class="setting">
+  <div class="modal-header">
+    <a href="#" class="close" data-dismiss="modal" aria-hidden="true">&times;</a>
+    <h3><%- name %> <small><%- description %></small></h3>
+  </div>
+  <div class="modal-body">
+    <div class="setting-values"></div>
+    <% if (readonly) { %>
+    <div class="alert">This item is read-only</div>
+    <% } else { %>
+    <label for="value">Value</label>
+    <% if (numeric) { %>
+    <input type="number" id="value" name="value" required />
+    <% } else { %>
+    <textarea id="value" name="value" class="input-block-level" rows="4"></textarea>
+    <% } %>
+    <label for="valid_from">Effective from date</label>
+    <input type="text" id="valid_from" name="valid_from" placeholder="YYYY-MM-DD HH:MM" />
+    <span class="help-block">Enter a date and time in the future, in your local time zone, or leave blank for the setting to take immediate effect.</span>
+    <% } %>
+  </div>
+  <div class="modal-footer">
+    <div class="sync-status"></div>
+    <button type="button" class="btn" data-dismiss="modal" data-loading-text="Close">Close</button>
+    <% if (!readonly) { %>
+    <button type="submit" class="btn btn-primary" data-loading-text="<i class='fa fa-spinner fa-spin'></i> Saving&hellip;">Save</button>
+    <% } %>
+  </div>
+</form>

@@ -73,6 +73,7 @@ import bkr.server.api.settings
 import bkr.server.api.tags
 import bkr.server.authentication
 import bkr.server.activity
+import bkr.server.configuration
 import bkr.server.user
 import bkr.server.group
 import bkr.server.systems
