@@ -42,6 +42,7 @@ import bkr.server.api.retention_tags
 import bkr.server.api.settings
 import bkr.server.api.systems
 import bkr.server.api.tags
+import bkr.server.api.tasks
 import bkr.server.api.watchdogs
 import bkr.server.authentication
 import bkr.server.activity
@@ -53,7 +54,6 @@ import bkr.server.system_feeds
 import bkr.server.system_rdf
 import bkr.server.group
 import bkr.server.pools
-import bkr.server.tasks
 import bkr.server.jobs
 import bkr.server.recipes
 import bkr.server.recipesets

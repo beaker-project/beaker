@@ -5,6 +5,7 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
+import pkg_resources
 import requests
 from sqlalchemy.sql import func
 from bkr.inttest import data_setup, get_server_base, DatabaseTestCase
@@ -53,7 +54,7 @@ class TaskHTTPTest(DatabaseTestCase):
         response = patch_json(get_server_base() + 'tasks/%s' % fake_id,
                               session=req_sess, data={'disabled': True})
         self.assertEqual(response.status_code, 404)
-        self.assertEqual(response.text, 'Task %s does not exist' % fake_id)
+        self.assertEqual(response.text, 'No such task with ID: %s' % fake_id)
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1614171
     def test_task_404_by_name(self):
@@ -76,3 +77,126 @@ class TaskHTTPTest(DatabaseTestCase):
         response = requests.get(get_server_base() + 'tasks/%s' % task_id)
         self.assertEqual(response.status_code, 404)
         self.assertEqual(response.text, 'No such task with ID: %s' % task_id)
+
+    def test_get_task(self):
+        with session.begin():
+            self.my_task.uploader = self.normal_user
+        response = requests.get(get_server_base() + 'tasks/%s' % self.my_task.id,
+                                headers={'Accept': 'application/json'})
+        response.raise_for_status()
+        data = response.json()
+        self.assertEqual(self.my_task.id, data['id'])
+        self.assertEqual(self.my_task.name, data['name'])
+        self.assertEqual(self.normal_user.user_name, data['uploader'])
+
+
+class TaskUploadHTTPTest(DatabaseTestCase):
+
+    def setUp(self):
+        with session.begin():
+            self.user = data_setup.create_user(password=u'upload')
+        self.s = requests.Session()
+        requests_login(self.s, self.user.user_name, u'upload')
+
+    def upload(self, rpm, filename=None, http=None):
+        content = pkg_resources.resource_string('bkr.inttest.server', 'task-rpms/' + rpm)
+        return (http or self.s).post(
+            get_server_base() + 'tasks', files={'task_rpm': (filename or rpm, content)},
+            headers={'Accept': 'application/json'})
+
+    def assert_rejected(self, status_code, message, response):
+        self.assertEqual(status_code, response.status_code, response.text)
+        self.assertEqual(message, response.text)
+
+    def test_adds_and_updates_task(self):
+        rpm = 'tmp-distribution-beaker-task_test-%s.noarch.rpm'
+        response = self.upload(rpm % '1.1-0')
+        self.assertEqual(201, response.status_code, response.text)
+        added = response.json()
+        self.assertEqual(get_server_base() + 'tasks/%s' % added['id'],
+                         response.headers['Location'])
+        self.assertEqual('/distribution/beaker/task_test', added['name'])
+        self.assertEqual('1.1-0', added['version'])
+        self.assertEqual(self.user.user_name, added['uploader'])
+
+        self.assert_rejected(
+            409, 'Failed to import because we already have ' + rpm % '1.1-0',
+            self.upload(rpm % '1.1-0'))
+        self.assert_rejected(
+            400, 'Failed to import task: Failed to import,  1.1-0 is the same version '
+            'we already have', self.upload(rpm % '1.1-0', filename='renamed.rpm'))
+
+        response = self.upload(rpm % '2.0-5')
+        self.assertEqual(201, response.status_code, response.text)
+        self.assertEqual(added['id'], response.json()['id'])
+        self.assertEqual('2.0-5', response.json()['version'])
+
+    def test_rejects_bad_uploads(self):
+        for rpm, message in (
+                ('invalid-task_file', 'error reading package header'),
+                ('tmp-distribution-beaker-long-task-RPM-1.0-1.noarch.rpm',
+                 'Task name should be <= 255 characters'),
+                ('tmp-distribution-beaker----redundant_slashes-1.0-0.noarch.rpm',
+                 'Task name must not contain redundant slashes'),
+                ('tmp-distribution-beaker-trailing_slash--1.0-0.noarch.rpm',
+                 'Task name must not end with slash')):
+            self.assert_rejected(400, 'Failed to import task: ' + message, self.upload(rpm))
+        self.assertEqual(400, self.upload('empty.rpm').status_code)
+
+    def test_rejects_bad_names(self):
+        rpm = 'invalid-task_file'
+        self.assert_rejected(400, 'Task RPM name should be <= 255 characters',
+                             self.upload(rpm, filename='x' * 256))
+        self.assert_rejected(400, 'Task RPM name must not contain slashes',
+                             self.upload(rpm, filename='../x.rpm'))
+        self.assert_rejected(400, 'No task RPM specified',
+                             self.s.post(get_server_base() + 'tasks', data={'x': 'y'}))
+
+    def test_needs_login(self):
+        self.assertEqual(401, self.upload('invalid-task_file', http=requests).status_code)
+
+
+class TaskExecutedTasksHTTPTest(DatabaseTestCase):
+
+    def setUp(self):
+        with session.begin():
+            self.task = data_setup.create_task()
+            self.old = self.create_recipe(u'BlueShoe9')
+            self.old.tasks[0].version = u'1.0-0'
+            self.new = self.create_recipe(u'BlueShoe10')
+            self.new.tasks[0].version = u'2.3-4'
+            data_setup.create_job_for_recipes([data_setup.create_recipe()])
+
+    def create_recipe(self, osmajor):
+        recipe = data_setup.create_recipe(
+            task_list=[self.task], distro_tree=data_setup.create_distro_tree(osmajor=osmajor))
+        data_setup.create_job_for_recipes([recipe])
+        return recipe
+
+    def get(self, **params):
+        response = requests.get(
+            get_server_base() + 'tasks/%s/executed-tasks/' % self.task.id,
+            params=params, headers={'Accept': 'application/json'})
+        response.raise_for_status()
+        return response.json()['entries']
+
+    def test_lists_only_this_task_newest_first(self):
+        self.assertEqual([self.new.tasks[0].id, self.old.tasks[0].id],
+                         [entry['id'] for entry in self.get()])
+
+    def test_filters(self):
+        distro = self.old.distro_tree.distro.name
+        for q in (u'version:1.0-*', u'osmajor:BlueShoe9', u'distro:%s' % distro):
+            self.assertEqual([self.old.tasks[0].id], [entry['id'] for entry in self.get(q=q)], q)
+
+    def test_includes_recipes_without_distro_tree(self):
+        with session.begin():
+            self.old.distro_tree = None
+        entry = self.get()[1]
+        self.assertEqual(self.old.tasks[0].id, entry['id'])
+        for field in ('distro_tree_id', 'distro', 'variant', 'arch'):
+            self.assertIsNone(entry[field])
+
+    def test_unknown_task(self):
+        self.assertEqual(404, requests.get(
+            get_server_base() + 'tasks/0/executed-tasks/').status_code)
