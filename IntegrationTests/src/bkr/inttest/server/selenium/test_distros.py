@@ -7,11 +7,12 @@
 import requests
 from bkr.server.database import session
 from bkr.inttest.server.selenium import WebDriverTestCase
-from bkr.inttest.server.webdriver_utils import login, delete_and_confirm
+from bkr.inttest.server.webdriver_utils import login, search_systems_grid
+from bkr.server.model import Permission
 from bkr.inttest import data_setup, with_transaction, get_server_base
 
 def go_to_distro_view(browser, distro):
-    browser.get(get_server_base() + 'distros/view?id=%s' % distro.id)
+    browser.get(get_server_base() + 'distros/%s' % distro.id)
 
 class DistroViewTest(WebDriverTestCase):
 
@@ -22,24 +23,20 @@ class DistroViewTest(WebDriverTestCase):
         self.user = data_setup.create_user(password=u'distro')
         self.browser = self.get_browser()
 
+    def add_tag(self, tag):
+        b = self.browser
+        b.find_element_by_xpath('//input[@name="tag"]').send_keys(tag)
+        b.find_element_by_xpath('//form[@class="add-tag"]//button').click()
+
     def test_can_add_tag_to_distro(self):
         b = self.browser
         login(b, data_setup.ADMIN_USER, data_setup.ADMIN_PASSWORD)
         go_to_distro_view(b, self.distro)
-        b.find_element_by_id('tags_tag_text').send_keys('HAPPY')
-        b.find_element_by_link_text('Add').click()
-        self.assertEqual(b.find_element_by_class_name('flash').text,
-                'Added Tag HAPPY')
-        b.find_element_by_xpath(
-                '//td[normalize-space(text())="HAPPY"]')
+        self.add_tag('HAPPY')
+        b.find_element_by_xpath('//div[@class="tags"]//td[text()="HAPPY"]')
         with session.begin():
             session.refresh(self.distro)
-            activity = self.distro.activity[0]
-            self.assertEqual(activity.field_name, u'Tag')
-            self.assertEqual(activity.service, u'WEBUI')
-            self.assertEqual(activity.action, u'Added')
-            self.assertEqual(activity.old_value, None)
-            self.assertEqual(activity.new_value, u'HAPPY')
+            self.assertIn(u'HAPPY', self.distro.tags)
 
     def test_tag_field_completes_existing_tags(self):
         with session.begin():
@@ -48,53 +45,63 @@ class DistroViewTest(WebDriverTestCase):
         b = self.browser
         login(b, data_setup.ADMIN_USER, data_setup.ADMIN_PASSWORD)
         go_to_distro_view(b, self.distro)
-        b.find_element_by_id('tags_tag_text').send_keys(tag[:-1])
-        b.find_element_by_xpath('//span[@id="autoCompleteResultstags_tag"]'
-                                '//span[text()="%s"]' % tag).click()
-        b.find_element_by_link_text('Add').click()
-        self.assertEqual(b.find_element_by_class_name('flash').text,
-                         'Added Tag %s' % tag)
+        b.find_element_by_xpath('//input[@name="tag"]').send_keys(tag[:-1])
+        b.find_element_by_xpath('//div[contains(@class, "tt-suggestion")]'
+                                '//*[text()="%s"]' % tag).click()
+        b.find_element_by_xpath('//form[@class="add-tag"]//button').click()
+        b.find_element_by_xpath('//div[@class="tags"]//td[text()="%s"]' % tag)
 
     def test_can_remove_tag_from_distro(self):
         b = self.browser
         login(b, data_setup.ADMIN_USER, data_setup.ADMIN_PASSWORD)
         go_to_distro_view(b, self.distro)
-        delete_and_confirm(b, '//td[normalize-space(preceding-sibling::td[1]/text())="SAD"]')
-        self.assertEqual(b.find_element_by_class_name('flash').text,
-                'Removed Tag SAD')
-        b.find_element_by_xpath('//div[@class="tags"]//table[not('
-                './/td[normalize-space(text())="SAD"])]')
+        b.find_element_by_xpath('//tr[td[1]/text()="SAD"]//button').click()
+        b.find_element_by_xpath("//button[@type='button' and .//text()='OK']").click()
+        b.find_element_by_xpath('//div[@class="tags"]//table[not(.//td[text()="SAD"])]')
         with session.begin():
             session.refresh(self.distro)
-            self.assertTrue(u'SAD' not in self.distro.tags)
-        with session.begin():
-            session.refresh(self.distro)
-            activity = self.distro.activity[0]
-            self.assertEqual(activity.field_name, u'Tag')
-            self.assertEqual(activity.service, u'WEBUI')
-            self.assertEqual(activity.action, u'Removed')
-            self.assertEqual(activity.old_value, u'SAD')
-            self.assertEqual(activity.new_value, None)
+            self.assertNotIn(u'SAD', self.distro.tags)
 
-    def test_non_admin_user_cannot_add_tag(self):
+    def test_tag_controls_are_shown_only_with_permission(self):
         b = self.browser
         login(b, self.user.user_name, 'distro')
         go_to_distro_view(b, self.distro)
-        b.find_element_by_xpath('//div[@class="tags" and not(.//a)]')
-
-        response = requests.get(get_server_base() +
-                'distros/save_tag?id=%s&tag.text=HAPPY' % self.distro.id)
-        self.assertEqual(response.status_code, 403)
-
-    def test_non_admin_user_cannot_remove_tag(self):
-        b = self.browser
-        login(b, self.user.user_name, 'distro')
+        b.find_element_by_xpath('//div[@class="tags" and .//td[text()="SAD"] and '
+                                'not(.//button) and not(.//input)]')
+        with session.begin():
+            group = data_setup.create_group()
+            group.permissions.append(Permission.by_name(u'tag_distro'))
+            group.add_member(self.user)
         go_to_distro_view(b, self.distro)
-        b.find_element_by_xpath('//div[@class="tags" and not(.//a)]')
+        self.add_tag('HAPPY')
+        b.find_element_by_xpath('//div[@class="tags"]//td[text()="HAPPY"]')
 
-        response = requests.get(get_server_base() +
-                'distros/tag_remove?id=%s&tag=SAD' % self.distro.id)
-        self.assertEqual(response.status_code, 403)
+    def test_links_by_id_still_work(self):
+        b = self.browser
+        b.get(get_server_base() + 'distros/view?id=%s' % self.distro.id)
+        b.find_element_by_xpath('//h1[text()="%s"]' % self.distro.name)
+        self.assertEqual(get_server_base() + 'distros/%s' % self.distro.id, b.current_url)
+        for path in ('distros/view?id=0', 'distros/view?id=x', 'distros/view'):
+            self.assertEqual(404, requests.get(get_server_base() + path).status_code)
+
+    def test_executed_tasks(self):
+        with session.begin():
+            lc = data_setup.create_labcontroller()
+            tree = data_setup.create_distro_tree(distro=self.distro)
+            recipes = [data_setup.create_recipe(distro_tree=tree) for _ in range(2)]
+            for recipe in recipes:
+                data_setup.create_job_for_recipes([recipe])
+                data_setup.mark_recipe_complete(recipe, lab_controller=lc)
+        b = self.browser
+        go_to_distro_view(b, self.distro)
+        row = ('//div[@id="executed-tasks"]//tbody/tr[td[1]/a/text()="%s" and '
+               'td[2]="%s" and td[5]/a/text()="%s"]')
+        for recipe in recipes:
+            b.find_element_by_xpath(
+                row % (recipe.tasks[0].t_id, recipe.tasks[0].name, recipe.resource.fqdn))
+        search_systems_grid(b, u'system:%s' % recipes[0].resource.fqdn)
+        b.find_element_by_xpath('//div[@id="executed-tasks"]//tbody[count(tr)=1]/tr[td[1]/a/'
+                                'text()="%s"]' % recipes[0].tasks[0].t_id)
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=830940
     def test_provision_links_arent_shown_for_expired_trees(self):

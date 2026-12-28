@@ -1,0 +1,27 @@
+<table class="table table-striped">
+  <thead><tr><th>Tag</th><th></th></tr></thead>
+  <tbody>
+    <% if (can_edit) { %>
+      <tr>
+        <td colspan="2">
+          <form class="add-tag">
+            <div class="input-append">
+              <input type="text" name="tag" required />
+              <button class="btn" type="submit" data-loading-text="<i class='fa fa-spinner fa-spin'></i> Adding&hellip;"><i class="fa fa-plus"></i> Add</button>
+            </div>
+          </form>
+        </td>
+      </tr>
+    <% } %>
+    <% _.each(tags, function (tag) { %>
+      <tr>
+        <td><%- tag %></td>
+        <td>
+          <% if (can_edit) { %>
+            <button type="button" class="btn remove-tag" data-tag="<%- tag %>" data-loading-text="<i class='fa fa-spinner fa-spin'></i> Removing&hellip;"><i class="fa fa-times"></i> Remove</button>
+          <% } %>
+        </td>
+      </tr>
+    <% }) %>
+  </tbody>
+</table>

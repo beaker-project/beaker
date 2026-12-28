@@ -58,28 +58,6 @@ class AutoCompleteTextField(widgets.AutoCompleteTextField):
     </span>
     """
 
-class AutoCompleteField(widgets.AutoCompleteField):
-    """Text field with auto complete functionality and hidden key field."""
-
-    template = """
-    <span xmlns:py="http://purl.org/kid/ns#" id="${field_id}" class="${field_class}">
-    <script type="text/javascript">
-        AutoCompleteManager${field_id} = new AutoCompleteManager('${field_id}',
-        '${text_field.field_id}', '${hidden_field.field_id}',
-        '${search_controller}', '${search_param}', '${result_name}',${str(only_suggest).lower()},
-        '${show_spinner and tg.url('/tg_widgets/turbogears.widgets/spinner.gif') or None}',
-        ${complete_delay}, ${str(take_focus).lower()}, ${min_chars});
-        addLoadEvent(AutoCompleteManager${field_id}.initialize);
-    </script>
-    ${text_field.display(value_for(text_field), **params_for(text_field))}
-    <img py:if="show_spinner" id="autoCompleteSpinner${field_id}"
-        src="${tg.url('/tg_widgets/turbogears.widgets/spinnerstopped.png')}" alt=""/>
-    <span class="autoTextResults" id="autoCompleteResults${field_id}"/>
-    ${hidden_field.display(value_for(hidden_field), **params_for(hidden_field))}
-    </span>
-    """
-
-
 class Hostname(validators.Regex):
     messages = {'invalid': 'The supplied value is not a valid hostname'}
     def __init__(self, **kwargs):
@@ -751,30 +729,6 @@ class SystemKeys(Form):
                 d['options'].get('key_values_int', []), 
                 d['options'].get('key_values_string', [])),
                 key=lambda kv: (kv.key.key_name, kv.key_value))
-
-class DistroTags(Form):
-    template = "bkr.server.templates.distro_tags"
-    member_widgets = ["id", "tag", "delete_link"]
-    javascript = [LocalJSLink('bkr', '/static/javascript/util.js'),
-        LocalJSLink('bkr', '/static/javascript/magic_forms.js')]
-    params = ['options', 'readonly', 'tags']
-
-    def __init__(self, *args, **kw):
-        super(DistroTags, self).__init__(*args, **kw)
-        self.id    = HiddenField(name="id")
-        self.delete_link = DeleteLinkWidgetForm()
-        self.tag = AutoCompleteField(name='tag',
-                                      search_controller="/tags/by_tag",
-                                      search_param="tag",
-                                      result_name="tags")
-
-    def update_params(self, d):
-        super(DistroTags, self).update_params(d)
-        if 'readonly' in d['options']:
-            d['readonly'] = d['options']['readonly']
-        if 'tags' in d['options']:
-            d['tags'] = d['options']['tags']
-
 
 class SystemInstallOptions(Form):
     javascript = [LocalJSLink('bkr', '/static/javascript/install_options.js')]

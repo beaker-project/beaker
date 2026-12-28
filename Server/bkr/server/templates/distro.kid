@@ -5,6 +5,14 @@
  <head>
   <meta content="text/html; charset=UTF-8" http-equiv="content-type" py:replace="''"/>
   <title>${value.name}</title>
+  <script type="text/javascript">
+    var distro = new Distro(${tg.to_json(distro)});
+    distro.url = ${tg.to_json(url)};
+    $(function () {
+        new DistroTagsEditor({model: distro, el: $('.tags'), can_edit: ${tg.to_json(can_edit)}});
+        new DistroExecutedTasksView({model: distro, el: $('#executed-tasks')});
+    });
+  </script>
  </head>
 
 
@@ -51,18 +59,9 @@
   </tbody>
 </table>
 
-  <div class="tags"><h2>Tags</h2>
-   ${form.display(method='get', action=action, value=value, options=options)}
-  </div>
-  <div><h2>Executed Tasks</h2>
-    ${form_task.display(
-    value=value_task,
-    options=options,
-    action=action_task,
-    target_dom='task_items',
-    update='task_items',
-    )}
-    <div id="task_items">&nbsp;</div>
-  </div>
+  <h2>Tags</h2>
+  <div class="tags"></div>
+  <h2>Executed Tasks</h2>
+  <div id="executed-tasks"></div>
  </body>
 </html>

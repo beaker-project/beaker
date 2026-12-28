@@ -646,7 +646,7 @@ class Distro(DeclarativeMappedObject, ActivityMixin):
 
     @property
     def link(self):
-        return make_link(url = '/distros/view?id=%s' % self.id,
+        return make_link(url = '/distros/%s' % self.id,
                          text = self.name)
 
     def expire(self, service=u'XMLRPC'):
@@ -892,13 +892,6 @@ class DistroTag(DeclarativeMappedObject):
         A class method to lookup tags
         """
         return cls.query.filter(DistroTag.tag == tag).one()
-
-    @classmethod
-    def list_by_tag(cls, tag):
-        """
-        A class method that can be used to search tags
-        """
-        return cls.query.filter(DistroTag.tag.like('%s%%' % tag))
 
     @classmethod
     def used(cls, query=None):

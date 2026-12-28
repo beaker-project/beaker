@@ -15,7 +15,7 @@ var DistroCell = Backgrid.StringCell.extend({
     className: 'distro-cell',
     render: function () {
         this.$el.empty().append($('<a/>')
-            .attr('href', beaker_url_prefix + 'distros/view?id=' + this.model.get('id'))
+            .attr('href', beaker_url_prefix + 'distros/' + this.model.get('id'))
             .text(this.model.get(this.column.get('name'))));
         return this;
     },
