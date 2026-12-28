@@ -3,7 +3,7 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-from flask import make_response, request
+from flask import request
 
 from bkr.server import identity
 from bkr.server.api.systems import list_systems
@@ -81,10 +81,7 @@ def redirect_form_searches(searches, **params):
 
 
 def render_systems_grid(title, message=None, view_options=None, **template_vars):
-    """Render a page with a grid of systems.
-
-    The message left by a redirect from another page is shown, if there is one.
-    """
+    """Render a page with a grid of systems."""
     logged_in = identity.current.user is not None
     options = {
         'keys': [{'name': key.key_name, 'numeric': bool(key.numeric)}
@@ -94,7 +91,7 @@ def render_systems_grid(title, message=None, view_options=None, **template_vars)
     options.update(view_options or {})
     data = {
         'title': title,
-        'tg_flash': request.cookies.get('tg_flash') or message,
+        'tg_flash': message,
         'grid_collection_type': 'Systems',
         'grid_view_type': 'SystemsView',
         'grid_view_options': options,
@@ -102,10 +99,7 @@ def render_systems_grid(title, message=None, view_options=None, **template_vars)
         'grid_add_view_type': 'SystemAddModal' if logged_in else 'null',
     }
     data.update(template_vars)
-    response = make_response(render_tg_template('bkr.server.templates.backgrid', data))
-    if 'tg_flash' in request.cookies:
-        response.delete_cookie('tg_flash')
-    return response
+    return render_tg_template('bkr.server.templates.backgrid', data)
 
 
 def render_systems_page(title, scope, form_searches):

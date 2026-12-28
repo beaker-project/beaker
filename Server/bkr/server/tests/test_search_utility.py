@@ -8,7 +8,7 @@ import unittest
 from decimal import Decimal
 
 import datetime
-from sqlalchemy.sql import and_, or_
+from sqlalchemy.sql import and_, not_, or_
 from sqlalchemy.sql.expression import true, false
 
 from bkr.server.model import User, System, LabInfo, Device
@@ -71,7 +71,18 @@ class LuceneQueryTest(unittest.TestCase):
         clause = lucene_to_sqlalchemy(u'-user_name:rmancy',
                 {'user_name': User.user_name},
                 [User.user_name])
-        self.assert_clause_equals(clause, User.user_name != u'rmancy')
+        self.assert_clause_equals(clause,
+                or_(User.user_name != u'rmancy', User.user_name == None))
+        clause = lucene_to_sqlalchemy(u'-rmancy',
+                {'user_name': User.user_name, 'display_name': User.display_name},
+                [User.user_name, User.display_name])
+        self.assert_clause_equals(clause,
+                and_(or_(User.user_name != u'rmancy', User.user_name == None),
+                     or_(User.display_name != u'rmancy', User.display_name == None)))
+        clause = lucene_to_sqlalchemy(u'-device.driver:e1000',
+                {'device.driver': (System.devices, Device.driver)}, [])
+        self.assert_clause_equals(clause,
+                not_(System.devices.any(Device.driver == u'e1000')))
 
     def test_integer_column(self):
         clause = lucene_to_sqlalchemy(u'memory:1024',
@@ -239,7 +250,8 @@ class LuceneQueryTest(unittest.TestCase):
         self.assert_clause_equals(clause, User.user_name != None)
         clause = lucene_to_sqlalchemy(u'-user:*',
                 {'user': User.user_name}, [User.user_name])
-        self.assert_clause_equals(clause, User.user_name == None)
+        self.assert_clause_equals(clause,
+                or_(User.user_name == None, User.user_name == None))
 
     def test_collection_relationship(self):
         clause = lucene_to_sqlalchemy(u'device.driver:e1000',

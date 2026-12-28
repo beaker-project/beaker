@@ -797,6 +797,12 @@ class JobListHTTPTest(DatabaseTestCase):
                              [self.other_job.id], query)
             self.assertEqual(self.get_ids(q='id:%s %s' % (self.job.id, query)), [], query)
 
+    def test_negative_search_includes_jobs_without_a_whiteboard(self):
+        with session.begin():
+            self.other_job.whiteboard = None
+        self.assertEqual(self.get_ids(q='id:%s -whiteboard:foo' % self.other_job.id),
+                         [self.other_job.id])
+
     def test_sorting(self):
         with session.begin():
             self.other_job.owner = self.owner

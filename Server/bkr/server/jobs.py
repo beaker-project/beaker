@@ -60,25 +60,17 @@ def _search_form_terms():
 
 
 def render_jobs_page(title, *criteria):
-    """Render the page listing the jobs which match all the criteria.
-
-    The message left by a redirect from another page is shown, if there is one.
-    """
     with convert_internal_errors():
         terms = _search_form_terms()
     if terms:
         return redirect_to_search(terms)
-    response = make_response(render_tg_template('bkr.server.templates.backgrid', {
+    return render_tg_template('bkr.server.templates.backgrid', {
         'title': title,
-        'tg_flash': request.cookies.get('tg_flash'),
         'grid_collection_type': 'Jobs',
         'grid_collection_data': list_jobs(*criteria),
         'grid_collection_url': url(request.path),
         'grid_view_type': 'JobsView',
-    }))
-    if 'tg_flash' in request.cookies:
-        response.delete_cookie('tg_flash')
-    return response
+    })
 
 
 def _get_job_by_id(id):
