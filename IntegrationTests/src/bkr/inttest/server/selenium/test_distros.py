@@ -41,6 +41,20 @@ class DistroViewTest(WebDriverTestCase):
             self.assertEqual(activity.old_value, None)
             self.assertEqual(activity.new_value, u'HAPPY')
 
+    def test_tag_field_completes_existing_tags(self):
+        with session.begin():
+            tag = data_setup.unique_name(u'COMPLETE%s')
+            data_setup.create_distro(tags=[tag])
+        b = self.browser
+        login(b, data_setup.ADMIN_USER, data_setup.ADMIN_PASSWORD)
+        go_to_distro_view(b, self.distro)
+        b.find_element_by_id('tags_tag_text').send_keys(tag[:-1])
+        b.find_element_by_xpath('//span[@id="autoCompleteResultstags_tag"]'
+                                '//span[text()="%s"]' % tag).click()
+        b.find_element_by_link_text('Add').click()
+        self.assertEqual(b.find_element_by_class_name('flash').text,
+                         'Added Tag %s' % tag)
+
     def test_can_remove_tag_from_distro(self):
         b = self.browser
         login(b, data_setup.ADMIN_USER, data_setup.ADMIN_PASSWORD)

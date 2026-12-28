@@ -61,7 +61,6 @@ from bkr.server.rpc.reserve_workflow import ReserveWorkflow
 from bkr.server.rpc.root import Root as RootRPC
 from bkr.server.system_action import SystemAction as SystemActionController
 from bkr.server.legacy.systems import SystemsController
-from bkr.server.tag import Tags
 from bkr.server.legacy.task_actions import TaskActions
 from bkr.server.legacy.tasks import Tasks
 from bkr.server.rpc.user import Users
@@ -150,7 +149,6 @@ class Devices:
 class Root(RPCRoot, RootRPC):
     devices = Devices()
     groups = Groups()
-    tags = Tags()
     labcontrollers = LabControllers()
     distros = Distros()
     distrotrees = DistroTrees()
