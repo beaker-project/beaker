@@ -175,11 +175,23 @@ def _systems_in_scope(scope):
     return query
 
 
+def search_systems(scope, q=None):
+    """Return a query for the systems in the given scope which match the search."""
+    query = _systems_in_scope(scope)
+    if q:
+        columns = _search_columns(q)
+        query = query.filter(lucene_to_sqlalchemy(
+            q, search_columns=columns,
+            default_columns=[columns[name] for name in _DEFAULT_SEARCH_FIELDS]))
+    return query
+
+
 def list_systems(scope):
     """Return one page of systems, filtered and sorted by the query string."""
     owner, user, loaned = aliased(User), aliased(User), aliased(User)
+    q = request.args.get('q')
     query = (
-        _systems_in_scope(scope)
+        search_systems(scope, q)
         .outerjoin(owner, System.owner)
         .outerjoin(user, System.user)
         .outerjoin(loaned, System.loaned)
@@ -206,12 +218,6 @@ def list_systems(scope):
         )
         .order_by(System.fqdn)
     )
-    q = request.args.get('q')
-    if q:
-        columns = _search_columns(q)
-        query = query.filter(lucene_to_sqlalchemy(
-            q, search_columns=columns,
-            default_columns=[columns[name] for name in _DEFAULT_SEARCH_FIELDS]))
     sort_columns = {
         'id': System.id,
         'fqdn': System.fqdn,

@@ -7,7 +7,7 @@
 from bkr.server.model import SystemStatus
 from bkr.inttest.server.selenium import WebDriverTestCase
 from bkr.inttest.server.webdriver_utils import login, \
-        search_for_system, check_system_search_results
+        search_systems_grid, check_systems_grid
 from bkr.server.database import session
 from bkr.inttest import data_setup, get_server_base
 
@@ -50,8 +50,8 @@ class SystemAvailabilityTest(WebDriverTestCase):
         """
         b = self.browser
         b.get(get_server_base() + 'available')
-        search_for_system(b, system)
-        check_system_search_results(b, present=[system])
+        search_systems_grid(b, u'fqdn:%s' % system.fqdn)
+        check_systems_grid(b, present=[system])
 
     def check_system_is_free(self, system):
         """
@@ -61,8 +61,8 @@ class SystemAvailabilityTest(WebDriverTestCase):
         """
         b = self.browser
         b.get(get_server_base() + 'free')
-        search_for_system(b, system)
-        check_system_search_results(b, present=[system])
+        search_systems_grid(b, u'fqdn:%s' % system.fqdn)
+        check_systems_grid(b, present=[system])
 
     def go_to_system_view(self, system):
         self.browser.get(get_server_base() + 'view/%s' % system.fqdn)

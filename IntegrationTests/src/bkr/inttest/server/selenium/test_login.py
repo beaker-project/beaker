@@ -35,9 +35,7 @@ class LoginTest(WebDriverTestCase):
 
         # Go to the system page
         b = self.browser
-        b.get(get_server_base())
-        b.find_element_by_name('simplesearch').send_keys(system.fqdn)
-        b.find_element_by_id('simpleform').submit()
+        b.get(get_server_base() + '?q=fqdn:%s' % system.fqdn)
         b.find_element_by_link_text(system.fqdn).click()
         b.find_element_by_xpath('//title[text()="%s"]' % system.fqdn)
 

@@ -1,0 +1,26 @@
+// This program is free software; you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation; either version 2 of the License, or
+// (at your option) any later version.
+
+.systems-grid {
+    .backgrid th:not(.renderable), .backgrid td:not(.renderable) {
+        display: none;
+    }
+    .toggle-columns {
+        float: left;
+        margin-left: 0.5em;
+    }
+    .system-columns {
+        clear: both;
+        ul {
+            margin: 0;
+            list-style: none;
+            column-width: 12em;
+            -moz-column-width: 12em;
+        }
+        a {
+            margin-right: 1em;
+        }
+    }
+}

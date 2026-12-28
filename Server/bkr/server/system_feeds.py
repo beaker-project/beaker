@@ -4,34 +4,27 @@
 # (at your option) any later version.
 
 """
-Atom feeds of systems and RDF descriptions of a system, as used by the
-Beaker client. On Python 2 the same URLs are served by the legacy web UI.
+Atom feeds of systems, as used by the Beaker client. On Python 2 the same URLs
+also serve the web UI pages.
 """
 
 import lxml.etree
-import rdflib.graph
-from flask import Response, abort, redirect, request
+import six
+from flask import Response, abort, request
 from formencode.variabledecode import variable_decode
 from lxml.builder import ElementMaker
-from six.moves import urllib
 
-from bkr.server import identity, rdf
 from bkr.server import search_utility as su
+from bkr.server.api.systems import search_systems
 from bkr.server.app import app
-from bkr.server.bexceptions import DatabaseLookupError
-from bkr.server.flask_util import NotFound404, auth_required, \
-    convert_internal_errors
-from bkr.server.model import System, SystemStatus
+from bkr.server.flask_util import auth_required, convert_internal_errors
+from bkr.server.model import System
 from bkr.server.needpropertyxml import XmlHost
+from bkr.server.system_list import render_systems_page
 from bkr.server.util import absolute_url
 
 ATOM_NAMESPACE = 'http://www.w3.org/2005/Atom'
 E = ElementMaker(namespace=ATOM_NAMESPACE, nsmap={None: ATOM_NAMESPACE})
-
-RDF_FORMATS = {
-    'rdfxml': ('pretty-xml', 'application/rdf+xml'),
-    'turtle': ('turtle', 'application/x-turtle'),
-}
 
 SORT_COLUMNS = {
     'fqdn': System.fqdn,
@@ -101,10 +94,26 @@ def _system_entry(system):
     return entry
 
 
-def _systems_feed(title, query):
-    if request.args.get('tg_format') != 'atom':
-        abort(404)
+def _wants_atom():
+    tg_format = request.args.get('tg_format')
+    if tg_format:
+        return tg_format == 'atom'
+    return request.accept_mimetypes.best_match(
+        ['text/html', 'application/atom+xml']) == 'application/atom+xml'
+
+
+def _systems_response(title, scope):
     args = variable_decode(request.args.to_dict())
+    if not _wants_atom():
+        if six.PY3:
+            abort(404)
+        with convert_internal_errors():
+            searches = _requested_searches(args)
+        return render_systems_page(title, scope, searches)
+    return _systems_feed(title, search_systems(scope, args.get('q')), args)
+
+
+def _systems_feed(title, query, args):
     with convert_internal_errors():
         systems = _sort_and_limit(_filter_systems(query, args), args).all()
     feed = E.feed(
@@ -117,57 +126,29 @@ def _systems_feed(title, query):
         mimetype='application/atom+xml')
 
 
-def _reservable_systems():
-    user = identity.current.user
-    return System.all(user)\
-        .filter(System.can_reserve(user))\
-        .filter(System.status.in_([SystemStatus.automated, SystemStatus.manual]))
-
-
 @app.route('/', methods=['GET'])
-def all_systems_feed():
-    return _systems_feed(u'Systems', System.all(identity.current.user)
-                         .filter(System.status != SystemStatus.removed))
+def all_systems():
+    return _systems_response(u'Systems', 'all')
 
 
-@app.route('/available', methods=['GET'])
+@app.route('/available/', methods=['GET'], strict_slashes=False)
 @auth_required
-def available_systems_feed():
-    return _systems_feed(u'Available Systems', _reservable_systems())
+def available_systems():
+    return _systems_response(u'Available Systems', 'available')
 
 
-@app.route('/free', methods=['GET'])
+@app.route('/free/', methods=['GET'], strict_slashes=False)
 @auth_required
-def free_systems_feed():
-    return _systems_feed(u'Free Systems', _reservable_systems()
-                         .filter(System.is_free(identity.current.user)))
+def free_systems():
+    return _systems_response(u'Free Systems', 'free')
 
 
-@app.route('/removed', methods=['GET'])
-def removed_systems_feed():
-    return _systems_feed(u'Removed Systems', System.all(identity.current.user)
-                         .filter(System.status == SystemStatus.removed))
+@app.route('/removed/', methods=['GET'], strict_slashes=False)
+def removed_systems():
+    return _systems_response(u'Removed Systems', 'removed')
 
 
-@app.route('/mine', methods=['GET'])
+@app.route('/mine/', methods=['GET'], strict_slashes=False)
 @auth_required
-def my_systems_feed():
-    return _systems_feed(u'My Systems', System.mine(identity.current.user)
-                         .filter(System.status != SystemStatus.removed))
-
-
-@app.route('/view/<fqdn>', methods=['GET'])
-def view_system(fqdn):
-    tg_format = request.args.get('tg_format')
-    if tg_format not in RDF_FORMATS:
-        return redirect(absolute_url(
-            '/systems/%s/' % urllib.parse.quote(fqdn.encode('utf8'), '')))
-    try:
-        system = System.by_fqdn(fqdn, identity.current.user)
-    except DatabaseLookupError:
-        raise NotFound404('System not found')
-    graph = rdflib.graph.Graph()
-    rdf.describe_system(system, graph)
-    rdf.bind_namespaces(graph)
-    rdflib_format, mimetype = RDF_FORMATS[tg_format]
-    return Response(graph.serialize(format=rdflib_format), mimetype=mimetype)
+def my_systems():
+    return _systems_response(u'My Systems', 'mine')

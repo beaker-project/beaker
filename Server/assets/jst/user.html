@@ -24,21 +24,21 @@
       <% if (reservation_count == 0) { %>
         0 systems reserved
       <% } else { %>
-        <a href="<%- beaker_url_prefix %>reports/?systemsearch-0.table=System%2FUser&systemsearch-0.operation=is&systemsearch-0.value=<%- user_name %>"><%- reservation_count %> system<% if (reservation_count != 1) { %>s<% } %> reserved</a>
+        <a href="<%- beaker_url_prefix %>reports/?q=user:<%- user_name %>"><%- reservation_count %> system<% if (reservation_count != 1) { %>s<% } %> reserved</a>
       <% } %>
     </li>
     <li>
       <% if (loan_count == 0) { %>
         0 outstanding system loans
       <% } else { %>
-        <a href="<%- beaker_url_prefix %>?systemsearch-0.table=System%2FLoanedTo&systemsearch-0.operation=is&systemsearch-0.value=<%- user_name %>"><%- loan_count %> outstanding system loan<% if (loan_count != 1) { %>s<% } %></a>
+        <a href="<%- beaker_url_prefix %>?q=loaned_to:<%- user_name %>"><%- loan_count %> outstanding system loan<% if (loan_count != 1) { %>s<% } %></a>
       <% } %>
     </li>
     <li>
       <% if (owned_system_count == 0) { %>
         Owner of 0 systems
       <% } else { %>
-        <a href="<%- beaker_url_prefix %>?systemsearch-0.table=System%2FOwner&systemsearch-0.operation=is&systemsearch-0.value=<%- user_name %>">Owner of <%- owned_system_count %> system<% if (owned_system_count != 1) { %>s<% } %></a>
+        <a href="<%- beaker_url_prefix %>?q=owner:<%- user_name %>">Owner of <%- owned_system_count %> system<% if (owned_system_count != 1) { %>s<% } %></a>
       <% } %>
     </li>
     <li>

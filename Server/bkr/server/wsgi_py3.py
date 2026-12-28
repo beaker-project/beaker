@@ -46,6 +46,7 @@ import bkr.server.user
 import bkr.server.labcontroller
 import bkr.server.systems
 import bkr.server.system_feeds
+import bkr.server.system_rdf
 import bkr.server.group
 import bkr.server.pools
 import bkr.server.tasks
