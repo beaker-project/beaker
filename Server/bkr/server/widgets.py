@@ -19,7 +19,7 @@ from turbogears.widgets import (Form, TextField, SubmitButton, TextArea, Label,
                                 SingleSelectField, CheckBox, 
                                 HiddenField, RemoteForm, JSLink,
                                 Widget, TableForm, FormField, CompoundFormField,
-                                static, PaginateDataGrid, DataGrid, RepeatingFormField,
+                                static, DataGrid, RepeatingFormField,
                                 CompoundWidget, AjaxGrid, CSSLink,
                                 Button,
                                 RepeatingFieldSet, SelectionField, WidgetsList,
@@ -173,168 +173,15 @@ class RadioButtonList(SelectionField):
     """
     _selected_verb = 'checked'
 
-class UnmangledHiddenField(HiddenField):
-
-    @property
-    def field_id(self):
-        return self.name
-
-    def update_params(self, d):
-        super(UnmangledHiddenField, self).update_params(d)
-        d['name'] = self.name
-
-
-class DeleteLinkWidget(Widget):
-    javascript = [LocalJSLink('bkr', '/static/javascript/jquery-ui-1.9.2.min.js', order=3),
-        LocalJSLink('bkr', '/static/javascript/util.js')]
-    css =  [LocalCSSLink('bkr', '/static/css/smoothness/jquery-ui.css')]
-    params = ['msg', 'action_text', 'show_icon']
-    msg = None
-    action_text = u'Delete'
-    show_icon = True
-
-class DoAndConfirmForm(Form):
-    """Generic confirmation dialogue
-
-
-    DoAndConfirmForm is a way of providing consistent look and feel
-    for confirmation dialogue boxes. It provides either a href anchor
-    or button element.
-
-    XXX This could be further rationalised with DeleteLinkWidgetForm
-    """
-
-    template = "bkr.server.templates.do_and_confirm"
-    params = ['msg', 'action_text', 'look']
-
-    def __init__(self, *args, **kw):
-        self.javascript.extend([LocalJSLink('bkr', '/static/javascript/jquery-ui-1.9.2.min.js', order=3),
-            LocalJSLink('bkr', '/static/javascript/util.js'),])
-        self.css.append(LocalCSSLink('bkr', '/static/css/smoothness/jquery-ui.css'))
-
-    def update_params(self, d):
-        super(DoAndConfirmForm, self).update_params(d)
-        form_args = d['value']
-        d['hidden_fields'] = []
-        for id, val in form_args.items():
-            hidden_field = UnmangledHiddenField(id, attrs={'value' : val })
-            d['hidden_fields'].append(hidden_field)
-
-class DeleteLinkWidgetForm(Form, DeleteLinkWidget):
-    template = """
-    <span xmlns:py='http://purl.org/kid/ns#' py:strip='1'>
-      <form action="${action}" method="post">
-        <script>
-          var action = function(form_node) { return function() { form_node.submit(); }}
-          var job_delete = function (form_node) {
-            do_and_confirm_form('${msg}', 'delete', action(form_node));
-          }
-        </script>
-        <span py:for="field in hidden_fields"
-          py:replace="field.display()"/>
-            <a href="#" onclick="javascript:job_delete(this.parentNode);return false;" 
-               class="btn">
-              <i class="fa fa-times" py:if="show_icon"/> ${action_text}
-            </a>
-      </form>
-    </span>
-    """
-    params = ['msg', 'action_text']
-
-    def update_params(self, d):
-        super(DeleteLinkWidgetForm, self).update_params(d)
-        form_args = d['value']
-        d['hidden_fields'] = []
-        for id, val in form_args.items():
-            hidden_field = UnmangledHiddenField(id, attrs={'value' : val })
-            d['hidden_fields'].append(hidden_field)
-
-
-class DeleteLinkWidgetAJAX(DeleteLinkWidget):
-
-    template="""<a xmlns:py='http://purl.org/kid/ns#' class="btn" href="#"
-        onclick="javascript:do_and_confirm_ajax('${action}', ${data}, ${callback},
-        '${msg}', '${action_type}');return false">
-            <i class="fa fa-times" py:if="show_icon"/> ${action_text}
-        </a>"""
-    params = ['data', 'callback', 'action_type']
-
-    def display(self, value=None, **params):
-        missing = [(i, True) for i in ['action', 'data', 'callback']
-                      if not params.get(i)]
-        if any(missing):
-            raise ValueError('Missing arguments to %s: %s' %
-                (self.__class__.__name__, ','.join(dict(missing).keys())))
-        params['action_type'] = params.get('action_type', 'delete')
-        params['data'] = jsonify_for_html(params['data'])
-        return super(DeleteLinkWidgetAJAX, self).display(value, **params)
-
-
-class MyButton(Button):
-    template="bkr.server.templates.my_button"
-    params = ['type', 'button_label', 'name']
-    def __init__(self, name, type="submit", button_label=None, *args, **kw):
-        super(MyButton,self).__init__(*args, **kw)
-        self.type = type
-        self.name = name
-        self.button_label = button_label
-
-    def display(self, value=None, **params):
-        if 'options' in params:
-            if 'label' in params['options']:
-                params['button_label'] = params['options']['label']
-            if 'name' in params['options']:
-                params['name'] = params['options']['name']
-        return super(MyButton,self).display(value,**params)
-
 class BeakerDataGrid(DataGrid):
     template = "bkr.server.templates.beaker_datagrid"
     name = "beaker_datagrid"
-
-
-class myPaginateDataGrid(PaginateDataGrid):
-    template = "bkr.server.templates.my_paginate_datagrid"
-    params = ['add_action']
-
-class SingleSelectFieldJSON(SingleSelectField):
-    params = ['for_column']
-    def __init__(self,*args,**kw):
-        super(SingleSelectFieldJSON, self).__init__(*args, **kw)
-
-        if 'for_column' in kw:
-            self.for_column = kw['for_column']
-
-    def __json__(self):
-        return_dict = {}
-        return_dict['field_id'] = self.field_id
-        return_dict['name'] = self.name
-        if hasattr(self,'for_column'):
-            return_dict['column'] = self.for_column
-        return return_dict
-
-
-class TextFieldJSON(TextField):
-    def __json__(self):
-        return {
-                'field_id' : self.field_id,             
-               }
 
 
 class NestedGrid(CompoundWidget):
     template = "bkr.server.templates.inner_grid" 
     params = ['inner_list']
 
-
-class JobQuickSearch(CompoundWidget):
-    template = 'bkr.server.templates.quick_search'
-    member_widgets = ['status_running','status_queued']
-
-    def __init__(self,*args,**kw): 
-        self.status_running = Button(default="Status is Running",
-                                     name='status_running',
-                                     attrs = {'onclick' : "document.location.href('./?jobsearch-0.table=Status&jobsearch-0.operation=is&jobsearch-0.value=Running&Search=Search')" })
-
-        self.status_queued = Button(default="Status is Queued", name='status_queued')
 
 class AckPanel(RadioButtonList):
 
@@ -372,113 +219,6 @@ class AckPanel(RadioButtonList):
         params['widget_name'] = 'response_box_%s' % rs_id
         params['options'] = the_opts
         return super(AckPanel, self).display(value, *args, **params)
-
-class SearchBar(RepeatingFormField):
-    """Search Bar""" 
-    css = [LocalCSSLink('bkr', '/static/css/smoothness/jquery-ui.css')]
-    javascript = [LocalJSLink('bkr', '/static/javascript/search_object.js'),
-                  LocalJSLink('bkr', '/static/javascript/searchbar_v11.js'),
-                  LocalJSLink('bkr','/static/javascript/jquery-ui-1.9.2.min.js', order=3),]
-    template = "bkr.server.templates.search_bar"
-
-    params = ['repetitions', 'search_object', 'form_attrs', 'search_controller',
-              'simplesearch','quickly_searches',
-              'advanced', 'simple',
-              'extra_hiddens',
-              'extra_callbacks_stringified', 'table_search_controllers',
-              'table_search_controllers_stringified', 'quick_searches',
-              'simplesearch_label',
-              'date_picker']
-
-    form_attrs = {}
-    simplesearch = None
-
-    def __init__(self, table, search_controller=None, extra_selects=None,
-            extra_inputs=None, extra_hiddens=None,
-            *args, **kw):
-        super(SearchBar,self).__init__(*args, **kw)
-        self.search_controller=search_controller
-        self.repetitions = 1
-        self.extra_hiddens = extra_hiddens
-        table_field = SingleSelectFieldJSON(name="table",
-                options=sorted(table.keys()),
-                validator=validators.NotEmpty())
-        operation_field = SingleSelectFieldJSON(name="operation", options=[None], validator=validators.NotEmpty())
-        value_field = TextFieldJSON(name="value")
-
-        self.fields = [table_field, operation_field, value_field]
-        new_selects = []
-        self.extra_callbacks = {} 
-        self.search_object = jsonify_for_html(table)
-            
-        if extra_selects is not None: 
-            new_class = [] 
-            for elem in extra_selects:
-                if 'display' in elem:
-                    if elem['display'] == 'none':
-                        new_class.append('hide_parent')
-                callback = elem.get('callback',None)
-                if callback:
-                    self.extra_callbacks[elem['name']] = callback 
-                new_select = SingleSelectFieldJSON(name=elem['name'],options=[None], css_classes = new_class, validator=validators.NotEmpty(),for_column=elem['column'] )
-                if elem['name'] == 'keyvalue':
-                    self.keyvaluevalue = new_select
- 
-                if 'pos' in elem:
-                    self.fields.insert(elem['pos'] - 1,new_select)
-                else:
-                    self.fields.append(new_select) 
-
-        new_inputs = []
-        if extra_inputs is not None:
-            for the_name in extra_inputs:
-                new_input = TextField(name=the_name,display='none')
-                new_inputs.append(new_input) 
-
-        if 'simplesearch_label' in kw:
-            self.simplesearch_label = kw['simplesearch_label']
-        else:
-            self.simplesearch_label = 'Search'
-
-        self.quickly_searches = []
-        if 'quick_searches' in kw:
-            if kw['quick_searches'] is not None: 
-                for elem,name in kw['quick_searches']:
-                    vals = elem.split('-')
-                    if len(vals) != 3:
-                        log.error('Quick searches expects vals as <column>-<operation>-<value>. The following is incorrect: %s' % (elem)) 
-                    else: 
-                        self.quickly_searches.append((name, '%s-%s-%s' % (vals[0],vals[1],vals[2])))
-        self.date_picker = jsonify_for_html(kw.get('date_picker',list()) )
-        controllers = kw.get('table_search_controllers',dict())  
-        self.table_search_controllers_stringified = str(controllers)
-        self.extra_callbacks_stringified = str(self.extra_callbacks)
-        self.fields.extend(new_inputs)
-        self.fields.extend(new_selects) 
- 
-    def display(self, value=None, **params): 
-        if 'options' in params: 
-            if 'simplesearch' in params['options']:
-                params['simplesearch'] = params['options']['simplesearch']     
-            if 'extra_hiddens' in params['options']:
-                params['extra_hiddens'] = [(k,v) for k,v in six.iteritems(params['options']['extra_hiddens'])] 
-
-        if value and not 'simplesearch' in params:
-            params['advanced'] = 'True'
-            params['simple'] = 'none'
-        elif value and params['simplesearch'] is None: 
-            params['advanced'] = 'True'
-            params['simple'] = 'none'
-        else:  
-            params['advanced'] = 'none'
-            params['simple'] = 'True'
-        if value and isinstance(value, list) and len(value) > 1:
-            params['repetitions'] = len(value)
-        return super(SearchBar, self).display(value, **params)
-
-    def update_params(self, d):
-        super(SearchBar, self).update_params(d)
-        d['button_widget'] = MyButton(name='quick_search')
 
 class ProvisionForm(RepeatingFormField):
     pass
@@ -705,39 +445,6 @@ class JobWhiteboard(RPC, CompoundWidget):
             jsonify_for_html(self.get_options(d)))
 
 
-class JobActionWidget(CompoundWidget):
+class JobActionWidget(Widget):
     template = 'bkr.server.templates.job_action'
-    params = ['redirect_to', 'job_delete_attrs']
-    member_widgets = ['delete_link']
-    javascript = [LocalJSLink('bkr', '/static/javascript/job_row_delete.js')]
-    delete_link = DeleteLinkWidgetAJAX()
-
-    def display(self, task, **params):
-        t_id = task.t_id
-        job_details = {'id': 'delete_%s' % t_id,
-                       't_id' : t_id,
-                       'class' : 'list'}
-        params['job_details'] = job_details
-        if 'export' not in params:
-            params['export'] = None
-
-        job_data = {'t_id' : params['job_details'].get('t_id')}
-        params['job_delete_attrs'] = {'data' : job_data,
-                                      'action' : params['delete_action'],
-                                      'callback' : 'job_delete_success',
-                                      'show_icon': False}
-        return super(JobActionWidget, self).display(task, **params)
-
-
-class JobPageActionWidget(JobActionWidget):
-    params = []
-    javascript = [LocalJSLink('bkr', '/static/javascript/job_page_delete.js'),
-        LocalJSLink('bkr', '/static/javascript/util.js')]
-    delete_link = DeleteLinkWidgetForm()
-
-    def update_params(self, d):
-        super(JobPageActionWidget, self).update_params(d)
-        value = {'t_id' : d['job_details'].get('t_id') }
-        d['job_delete_attrs'] = { 'value' : value,
-                                  'show_icon': False,
-                                  'action' : d['job_delete_attrs'].get('action') }
+    params = ['export']

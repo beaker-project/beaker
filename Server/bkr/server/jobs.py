@@ -9,10 +9,12 @@ import logging
 
 import lxml.etree
 from formencode.api import Invalid
+from formencode.variabledecode import variable_decode
 from formencode import validators
 from sqlalchemy.orm.exc import NoResultFound
 from bkr.server.junitxml import job_to_junit_xml
 from bkr.server import identity
+from bkr.server.api.jobs import list_jobs
 from bkr.server.app import app
 from bkr.server.model import Job, RetentionTag, Product, System, TaskStatus
 from bkr.server.flask_util import auth_required, convert_internal_errors, \
@@ -20,11 +22,63 @@ from bkr.server.flask_util import auth_required, convert_internal_errors, \
     read_json_request, render_tg_template, stringbool
 from flask import request, jsonify, make_response
 from bkr.server.bexceptions import DatabaseLookupError
+from bkr.server.search_redirects import redirect_to_search, search_term
+from bkr.server.util import url
 
 import six
 
 
 log = logging.getLogger(__name__)
+
+_SEARCH_FORM_FIELDS = {
+    'Group': 'group',
+    'Id': 'id',
+    'Owner/Email': 'owner_email',
+    'Owner/Username': 'owner',
+    'Product': 'product',
+    'Result': 'result',
+    'Status': 'status',
+    'Tag': 'retention_tag',
+    'Whiteboard': 'whiteboard',
+}
+
+
+def _search_form_terms():
+    args = variable_decode(request.args.to_dict())
+    if args.get('simplesearch'):
+        return [args['simplesearch']]
+    searches = args.get('jobsearch', [])
+    if 'quick_search' in searches:
+        table, operation, value = searches['quick_search'].split('-')
+        searches = [{'table': table, 'operation': operation, 'value': value}]
+    return [
+        search_term(_SEARCH_FORM_FIELDS[search['table']],
+                    search.get('operation'), search.get('value', u''))
+        for search in searches
+        if search.get('table') in _SEARCH_FORM_FIELDS
+    ]
+
+
+def render_jobs_page(title, *criteria):
+    """Render the page listing the jobs which match all the criteria.
+
+    The message left by a redirect from another page is shown, if there is one.
+    """
+    with convert_internal_errors():
+        terms = _search_form_terms()
+    if terms:
+        return redirect_to_search(terms)
+    response = make_response(render_tg_template('bkr.server.templates.backgrid', {
+        'title': title,
+        'tg_flash': request.cookies.get('tg_flash'),
+        'grid_collection_type': 'Jobs',
+        'grid_collection_data': list_jobs(*criteria),
+        'grid_collection_url': url(request.path),
+        'grid_view_type': 'JobsView',
+    }))
+    if 'tg_flash' in request.cookies:
+        response.delete_cookie('tg_flash')
+    return response
 
 
 def _get_job_by_id(id):

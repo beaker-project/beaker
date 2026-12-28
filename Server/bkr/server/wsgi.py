@@ -72,6 +72,7 @@ import bkr.server.api.devices
 import bkr.server.api.distros
 import bkr.server.api.distrotrees
 import bkr.server.api.job_matrix
+import bkr.server.api.jobs
 import bkr.server.api.keytypes
 import bkr.server.api.os_versions
 import bkr.server.api.recipes

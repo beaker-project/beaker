@@ -30,7 +30,7 @@ from sqlalchemy.ext.associationproxy import association_proxy
 from sqlalchemy.orm import (relationship, object_mapper,
                             dynamic_loader, validates, synonym, contains_eager, aliased)
 from sqlalchemy.orm.exc import NoResultFound
-from sqlalchemy.sql import select, union, and_, or_, not_, func, literal, exists, delete
+from sqlalchemy.sql import select, union, and_, or_, not_, func, exists, delete
 from bkr.server.util import url
 from bkr.server.config import get
 from bkr.server.database import session, session_connection, relationship_overlaps
@@ -755,25 +755,6 @@ class Job(TaskBase, ActivityMixin):
             'clone_href': self.clone_link(),
         }
 
-    @classmethod
-    def mine(cls, owner):
-        """
-        Returns a query of all jobs which are owned by the given user.
-        """
-        return cls.query.filter(or_(Job.owner == owner, Job.submitter == owner))
-
-    @classmethod
-    def my_groups(cls, owner):
-        """
-        ... as in, "my groups' jobs". Returns a query of all jobs which were
-        submitted for any of the given user's groups.
-        """
-        if owner.groups:
-            return cls.query.outerjoin(Job.group) \
-                .filter(Group.group_id.in_([g.group_id for g in owner.groups]))
-        else:
-            return cls.query.filter(literal(False))
-
     @hybrid_method
     def completed_n_days_ago(self, n):
         """
@@ -1143,11 +1124,6 @@ class Job(TaskBase, ActivityMixin):
         """ return link to clone this job
         """
         return url("/jobs/clone?job_id=%s" % self.id)
-
-    def cancel_link(self):
-        """ return link to cancel this job
-        """
-        return url("/jobs/cancel?id=%s" % self.id)
 
     @property
     def href(self):

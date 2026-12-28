@@ -488,23 +488,6 @@ class Modeller(object):
         except KeyError as e:
             raise
 
-    def return_operators(self,field_type,loose_match=True): 
-        # loose_match flag will specify if we should try and 'guess' what data type it is 
-        # int,integer,num,number,numeric will match for an integer.
-        # string, word match for sqlalchemy.types.string
-        # bool,boolean will match for sqlalchemy.types.boolean
-        operators = None
-        field_type = field_type.lower()
-        try:
-            operators = self.structure[field_type] 
-        except KeyError:
-            if loose_match: 
-                operators = self.loose_type_match(field_type)    
-            if operators is None:
-                operators = self.structure['generic'] 
-           
-        return operators.keys() 
-          
     def loose_type_match(self,field_type):
         type_lower = field_type.lower()
         int_pattern = '^int(?:eger)?$|^num(?:ber|eric)?$'  
@@ -523,31 +506,6 @@ class Search(object):
 
     def __init__(self, query):
         self.queri = query
-
-    @classmethod
-    def get_search_options_worker(cls,search,col_type):
-        return_dict = {}
-        #Determine what field type we are dealing with. If it is Boolean, convert our values to 0 for False
-        # and 1 for True 
-        if col_type.lower() == 'boolean':
-            search['values'] = { 0:'False', 1:'True'}
-
-        #Determine if we have search values. If we do, then we should only have the operators
-        # 'is' and 'is not'.
-        if search['values']:
-            search['operators'] = filter(lambda x: x == 'is' or x == 'is not', search['operators'])
-
-        search['operators'].sort()
-        return_dict['search_by'] = search['operators'] 
-        return_dict['search_vals'] = search['values'] 
-        return return_dict
-
-    @classmethod
-    def get_search_options(cls, table_field, *args, **kw):
-        field = table_field
-        search = cls.search_on(field)
-        col_type = cls.field_type(field)
-        return cls.get_search_options_worker(search,col_type)
 
     def append_results(self,value,column,operation,**kw): 
         value = value.strip()
@@ -635,52 +593,6 @@ class Search(object):
             results_dict.update({'results_from_pre': col_op_pre(value,col=column,op = operation, **kw)})  
         return results_dict 
          
-    @classmethod 
-    def search_on(cls,field,cls_ref=None): 
-        """
-        search_on() takes the field name we will search by, and
-        returns the operations suitable for the field type it represents
-        """
-        if cls_ref is None:          
-            match_obj = re.search('^(.+)?Search$',cls.__name__) 
-            cls_ref = globals()[match_obj.group(1)]
-            if cls_ref is None:
-                raise BeakerException('No cls_ref passed in and class naming convention did give valid class')          
-        try:
-            field_type = cls_ref.get_field_type(field) 
-            vals = None
-            try:
-                vals = cls_ref.search_values(field)
-            except AttributeError:
-                log.debug('Not using predefined search values for %s->%s' % (cls_ref.__name__,field))  
-        except AttributeError as error:
-            log.error('Error accessing attribute within search_on: %s' % (error))
-        else: 
-            return dict(operators = cls_ref.search_operators(field_type), values=vals)
-
-    @classmethod 
-    def field_type(cls,field): 
-       """ 
-       Takes a field string (ie'Processor') and returns the type of the field
-       """  
-       match_obj = re.search('^(.+)?Search$',cls.__name__) 
-       cls_ref = globals()[match_obj.group(1)]  
-  
-       field_type = cls_ref.get_field_type(field)  
-       if field_type:
-           return field_type
-       else:
-           log.debug('There was a problem in retrieving the field_type for the column %s' % field)
-           return
-
-    @classmethod
-    def translate_class_to_name(cls, class_ref):
-        """Translate the class ref into the text that is used in the 'Table' column"""
-        if hasattr(class_ref, 'display_name'):
-            return class_ref.display_name
-        else:
-            return class_ref.__name__
-
     @classmethod
     def translate_name_to_class(cls, display_name):
         """Translate the text in the 'Table' column to the internal class"""
@@ -706,26 +618,6 @@ class Search(object):
         display_name = class_field_list[0]
         field = class_field_list[1] 
         return (display_name,field)
-
-    @classmethod
-    def create_search_table(cls,*args,**kw): 
-        cls_name = re.sub('Search','',cls.__name__)
-        cls_ref = globals()[cls_name]  
-        searchable = cls_ref.get_searchable(*args,**kw)
-        searchable.sort()
-        return searchable
-
-    @classmethod
-    def create_complete_search_table(cls, *args, **kw):
-        searchable = cls.create_search_table(*args, **kw)
-        table_options = {}
-        for col in searchable:
-            table_options[col] = cls.get_search_options(col)
-        return table_options
-
-
-class JobSearch(Search):
-    search_table = []
 
 class TaskSearch(Search):
     search_table = []
@@ -873,7 +765,6 @@ class SystemObject(object):
 
     # Defined on subclasses
     searchable_columns = {}
-    search_values_dict = {}
 
     @classmethod
     def create_column(cls, column, *args, **kw):
@@ -883,55 +774,6 @@ class SystemObject(object):
         if isinstance(column, AliasedColumn):
             column = copy(column)
         return column
-
-    @classmethod
-    def get_field_type(cls,field):
-        mycolumn = cls.searchable_columns.get(field)
-        if mycolumn:
-            try:
-                field_type = mycolumn.type 
-                return field_type
-            except AttributeError as error:
-                log.error('No type specified for %s in searchable_columns:%s' % (field,error))
-        else:
-            log.error('Column %s is not a mapped column nor is it part of searchable_columns' % field)
-                    
-    @classmethod
-    def search_values(cls,col):  
-       if col in cls.search_values_dict:
-           return cls.search_values_dict[col]()
-       
-    @classmethod
-    def get_searchable(cls,*args,**kw):
-        """
-        get_searchable will return the description of how the calling class can be searched by returning a list
-        of fields that can be searched after any field filtering has
-        been applied
-        """
-        searchable_columns = [k for (k,v) in six.iteritems(cls.searchable_columns)
-                if v is None or not v.hidden]
-        if 'exclude' in kw:
-            if type(kw['without']) == type(()):
-                for i in kw['exclude']:
-                    try:
-                        del searchable_columns[i]
-                    except KeyError as e:
-                        log.error('Cannot remove column %s from searchable column in class %s as it is not a searchable column in the first place' % (i,cls.__name__))
-        return searchable_columns
-
-    @classmethod
-    def search_operators(cls,field):
-        """
-        search_operators returns a list of the different types of searches that can be done on a given field.
-        It relies on the Modeller class, which stores these relationships.
-        """             
-        m = Modeller() 
-    
-        try: 
-            return m.return_operators(field)
-        except KeyError as e:
-            log.error('Failed to find operators for field %s, got error: %s' % (field,e))
-
 
 class System(SystemObject): 
     search = SystemSearch
@@ -1249,34 +1091,6 @@ class Key(SystemObject):
                     and_(model.Key_Value_String.key_value==val,
                     model.Key_Value_String.key_id==key_id)))
 
-
-class Job(SystemObject):
-    search = JobSearch
-    display_name='Job'
-    searchable_columns = {
-                           'Id' : MyColumn(col_type='numeric',column=model.Job.id),
-                           'Owner/Username' : MyColumn(col_type='string',column=model.User.user_name, relations='owner'),
-                           'Owner/Email' : MyColumn(col_type='string',column=model.User.email_address, relations='owner'),
-                           'Group': MyColumn(col_type='string',
-                                             column=model.Group.group_name,
-                                             relations='group'),
-                           'Product': MyColumn(col_type='string', 
-                                               column=model.Product.name, 
-                                               relations=model.Job.product),
-                           'Tag': MyColumn(col_type='string', 
-                                           column=model.RetentionTag.tag,
-                                           relations=model.Job.retention_tag),
-                           'Status' : MyColumn(col_type='string', column=model.Job.status),
-                           'Result' : MyColumn(col_type='string', column=model.Job.result),
-                           'Whiteboard' : MyColumn(col_type='string', column=model.Job.whiteboard)
-                         }
-
-    search_values_dict = {'Status' : lambda: model.TaskStatus.values(),
-                          'Result' : lambda: model.TaskResult.values(),
-                          'Tag': lambda: [tag[0] for tag in 
-                              model.RetentionTag.query.values(model.RetentionTag.tag)],
-                          'Product': lambda: [('','None')] + ([p[0] for p in 
-                              model.Product.query.values(model.Product.name)]) }
 
 class Cpu(SystemObject):      
     display_name = 'CPU'   

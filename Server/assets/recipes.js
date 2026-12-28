@@ -35,36 +35,6 @@ var DistroTreeCell = Backgrid.StringCell.extend({
     },
 });
 
-var ProgressCell = Backgrid.Cell.extend({
-    className: 'progress-cell',
-    bars: {none: 'default', pass: 'success', warn: 'warning', fail: 'danger', panic: 'info'},
-    render: function () {
-        var counts = this.model.get('task_counts');
-        this.$el.empty();
-        if (!counts.total)
-            return this;
-        var completed = 0;
-        var progress = $('<div class="progress"/>');
-        _.each(this.bars, function (bar, result) {
-            completed += counts[result];
-            $('<div/>').addClass('bar bar-' + bar)
-                .css('width', (100.0 * counts[result] / counts.total).toFixed(3) + '%')
-                .appendTo(progress);
-        });
-        this.$el.text(Math.floor(100.0 * completed / counts.total) + '%').append(progress);
-        return this;
-    },
-});
-
-var StatusCell = BackgridStatusCell.extend({
-    render: function () {
-        if (!this.model.get('is_dirty'))
-            return BackgridStatusCell.prototype.render.apply(this, arguments);
-        this.$el.html('<span class="statusDirty">Updating&hellip;</span>');
-        return this;
-    },
-});
-
 var CloneCell = Backgrid.Cell.extend({
     className: 'clone-cell',
     render: function () {
@@ -75,10 +45,7 @@ var CloneCell = Backgrid.Cell.extend({
     },
 });
 
-window.RecipesView = BeakerGrid.extend({
-    events: {
-        'click .quick-search button': 'quick_search',
-    },
+window.RecipesView = StatusSearchGrid.extend({
     initialize: function (options) {
         options.collection = this.model;
         options.name = 'recipes';
@@ -88,8 +55,8 @@ window.RecipesView = BeakerGrid.extend({
             {name: 'arch', label: 'Arch', cell: 'string', editable: false},
             {name: 'system', label: 'System', cell: BackgridRecipeSystemCell, editable: false},
             {name: 'distro_tree', label: 'Distro Tree', cell: DistroTreeCell, editable: false, sortable: false},
-            {name: 'progress', label: 'Progress', cell: ProgressCell, editable: false, sortable: false},
-            {name: 'status', label: 'Status', cell: StatusCell, editable: false},
+            {name: 'progress', label: 'Progress', cell: BackgridProgressCell, editable: false, sortable: false},
+            {name: 'status', label: 'Status', cell: BackgridJobStatusCell, editable: false},
             {name: 'result', label: 'Result', cell: BackgridResultCell, editable: false},
             {name: 'action', label: 'Action', cell: CloneCell, editable: false, sortable: false},
         ];
@@ -102,19 +69,7 @@ window.RecipesView = BeakerGrid.extend({
             {name: 'status', label: 'Status'},
             {name: 'result', label: 'Result'},
         ];
-        BeakerGrid.prototype.initialize.apply(this, arguments);
-    },
-    render: function () {
-        BeakerGrid.prototype.render.apply(this, arguments);
-        var buttons = $('<div class="btn-group quick-search"/>');
-        _.each(['Queued', 'Running', 'Completed'], function (status) {
-            $('<button type="button" class="btn"/>').val(status).text(status).appendTo(buttons);
-        });
-        this.filter_control.$el.append(' ', buttons);
-    },
-    quick_search: function (evt) {
-        this.filter_control.val('status:' + evt.currentTarget.value);
-        this.filter_control.submit();
+        StatusSearchGrid.prototype.initialize.apply(this, arguments);
     },
 });
 

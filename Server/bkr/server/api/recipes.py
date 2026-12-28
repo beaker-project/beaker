@@ -34,6 +34,18 @@ from bkr.server.model import (
 )
 
 
+def serialize_task_counts(obj):
+    """Return the numbers for the progress bar of a job, recipe set or recipe."""
+    return {
+        'total': obj.ttasks or 0,
+        'none': obj.ntasks or 0,
+        'pass': obj.ptasks or 0,
+        'warn': obj.wtasks or 0,
+        'fail': obj.ftasks or 0,
+        'panic': obj.ktasks or 0,
+    }
+
+
 def _serialize_recipe(recipe):
     distro_tree = recipe.distro_tree
     resource = recipe.resource
@@ -48,14 +60,7 @@ def _serialize_recipe(recipe):
         'openstack_instance': serialize_openstack_instance(resource),
         'distro_tree_id': distro_tree.id if distro_tree else None,
         'distro_tree': six.text_type(distro_tree) if distro_tree else None,
-        'task_counts': {
-            'total': recipe.ttasks or 0,
-            'none': recipe.ntasks or 0,
-            'pass': recipe.ptasks or 0,
-            'warn': recipe.wtasks or 0,
-            'fail': recipe.ftasks or 0,
-            'panic': recipe.ktasks or 0,
-        },
+        'task_counts': serialize_task_counts(recipe),
         'is_dirty': recipe.is_dirty,
         'status': recipe.status,
         'result': recipe.result,
