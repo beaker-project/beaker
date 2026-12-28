@@ -31,6 +31,7 @@ application = app
 
 import bkr.server.api.keytypes
 import bkr.server.api.os_versions
+import bkr.server.api.reservations
 import bkr.server.api.retention_tags
 import bkr.server.api.settings
 import bkr.server.api.tags
