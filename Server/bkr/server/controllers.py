@@ -284,62 +284,6 @@ class Root(RPCRoot, RootRPC):
         return {'success': True}
 
     @expose(template='bkr.server.templates.grid')
-    @expose(template='bkr.server.templates.systems_feed', format='xml', as_format='atom',
-            content_type='application/atom+xml', accept_format='application/atom+xml')
-    @paginate('list', default_order='fqdn', limit=20, max_limit=None)
-    def index(self, *args, **kw):
-        return self._systems(systems=System.all(identity.current.user).
-                             filter(System.status != SystemStatus.removed),
-                             title=u'Systems', *args, **kw)
-
-    @expose(template='bkr.server.templates.grid')
-    @expose(template='bkr.server.templates.systems_feed', format='xml', as_format='atom',
-            content_type='application/atom+xml', accept_format='application/atom+xml')
-    @identity.require(identity.not_anonymous())
-    @paginate('list', default_order='fqdn', limit=20, max_limit=None)
-    def available(self, *args, **kw):
-        query = System.all(identity.current.user) \
-            .filter(System.can_reserve(identity.current.user)) \
-            .filter(System.status.in_([SystemStatus.automated, SystemStatus.manual]))
-        return self._systems(systems=query,
-                             title=u'Available Systems', *args, **kw)
-
-    @expose(template='bkr.server.templates.grid')
-    @expose(template='bkr.server.templates.systems_feed', format='xml', as_format='atom',
-            content_type='application/atom+xml', accept_format='application/atom+xml')
-    @identity.require(identity.not_anonymous())
-    @paginate('list', default_order='fqdn', limit=20, max_limit=None)
-    def free(self, *args, **kw):
-        query = System.all(identity.current.user) \
-            .filter(System.can_reserve(identity.current.user)) \
-            .filter(System.status.in_([SystemStatus.automated, SystemStatus.manual])) \
-            .filter(System.is_free(identity.current.user))
-        return self._systems(systems=query,
-                             title=u'Free Systems', *args, **kw)
-
-    @expose(template='bkr.server.templates.grid')
-    @expose(template='bkr.server.templates.systems_feed', format='xml', as_format='atom',
-            content_type='application/atom+xml', accept_format='application/atom+xml')
-    @paginate('list', default_order='fqdn', limit=20, max_limit=None)
-    def removed(self, *args, **kw):
-        query = System.all(identity.current.user) \
-            .filter(System.status == SystemStatus.removed)
-        return self._systems(systems=query,
-                             title=u'Removed Systems', exclude_status=True,
-                             *args, **kw)
-
-    @expose(template='bkr.server.templates.grid')
-    @expose(template='bkr.server.templates.systems_feed', format='xml', as_format='atom',
-            content_type='application/atom+xml', accept_format='application/atom+xml')
-    @identity.require(identity.not_anonymous())
-    @paginate('list', default_order='fqdn', limit=20, max_limit=None)
-    def mine(self, *args, **kw):
-        systems = System.mine(identity.current.user). \
-            filter(System.status != SystemStatus.removed)
-        return self._systems(systems=systems,
-                             title=u'My Systems', *args, **kw)
-
-    @expose(template='bkr.server.templates.grid')
     @identity.require(identity.not_anonymous())
     @paginate('list', default_order='fqdn', limit=20)
     def reserve_system(self, *args, **kw):

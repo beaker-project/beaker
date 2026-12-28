@@ -120,6 +120,20 @@ def check_system_search_results(browser, present=[], absent=[]):
         browser.find_element_by_xpath('//table[@id="widget" and '
                 './/td[1]/a/text()="%s"]' % system.fqdn)
 
+def search_systems_grid(browser, query):
+    field = browser.find_element_by_css_selector('.grid-filter input[type=search]')
+    field.clear()
+    field.send_keys(query)
+    browser.find_element_by_class_name('grid-filter').submit()
+
+def check_systems_grid(browser, present=[], absent=[]):
+    for system in present:
+        browser.find_element_by_xpath('//div[@id="grid"]/table'
+                '/tbody[tr/td[1]/a/text()="%s"]' % system.fqdn)
+    for system in absent:
+        browser.find_element_by_xpath('//div[@id="grid"]/table'
+                '/tbody[not(tr/td[1]/a/text()="%s")]' % system.fqdn)
+
 def check_job_search_results(browser, present=[], absent=[]):
     for job in absent:
         browser.find_element_by_xpath('//table[@id="widget" and '

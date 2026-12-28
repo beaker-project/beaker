@@ -1,0 +1,15 @@
+<ul>
+  <% _.each(columns, function (column) { %>
+    <li>
+      <label class="checkbox">
+        <input type="checkbox" value="<%- column.name %>" <% if (column.shown) { %>checked="checked"<% } %> />
+        <%- column.label %>
+      </label>
+    </li>
+  <% }) %>
+</ul>
+<p>
+  <a href="#" class="select-none">Select None</a>
+  <a href="#" class="select-all">Select All</a>
+  <a href="#" class="select-default">Select Default</a>
+</p>

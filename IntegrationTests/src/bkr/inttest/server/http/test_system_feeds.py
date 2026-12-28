@@ -156,6 +156,24 @@ class TestSystemsAtomFeed(DatabaseTestCase):
         self.assertEqual(response.status_code, 302)
         self.assertIn('/login?forward_url=', response.headers['Location'])
 
+    def test_feed_accepts_the_search_of_the_page(self):
+        with session.begin():
+            vendor = data_setup.unique_name(u'vendor%s')
+            system = data_setup.create_system(vendor=vendor)
+            data_setup.create_system()
+        response = requests.get(get_server_base(), params={
+            'tg_format': 'atom', 'q': 'vendor:%s' % vendor})
+        response.raise_for_status()
+        titles = atom_xpath('/atom:feed/atom:entry/atom:title/text()')(
+            lxml.etree.fromstring(response.content))
+        self.assertEqual([system.fqdn], titles)
+
+    def test_feed_is_chosen_by_the_accept_header(self):
+        response = requests.get(get_server_base() + 'removed',
+                                headers={'Accept': 'application/atom+xml'})
+        response.raise_for_status()
+        self.assertTrue(response.headers['Content-Type'].startswith('application/atom+xml'))
+
 class TestSystemViewRDF(DatabaseTestCase):
 
     @with_transaction

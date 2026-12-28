@@ -787,15 +787,6 @@ class System(DeclarativeMappedObject, ActivityMixin):
                 and_(System.hypervisor == None, Cpu.processors == 1))
 
     @classmethod
-    def mine(cls, user):
-        """
-        A class method that can be used to search for systems that only
-        user can see
-        """
-        return cls.query.filter(or_(System.user==user,
-                                    System.loaned==user))
-
-    @classmethod
     def by_fqdn(cls, fqdn, user):
         """
         A class method that can be used to search systems
