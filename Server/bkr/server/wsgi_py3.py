@@ -37,6 +37,7 @@ import bkr.server.api.os_versions
 import bkr.server.api.reservations
 import bkr.server.api.retention_tags
 import bkr.server.api.settings
+import bkr.server.api.systems
 import bkr.server.api.tags
 import bkr.server.authentication
 import bkr.server.activity
