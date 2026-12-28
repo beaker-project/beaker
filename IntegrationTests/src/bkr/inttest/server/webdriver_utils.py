@@ -133,14 +133,6 @@ def check_recipe_search_results(browser, present=[], absent=[]):
         browser.find_element_by_xpath('//table[@id="widget" and '
                     './/td[1]/a/text()="%s"]' % recipe.t_id)
 
-def check_distro_search_results(browser, present=[], absent=[]):
-    for distro in absent:
-        browser.find_element_by_xpath('//table[@id="widget" and '
-                    'not(.//td[1]/a/text()="%s")]' % distro.id)
-    for distro in present:
-        browser.find_element_by_xpath('//table[@id="widget" and '
-                    './/td[1]/a/text()="%s"]' % distro.id)
-
 def check_task_search_results(browser, present=[], absent=[]):
     for task in absent:
         browser.find_element_by_xpath('//table[contains(@class, "table")]/tbody'

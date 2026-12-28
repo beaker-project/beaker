@@ -4,20 +4,28 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-import cherrypy
 import os
-from sqlalchemy.orm.exc import NoResultFound
-from turbogears import expose, flash, redirect, paginate
-from bkr.server.model import session, DistroTree, Distro, OSVersion, \
-        LabController, LabControllerDistroTree, DistroTreeActivity, Arch
-from bkr.server.widgets import TaskSearchForm, myPaginateDataGrid, SearchBar, \
-    DistroTreeInstallOptionsWidget, DeleteLinkWidgetForm
 
-from bkr.server.helpers import make_link
-from bkr.server.controller_utilities import Utility, restrict_http_method
-from bkr.server.xmlrpccontroller import RPCRoot
-from bkr.server import search_utility, identity
+import cherrypy
+from sqlalchemy.orm.exc import NoResultFound
+from turbogears import expose, flash, redirect
+
+from bkr.server import identity
+from bkr.server.controller_utilities import restrict_http_method
+from bkr.server.model import (
+    DistroTree,
+    DistroTreeActivity,
+    LabController,
+    LabControllerDistroTree,
+    session,
+)
 from bkr.server.rpc.distrotrees import DistroTrees as DistroTreesRPC
+from bkr.server.widgets import (
+    DeleteLinkWidgetForm,
+    DistroTreeInstallOptionsWidget,
+    TaskSearchForm,
+)
+from bkr.server.xmlrpccontroller import RPCRoot
 
 __all__ = ['DistroTrees']
 
@@ -25,64 +33,6 @@ class DistroTrees(RPCRoot, DistroTreesRPC):
     # For XMLRPC methods in this class.
     exposed = True
     delete_link = DeleteLinkWidgetForm()
-
-    @expose(template='bkr.server.templates.grid')
-    @paginate('list', default_order='-date_created', limit=50)
-    def index(self, **kwargs):
-        query = DistroTree.query.join(DistroTree.distro, Distro.osversion, OSVersion.osmajor)\
-                .filter(DistroTree.lab_controller_assocs.any())
-        options = {}
-        if 'simplesearch' in kwargs:
-            kwargs['search'] = [{'table': 'Name',
-                    'operation': 'contains',
-                    'value': kwargs['simplesearch']}]
-            options['simplesearch'] = kwargs['simplesearch']
-        if 'search' in kwargs:
-            search = search_utility.DistroTree.search(query)
-            for row in kwargs['search']:
-                search.append_results(row['value'], row['table'], row['operation'])
-            query = search.return_results()
-
-        grid = myPaginateDataGrid(fields=[
-            myPaginateDataGrid.Column(name='id', title=u'ID',
-                    getter=lambda x: make_link(url=str(x.id), text=str(x.id)),
-                    options=dict(sortable=True)),
-            myPaginateDataGrid.Column(name='distro.name', title=u'Distro',
-                    getter=lambda x: x.distro.link,
-                    options=dict(sortable=True)),
-            myPaginateDataGrid.Column(name='variant', title=u'Variant',
-                    options=dict(sortable=True)),
-            myPaginateDataGrid.Column(name='arch.arch', title=u'Arch',
-                    options=dict(sortable=True)),
-            myPaginateDataGrid.Column(name='distro.osversion.osmajor.osmajor',
-                    title=u'OS Major Version',
-                    options=dict(sortable=True)),
-            myPaginateDataGrid.Column(name='distro.osversion.osminor',
-                    title=u'OS Minor Version',
-                    options=dict(sortable=True)),
-            myPaginateDataGrid.Column(name='date_created', title=u'Date Created',
-                    options=dict(sortable=True, datetime=True)),
-            Utility.direct_column(title=u'Provision', getter=self._provision_system_link),
-        ])
-
-        search_bar = SearchBar(name='search',
-                label=u'Distro Tree Search',
-                table=search_utility.DistroTree.search.create_complete_search_table(),
-                search_controller=None,
-                date_picker=['created'],
-                )
-
-        return dict(title=u'Distro Trees',
-                    action='.',
-                    grid=grid,
-                    search_bar=search_bar,
-                    searchvalue=kwargs.get('search'),
-                    options=options,
-                    list=query)
-
-    def _provision_system_link(self, distro_tree):
-        return make_link('/reserveworkflow/?distro_tree_id=%s'
-                % distro_tree.id, 'Provision', elem_class='btn')
 
     @expose(template='bkr.server.templates.distrotree')
     def default(self, id, *args, **kwargs):
