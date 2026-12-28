@@ -232,6 +232,7 @@ class DistroExecutedTasksHTTPTest(DatabaseTestCase):
             'arch': 'x86_64',
             'system': self.done.resource.fqdn,
             'system_type': 'system',
+            'openstack_instance': None,
             'status': 'Completed',
             'result': 'Pass',
             'kill_time': None,

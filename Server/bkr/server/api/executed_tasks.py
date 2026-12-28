@@ -8,6 +8,7 @@ from flask import request
 from sqlalchemy import and_, not_
 from sqlalchemy.orm import contains_eager, joinedload
 
+from bkr.server.api.watchdogs import serialize_openstack_instance
 from bkr.server.flask_util import convert_internal_errors, json_collection
 from bkr.server.model import (
     Arch,
@@ -60,6 +61,7 @@ def _serialize_executed_task(recipe_task):
         'arch': distro_tree.arch.arch if distro_tree else None,
         'system': recipe.resource.fqdn if recipe.resource else None,
         'system_type': recipe.resource.type if recipe.resource else None,
+        'openstack_instance': serialize_openstack_instance(recipe.resource),
         'started_at': format_time(recipe_task.start_time),
         'finished_at': format_time(recipe_task.finish_time),
         'kill_time': format_time(watchdog.kill_time) if watchdog else None,
