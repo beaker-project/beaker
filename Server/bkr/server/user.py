@@ -7,7 +7,7 @@
 import logging
 
 from datetime import datetime
-from flask import request, jsonify, redirect as flask_redirect
+from flask import request, jsonify, redirect as flask_redirect, render_template
 from sqlalchemy import not_
 from bkr.server import config
 from bkr.server.database import session
@@ -120,15 +120,16 @@ def get_users():
     })
     if request_wants_json():
         return jsonify(json_result)
-    return render_tg_template('bkr.server.templates.backgrid', {
-        'title': u'Users',
-        'grid_collection_type': 'Users',
-        'grid_collection_data': json_result,
-        'grid_collection_url': request.path,
-        'grid_view_type': 'UsersView',
-        'grid_add_label': 'Create',
-        'grid_add_view_type': 'UserCreateModal' if identity.current.user.is_admin() else 'null',
-    })
+    return render_template(
+        'backgrid.html',
+        title=u'Users',
+        grid_collection_type='Users',
+        grid_collection_data=json_result,
+        grid_collection_url=request.path,
+        grid_view_type='UsersView',
+        grid_add_label='Create',
+        grid_add_view_type='UserCreateModal' if identity.current.user.is_admin() else 'null',
+    )
 
 
 @app.route('/users/+typeahead')

@@ -1,0 +1,35 @@
+{% extends 'master.html' %}
+{% block title %}{{ title }}{% endblock %}
+{% block head %}
+{% if atom_url %}
+<link rel="feed" title="Atom feed" href="{{ atom_url }}">
+{% endif %}
+{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1>{{ title }}</h1>
+</div>
+<script type="text/javascript">
+var collection = new {{ grid_collection_type }}(
+        {{ grid_collection_data|tojson }},
+        {parse: true, url: {{ grid_collection_url|tojson }}});
+collection.on('request', function (model_or_collection, xhr, options) {
+    // 'request' is also triggered on the collection when a model *inside* the 
+    // collection makes a request, but we don't care about that here, so ignore
+    if (model_or_collection != collection)
+        return;
+    // update the address bar to match the new grid state
+    window.history.replaceState(undefined, undefined, '?' + $.param(options.data));
+});
+$(function () {
+    new {{ grid_view_type }}(_.extend({
+        model: collection,
+        el: $('#grid'),
+        add_label: {{ grid_add_label|default(none)|tojson }},
+        add_view_type: {{ grid_add_view_type|default('null') }},
+        add_view_options: {{ grid_add_view_options|default({})|tojson }},
+    }, {{ grid_view_options|default({})|tojson }}));
+});
+</script>
+<div id="grid"></div>
+{% endblock %}

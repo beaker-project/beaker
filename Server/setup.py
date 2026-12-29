@@ -211,7 +211,7 @@ setup(
     package_data={
         'bkr.server.tests': ['unit-test.cfg', '*.rpm'],
         'bkr.server.config': ['*.cfg'],
-        'bkr.server.templates': ['*.kid'],
+        'bkr.server.templates': ['*.html', '*.kid'],
         'bkr.server': [
             'data-migrations/*',
             'kickstarts/*',

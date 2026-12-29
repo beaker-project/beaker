@@ -4,7 +4,7 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-from flask import request
+from flask import render_template, request
 
 from bkr.server import identity
 from bkr.server.api.executed_tasks import get_id_filters, list_executed_tasks
@@ -33,13 +33,14 @@ _SEARCH_FORM_LOOKUPS = {
 
 
 def render_tasks_page(tasks):
-    return render_tg_template('bkr.server.templates.backgrid', {
-        'title': 'Tasks Library',
-        'grid_collection_type': 'TaskLibrary',
-        'grid_collection_data': tasks,
-        'grid_collection_url': url('/tasks'),
-        'grid_view_type': 'TasksView',
-    })
+    return render_template(
+        'backgrid.html',
+        title='Tasks Library',
+        grid_collection_type='TaskLibrary',
+        grid_collection_data=tasks,
+        grid_collection_url=url('/tasks'),
+        grid_view_type='TasksView',
+    )
 
 
 def render_task_page(task):
@@ -79,10 +80,11 @@ def render_executed_tasks_page():
     terms = _executed_tasks_search_form_terms()
     if terms:
         return redirect_to_search(terms, **filters)
-    return render_tg_template('bkr.server.templates.backgrid', {
-        'title': u'Executed Tasks',
-        'grid_collection_type': 'ExecutedTasks',
-        'grid_collection_data': list_executed_tasks(),
-        'grid_collection_url': url('/tasks/executed', **filters),
-        'grid_view_type': 'ExecutedTasksView',
-    })
+    return render_template(
+        'backgrid.html',
+        title=u'Executed Tasks',
+        grid_collection_type='ExecutedTasks',
+        grid_collection_data=list_executed_tasks(),
+        grid_collection_url=url('/tasks/executed', **filters),
+        grid_view_type='ExecutedTasksView',
+    )

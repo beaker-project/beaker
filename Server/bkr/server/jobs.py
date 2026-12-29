@@ -20,7 +20,7 @@ from bkr.server.model import Job, RetentionTag, Product, System, TaskStatus
 from bkr.server.flask_util import auth_required, convert_internal_errors, \
     BadRequest400, NotFound404, Forbidden403, Conflict409, request_wants_json, \
     read_json_request, render_tg_template, stringbool
-from flask import redirect, request, jsonify, make_response
+from flask import redirect, request, jsonify, make_response, render_template
 from bkr.server.bexceptions import DatabaseLookupError
 from bkr.server.search_redirects import redirect_to_search, search_term
 from bkr.server.util import absolute_url, url
@@ -64,13 +64,14 @@ def render_jobs_page(title, *criteria):
         terms = _search_form_terms()
     if terms:
         return redirect_to_search(terms)
-    return render_tg_template('bkr.server.templates.backgrid', {
-        'title': title,
-        'grid_collection_type': 'Jobs',
-        'grid_collection_data': list_jobs(*criteria),
-        'grid_collection_url': url(request.path),
-        'grid_view_type': 'JobsView',
-    })
+    return render_template(
+        'backgrid.html',
+        title=title,
+        grid_collection_type='Jobs',
+        grid_collection_data=list_jobs(*criteria),
+        grid_collection_url=url(request.path),
+        grid_view_type='JobsView',
+    )
 
 
 def redirect_to_jobs(message):

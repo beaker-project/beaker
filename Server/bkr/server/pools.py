@@ -5,7 +5,7 @@
 # (at your option) any later version.
 
 import re
-from flask import jsonify, request
+from flask import jsonify, render_template, request
 from bkr.server import identity
 from bkr.server.app import app
 from bkr.server.model import System, SystemPool, SystemAccessPolicy, \
@@ -58,15 +58,16 @@ def get_pools():
     })
     if request_wants_json():
         return jsonify(json_result)
-    return render_tg_template('bkr.server.templates.backgrid', {
-        'title': u'Pools',
-        'grid_collection_type': 'SystemPools',
-        'grid_collection_data': json_result,
-        'grid_collection_url': request.path,
-        'grid_view_type': 'PoolsView',
-        'grid_add_label': 'Create',
-        'grid_add_view_type': 'PoolCreateModal' if not identity.current.anonymous else 'null',
-    })
+    return render_template(
+        'backgrid.html',
+        title=u'Pools',
+        grid_collection_type='SystemPools',
+        grid_collection_data=json_result,
+        grid_collection_url=request.path,
+        grid_view_type='PoolsView',
+        grid_add_label='Create',
+        grid_add_view_type='PoolCreateModal' if not identity.current.anonymous else 'null',
+    )
 
 _typeahead_split_pattern = re.compile(r'[-\s]+')
 @app.route('/pools/+typeahead')

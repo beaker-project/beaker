@@ -3,11 +3,10 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-from flask import request
+from flask import render_template, request
 
 from bkr.server import identity
 from bkr.server.api.systems import list_systems
-from bkr.server.flask_util import render_tg_template
 from bkr.server.model import Key
 from bkr.server.search_redirects import redirect_to_search, search_term
 from bkr.server.util import absolute_url, url
@@ -91,7 +90,7 @@ def render_systems_grid(title, message=None, view_options=None, **template_vars)
     options.update(view_options or {})
     data = {
         'title': title,
-        'tg_flash': message,
+        'message': message,
         'grid_collection_type': 'Systems',
         'grid_view_type': 'SystemsView',
         'grid_view_options': options,
@@ -99,7 +98,7 @@ def render_systems_grid(title, message=None, view_options=None, **template_vars)
         'grid_add_view_type': 'SystemAddModal' if logged_in else 'null',
     }
     data.update(template_vars)
-    return render_tg_template('bkr.server.templates.backgrid', data)
+    return render_template('backgrid.html', **data)
 
 
 def render_systems_page(title, scope, form_searches):

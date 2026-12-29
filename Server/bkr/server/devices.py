@@ -3,23 +3,23 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-from flask import redirect
+from flask import redirect, render_template
 
 from bkr.server.api.devices import list_devices
 from bkr.server.app import app
-from bkr.server.flask_util import render_tg_template
 from bkr.server.util import absolute_url, url
 
 
 @app.route('/devices/', methods=['GET'], strict_slashes=False)
 def devices_page():
-    return render_tg_template('bkr.server.templates.backgrid', {
-        'title': u'Devices',
-        'grid_collection_type': 'Devices',
-        'grid_collection_data': list_devices(),
-        'grid_collection_url': url('/hardware-devices'),
-        'grid_view_type': 'DevicesView',
-    })
+    return render_template(
+        'backgrid.html',
+        title=u'Devices',
+        grid_collection_type='Devices',
+        grid_collection_data=list_devices(),
+        grid_collection_url=url('/hardware-devices'),
+        grid_view_type='DevicesView',
+    )
 
 
 @app.route('/devices/<device_class>', methods=['GET'])
