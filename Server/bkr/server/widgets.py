@@ -5,34 +5,18 @@
 # (at your option) any later version.
 
 from turbogears import validators
-from bkr.server import config
-import time
-import turbogears as tg
 from bkr.server.stdvars import jsonify_for_html
 from turbogears.widgets.rpc import RPC
-from sqlalchemy import distinct
-import re
-import search_utility
-from decimal import Decimal
 from turbogears import widgets
-from turbogears.widgets import (Form, TextField, SubmitButton, TextArea, Label,
-                                SingleSelectField, CheckBox, 
-                                HiddenField, RemoteForm, JSLink,
-                                Widget, TableForm, FormField, CompoundFormField,
-                                static, DataGrid, RepeatingFormField,
-                                CompoundWidget, AjaxGrid, CSSLink,
-                                Button,
-                                RepeatingFieldSet, SelectionField, WidgetsList,
-                                PasswordField)
+from turbogears.widgets import (Form, JSLink,
+                                Widget, RepeatingFormField,
+                                CompoundWidget, CSSLink)
 
-from bkr.server import model, search_utility, identity
 from bkr.server.model import TaskStatus
 from bkr.server.assets import get_assets_env
 from bkr.server.helpers import make_link
 from bkr.server.util import VALID_FQDN_REGEX, url
 import logging
-
-import six
 
 
 log = logging.getLogger(__name__)
@@ -67,18 +51,6 @@ class Hostname(validators.Regex):
         # Hostnames are case-insensitive, so let's force it to lowercase here 
         # for consistency
         return super(Hostname, self)._to_python(value, state).lower()
-
-class ValidEnumValue(validators.FancyValidator):
-    def __init__(self, enum_type):
-        super(ValidEnumValue, self).__init__()
-        self.enum_type = enum_type
-    def _to_python(self, value, state):
-        try:
-            return self.enum_type.from_string(value)
-        except ValueError:
-            raise validators.Invalid(self.message('invalid', state), value, state)
-    def _from_python(self, value, state):
-        return value.value
 
 class LocalJSLink(JSLink):
     """
@@ -152,68 +124,10 @@ class InlineRemoteForm(RPC, InlineForm):
             d.get("update", ''), jsonify_for_html(self.get_options(d)))
 
 
-class RadioButtonList(SelectionField):
-    template = """
-    <div xmlns:py="http://purl.org/kid/ns#" py:strip="True">
-        <label py:for="value, desc, attrs in options" class="radio">
-            <input type="radio"
-                name="${name}"
-                id="${field_id}_${value}"
-                value="${value}"
-                py:attrs="attrs"
-            />
-            ${desc}
-        </label>
-    </div>
-    """
-    _selected_verb = 'checked'
-
-class BeakerDataGrid(DataGrid):
-    template = "bkr.server.templates.beaker_datagrid"
-    name = "beaker_datagrid"
-
-
 class NestedGrid(CompoundWidget):
     template = "bkr.server.templates.inner_grid" 
     params = ['inner_list']
 
-
-class AckPanel(RadioButtonList):
-
-    javascript = [LocalJSLink('bkr','/static/javascript/jquery-ui-1.9.2.min.js', order=3),
-                  LocalJSLink('bkr','/static/javascript/loader_v2.js'),
-                  LocalJSLink('bkr','/static/javascript/response_v6.js')]
-
-    css =  [LocalCSSLink('bkr', '/static/css/smoothness/jquery-ui.css')]
-    params = ['widget_name']
-    template = """
-    <div xmlns:py="http://purl.org/kid/ns#"
-        class="${field_class}"
-        id="${field_id}"
-    >
-        <label py:for="value, desc, attrs in options" class="radio">
-            <input type="radio" name="${widget_name}" id="${field_id}_${value}" value="${value}" py:attrs="attrs" />
-            ${desc}
-        </label>
-    </div>
-    """
-
-    def __init__(self, *args, **kw):
-        self.validator = validators.NotEmpty()
-        super(AckPanel, self).__init__(*args, **kw)
-
-    def display(self, value=None, *args, **params):
-        rs_id = value
-        rs = model.RecipeSet.by_id(rs_id)
-        if not rs.is_finished():
-            return
-        if not rs.waived:
-            the_opts = [('1', 'Ack', {'checked': 1}), ('2', 'Nak', {})]
-        else:
-            the_opts = [('1', 'Ack', {}), ('2', 'Nak', {'checked': 1})]
-        params['widget_name'] = 'response_box_%s' % rs_id
-        params['options'] = the_opts
-        return super(AckPanel, self).display(value, *args, **params)
 
 class ProvisionForm(RepeatingFormField):
     pass
@@ -223,105 +137,10 @@ class SystemDetails(Widget):
     template = "bkr.server.templates.system_details"
     params = ['system']
 
-class RecipeSetWidget(CompoundWidget):
-    javascript = []
-    css = []
-    template = "bkr.server.templates.recipe_set"
-    params = ['recipeset','show_priority','action','priorities_list', 'can_ack_nak']
-    member_widgets = ['priority_widget','retentiontag_widget', 'ack_panel_widget', 'product_widget', 'action_widget']
-    def __init__(self, priorities_list=None, *args, **kw):
-        self.action_widget = RecipeTaskActionWidget()
-        self.priorities_list = priorities_list
-        self.ack_panel_widget = AckPanel()
-        self.priority_widget = PriorityWidget()
-        self.retentiontag_widget = RetentionTagWidget()
-        if 'recipeset' in kw:
-            self.recipeset = kw['recipeset']
-        else:
-            self.recipeset = None
-
-    def update_params(self, d):
-        super(RecipeSetWidget,self).update_params(d)
-        recipeset = d['recipeset']
-        owner_groups = [g.group_name for g in recipeset.job.owner.groups]
-        user = identity.current.user
-        if recipeset.can_waive(user):
-            can_ack_nak = True
-        else:
-            #Can't ack if we don't fulfil these requirements
-            can_ack_nak = False
-        d['can_ack_nak'] = can_ack_nak
-
-
-class RecipeTaskActionWidget(RPC):
-    template = 'bkr.server.templates.action'
-    """
-    RecipeTaskActionWidget will display the appropriate actions for a task
-    """
-    def __init__(self, *args, **kw):
-        super(RecipeTaskActionWidget,self).__init__(*args, **kw)
-    
-    def display(self, task, *args, **params): 
-        params['task'] = task
-        return super(RecipeTaskActionWidget, self).display(*args, **params)
-
-
-class ReportProblemForm(RemoteForm):
-    template = 'bkr.server.templates.report_problem_form'
-    fields=[
-        TextArea(name='description', label='Description of problem',
-            validator=validators.NotEmpty())]
-    desc = 'Report Problem'
-    submit = Button(name='submit')
-    submit_text = 'Report'
-    member_widgets = ['submit']
-    params = ['system', 'recipe']
-    name = 'problem'
-    on_success = 'success(\'Your problem has been reported, Thank you\')'
-    on_failure = 'failure(\'We were unable to report your problem at this time\')'
- 
-    def update_params(self, d):
-        super(ReportProblemForm, self).update_params(d)
-        d['system'] = d['options']['system']
-        d['recipe'] = d['options'].get('recipe')
-        d['hidden_fields'] = []
-        d['hidden_fields'].append(HiddenField(name='system', attrs= {'value' : d['system'] }))
-        if d['recipe']:
-            d['hidden_fields'].append(HiddenField(name='recipe_id', attrs={'value' : d['recipe'].id}))
-        d['submit'].attrs.update({'onClick' :  "return ! system_action_remote_form_request('%s', %s, '%s');" % (
-            d['options']['name'], jsonify_for_html(self.get_options(d)), d['action'])})
-
-
-class RecipeActionWidget(CompoundWidget):
-    template = 'bkr.server.templates.recipe_action'
-    javascript = [LocalJSLink('bkr', '/static/javascript/util.js'),
-        LocalJSLink('bkr', '/static/javascript/jquery-ui-1.9.2.min.js', order=3),]
-    css =  [LocalCSSLink('bkr', '/static/css/smoothness/jquery-ui.css')]
-    problem_form = ReportProblemForm()
-    report_problem_options = {}
-    params = ['report_problem_options', 'recipe_status_reserved']
-    member_widgets = ['problem_form']
-
-    def __init__(self, *args, **kw):
-        super(RecipeActionWidget, self).__init__(*args, **kw)
-
-    def display(self, task, **params):
-        if getattr(task.resource, 'system', None):
-            params['report_problem_options'] = {'system' : task.resource.system,
-                'recipe' : task, 'name' : 'report_problem_recipe_%s' % task.id,
-                'action' : '../system_action/report_system_problem'}
-        return super(RecipeActionWidget,self).display(task, **params)
-
-    def update_params(self, d):
-        super(RecipeActionWidget, self).update_params(d)
-        d['recipe_status_reserved'] = TaskStatus.reserved
-
 class RecipeWidget(CompoundWidget):
     css = []
     template = "bkr.server.templates.recipe_widget"
     params = ['recipe', 'recipe_systems', 'recipe_status_reserved']
-    member_widgets = ['action_widget']
-    action_widget = RecipeActionWidget()
 
     def update_params(self, d):
         super(RecipeWidget, self).update_params(d)
@@ -329,117 +148,3 @@ class RecipeWidget(CompoundWidget):
             make_link(url('../recipes/systems?recipe_id=%d' % d['recipe'].id),
                       d['recipe'].dyn_systems.count())
         d['recipe_status_reserved'] = TaskStatus.reserved
-
-class ProductWidget(SingleSelectField, RPC):
-    javascript = [LocalJSLink('bkr', '/static/javascript/job_product.js')]
-    validator = validators.NotEmpty()
-    params = ['action', 'job_id']
-    action  = '/jobs/update'
-    before = 'job_product_before()'
-    on_complete = 'job_product_complete()'
-    on_success = 'job_product_save_success()'
-    on_failure = 'job_product_save_failure()'
-    validator = validators.NotEmpty()
-    product_deselected = 0
-
-    def __init__(self, *args, **kw):
-       self.options = []
-       self.field_class = 'singleselectfield'
-
-    def display(self,value=None, *args, **params):
-        params['options'] =[(self.product_deselected, 'No Product')] + \
-            [(elem.id,elem.name) for elem in model.Product.query.order_by(model.Product.name).all()]
-        return super(ProductWidget,self).display(value,**params)
-
-    def update_params(self, d):
-        super(ProductWidget, self).update_params(d)
-        d['attrs']['id'] = 'job_product'
-        d['attrs']['class'] = 'input-block-level'
-        d['attrs']['onchange'] = "ProductChange('%s',%s, %s)" % (
-            url(d.get('action')),
-            jsonify_for_html({'id': d.get('job_id')}),
-            jsonify_for_html(self.get_options(d)),
-            )
-
-class RetentionTagWidget(SingleSelectField, RPC): #FIXME perhaps I shoudl create a parent that both Retention and Priority inherit from
-    javascript = [LocalJSLink('bkr', '/static/javascript/job_retentiontag.js')]
-    validator = validators.NotEmpty()
-    params = ['action', 'job_id']
-    action  = '/jobs/update'
-    before = 'job_retentiontag_before()'
-    on_complete = 'job_retentiontag_complete()'
-    on_success = 'job_retentiontag_save_success()'
-    on_failure = 'job_retentiontag_save_failure()'
-
-    def __init__(self, *args, **kw):
-       self.options = []
-       self.field_class = 'singleselectfield'
-
-    def display(self,value=None, **params):
-        params['options'] = [(elem.id,elem.tag) for elem in model.RetentionTag.query.all()]
-        return super(RetentionTagWidget,self).display(value, **params)
-
-    def update_params(self, d):
-        super(RetentionTagWidget, self).update_params(d)
-        d['attrs']['id'] = 'job_retentiontag'
-        d['attrs']['onchange'] = "RetentionTagChange('%s',%s, %s)" % (
-            url(d.get('action')),
-            jsonify_for_html({'id': d.get('job_id')}),
-            jsonify_for_html(self.get_options(d)),
-            )
-
-
-class PriorityWidget(SingleSelectField):   
-   validator = ValidEnumValue(model.TaskPriority)
-   params = ['default','controller'] 
-   def __init__(self,*args,**kw): 
-       self.options = [] 
-       self.field_class = 'singleselectfield' 
-
-   def display(self,obj,value=None,**params):           
-       if 'priorities' in params: 
-           params['options'] = [(pri, pri.value) for pri in params['priorities']]
-       else:
-           params['options'] = [(pri, pri.value) for pri in model.TaskPriority]
-       if isinstance(obj,model.Job):
-           if 'id_prefix' in params:
-               params['attrs'] = {'id' : '%s_%s' % (params['id_prefix'],obj.id) }
-       elif obj:
-           if 'id_prefix' in params:
-               params['attrs'] = {'id' : '%s_%s' % (params['id_prefix'],obj.id) } 
-           value = obj.priority
-       return super(PriorityWidget,self).display(value or None,**params)
-
-class JobWhiteboard(RPC, CompoundWidget):
-    """
-    Widget for displaying/updating a job's whiteboard. Saves asynchronously using js.
-    """
-
-    template = 'bkr.server.templates.job_whiteboard'
-    hidden_id = HiddenField(name='id')
-    field = TextField(name='whiteboard')
-    member_widgets = ['hidden_id', 'field']
-    params = ['action', 'form_attrs', 'job_id', 'readonly']
-    params_doc = {'action': 'Form action (URL to submit to)',
-                  'form_attrs': 'Additional HTML attributes to set on the <form>',
-                  'job_id': 'Job id whose whiteboard is being displayed in this widget',
-                  'readonly': 'Whether changes to the whiteboard are forbidden'}
-    action = '/jobs/update'
-    form_attrs = {}
-    readonly = False
-    # these are references to js functions defined in the widget template:
-    before = 'job_whiteboard_before()'
-    on_complete = 'job_whiteboard_complete()'
-    on_success = 'job_whiteboard_save_success()'
-    on_failure = 'job_whiteboard_save_failure()'
-
-    # taken from turbogears.widgets.RemoteForm
-    def update_params(self, d):
-        super(JobWhiteboard, self).update_params(d)
-        d['form_attrs']['onsubmit'] = "return !remoteFormRequest(this, null, %s);" % (
-            jsonify_for_html(self.get_options(d)))
-
-
-class JobActionWidget(Widget):
-    template = 'bkr.server.templates.job_action'
-    params = ['export']

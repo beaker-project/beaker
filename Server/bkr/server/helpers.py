@@ -16,19 +16,3 @@ def make_link(url, text, elem_class=None, **kwargs):
         a.attrib['class'] = elem_class
     a.attrib.update(kwargs)
     return a
-
-def make_fake_link(name=None,id=None,text=None,attrs=None):
-    # make something look like a href
-    a  = Element('a')
-    a.attrib['class'] = "link"
-    a.attrib['style'] = "color:#22437f;cursor:pointer"
-    if name is not None:
-        a.attrib['name'] = name
-    if id is not None:
-        a.attrib['id'] = id
-    if text is not None:
-        a.text = '%s ' % text
-    if attrs is not None:
-        for k,v in attrs.items():
-            a.attrib[k] = v
-    return a

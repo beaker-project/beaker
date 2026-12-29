@@ -59,11 +59,13 @@ class SystemAction(WebDriverTestCase):
         b = self.browser
         b.get(get_server_base() + 'recipes/%s' % job.recipesets[0].recipes[0].id)
         b.find_element_by_link_text('Report Problem with System').click()
-        b.find_element_by_id('problem_description').send_keys('I broke it')
-        b.find_element_by_xpath('//input[@value=\'Report\']').click()
-        b.find_element_by_xpath('//div/span[text()=\'Success\']')
+        b.find_element_by_name('message').send_keys('I broke it')
+        b.find_element_by_xpath('//button[text()="Report"]').click()
+        b.find_element_by_xpath('//div[contains(@class, "alert-success")]'
+                '/h4[text()="Report sent"]')
         captured_mails = mail_capture_thread.stop_capturing()
         self.assertEqual(len(captured_mails), 1)
+        self.assertIn(job.recipesets[0].recipes[0].t_id, captured_mails[0][2])
 
     def test_report_problem(self):
         mail_capture_thread.start_capturing()

@@ -4,94 +4,38 @@
 
 <head>
     <meta content="text/html; charset=UTF-8" http-equiv="content-type" py:replace="''"/>
-    <script type="text/javascript" src="${tg.url('/static/javascript/primary_secondary.js')}"></script>
-    <script type="text/javascript" src="${tg.url('/static/javascript/priority_manager_v4.js')}"></script>
-    <script type="text/javascript" src="${tg.url('/static/javascript/rettag_manager_v2.js')}"></script>
-    <script type="text/javascript" src="${tg.url('/static/javascript/jquery.timers-1.2.js')}"></script>
-    <script type='text/javascript'>
-//TODO I should move a lot of this out to a seperate JS file
- pri_manager = new PriorityManager()
- pri_manager.initialize()
- ackpanel  = new AckPanel()
-      
- PARENT_ = 1
- NOT_PARENT = 0
-
- $(document).ready(function() {
-    $('.ackpanel input').change(function () {
-        var response_id = $(this).val()
-        var parent_span = $(this).parents('span:first')
-        var span_id = parent_span.attr('id') 
-        var rs_id = span_id.replace(/^response_(\d{1,})$/,"$1") 
-        ackpanel.update(rs_id,response_id) 
-    })
-
-    $("select[id^='priority']").change(function() {
-
-        var callback = {'function' : ShowPriorityResults }
-        callback['args'] = { 'element_id' : null, 'value' : null }
-        callback['args']['element_id'] = $(this).attr("id")
-        callback['args']['value'] = $(this).val()
-        var success = pri_manager.changePriority($(this).attr("id"),$(this).val(),callback)
-        //ShowPriorityResults($(this),$(this).val(),NOT_PARENT)
-    })  
-
-
-    $("a[id^='priority']").click(function() {
-        var callback = {'function' : ShowPriorityResults }
-        callback['args'] = {}
-        callback['args']['value'] = $(this).attr("name")
-        var success = pri_manager.changePriority($(this).attr("id"),$(this).attr("name"),callback)
-        //ShowPriorityResults($(this),$(this).attr('name'),PARENT_);
-    })
-
- });
-
-
- function ShowPriorityResults(elem_id,value,old_value,msg,success) { 
-     jquery_obj = $("#"+elem_id)
-     var id = elem_id.replace(/^.+?(\d{1,})$/,"$1") 
-     var selector_msg = "msg[id='recipeset_priority_status_"+id+"']"
-     var msg_text = ''
-     if(success) {
-         jquery_obj.val(value)
-         var class_ = "success" 
-         if (msg) {
-             msg_text = msg
-         } else {
-             msg_text = "Priority has been updated" 
-         }
-     } else {
-         var warn = 1
-         var class_ = "warn" 
-         if (old_value) {
-             jquery_obj.val(old_value)
-         }
-         if (msg) {
-             msg_text = msg
-         } else {
-             msg_text = "Unable to update priority" 
-         }
-        
-     }
-     $(selector_msg).text(msg_text) 
-     $(selector_msg).fadeIn(1000)
-     //$(selector_msg).show('slow')  
-     $(selector_msg).removeAttr('class') 
-     $(selector_msg).addClass(class_)     
-     if (!warn) {
-         $(selector_msg).fadeOut(1000)
-     }
- }
-    </script>
     <title>Job ${job.t_id} - ${job.whiteboard} | ${job.status} | ${job.result}</title>
 </head>
 <body class="with-localised-datetimes">
  <a data-toggle="collapse" href="#job_history">Toggle Job history</a>
  <div style='padding-bottom:0.25em' id="job_history" class="collapse">
-   ${job_history_grid.display(job_history)}
+  <table id="job_history_datagrid" class="table table-striped table-hover table-one-line-per-row">
+   <thead>
+    <tr>
+     <th>User</th>
+     <th>Via</th>
+     <th>Created</th>
+     <th>Object</th>
+     <th>Field Name</th>
+     <th>Action</th>
+     <th>Old value</th>
+     <th>New value</th>
+    </tr>
+   </thead>
+   <tbody>
+    <tr py:for="entry in job.all_activity">
+     <td>${entry.user}</td>
+     <td>${entry.service}</td>
+     <td>${entry.created}</td>
+     <td>${entry.object_name()}</td>
+     <td>${entry.field_name}</td>
+     <td>${entry.action}</td>
+     <td>${entry.old_value}</td>
+     <td>${entry.new_value}</td>
+    </tr>
+   </tbody>
+  </table>
  </div>
- <div id='dialog-confirm'> </div>
  <table class="table job">
  <tbody>
   <tr>
@@ -122,51 +66,99 @@
    <th>Progress</th>
    <td>${job.progress_bar}</td>
    <th rowspan="2">Action(s)</th>
-   <td rowspan="2">${action_widget(job, export=tg.url("/to_xml?taskid=%s" % job.t_id))}</td>
+   <td rowspan="2">
+    <div class="job-action-container btn-group">
+     <a class="btn" href="${job.clone_link()}">Clone</a>
+     <a py:if="job.can_cancel(tg.identity.user) and not job.is_finished()"
+        class="btn cancel-job" href="#" data-job-id="${job.id}">Cancel</a>
+     <a py:if="job.can_delete(tg.identity.user) and job.is_finished()"
+        class="btn delete-job" href="#" data-job-id="${job.id}">Delete</a>
+     <a class="btn" href="${tg.url('/to_xml?taskid=%s' % job.t_id)}">Export</a>
+    </div>
+   </td>
   </tr>
   <tr>
   <th>Retention Tag</th>
-  <td py:if="job.can_change_retention_tag(tg.identity.user)">
-    ${retention_tag_widget.display(value=job.retention_tag.id, job_id=job.id)}
-  </td>
-  <td py:if="not job.can_change_retention_tag(tg.identity.user)">
-    ${retention_tag_widget.display(value=job.retention_tag.id,
-        job_id=job.id,attrs=dict(disabled='1'))}
+  <td>
+   <select id="job_retentiontag" disabled="${not job.can_change_retention_tag(tg.identity.user) and 'disabled' or None}">
+    <option py:for="tag in retention_tags" value="${tag.tag}"
+            data-needs-product="${tag.requires_product() and 'true' or 'false'}"
+            selected="${tag == job.retention_tag and 'selected' or None}">${tag.tag}</option>
+   </select>
   </td>
   <th>Product</th>
-  <td py:if="job.can_change_product(tg.identity.user)" colspan="3">
-    ${product_widget.display(value=getattr(job.product,'id', 0), job_id=job.id)}
-  </td>
-  <td py:if="not job.can_change_product(tg.identity.user)" colspan="3">
-    ${product_widget.display(value=getattr(job.product, 'id', 0),
-        job_id=job.id, attrs=dict(disabled='1'))}
+  <td colspan="3">
+   <select id="job_product" class="input-block-level" disabled="${not job.can_change_product(tg.identity.user) and 'disabled' or None}">
+    <option value="">No Product</option>
+    <option py:for="product in products" value="${product.name}"
+            selected="${product == job.product and 'selected' or None}">${product.name}</option>
+   </select>
   </td>
   </tr>
   <tr>
    <th>Whiteboard</th>
    <td colspan="7">
-     ${whiteboard_widget(value=job.whiteboard, job_id=job.id,
-        readonly=not job.can_change_whiteboard(tg.identity.user))}
+    <form py:if="job.can_change_whiteboard(tg.identity.user)" id="job_whiteboard_form" style="display: none;">
+     <input type="text" name="whiteboard" value="${job.whiteboard}" style="width: 20em;"/>
+     <button type="submit">Save</button>
+    </form>
+    <span>${job.whiteboard} <a py:if="job.can_change_whiteboard(tg.identity.user)" class="edit-whiteboard" href="#">(Edit)</a></span>
    </td>
   </tr>
   <tr py:if="job.can_change_priority(tg.identity.user) and job.is_queued()">
-   ${job.priority_settings(prefix=u'priority_job_', colspan='3')}
-    <script type='text/javascript'>
-         pri_manager.register('priority_job_${job.id}','parent')
-    </script> 
+   <td class="title">Set all RecipeSet priorities</td>
+   <td colspan="3">
+    <a py:for="priority in priorities" class="set-all-priorities" href="#" data-priority="${priority.value}">${priority.value} </a>
+   </td>
   </tr>
  </tbody>
  </table>
   <div py:for="recipeset in job.recipesets" class="recipeset">
-    <?python 
-        allowed_priorities = recipeset.allowed_priorities(tg.identity.user) 
-    ?>   
- <div py:replace="recipeset_widget(recipeset=recipeset,priorities_list=allowed_priorities)">RecipeSet goes here</div>
+    <?python
+        allowed_priorities = recipeset.allowed_priorities(tg.identity.user)
+    ?>
+   <table style="width: 100%;" id="RS_${recipeset.id}">
+    <tr>
+     <td class="title"><b>RecipeSet ID</b></td>
+     <td class="value">${recipeset.t_id}</td>
+     <td style="min-width: 30em">
+      <span id="response_${recipeset.id}" class="form-inline" py:if="recipeset.can_waive(tg.identity.user)">
+       <div class="ackpanel" py:if="recipeset.is_finished()" data-recipeset-id="${recipeset.id}">
+        <label class="radio">
+         <input type="radio" name="response_box_${recipeset.id}" value="ack" checked="${not recipeset.waived and 'checked' or None}"/> Ack
+        </label>
+        <label class="radio">
+         <input type="radio" name="response_box_${recipeset.id}" value="nak" checked="${recipeset.waived and 'checked' or None}"/> Nak
+        </label>
+       </div>
+      </span>
+     </td>
+     <td class="title" py:if="recipeset.is_queued() and allowed_priorities"><b>Priority</b></td>
+     <td class="value" py:if="recipeset.is_queued() and allowed_priorities">
+      <select id="priority_recipeset_${recipeset.id}" class="recipeset-priority" data-recipeset-id="${recipeset.id}">
+       <option py:for="priority in allowed_priorities" value="${priority.value}"
+               selected="${priority == recipeset.priority and 'selected' or None}">${priority.value}</option>
+      </select>
+     </td>
+     <td class="title"><b>Action</b></td>
+     <td class="value">
+      <div class="btn-group">
+       <a class="btn" href="${recipeset.clone_link()}">Clone</a>
+       <a py:if="recipeset.can_cancel(tg.identity.user) and not recipeset.is_finished()"
+          class="btn cancel-recipeset" href="#" data-recipeset-id="${recipeset.id}">Cancel</a>
+      </div>
+     </td>
+    </tr>
+   </table>
    <div py:for="recipe in recipeset.recipes" py:strip="True" py:if="hasattr(recipe, 'guests')">
     <div py:content="recipe_widget(recipe=recipe)" class="recipe">Recipe goes here</div>
     <div py:for="guest in recipe.guests" class="recipe guest-recipe" py:content="recipe_widget(recipe=guest)">Guest goes here</div>
    </div>
   </div>
-  ${hidden_id.display()}
+  <script type="text/javascript">
+  $(function () {
+      new JobAttributesView({el: 'body', model: new Job({id: ${job.id}})});
+  });
+  </script>
 </body>
 </html>

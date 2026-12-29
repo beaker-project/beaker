@@ -10,6 +10,7 @@ from sqlalchemy.exc import InvalidRequestError
 
 from bkr.server.app import app
 from bkr.server.flask_util import auth_required, render_tg_template
+from bkr.server.jobs import redirect_to_jobs
 from bkr.server.model import Job, RecipeSet
 from bkr.server.util import absolute_url
 
@@ -19,12 +20,6 @@ def _render_new_job_page(title, job_xml=None):
         'title': title,
         'job_xml': job_xml,
     })
-
-
-def _redirect_with_message(message):
-    response = redirect(absolute_url('/jobs/'))
-    response.set_cookie('tg_flash', message)
-    return response
 
 
 @app.route('/jobs/new', methods=['GET'])
@@ -42,13 +37,13 @@ def clone_job_page():
         try:
             xml = Job.by_id(job_id).to_xml(clone=True)
         except InvalidRequestError:
-            return _redirect_with_message(u'Invalid job id %s' % job_id)
+            return redirect_to_jobs(u'Invalid job id %s' % job_id)
         title = u'Clone Job %s' % job_id
     elif recipeset_id:
         try:
             recipeset = RecipeSet.by_id(recipeset_id)
         except InvalidRequestError:
-            return _redirect_with_message(u'Invalid recipeset id %s' % recipeset_id)
+            return redirect_to_jobs(u'Invalid recipeset id %s' % recipeset_id)
         xml = recipeset.to_xml(clone=True, include_enclosing_job=True)
         title = u'Clone Recipeset %s' % recipeset_id
     else:

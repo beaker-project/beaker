@@ -69,6 +69,12 @@ class JobHTTPTest(DatabaseTestCase):
         self.assertEqual(json['id'], self.job.id)
         self.assertEqual(json['owner']['user_name'], self.owner.user_name)
 
+    def test_get_missing_job(self):
+        response = requests.get(get_server_base() + 'jobs/0',
+                                headers={'Accept': 'application/json'})
+        self.assertEqual(response.status_code, 404)
+        self.assertEqual(response.text, 'Job not found')
+
     def test_get_job_which_does_not_have_submitter(self):
         # A job may not have a submitter prior to Beaker 14.
         # In this case, it should return the owner as the submitter.
