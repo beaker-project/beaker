@@ -16,4 +16,6 @@ RUN dnf install -y 'dnf-command(config-manager)' \
         python3-prettytable python3-jinja2 python3-rdflib python3-gevent \
         mariadb openldap-servers openldap-clients lsof krb5-server nss_wrapper cpio \
         createrepo_c mtools syslinux ipxe-bootimgs \
+        git-core python3-lesscpy python3-rcssmin uglify-js \
+        chromium chromedriver python3-selenium xorg-x11-server-Xvfb liberation-sans-fonts \
     && dnf clean all
