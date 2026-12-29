@@ -137,9 +137,7 @@ def render_tg_template(template_name, data):
     The message left by a redirect from another page is shown once.
     """
     from turbogears.view import render
-    # These are the widgets which are always included on every page (as defined 
-    # in tg.include_widgets) minus Mochikit because we are not using that in any 
-    # new code.
+    # These are the widgets which are always included on every page.
     from bkr.server.widgets import jquery, beaker_js, beaker_css
     data['tg_css'] = beaker_css.retrieve_css()
     data['tg_js_head'] = jquery.retrieve_javascript() + beaker_js.retrieve_javascript()
@@ -148,19 +146,6 @@ def render_tg_template(template_name, data):
     if 'tg_flash' in request.cookies:
         data['tg_flash'] = request.cookies['tg_flash']
         after_this_request(_delete_flash_cookie)
-    # If the worker has previously handled a CherryPy request then 
-    # cherrypy.request will be left behind from that, and 
-    # turbogears.util.request_available will be fooled into thinking we are 
-    # actually inside CherryPy. The base implementation of 
-    # turbogears.widgets.Widget#display tries to check tg_template_enginename if 
-    # it thinks a CherryPy request is available, so we just set it here to 
-    # avoid AttributeErrors in that code (since we really aren't inside 
-    # a CherryPy request at this point).
-    import cherrypy
-    try:
-        cherrypy.request.tg_template_enginename = 'kid'
-    except AttributeError:
-        pass
     return render(data, template_name)
 
 # Error handling helpers that play nice with the Beaker CLI.

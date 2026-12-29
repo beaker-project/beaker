@@ -24,8 +24,6 @@ import re
 import logging, logging.config
 import signal
 import unittest
-if PY2:
-    import turbogears
 
 try:
     import glanceclient.v2.client
@@ -41,8 +39,6 @@ except ImportError:
     has_keystoneauth1 = False
 
 from bkr.server.database import session
-if PY2:
-    from bkr.server.controllers import Root
 from bkr.server.model import OpenStackRegion, ConfigItem, User, LabController, Task, Distro
 from bkr.server.util import load_config
 from bkr.server import config
@@ -51,14 +47,6 @@ from bkr.server.tests import data_setup
 from bkr.log import log_to_stream
 from bkr.inttest import kdc
 from bkr.inttest.mail_capture import MailCaptureThread
-
-# hack to make turbogears.testutil not do dumb stuff at import time
-if PY2:
-    orig_cwd = os.getcwd()
-    os.chdir('/tmp')
-    import turbogears.testutil
-
-    os.chdir(orig_cwd)
 
 CONFIG_FILE = os.environ.get('BEAKER_CONFIG_FILE')
 
@@ -455,10 +443,6 @@ def setup_package():
     if config.get('openstack.identity_api_url'):
         setup_openstack()
 
-    if PY2:
-        turbogears.testutil.make_app(Root)
-        turbogears.testutil.start_server()
-
     global processes
     processes = []
     if kdc.is_installed():
@@ -504,9 +488,6 @@ def setup_package():
 def teardown_package():
     for process in processes:
         process.stop()
-
-    if PY2:
-        turbogears.testutil.stop_server()
 
     if config.get('openstack.identity_api_url'):
         cleanup_openstack()

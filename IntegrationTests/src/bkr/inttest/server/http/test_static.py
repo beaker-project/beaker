@@ -4,10 +4,13 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
+import os
+
 import requests
 from six.moves.urllib.parse import urljoin
 
 from bkr.inttest import DatabaseTestCase, get_server_base
+from bkr.server import config
 
 
 class StaticFilesHTTPTest(DatabaseTestCase):
@@ -23,3 +26,23 @@ class StaticFilesHTTPTest(DatabaseTestCase):
         self.assertEqual(response.status_code, 302)
         self.assertEqual(urljoin(response.url, response.headers['Location']),
                          get_server_base() + 'assets/favicon.ico')
+
+    def test_task_rpm(self):
+        path = os.path.join(config.get('basepath.rpms'), 'test-static-1.0-1.noarch.rpm')
+        with open(path, 'wb') as f:
+            f.write(b'rpm content')
+        self.addCleanup(os.remove, path)
+        response = requests.get(get_server_base() + 'rpms/test-static-1.0-1.noarch.rpm')
+        response.raise_for_status()
+        self.assertEqual(response.content, b'rpm content')
+
+    def test_missing_file(self):
+        for path in ['rpms/', 'rpms/missing.rpm', 'logs/missing.log', 'schema/missing.rng']:
+            response = requests.get(get_server_base() + path)
+            self.assertEqual(response.status_code, 404, path)
+
+    def test_schema(self):
+        response = requests.get(get_server_base() + 'schema/beaker-job.rng')
+        response.raise_for_status()
+        self.assertEqual(response.headers['Content-Type'].split(';')[0], 'text/xml')
+        self.assertIn('<grammar', response.text)

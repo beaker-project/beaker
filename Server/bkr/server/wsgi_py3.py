@@ -67,6 +67,7 @@ import bkr.server.recipes
 import bkr.server.recipesets
 import bkr.server.recipetasks
 import bkr.server.kickstart
+import bkr.server.static_files
 
 import bkr.server.rpc.root
 import bkr.server.rpc.authentication
