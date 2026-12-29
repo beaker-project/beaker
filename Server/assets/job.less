@@ -5,6 +5,10 @@
 // (at your option) any later version.
 
 // job page
+@keyframes yellow-fade {
+    0% { background: @warningBackground; }
+    100% { background: none; }
+}
 .job-btn-group {
     font-weight: normal;
     margin-left: 15px;
@@ -41,10 +45,6 @@
         }
     }
     tbody.highlight tr {
-        @keyframes yellow-fade {
-            0% { background: @warningBackground; }
-            100% { background: none; }
-        }
         animation: yellow-fade 3s ease-in-out 1;
     }
     .recipeset td {
@@ -54,7 +54,7 @@
     .recipeset-id {
         font-size: 1.2em;
         // Floating link icon left of the recipe set id
-        margin-left: -@baseFontSize*1.2;
+        margin-left: (@baseFontSize * -1.2);
         .anchor {
             width: @baseFontSize;
             padding-right: @baseFontSize*0.2;
@@ -87,7 +87,7 @@
         padding-left: 1.5em;
         .recipe-role, .recipe-distro, .recipe-resource {
             margin-left: 1.5em;
-            .muted;
+            color: @grayLight;
         }
     }
     .recipeset-actions {

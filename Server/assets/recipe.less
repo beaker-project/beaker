@@ -87,7 +87,9 @@
         a:after {
             content: @fa-var-caret-down;
             .fa-icon();
-            .fa-lg;
+            font-size: (4em / 3);
+            line-height: (3em / 4);
+            vertical-align: -15%;
             color: @gray;
             text-decoration: none;
         }
@@ -143,7 +145,7 @@
             text-overflow: ellipsis;
             .task-version, .task-role {
                 margin-left: 1em;
-                .muted;
+                color: @grayLight;
             }
         }
     }
