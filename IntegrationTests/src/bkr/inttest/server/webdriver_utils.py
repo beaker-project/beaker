@@ -8,6 +8,7 @@ from __future__ import absolute_import
 
 import json
 from selenium.common.exceptions import NoSuchElementException
+from selenium.webdriver.support.expected_conditions import staleness_of
 from selenium.webdriver.support.ui import Select, WebDriverWait
 from bkr.inttest import data_setup, get_server_base
 
@@ -23,9 +24,12 @@ def login(browser, user=None, password=None):
     browser.find_element_by_name('user_name').send_keys(user)
     browser.find_element_by_name('password').click()
     browser.find_element_by_name('password').send_keys(password)
-    browser.find_element_by_name('login').click()
+    login_button = browser.find_element_by_name('login')
+    login_button.click()
+    WebDriverWait(browser, 30).until(staleness_of(login_button))
 
 def logout(browser):
+    browser.find_element_by_xpath('//body[not(div[contains(@class, "bootstrap-growl")])]')
     browser.find_element_by_xpath('//a[normalize-space(text())="Hello"]').click()
     browser.find_element_by_css_selector('.dropdown.open')\
            .find_element_by_link_text('Log out')\
@@ -157,6 +161,8 @@ def click_menu_item(browser, menu_item, submenu_item):
            .find_element_by_link_text(submenu_item)\
            .click()
 
+TRANSPARENT = ('transparent', 'rgba(0, 0, 0, 0)')
+
 def check_policy_row_is_dirty(browser, row):
     pane = browser.find_element_by_id('access-policy')
     # Is it better to check for a class or a specific appearance?
@@ -164,14 +170,14 @@ def check_policy_row_is_dirty(browser, row):
     cell = pane.find_element_by_xpath('.//table/tbody'
             '/tr[contains(@class, "dirty")]'
             '/td[1][normalize-space(string(.))="%s"]' % row)
-    assert cell.value_of_css_property('background-color') != 'transparent'
+    assert cell.value_of_css_property('background-color') not in TRANSPARENT
 
 def check_policy_row_is_not_dirty(browser, row):
     pane = browser.find_element_by_id('access-policy')
     cell = pane.find_element_by_xpath('.//table/tbody'
             '/tr[not(contains(@class, "dirty"))]'
             '/td[1][normalize-space(string(.))="%s"]' % row)
-    assert cell.value_of_css_property('background-color') == 'transparent'
+    assert cell.value_of_css_property('background-color') in TRANSPARENT
 
 def check_policy_row_is_absent(browser, row):
     pane = browser.find_element_by_id('access-policy')

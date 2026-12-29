@@ -4,8 +4,7 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-import urllib
-import urlparse
+from six.moves import urllib
 import requests
 from selenium.webdriver.support.ui import Select
 from bkr.server.database import session
@@ -110,7 +109,7 @@ class DistroTreeViewTest(WebDriverTestCase):
         repo_link = b.find_element_by_css_selector('table.yum_config a')
         self.assertTrue(repo_link.text.endswith('.repo'))
         response = requests.get(
-                urlparse.urljoin(b.current_url, repo_link.get_attribute('href')))
+                urllib.parse.urljoin(b.current_url, repo_link.get_attribute('href')))
         response.raise_for_status()
         self.assertTrue('text/plain' in response.headers['Content-Type'])
         self.assertTrue('baseurl=' in response.text, response.text)
@@ -197,9 +196,9 @@ class DistroTreeSearchFormLinksTest(WebDriverTestCase):
 
     def get_query(self, params):
         b = self.browser
-        b.get(get_server_base() + 'distrotrees/?' + urllib.urlencode(params))
+        b.get(get_server_base() + 'distrotrees/?' + urllib.parse.urlencode(params))
         self.assertEqual('Distro Trees', b.title)
-        return urlparse.parse_qs(urlparse.urlsplit(b.current_url).query)['q'][0]
+        return urllib.parse.parse_qs(urllib.parse.urlsplit(b.current_url).query)['q'][0]
 
     def test_search_form_links_are_translated(self):
         for table, operation, value, expected in [

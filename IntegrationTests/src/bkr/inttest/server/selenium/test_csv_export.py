@@ -6,6 +6,7 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
+from bkr.common.helpers import ensure_str, ensure_text
 from bkr.server.database import session
 from bkr.inttest import data_setup, get_server_base
 from bkr.inttest.server.selenium import WebDriverTestCase
@@ -14,6 +15,7 @@ from bkr.server.model import Provision, ProvisionFamily, ProvisionFamilyUpdate, 
     ExcludeOSMajor, SystemPermission
 import csv
 import requests
+import six
 
 class CSVExportTest(WebDriverTestCase):
 
@@ -28,11 +30,11 @@ class CSVExportTest(WebDriverTestCase):
         # show us a download dialog which WebDriver can't handle. So we just 
         # fetch it directly instead, re-using the browser's session cookies.
         url = get_server_base() + ('csv/action_export?csv_type=%s' % csv_type)
-        cookies = dict((cookie['name'].encode('ascii', 'replace'), cookie['value'])
+        cookies = dict((cookie['name'], cookie['value'])
                 for cookie in b.get_cookies())
         request = requests.get(url, cookies=cookies, stream=True)
         request.raise_for_status()
-        return request.iter_lines()
+        return [ensure_str(line) for line in request.iter_lines()]
 
     def test_export_button_requests_the_selected_type(self):
         b = self.browser
@@ -75,14 +77,14 @@ class CSVExportTest(WebDriverTestCase):
         self.assertEqual(csv_rows[0]['kernel_options'], 'some_kernel_option=1')
         self.assertEqual(csv_rows[0]['kernel_options_post'], 'some_kernel_option=2')
         self.assertEqual(csv_rows[1]['arch'], 'i386')
-        self.assertEqual(csv_rows[1]['family'], unicode(distro_tree.distro.osversion.osmajor))
+        self.assertEqual(csv_rows[1]['family'], six.text_type(distro_tree.distro.osversion.osmajor))
         self.assertEqual(csv_rows[1]['update'], '')
         self.assertEqual(csv_rows[1]['ks_meta'], 'some_ks_meta_var=2')
         self.assertEqual(csv_rows[1]['kernel_options'], 'some_kernel_option=3')
         self.assertEqual(csv_rows[1]['kernel_options_post'], 'some_kernel_option=4')
         self.assertEqual(csv_rows[2]['arch'], 'i386')
-        self.assertEqual(csv_rows[2]['family'], unicode(distro_tree.distro.osversion.osmajor))
-        self.assertEqual(csv_rows[2]['update'], unicode(distro_tree.distro.osversion.osminor))
+        self.assertEqual(csv_rows[2]['family'], six.text_type(distro_tree.distro.osversion.osmajor))
+        self.assertEqual(csv_rows[2]['update'], six.text_type(distro_tree.distro.osversion.osminor))
         self.assertEqual(csv_rows[2]['ks_meta'], 'some_ks_meta_var=3')
         self.assertEqual(csv_rows[2]['kernel_options'], 'some_kernel_option=5')
         self.assertEqual(csv_rows[2]['kernel_options_post'], 'some_kernel_option=6')
@@ -116,14 +118,14 @@ class CSVExportTest(WebDriverTestCase):
         self.assertEqual(csv_rows[0]['kernel_options'], '')
         self.assertEqual(csv_rows[0]['kernel_options_post'], '')
         self.assertEqual(csv_rows[1]['arch'], 'i386')
-        self.assertEqual(csv_rows[1]['family'], unicode(distro_tree.distro.osversion.osmajor))
+        self.assertEqual(csv_rows[1]['family'], six.text_type(distro_tree.distro.osversion.osmajor))
         self.assertEqual(csv_rows[1]['update'], '')
         self.assertEqual(csv_rows[1]['ks_meta'], '')
         self.assertEqual(csv_rows[1]['kernel_options'], 'some_kernel_option=7')
         self.assertEqual(csv_rows[1]['kernel_options_post'], '')
         self.assertEqual(csv_rows[2]['arch'], 'i386')
-        self.assertEqual(csv_rows[2]['family'], unicode(distro_tree.distro.osversion.osmajor))
-        self.assertEqual(csv_rows[2]['update'], unicode(distro_tree.distro.osversion.osminor))
+        self.assertEqual(csv_rows[2]['family'], six.text_type(distro_tree.distro.osversion.osmajor))
+        self.assertEqual(csv_rows[2]['update'], six.text_type(distro_tree.distro.osversion.osminor))
         self.assertEqual(csv_rows[2]['ks_meta'], '')
         self.assertEqual(csv_rows[2]['kernel_options'], '')
         self.assertEqual(csv_rows[2]['kernel_options_post'], 'some_kernel_option=8')
@@ -134,7 +136,7 @@ class CSVExportTest(WebDriverTestCase):
         login(self.browser)
         csv_request = self.get_csv('system')
         csv_rows = [row for row in csv.DictReader(csv_request) if row['fqdn'] == system.fqdn]
-        self.assertEqual(csv_rows[0]['lender'].decode('utf8'), u'Möbius')
+        self.assertEqual(ensure_text(csv_rows[0]['lender']), u'Möbius')
 
     def test_export_systems_obeys_secrecy(self):
         with session.begin():
@@ -195,7 +197,7 @@ class CSVExportTest(WebDriverTestCase):
         csv_request = self.get_csv('exclude')
         csv_rows = [row for row in csv.DictReader(csv_request) if row['fqdn'] == system.fqdn]
         self.assertEqual(csv_rows[0]['update'], '')
-        vals = csv_rows[0].values()
+        vals = list(csv_rows[0].values())
         self.assertTrue(vals.count('None') == 0)
 
     #https://bugzilla.redhat.com/show_bug.cgi?id=987157

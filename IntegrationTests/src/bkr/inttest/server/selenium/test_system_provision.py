@@ -3,6 +3,7 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
+import six
 from selenium.webdriver.support.ui import Select
 from bkr.server.model import SystemPermission
 from bkr.inttest.server.selenium import WebDriverTestCase
@@ -38,11 +39,11 @@ class SystemProvisionWebUITest(WebDriverTestCase):
     def select_distro_tree(self, distro_tree):
         provision = self.browser.find_element_by_id('provision')
         Select(provision.find_element_by_name('osmajor')).select_by_visible_text(
-            unicode(self.distro_tree.distro.osversion.osmajor))
+            six.text_type(self.distro_tree.distro.osversion.osmajor))
         Select(provision.find_element_by_name('distro')).select_by_visible_text(
-            unicode(self.distro_tree.distro))
+            six.text_type(self.distro_tree.distro))
         Select(provision.find_element_by_name('distro_tree_id')) \
-            .select_by_visible_text(unicode(self.distro_tree))
+            .select_by_visible_text(six.text_type(self.distro_tree))
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1189432
     def test_distro_picker_widget_rerenders_upon_system_model_changes(self):
@@ -56,7 +57,7 @@ class SystemProvisionWebUITest(WebDriverTestCase):
         login(b)
         tab = self.go_to_essentials_tab(system=system)
         BootstrapSelect(tab.find_element_by_name('lab_controller_id')) \
-            .select_by_visible_text(lc.fqdn.encode())
+            .select_by_visible_text(lc.fqdn)
         BootstrapSelect(tab.find_element_by_name('arches')) \
             .select_by_visible_text('s390')
         tab.find_element_by_xpath('.//button[text()="Save Changes"]').click()

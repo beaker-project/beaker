@@ -118,7 +118,7 @@ class TestGroupsWD(WebDriverTestCase):
             self.assertTrue(keyword in msg['Subject'], msg['Subject'])
 
         # body
-        msg_payload = msg.get_payload(decode=True)
+        msg_payload = msg.get_payload(decode=True).decode('utf8')
         action = action.lower()
         for keyword in [action, group.group_name]:
             self.assertTrue(keyword in msg_payload, (keyword, msg_payload))

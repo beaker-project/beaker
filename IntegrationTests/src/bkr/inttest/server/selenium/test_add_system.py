@@ -34,7 +34,8 @@ class AddSystem(WebDriverTestCase):
         b.find_element_by_name('fqdn').send_keys('preexisting-system')
         b.find_element_by_css_selector('.modal button[type=submit]').click()
         # this is not ideal...
-        b.find_element_by_xpath('''//*[text()="System with fqdn u'preexisting-system' already exists"]''')
+        b.find_element_by_xpath('//*[text()="System with fqdn %r already exists"]'
+                                % u'preexisting-system')
 
     #https://bugzilla.redhat.com/show_bug.cgi?id=1021737
     def test_empty_fqdn(self):

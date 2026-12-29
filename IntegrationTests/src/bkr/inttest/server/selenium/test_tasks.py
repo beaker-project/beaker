@@ -6,7 +6,7 @@
 # (at your option) any later version.
 
 import os
-import urlparse
+from six.moves import urllib
 from bkr.inttest.server.selenium import WebDriverTestCase
 from bkr.inttest.server.webdriver_utils import login
 from bkr.inttest import data_setup, get_server_base
@@ -66,7 +66,7 @@ class TestSubmitTask(WebDriverTestCase):
                          'tmp-distribution-beaker-task_test-1.1-0.noarch.rpm')
         self.assertEqual(self.get_task_info_field_href('RPM'),
                          # no /bkr prefix for /rpms served by Apache
-                         urlparse.urljoin(get_server_base(),
+                         urllib.parse.urljoin(get_server_base(),
                                           '/rpms/tmp-distribution-beaker-task_test-1.1-0.noarch.rpm'))
         self.assertEqual(self.get_task_info_field('Run For'), 'beaker')
         self.assertEqual(self.get_task_info_field('Requires'), 'beaker')
@@ -83,7 +83,7 @@ class TestSubmitTask(WebDriverTestCase):
                          'tmp-distribution-beaker-task_test-2.0-5.noarch.rpm')
         self.assertEqual(self.get_task_info_field_href('RPM'),
                          # no /bkr prefix for /rpms served by Apache
-                         urlparse.urljoin(get_server_base(),
+                         urllib.parse.urljoin(get_server_base(),
                                           '/rpms/tmp-distribution-beaker-task_test-2.0-5.noarch.rpm'))
         self.assertEqual(self.get_task_info_field('Run For'), 'beaker')
         self.assertEqual(self.get_task_info_field('Priority'), 'Low')

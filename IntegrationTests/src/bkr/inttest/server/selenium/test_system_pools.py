@@ -12,6 +12,7 @@ from bkr.inttest.server.webdriver_utils import login, logout, \
 check_pool_search_results, BootstrapSelect, find_policy_checkbox,\
 check_policy_row_is_dirty, check_policy_row_is_not_dirty, \
 check_policy_row_is_absent, click_menu_item
+from selenium.webdriver.common.keys import Keys
 
 
 class SystemPoolsGridTest(WebDriverTestCase):
@@ -459,7 +460,7 @@ class SystemPoolAccessPolicyWebUITest(WebDriverTestCase):
         with session.begin():
             data_setup.create_group(group_name=u'anotherbeatles')
         # type it again
-        group_input.clear()
+        group_input.send_keys(Keys.CONTROL, 'a')
         group_input.send_keys('anotherbeatles')
         # suggestion should appear
         pane.find_element_by_xpath('.//div[@class="tt-suggestion" and '

@@ -19,7 +19,6 @@ from bkr.inttest.server.selenium import WebDriverTestCase
 from bkr.inttest.server.webdriver_utils import login, \
         logout, click_menu_item, BootstrapSelect, wait_for_ajax_loading
 from selenium.webdriver.support.ui import Select
-from selenium.common.exceptions import ElementNotVisibleException
 from bkr.inttest.assertions import wait_for_condition, assert_sorted
 
 class SystemViewTestWD(WebDriverTestCase):
@@ -117,7 +116,7 @@ class SystemViewTestWD(WebDriverTestCase):
             'serial_number': '12345',
             'mac_address': 'aa:bb:cc:dd:ee:ff',
         }
-        for k, v in changes.iteritems():
+        for k, v in changes.items():
             modal.find_element_by_name(k).clear()
             modal.find_element_by_name(k).send_keys(v)
         modal.find_element_by_xpath('.//button[text()="Save changes"]').click()
@@ -593,14 +592,14 @@ class SystemViewTestWD(WebDriverTestCase):
             'wattage': '500',
             'cooling': '1',
         }
-        for k, v in changes.iteritems():
+        for k, v in changes.items():
             b.find_element_by_name(k).clear()
             b.find_element_by_name(k).send_keys(v)
         b.find_element_by_xpath('//button[text()="Save Lab Info Changes"]').click()
         b.find_element_by_xpath('//div[contains(@class, "bootstrap-growl") and '
                 'contains(., "Saved Lab Info")]')
         self.go_to_system_view(tab='Lab Info')
-        for k, v in changes.iteritems():
+        for k, v in changes.items():
             self.assertEqual(b.find_element_by_name(k).get_attribute('value'), v)
         with session.begin():
             session.refresh(self.system)
@@ -770,11 +769,8 @@ class SystemViewTestWD(WebDriverTestCase):
         b.find_element_by_xpath('//div[@id="arch-i386"]//div[@data-osmajor="DansAwesomeLinux6"]/i').click()
         b.find_element_by_xpath('//div[@id="arch-i386"]//div[@data-osmajor="RenansAwesomeLinux3"]/i').click()
         # check if the non-matching majors are not being shown
-        try:
-            b.find_element_by_xpath('//div[@id="arch-i386"]//div[@data-osmajor="AnyOtherLinux0"]/i').click()
-        except ElementNotVisibleException:
-            return
-        self.fail('Element is displayed but it should not.')
+        self.assertFalse(b.find_element_by_xpath(
+            '//div[@id="arch-i386"]//div[@data-osmajor="AnyOtherLinux0"]/i').is_displayed())
 
     def test_exclude_families_and_versions(self):
         with session.begin():

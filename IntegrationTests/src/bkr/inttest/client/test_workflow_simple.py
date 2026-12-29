@@ -11,7 +11,7 @@ import pkg_resources
 from bkr.server.database import session
 from bkr.inttest import data_setup, with_transaction
 from bkr.inttest.client import run_client, start_client, \
-    create_client_config, ClientError, ClientTestCase, xmlrpc
+    create_client_config, ClientError, ClientTestCase
 from bkr.server.model import Job, SystemStatus
 
 

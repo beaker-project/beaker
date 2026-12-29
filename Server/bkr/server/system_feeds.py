@@ -4,13 +4,12 @@
 # (at your option) any later version.
 
 """
-Atom feeds of systems, as used by the Beaker client. On Python 2 the same URLs
-also serve the web UI pages.
+Atom feeds of systems, as used by the Beaker client. The same URLs also
+serve the web UI pages.
 """
 
 import lxml.etree
-import six
-from flask import Response, abort, request
+from flask import Response, request
 from formencode.variabledecode import variable_decode
 from lxml.builder import ElementMaker
 
@@ -105,8 +104,6 @@ def _wants_atom():
 def _systems_response(title, scope):
     args = variable_decode(request.args.to_dict())
     if not _wants_atom():
-        if six.PY3:
-            abort(404)
         with convert_internal_errors():
             searches = requested_searches(args)
         return render_systems_page(title, scope, searches)

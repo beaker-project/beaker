@@ -10,7 +10,6 @@ from bkr.server.database import session
 from bkr.server.model import Job
 import requests
 import lxml.etree
-from StringIO import StringIO
 
 class JobExportXML(WebDriverTestCase):
 
@@ -34,12 +33,13 @@ class JobExportXML(WebDriverTestCase):
         # Fetch the exported XML directly.
         response = requests.get(get_server_base() +
                 'to_xml?taskid=%s&pretty=False' % self.job_to_export.t_id)
-        actual = response.content
+        actual = response.content.decode('utf8')
         with session.begin():
             # Expire the job, otherwise the exported job XML (read from the
             # Python instance) will have a duration attribute while the export
             # from the view will have not since our database stores only seconds
             session.expire_all()
             job = Job.by_id(self.job_to_export.id)
-            expected = lxml.etree.tostring(job.to_xml(), pretty_print=True, encoding='utf8')
+            expected = lxml.etree.tostring(job.to_xml(), pretty_print=True,
+                                           encoding='utf8').decode('utf8')
             self.assertMultiLineEqual(expected, actual)

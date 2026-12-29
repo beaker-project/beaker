@@ -37,7 +37,7 @@ class CSVRoundtripTest(WebDriverTestCase):
         b.get(get_server_base() + 'csv/')
         b.find_element_by_xpath('//input[@name="csv_type" and @value="%s"]' % csv_type).click()
         url = get_server_base() + ('csv/action_export?csv_type=%s' % csv_type)
-        cookies = dict((cookie['name'].encode('ascii', 'replace'), cookie['value'])
+        cookies = dict((cookie['name'], cookie['value'])
                 for cookie in b.get_cookies())
         request = requests.get(url, cookies=cookies, stream=True)
         request.raise_for_status()
@@ -46,7 +46,7 @@ class CSVRoundtripTest(WebDriverTestCase):
     def test_system_export_reimport(self):
         login(self.browser)
         orig_date_modified = self.system.date_modified
-        self.import_csv('\n'.join([row for row in self.get_csv('system')]))
+        self.import_csv(b'\n'.join([row for row in self.get_csv('system')]))
         self.assertEqual(self.browser.find_element_by_xpath(
             '//table[@id="csv-import-log"]//td').text,
                           "No Errors")

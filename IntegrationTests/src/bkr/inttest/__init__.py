@@ -6,7 +6,6 @@
 import sys
 import pkg_resources
 
-PY2 = sys.version_info[0] == 2
 
 pkg_resources.require('SQLAlchemy >= 0.6')
 
@@ -449,18 +448,11 @@ def setup_package():
                                  listen_port=kdc.PORT))
     if 'BEAKER_SERVER_BASE_URL' not in os.environ:
         # need to start the server ourselves
-        if PY2:
-            gunicorn_args = [sys.executable, '-c',
-                             'from gunicorn.app.wsgiapp import run; run()',
-                             '--bind', ':%s' % config.get('server.socket_port'),
-                             '--workers', '8', '--access-logfile', '-', '--preload',
-                             'bkr.server.wsgi:application']
-        else:
-            gunicorn_args = [sys.executable, '-c',
-                             'from gunicorn.app.wsgiapp import run; run()',
-                             '--bind', ':%s' % config.get('server.socket_port'),
-                             '--workers', '8', '--access-logfile', '-', '--preload',
-                             'bkr.server.wsgi_py3:application']
+        gunicorn_args = [sys.executable, '-c',
+                         'from gunicorn.app.wsgiapp import run; run()',
+                         '--bind', ':%s' % config.get('server.socket_port'),
+                         '--workers', '8', '--access-logfile', '-', '--preload',
+                         'bkr.server.wsgi:application']
         processes.extend([
             Process('gunicorn', args=gunicorn_args,
                     listen_port=config.get('server.socket_port')),

@@ -7,6 +7,8 @@
 import os
 import time
 import logging
+
+import six
 from selenium import webdriver
 from selenium.common.exceptions import ErrorInResponseException
 from bkr.inttest import Process
@@ -21,6 +23,45 @@ log = logging.getLogger(__name__)
 # so that at the end we can check if any were leaked.
 _spawned_browsers = []
 
+def _start_firefox():
+    profile = webdriver.FirefoxProfile()
+    # clicking on element may be ignored if native events is enabled
+    # https://bugzilla.redhat.com/show_bug.cgi?id=915695
+    # http://code.google.com/p/selenium/issues/detail?id=2864
+    profile.native_events_enabled = False
+
+    # 2019/01/28 - Intermittent failures 'error: [Errno 111] Connection refused'
+    # Issue appears to be that the server is getting saturated from all
+    # the connections being created and closed by the test code. So, if
+    # the call fails with a server error we wait a couple of seconds and
+    # retry. If it fails a second time the retry throws an exception and
+    # the test fails. Any other type of exception fails right away.
+    driver = None
+    try:
+        driver = webdriver.Firefox(profile)
+    except ErrorInResponseException as errorInResponse:
+        if "Connection refused" in str(errorInResponse):
+            log.debug('Connection refused when attempting to create ' +
+                      'new instance of the Firefox driver')
+            log.debug('Sleep for 2 seconds and retry...')
+            time.sleep(2)
+            driver = webdriver.Firefox(profile)
+        else:
+            log.debug('ErrorInResponseException raised when attempting ' +
+                      'to create new instance of the Firefox driver, ' +
+                      'exception text did not contain "Connection refused"')
+            raise errorInResponse
+    return driver
+
+
+def _start_chromium():
+    options = webdriver.ChromeOptions()
+    options.add_argument('--no-sandbox')
+    driver = webdriver.Chrome(options=options)
+    driver.get('about:blank')
+    return driver
+
+
 class WebDriverTestCase(DatabaseTestCase):
 
     def get_browser(self):
@@ -28,34 +69,7 @@ class WebDriverTestCase(DatabaseTestCase):
         Returns a new WebDriver browser instance. The browser will be cleaned
         up after the test case finishes.
         """
-        profile = webdriver.FirefoxProfile()
-        # clicking on element may be ignored if native events is enabled
-        # https://bugzilla.redhat.com/show_bug.cgi?id=915695
-        # http://code.google.com/p/selenium/issues/detail?id=2864
-        profile.native_events_enabled = False
-
-        # 2019/01/28 - Intermittent failures 'error: [Errno 111] Connection refused'
-        # Issue appears to be that the server is getting saturated from all
-        # the connections being created and closed by the test code. So, if
-        # the call fails with a server error we wait a couple of seconds and
-        # retry. If it fails a second time the retry throws an exception and
-        # the test fails. Any other type of exception fails right away.
-        driver = None
-        try:
-            driver = webdriver.Firefox(profile)
-        except ErrorInResponseException as errorInResponse:
-            if "Connection refused" in str(errorInResponse):
-                log.debug('Connection refused when attempting to create ' +
-                          'new instance of the Firefox driver')
-                log.debug('Sleep for 2 seconds and retry...')
-                time.sleep(2)
-                driver = webdriver.Firefox(profile)
-            else:
-                log.debug('ErrorInResponseException raised when attempting ' +
-                          'to create new instance of the Firefox driver, ' +
-                          'exception text did not contain "Connection refused"')
-                raise errorInResponse
-
+        driver = _start_firefox() if six.PY2 else _start_chromium()
         _spawned_browsers.append(driver)
         self.addCleanup(driver.quit)
         driver.implicitly_wait(15)
@@ -83,7 +97,9 @@ def teardown_package():
     del os.environ['DISPLAY']
     for process in processes:
         process.stop()
-    leaked_browsers = [b for b in _spawned_browsers if not b.binary.process.poll()]
-    if leaked_browsers:
+    browser_processes = [b.binary.process if six.PY2 else b.service.process
+                         for b in _spawned_browsers]
+    leaked_pids = [p.pid for p in browser_processes if p and p.poll() is None]
+    if leaked_pids:
         raise RuntimeError('Test suite leaked browser instances: pid %s'
-                % ','.join(str(b.binary.process.pid) for b in leaked_browsers))
+                % ','.join(str(pid) for pid in leaked_pids))

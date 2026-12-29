@@ -102,7 +102,7 @@ def get_recipe(id):
     try:
         recipe = _get_recipe_by_id(id)
     except NotFound404:
-        if six.PY3 or request_wants_json():
+        if request_wants_json():
             raise
         return _redirect_to_recipes(u'Invalid recipe id %s' % id)
     if identity.current.user and (recipe.is_finished()

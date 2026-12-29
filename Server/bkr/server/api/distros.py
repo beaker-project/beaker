@@ -75,7 +75,7 @@ def list_distros():
 
 @app.route('/distros/', methods=['GET'], strict_slashes=False)
 def get_distros():
-    if six.PY3 or request_wants_json():
+    if request_wants_json():
         return jsonify(list_distros())
     from bkr.server.distros import render_distros_page
     return render_distros_page()
@@ -108,7 +108,7 @@ def describe_distro(distro):
 @app.route('/distros/<int:distro_id>', methods=['GET'])
 def get_distro(distro_id):
     distro = _get_distro(distro_id)
-    if six.PY3 or request_wants_json():
+    if request_wants_json():
         return jsonify(describe_distro(distro))
     from bkr.server.distros import render_distro_page
     return render_distro_page(distro)

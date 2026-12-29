@@ -721,7 +721,7 @@ class NewJobTestWD(WebDriverTestCase):
         b = self.browser
         login(b, user=self.user.user_name, password='password')
         b.get(get_server_base() + 'jobs/new')
-        xml_file = tempfile.NamedTemporaryFile()
+        xml_file = tempfile.NamedTemporaryFile(mode='w')
         xml_file.write('''
             <job>
                 <whiteboard>job with invalid date value with equal op</whiteboard>
@@ -752,7 +752,7 @@ class NewJobTestWD(WebDriverTestCase):
         b = self.browser
         login(b, user=self.user.user_name, password='password')
         b.get(get_server_base() + 'jobs/new')
-        xml_file = tempfile.NamedTemporaryFile()
+        xml_file = tempfile.NamedTemporaryFile(mode='w')
         xml_file.write('''
             <job>
                 <whiteboard>job with invalid date value with equal op</whiteboard>
@@ -787,7 +787,7 @@ class NewJobTestWD(WebDriverTestCase):
         b = self.browser
         login(b, user=submission_delegate.user_name, password='password')
         b.get(get_server_base() + 'jobs/new')
-        xml_file = tempfile.NamedTemporaryFile()
+        xml_file = tempfile.NamedTemporaryFile(mode='w')
         xml_file.write('''
             <job user="%s">
                 <whiteboard>job with submission delegate who is allowed</whiteboard>
@@ -819,7 +819,7 @@ class NewJobTestWD(WebDriverTestCase):
         b = self.browser
         login(b, user=invalid_delegate.user_name, password='password')
         b.get(get_server_base() + 'jobs/new')
-        xml_file = tempfile.NamedTemporaryFile()
+        xml_file = tempfile.NamedTemporaryFile(mode='w')
         xml_file.write('''
             <job user="%s">
                 <whiteboard>job with submission delegate who is not allowed</whiteboard>
@@ -853,7 +853,7 @@ class NewJobTestWD(WebDriverTestCase):
         login(b, user=self.user.user_name, password='password')
         b.get(get_server_base() + 'jobs/new')
         xml_file = tempfile.NamedTemporaryFile()
-        xml_file.write('\x89')
+        xml_file.write(b'\x89')
         xml_file.flush()
         b.find_element_by_id('job_file').send_keys(xml_file.name)
         self.assertEqual(b.find_element_by_class_name('alert-error').text,
@@ -873,7 +873,7 @@ class NewJobTest(WebDriverTestCase):
         login(b)
         b.get(get_server_base())
         click_menu_item(b, 'Scheduler', 'New Job')
-        xml_file = tempfile.NamedTemporaryFile()
+        xml_file = tempfile.NamedTemporaryFile(mode='w')
         xml_file.write('''
             <job>
                 <whiteboard>job with invalid hostRequires</whiteboard>
@@ -907,7 +907,7 @@ class NewJobTest(WebDriverTestCase):
         login(b)
         b.get(get_server_base())
         click_menu_item(b, 'Scheduler', 'New Job')
-        xml_file = tempfile.NamedTemporaryFile()
+        xml_file = tempfile.NamedTemporaryFile(mode='w')
         xml_file.write('''
             <job>
                 <whiteboard>job with unterminated whiteboard
@@ -940,7 +940,7 @@ class NewJobTest(WebDriverTestCase):
         login(b)
         b.get(get_server_base())
         click_menu_item(b, 'Scheduler', 'New Job')
-        xml_file = tempfile.NamedTemporaryFile()
+        xml_file = tempfile.NamedTemporaryFile(mode='w')
         xml_file.write('''
             <job>
                 <whiteboard>job with partition without fs</whiteboard>
@@ -971,7 +971,7 @@ class NewJobTest(WebDriverTestCase):
         b.get(get_server_base())
         click_menu_item(b, 'Scheduler', 'New Job')
         xml_file = tempfile.NamedTemporaryFile()
-        xml_file.write('''<?xml version="1.0" encoding="utf-8"?>
+        xml_file.write(u'''<?xml version="1.0" encoding="utf-8"?>
             <job>
                 <whiteboard>job with encoding in XML declaration яяя</whiteboard>
                 <recipeSet>
@@ -984,7 +984,7 @@ class NewJobTest(WebDriverTestCase):
                     </recipe>
                 </recipeSet>
             </job>
-            ''')
+            '''.encode('utf8'))
         xml_file.flush()
         b.find_element_by_id('job_file').send_keys(xml_file.name)
         queue_loaded_job(b)
@@ -997,7 +997,7 @@ class NewJobTest(WebDriverTestCase):
         login(b)
         b.get(get_server_base())
         click_menu_item(b, 'Scheduler', 'New Job')
-        xml_file = tempfile.NamedTemporaryFile()
+        xml_file = tempfile.NamedTemporaryFile(mode='w')
         xml_file.write('''
             <job>
                 <whiteboard>job with ksmeta syntax error</whiteboard>
