@@ -28,6 +28,7 @@ from sqlalchemy.exc import InvalidRequestError
 from sqlalchemy.ext.associationproxy import association_proxy
 from sqlalchemy.orm import (relationship, object_mapper,
                             dynamic_loader, validates, synonym, contains_eager, aliased)
+from sqlalchemy.orm.attributes import flag_modified
 from sqlalchemy.orm.exc import NoResultFound
 from sqlalchemy.sql import select, union, and_, or_, not_, func, exists, delete
 from bkr.server.util import url
@@ -1183,6 +1184,7 @@ class Job(TaskBase, ActivityMixin):
 
     def _mark_dirty(self):
         self.is_dirty = True
+        flag_modified(self, 'is_dirty')
 
     def _mark_clean(self):
         # NOTE: this is only race-free if the transaction issued a SELECT...FOR UPDATE

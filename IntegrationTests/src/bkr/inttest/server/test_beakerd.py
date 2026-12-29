@@ -8,6 +8,7 @@ import datetime
 import os
 import shutil
 import logging
+import threading
 import pkg_resources
 try:
     from unittest.mock import patch
@@ -76,6 +77,27 @@ class TestBeakerd(DatabaseTestCase):
         with session.begin():
             task = Task.by_id(task_id)
             task.disable()
+
+    def test_task_finished_while_job_is_being_updated_is_not_lost(self):
+        with session.begin():
+            job_id = data_setup.create_running_job().id
+        with session.begin():
+            Job.by_id(job_id)._mark_dirty()
+
+        with session.begin():
+            job = Job.by_id(job_id)
+            self.assertTrue(job.is_dirty)
+            scheduler = threading.Thread(target=beakerd.update_dirty_jobs)
+            scheduler.start()
+            scheduler.join()
+            for task in job.recipesets[0].recipes[0].tasks:
+                if not task.start_time:
+                    task.start()
+                task.stop()
+
+        beakerd.update_dirty_jobs()
+        with session.begin():
+            self.assertEqual(Job.by_id(job_id).status, TaskStatus.completed)
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1635309
     def test_dont_abort_custom_distro(self):
