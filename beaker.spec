@@ -163,13 +163,13 @@ BuildRequires:  syslinux
 BuildRequires:  mtools
 Requires:       createrepo_c
 Requires:       ipxe-bootimgs
-Requires:       syslinux
 Requires:       mtools
 Requires:       intltool
 Requires:       crontabs
 Requires:       httpd
 Requires:       dnf
 %if %{with python3}
+Requires:       (syslinux if glibc(x86-64))
 Requires:       python3-mod_wsgi
 Requires:       python3-lesscpy
 Requires:       python3-rcssmin
@@ -201,6 +201,7 @@ Requires:       python3-simplejson
 Requires:       python3-six
 Requires:       python3-sqlalchemy
 %else
+Requires:       syslinux
 Requires:       mod_wsgi
 Requires:       nodejs-less >= 1.7, nodejs-less <= 2.0
 Requires:       /usr/bin/cssmin
@@ -316,7 +317,11 @@ BuildRequires:     python-daemon
 
 # Syslinux is only available on x86_64. This package is used to provide pxelinux.0, which is then copied to the TFTP directory.
 # Removing this package will result in no default boot loader, but conversely will allow multi-arch support.
+%if %{with python3}
+Requires:          (syslinux if glibc(x86-64))
+%else
 Requires:          syslinux
+%endif
 Requires:          %{name}-common = %{version}-%{release}
 Requires:          crontabs
 Requires:          httpd
