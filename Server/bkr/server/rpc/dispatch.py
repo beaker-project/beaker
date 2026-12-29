@@ -4,16 +4,17 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-import sys
 import logging
-from xmlrpc.client import loads, dumps, Fault
+import sys
+from datetime import datetime
 
-from flask import request, Response
+from flask import Response, request
 from formencode.api import Invalid
+from six.moves.xmlrpc_client import Fault, dumps, loads
 
+from bkr.server import identity
 from bkr.server.app import app
 from bkr.server.database import session
-from bkr.server import identity
 from bkr.server.rpc import _NAMESPACES
 
 log = logging.getLogger(__name__)
@@ -32,10 +33,16 @@ def _resolve(method):
     return func
 
 
-@app.route('/RPC2', methods=['POST'])
-@app.route('/client/', methods=['POST'])
+@app.route('/RPC2', methods=['POST'], strict_slashes=False)
+@app.route('/client/', methods=['POST'], strict_slashes=False)
 def rpc2():
     params, method = loads(request.get_data(), use_datetime=True)
+    if method.startswith('auth.'):
+        description = method
+    else:
+        description = '%s %s' % (method, str(params)[:50])
+    log.debug('Handling %s', description)
+    start = datetime.utcnow()
     try:
         if method == 'RPC2':
             raise AssertionError("method cannot be 'RPC2'")
@@ -47,6 +54,7 @@ def rpc2():
         body = dumps(Fault(1, '%s: %s' % (e.__class__, e)))
     except Fault as fault:
         session.rollback()
+        log.exception('Error handling XML-RPC method')
         body = dumps(fault)
     except XMLRPCMethodDoesNotExist as e:
         session.rollback()
@@ -59,4 +67,5 @@ def rpc2():
         session.rollback()
         log.exception('Error handling XML-RPC method')
         body = dumps(Fault(1, '%s:%s' % sys.exc_info()[:2]))
+    log.debug('Time: %s %s', datetime.utcnow() - start, description)
     return Response(body, content_type='text/xml')

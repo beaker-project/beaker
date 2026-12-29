@@ -7,17 +7,17 @@
 import logging
 
 import pkg_resources
+from turbogears import controllers
 
 from bkr.server.api.reservations import list_reservations
 from bkr.server.app import app
 from bkr.server.flask_util import render_tg_template
+from bkr.server.rpc import _NAMESPACES
 from bkr.server.util import url
-from bkr.server.xmlrpccontroller import RPCRoot
 
 log = logging.getLogger(__name__)
 
-class Reports(RPCRoot):
-    # For XMLRPC methods in this class.
+class Reports(controllers.Controller):
     exposed = True
 
     extension_controllers = []
@@ -27,6 +27,7 @@ class Reports(RPCRoot):
                 controller, entry_point.name)
         extension_controllers.append(controller)
         locals()[entry_point.name] = controller
+        _NAMESPACES['reports.' + entry_point.name] = controller
 
 
 @app.route('/reports/', methods=['GET'])
