@@ -259,8 +259,6 @@ def update_user(username):
       using external authentication for this account.
     :jsonparam string root_password: Root password to be set on systems
       provisioned by Beaker.
-    :jsonparam boolean use_old_job_page: True if the user has opted to use the
-      old, deprecated pre-Beaker-23 job page.
     :jsonparam boolean notify_job_completion: True if the user receives
       notifications upon the completion of an owned job.
     :jsonparam boolean notify_broken_system: True if the user receives
@@ -307,8 +305,6 @@ def update_user(username):
                 new_root_password = data['root_password']
                 if user.root_password != new_root_password:
                     user.root_password = new_root_password
-            if 'use_old_job_page' in data:
-                user.use_old_job_page = data['use_old_job_page']
             if 'notify_job_completion' in data:
                 user.notify_job_completion = data['notify_job_completion']
             if 'notify_broken_system' in data:

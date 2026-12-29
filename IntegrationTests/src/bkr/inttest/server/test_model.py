@@ -19,10 +19,6 @@ try:
 except ImportError:
     from mock import patch
 import inspect
-try:
-    import kid
-except ImportError:
-    kid = None
 from six import assertRegex
 from bkr.server.database import session
 from bkr.server.installopts import InstallOptions
@@ -49,9 +45,6 @@ from bkr.inttest import data_setup, DatabaseTestCase, get_server_base
 import os
 import dnf
 import tempfile
-
-def serialize_kid_element(elem):
-    return kid.XHTMLSerializer().serialize(kid.ElementStream(elem), fragment=True)
 
 class SchemaSanityTest(DatabaseTestCase):
 
@@ -1038,66 +1031,6 @@ class TestJob(DatabaseTestCase):
         job.update_status()
         self.assertEqual(job.status, TaskStatus.cancelled)
         self.assertEqual(job.result, TaskResult.warn)
-
-    # Check progress bar proportions are reasonable
-    # https://bugzilla.redhat.com/show_bug.cgi?id=660633
-    # https://bugzilla.redhat.com/show_bug.cgi?id=1014938
-
-    # TODO: these integration tests just cover a couple of known bad cases
-    # that previously rendered as 99% or 101% width. More systematic unit
-    # tests would be desirable but require refactoring the progress bar
-    # generation out to a data model independent helper function
-    def check_progress_bar(self, bar, *expected_widths):
-        # Check bar text reports 100% completion
-        self.assertEqual(bar.text, "100%")
-        # Check percentages are as expected
-        expected_styles = ['width:%.3f%%' % width
-                                 for width in expected_widths]
-        styles = [elem.get('style')
-                      for elem in bar.getchildren()[0].getchildren()]
-        self.assertEqual(styles, expected_styles)
-        widths = [float(re.match(r'width:(\d+\.\d{3})%', style).group(1))
-                        for style in styles]
-        # Check percentages add up to almost exactly 100%
-        self.assertAlmostEqual(sum(widths), 100, delta=0.01)
-
-    def test_progress_bar_sums_to_100_pass1_fail2(self):
-        recipe = data_setup.create_recipe(
-                task_list=[Task.by_name(u'/distribution/reservesys')] * 3)
-        job = data_setup.create_job_for_recipes([recipe])
-        recipe.tasks[0].pass_(u'/', 0, u'')
-        recipe.tasks[1].fail(u'/', 0, u'')
-        recipe.tasks[2].fail(u'/', 0, u'')
-        data_setup.mark_job_complete(job)
-        self.check_progress_bar(job.progress_bar,
-                                0, 33.333, 0, 66.667, 0)
-
-    def test_progress_bar_sums_to_100_pass4_warn1_fail1(self):
-        recipe = data_setup.create_recipe(
-                task_list=[Task.by_name(u'/distribution/reservesys')] * 6)
-        job = data_setup.create_job_for_recipes([recipe])
-        recipe.tasks[0].pass_(u'/', 0, u'')
-        recipe.tasks[1].pass_(u'/', 0, u'')
-        recipe.tasks[2].pass_(u'/', 0, u'')
-        recipe.tasks[3].pass_(u'/', 0, u'')
-        recipe.tasks[4].warn(u'/', 0, u'')
-        recipe.tasks[5].fail(u'/', 0, u'')
-        data_setup.mark_job_complete(job)
-        self.check_progress_bar(job.progress_bar,
-                                0, 66.667, 16.667, 16.667, 0)
-
-    # https://bugzilla.redhat.com/show_bug.cgi?id=1072192
-    def test_progress_bar_includes_completed_task_with_no_results(self):
-        recipe = data_setup.create_recipe(
-                task_list=[Task.by_name(u'/distribution/reservesys')] * 3)
-        job = data_setup.create_job_for_recipes([recipe])
-        recipe.tasks[0].pass_(u'/', 0, u'')
-        recipe.tasks[1].pass_(u'/', 0, u'')
-        # third task will be "New" due to no results recorded
-        data_setup.mark_job_complete(job, result=None)
-        self.assertEqual(recipe.tasks[2].result, TaskResult.new)
-        self.check_progress_bar(job.progress_bar,
-                                33.333, 66.667, 0, 0, 0)
 
     def test_create_inventory_job(self):
         lc = data_setup.create_labcontroller()
@@ -2347,35 +2280,6 @@ class MACAddressAllocationTest(DatabaseTestCase):
         job.update_status()
         self.assertEqual(RecipeResource._lowest_free_mac(),
                 netaddr.EUI('52:54:00:00:00:00'))
-
-class VirtResourceTest(DatabaseTestCase):
-
-    def setUp(self):
-        session.begin()
-        self.addCleanup(session.rollback)
-
-    @unittest.skipIf(kid is None, 'kid is not available on Python 3')
-    def test_link(self):
-        recipe = data_setup.create_recipe()
-        data_setup.create_job_for_recipes([recipe])
-        data_setup.mark_recipe_installing(recipe, virt=True)
-        # when recipe first starts we don't have an fqdn
-        expected_hyperlink = ('<a href="http://openstack.example.invalid/'
-                'dashboard/project/instances/{0}/">{0}</a>'
-                .format(recipe.resource.instance_id))
-        self.assertEqual(serialize_kid_element(recipe.resource.link),
-                '<span>(OpenStack instance {0})</span>'.format(expected_hyperlink))
-        # when installation finishes, we have an fqdn
-        data_setup.mark_recipe_installation_finished(recipe,
-                fqdn=u'my-openstack-instance')
-        self.assertEqual(serialize_kid_element(recipe.resource.link),
-                '<span>my-openstack-instance (OpenStack instance {0})</span>'
-                .format(expected_hyperlink))
-        # after the recipe completes, we don't link to the deleted instance
-        data_setup.mark_recipe_complete(recipe, only=True)
-        self.assertEqual(serialize_kid_element(recipe.resource.link),
-                '<span>my-openstack-instance (OpenStack instance {0})</span>'
-                .format(recipe.resource.instance_id))
 
 class LogRecipeTest(DatabaseTestCase):
 

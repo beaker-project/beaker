@@ -34,7 +34,6 @@ class SystemAction(WebDriverTestCase):
             cls.problem_reporter = data_setup.create_user(password=u'password',
                 display_name=data_setup.unique_name('Crusher Lady%s'),
                 email_address=cls.reporter_email_address)
-            cls.problem_reporter.use_old_job_page = True
 
     def setUp(self):
         b = self.browser = self.get_browser()
@@ -50,22 +49,6 @@ class SystemAction(WebDriverTestCase):
         b.get(get_server_base() + 'view/%s' % self.system.fqdn)
         b.find_element_by_link_text('Loan').click()
         b.find_element_by_xpath('//div[@id="loan" and not(.//button[text()="Request Loan"])]')
-
-    def test_report_problem_via_recipe(self):
-        with session.begin():
-            owner = data_setup.create_user()
-            job = data_setup.create_completed_job(owner=owner)
-        mail_capture_thread.start_capturing()
-        b = self.browser
-        b.get(get_server_base() + 'recipes/%s' % job.recipesets[0].recipes[0].id)
-        b.find_element_by_link_text('Report Problem with System').click()
-        b.find_element_by_name('message').send_keys('I broke it')
-        b.find_element_by_xpath('//button[text()="Report"]').click()
-        b.find_element_by_xpath('//div[contains(@class, "alert-success")]'
-                '/h4[text()="Report sent"]')
-        captured_mails = mail_capture_thread.stop_capturing()
-        self.assertEqual(len(captured_mails), 1)
-        self.assertIn(job.recipesets[0].recipes[0].t_id, captured_mails[0][2])
 
     def test_report_problem(self):
         mail_capture_thread.start_capturing()

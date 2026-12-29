@@ -136,6 +136,15 @@ class TestRecipeView(WebDriverTestCase):
             b.find_element_by_xpath('//div[@class="recipe-installation-progress"]').text,
             "No installation progress reported.")
 
+    def test_recipe_page_is_visible_when_distro_is_user_defined(self):
+        with session.begin():
+            job = data_setup.create_completed_job(owner=self.user, custom_distro=True)
+            recipe = job.recipesets[0].recipes[0]
+        b = self.browser
+        go_to_recipe_view(b, recipe)
+        self.assertEqual(b.find_element_by_xpath('//h1/span[@class="recipe-id"]').text,
+                         recipe.t_id)
+
     # https://bugzilla.redhat.com/show_bug.cgi?id=1362595
     def test_report_system_problem_for_recipe_works(self):
         with session.begin():

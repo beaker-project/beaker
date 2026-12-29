@@ -19,7 +19,6 @@ from datetime import datetime, timedelta
 from itertools import chain
 
 import netaddr
-from lxml.etree import Element
 from lxml import etree
 from lxml.builder import E
 from sqlalchemy import (Table, Column, ForeignKey, UniqueConstraint, Index,
@@ -38,7 +37,6 @@ from bkr.server.database import session, session_connection, relationship_overla
 from bkr.common.helpers import makedirs_ignore, total_seconds
 from bkr.server import identity, metrics, mail
 from bkr.server.bexceptions import BX, BeakerException, StaleTaskStatusException
-from bkr.server.helpers import make_link
 from bkr.server.hybrid import hybrid_method, hybrid_property
 from bkr.server.installopts import InstallOptions
 from bkr.server.messaging import send_scheduler_update
@@ -362,12 +360,6 @@ class Log(DeclarativeMappedObject):
                                     os.path.join('/logs', self.parent.filepath, self.combined_path))
 
     @property
-    def link(self):
-        """ Return a link to this Log
-        """
-        return make_link(url=self.href, text=self.combined_path)
-
-    @property
     def dict(self):
         """ Return a dict describing this log
         """
@@ -576,54 +568,6 @@ class TaskBase(DeclarativeMappedObject):
         suspicious. Note: There is no 'ALL' operator in SQL to get rid of the
         double negation."""
         return not_(cls.tasks.any(RecipeTask.status != TaskStatus.aborted))
-
-    # TODO: it would be good to split the bar definition out to a utility
-    # module accepting a mapping of div classes to percentages and then
-    # unit test it without needing to create dummy recipes
-    @property
-    def progress_bar(self):
-        """Return proportional progress bar as a HTML div
-
-        Returns None if there are no tasks at all
-        """
-        if not getattr(self, 'ttasks', None):
-            return None
-        # Get the width for individual items, using 3 decimal places
-        # Even on large screens, this should be a fine enough resolution
-        # to fill the bar reliably when all tasks are complete without needing
-        # to fiddle directly with the width of any of the subelements
-        fmt_style = 'width:%.3f%%'
-        nstyle = pstyle = wstyle = fstyle = kstyle = fmt_style % 0
-        completed = 0
-        if getattr(self, 'ntasks', None):
-            completed += self.ntasks
-            nstyle = fmt_style % (100.0 * self.ntasks / self.ttasks)
-        if getattr(self, 'ptasks', None):
-            completed += self.ptasks
-            pstyle = fmt_style % (100.0 * self.ptasks / self.ttasks)
-        if getattr(self, 'wtasks', None):
-            completed += self.wtasks
-            wstyle = fmt_style % (100.0 * self.wtasks / self.ttasks)
-        if getattr(self, 'ftasks', None):
-            completed += self.ftasks
-            fstyle = fmt_style % (100.0 * self.ftasks / self.ttasks)
-        if getattr(self, 'ktasks', None):
-            completed += self.ktasks
-            kstyle = fmt_style % (100.0 * self.ktasks / self.ttasks)
-        # Truncate the overall percentage to ensure it nevers hits 100%
-        # before we finish (even if only one task remains in a large recipe)
-        percentCompleted = "%d%%" % int(100.0 * completed / self.ttasks)
-        # Build the HTML
-        div = Element('div', {'class': 'progress'})
-        div.append(Element('div', {'class': 'bar bar-default', 'style': nstyle}))
-        div.append(Element('div', {'class': 'bar bar-success', 'style': pstyle}))
-        div.append(Element('div', {'class': 'bar bar-warning', 'style': wstyle}))
-        div.append(Element('div', {'class': 'bar bar-danger', 'style': fstyle}))
-        div.append(Element('div', {'class': 'bar bar-info', 'style': kstyle}))
-        container = Element('div')
-        container.text = percentCompleted
-        container.append(div)
-        return container
 
     def t_id(self):
         for t, class_ in six.iteritems(self.t_id_types):
@@ -1279,10 +1223,6 @@ class Job(TaskBase, ActivityMixin):
     #    return "J:%s" % self.id
     # t_id = property(t_id)
 
-    @property
-    def link(self):
-        return make_link(url='/jobs/%s' % self.id, text=self.t_id)
-
     def can_stop(self, user=None):
         """Return True iff the given user can stop the job"""
         can_stop = self._can_administer(user)
@@ -1300,10 +1240,6 @@ class Job(TaskBase, ActivityMixin):
         if not can_change and user:
             can_change = user.has_permission('change_prio')
         return can_change
-
-    def can_change_whiteboard(self, user=None):
-        """Returns True iff the given user can change the whiteboard"""
-        return self._can_administer(user)
 
     def can_change_product(self, user=None):
         """Returns True iff the given user can change the product"""
@@ -2019,12 +1955,6 @@ class Recipe(TaskBase, ActivityMixin):
         """ return link to clone this recipe
         """
         return url("/jobs/clone?recipeset_id=%s" % self.recipeset.id)
-
-    @property
-    def link(self):
-        """ Return a link to this recipe. """
-        return make_link(url='/recipes/%s' % self.id, text=self.t_id,
-                         elem_class='recipe-id')
 
     def filepath(self):
         """
@@ -4111,11 +4041,6 @@ class SystemResource(RecipeResource):
         # but for now it's not
         return netaddr.EUI(self.system.mac_address, dialect=mac_unix_padded_dialect)
 
-    @property
-    def link(self):
-        return make_link(url='/view/%s' % self.system.fqdn,
-                         text=self.fqdn)
-
     def install_options(self, arch, osmajor, osminor):
         return self.system.install_options(arch, osmajor, osminor)
 
@@ -4226,24 +4151,6 @@ class VirtResource(RecipeResource):
         return data
 
     @property
-    def link(self):
-        span = Element('span')
-        span.text = u''
-        if self.fqdn:
-            if self.fqdn.endswith('.openstacklocal'):
-                span.text += six.text_type(self.floating_ip) + u' '
-            else:
-                span.text += self.fqdn + u' '
-        span.text += u'(OpenStack instance '
-        if not self.href:
-            span.text += six.text_type(self.instance_id) + u')'
-        else:
-            a = make_link(url=self.href, text=six.text_type(self.instance_id))
-            a.tail = u')'
-            span.append(a)
-        return span
-
-    @property
     def href(self):
         """
         Returns the URL to the Horizon dashboard for this instance.
@@ -4294,10 +4201,6 @@ class GuestResource(RecipeResource):
     def __repr__(self):
         return '%s(fqdn=%r, mac_address=%r)' % (self.__class__.__name__,
                                                 self.fqdn, self.mac_address)
-
-    @property
-    def link(self):
-        return self.fqdn  # just text, not a link
 
     def install_options(self, arch, osmajor, osminor):
         ks_meta = {

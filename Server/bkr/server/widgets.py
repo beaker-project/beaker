@@ -5,11 +5,9 @@
 # (at your option) any later version.
 
 from turbogears.widgets import (JSLink,
-                                Widget, CompoundWidget, CSSLink)
+                                Widget, CSSLink)
 
-from bkr.server.model import TaskStatus
 from bkr.server.assets import get_assets_env
-from bkr.server.helpers import make_link
 from bkr.server.util import url
 import logging
 
@@ -79,15 +77,3 @@ beaker_css = LocalCSSBundleLink('css')
 class SystemDetails(Widget):
     template = "bkr.server.templates.system_details"
     params = ['system']
-
-class RecipeWidget(CompoundWidget):
-    css = []
-    template = "bkr.server.templates.recipe_widget"
-    params = ['recipe', 'recipe_systems', 'recipe_status_reserved']
-
-    def update_params(self, d):
-        super(RecipeWidget, self).update_params(d)
-        d['recipe_systems'] = \
-            make_link(url('../recipes/systems?recipe_id=%d' % d['recipe'].id),
-                      d['recipe'].dyn_systems.count())
-        d['recipe_status_reserved'] = TaskStatus.reserved

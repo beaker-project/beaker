@@ -16,8 +16,7 @@ from bkr.server.junitxml import job_to_junit_xml
 from bkr.server import identity
 from bkr.server.api.jobs import list_jobs
 from bkr.server.app import app
-from bkr.server.model import Job, RetentionTag, Product, System, TaskPriority, \
-    TaskStatus
+from bkr.server.model import Job, RetentionTag, Product, System, TaskStatus
 from bkr.server.flask_util import auth_required, convert_internal_errors, \
     BadRequest400, NotFound404, Forbidden403, Conflict409, request_wants_json, \
     read_json_request, render_tg_template, stringbool
@@ -81,20 +80,6 @@ def redirect_to_jobs(message):
     return response
 
 
-def _render_old_job_page(job):
-    from bkr.server.widgets import RecipeWidget
-    if job.is_deleted:
-        return redirect_to_jobs(u'Invalid %s, has been deleted' % job.t_id)
-    return render_tg_template('bkr.server.templates.job-old', {
-        'title': u'Job',
-        'job': job,
-        'priorities': list(TaskPriority),
-        'products': Product.query.order_by(Product.name).all(),
-        'recipe_widget': RecipeWidget(),
-        'retention_tags': RetentionTag.query.all(),
-    })
-
-
 def _get_job_by_id(id):
     """Get job by ID, reporting HTTP 404 if the job is not found"""
     try:
@@ -117,8 +102,6 @@ def get_job(id):
         return redirect_to_jobs(u'Invalid job id %s' % id)
     if request_wants_json():
         return jsonify(job.__json__())
-    if identity.current.user and identity.current.user.use_old_job_page:
-        return _render_old_job_page(job)
     return render_tg_template('bkr.server.templates.job', {
         'title': job.t_id, # N.B. JobHeaderView in JS updates the page title
         'job': job,

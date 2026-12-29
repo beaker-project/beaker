@@ -747,10 +747,6 @@ class DistroTree(DeclarativeMappedObject, ActivityMixin):
         distro_requires.append(xmland)
         return distro_requires
 
-    @property
-    def link(self):
-        return make_link(url='/distrotrees/%s' % self.id, text=six.text_type(self))
-
     def __unicode__(self):
         if self.variant:
             return u'%s %s %s' % (self.distro, self.variant, self.arch)
