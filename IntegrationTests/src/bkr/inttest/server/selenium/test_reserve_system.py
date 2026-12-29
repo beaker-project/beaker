@@ -45,6 +45,31 @@ class ReserveWorkflow(WebDriverTestCase):
         self.assertTrue(len(selected_options), 1)
         self.assertEqual(selected_options[0].text, 'None selected')
 
+    def test_login_is_required(self):
+        b = self.browser
+        b.get(get_server_base() + 'reserveworkflow/?distro_tree_id=%s' % self.distro_tree_i386.id)
+        b.find_element_by_name('user_name').send_keys(data_setup.ADMIN_USER)
+        b.find_element_by_name('password').send_keys(data_setup.ADMIN_PASSWORD)
+        b.find_element_by_name('login').click()
+        self.check_selected_distro_trees([self.distro_tree_i386])
+
+    def test_selection_is_filled_in_from_distro_trees(self):
+        login(self.browser)
+        b = self.browser
+        trees = [self.distro_tree_i386, self.distro_tree_x86_64]
+        b.get(get_server_base() + 'reserveworkflow/?distro_tree_id=%s&distro_tree_id=%s'
+              % tuple(tree.id for tree in trees))
+        self.check_selected_distro_trees(trees)
+
+    def check_selected_distro_trees(self, trees):
+        for name, expected in [
+                ('osmajor', [self.distro.osversion.osmajor.osmajor]),
+                ('distro', [self.distro.name]),
+                ('distro_tree_id', [unicode(tree) for tree in trees]),
+        ]:
+            selected = Select(self.browser.find_element_by_name(name)).all_selected_options
+            self.assertEqual([option.text for option in selected], expected)
+
     def test_reserve_multiple_arch_got_distro(self):
         login(self.browser)
         b = self.browser

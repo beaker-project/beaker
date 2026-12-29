@@ -40,6 +40,7 @@ import bkr.server.api.keytypes
 import bkr.server.api.os_versions
 import bkr.server.api.recipes
 import bkr.server.api.reservations
+import bkr.server.api.reserve_workflow
 import bkr.server.api.retention_tags
 import bkr.server.api.settings
 import bkr.server.api.system_excluded_families
@@ -65,7 +66,6 @@ import bkr.server.jobs
 import bkr.server.recipes
 import bkr.server.recipesets
 import bkr.server.recipetasks
-import bkr.server.reserve_workflow
 import bkr.server.kickstart
 
 import bkr.server.rpc.root
