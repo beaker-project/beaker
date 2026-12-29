@@ -9,8 +9,6 @@ import pkg_resources
 PY2 = sys.version_info[0] == 2
 
 pkg_resources.require('SQLAlchemy >= 0.6')
-if PY2:
-    pkg_resources.require('TurboGears >= 1.1')
 
 import os
 import datetime
@@ -452,11 +450,7 @@ def setup_package():
     if 'BEAKER_SERVER_BASE_URL' not in os.environ:
         # need to start the server ourselves
         if PY2:
-            # Usual pkg_resources ugliness is needed to ensure gunicorn doesn't
-            # import pkg_resources before we get a chance to specify our
-            # requirements in bkr.server.wsgi
             gunicorn_args = [sys.executable, '-c',
-                             '__requires__ = ["CherryPy < 3.0"]; import pkg_resources; '
                              'from gunicorn.app.wsgiapp import run; run()',
                              '--bind', ':%s' % config.get('server.socket_port'),
                              '--workers', '8', '--access-logfile', '-', '--preload',

@@ -6,9 +6,6 @@
 
 import sys
 
-if sys.version_info[0] == 2:
-    __requires__ = ['TurboGears']
-
 import pwd
 import os
 import lxml.etree as ET

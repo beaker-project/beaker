@@ -10,7 +10,7 @@ Utilities to help with Flask based web interfaces
 import contextlib
 import functools
 from werkzeug.exceptions import HTTPException
-from flask import after_this_request, request, redirect
+from flask import request, redirect
 from sqlalchemy.orm.exc import NoResultFound
 from bkr.server import identity
 from bkr.server.bexceptions import BX, InsufficientSystemPermissions, DatabaseLookupError, \
@@ -127,26 +127,6 @@ def delete_flash_cookie(response):
     response.delete_cookie('tg_flash')
     return response
 
-
-def render_tg_template(template_name, data):
-    """
-    Helper for Flask handlers to render a Kid template in 
-    a TurboGears-compatible way. This reimplements the bare minimum TG magic 
-    bits needed to successfully render a template inheriting from master.kid.
-
-    The message left by a redirect from another page is shown once.
-    """
-    from turbogears.view import render
-    # These are the widgets which are always included on every page.
-    from bkr.server.widgets import jquery, beaker_js, beaker_css
-    data['tg_css'] = beaker_css.retrieve_css()
-    data['tg_js_head'] = jquery.retrieve_javascript() + beaker_js.retrieve_javascript()
-    data['tg_js_bodytop'] = []
-    data['tg_js_bodybottom'] = []
-    if 'tg_flash' in request.cookies:
-        data['tg_flash'] = request.cookies['tg_flash']
-        after_this_request(delete_flash_cookie)
-    return render(data, template_name)
 
 # Error handling helpers that play nice with the Beaker CLI.
 # These report HTTP errors as plain text responses containing just the

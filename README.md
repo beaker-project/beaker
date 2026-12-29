@@ -46,7 +46,7 @@ Repo Layout
       are added here.
 
     + `bkr/server/templates/`  
-      Kid templates for TurboGears controller methods and TurboGears widgets.
+      Jinja2 templates for the web pages.
 
     + `bkr/server/alembic/versions/`  
       Alembic database migration scripts.

@@ -1,12 +1,9 @@
-__requires__ = ['CherryPy < 3.0']
-
 from setuptools import setup, find_packages
 import glob
 import re
 import os
 import subprocess
 from distutils.core import Command
-from distutils.command.build_py import build_py
 from distutils.command.build import build as _build
 from setuptools.command.install import install as _install
 
@@ -101,31 +98,6 @@ class Build(_build, object):
             subprocess.call(['/usr/bin/msgfmt', pofile, '-o', mofile])
         super(Build, self).run()
 
-# from http://trac.turbogears.org/changeset/6869
-class build_py_and_kid(build_py):
-    """Build pure Python modules and Kid templates."""
-
-    def byte_compile(self, files):
-        """Byte-compile all Python modules and all Kid templates."""
-        build_py.byte_compile(self, files)
-        kid_files = [f for f in files if f.endswith('.kid')]
-        if not kid_files:
-            return
-        from distutils import log
-        try:
-            from kid.compiler import compile_file
-        except ImportError:
-            log.warn("Kid templates cannot be compiled,"
-                " because Kid is not installed.")
-            return
-        if self.dry_run:
-            return
-        for kid_file in kid_files:
-            if compile_file(kid_file, force=self.force):
-                log.info("byte-compiling %s", kid_file)
-            else:
-                log.debug("skipping byte-compilation of %s", kid_file)
-
 class Install(_install):
     sub_commands = _install.sub_commands + [
         ('install_assets', None),
@@ -195,12 +167,10 @@ setup(
     url='https://beaker-project.org/',
     cmdclass = {
         'build': Build,
-        'build_py': build_py_and_kid,
         'install': Install,
         'install_assets': InstallAssets,
     },
     install_requires=[
-        'TurboGears >= 1.1',
         'sqlalchemy >= 0.6',
         'Flask',
     ],
@@ -211,7 +181,7 @@ setup(
     package_data={
         'bkr.server.tests': ['unit-test.cfg', '*.rpm'],
         'bkr.server.config': ['*.cfg'],
-        'bkr.server.templates': ['*.html', '*.kid'],
+        'bkr.server.templates': ['*.html'],
         'bkr.server': [
             'data-migrations/*',
             'kickstarts/*',
@@ -222,15 +192,10 @@ setup(
         ],
         'bkr.server.alembic': ['versions/*.py', 'env.py'],
     },
-    keywords=[
-        'turbogears.app',
-    ],
     classifiers=[
         'Development Status :: 5 - Production/Stable',
         'Operating System :: POSIX :: Linux',
         'Programming Language :: Python',
-        'Framework :: TurboGears',
-        'Framework :: TurboGears :: Applications',
         'License :: OSI Approved :: GNU General Public License (GPL)',
     ],
     test_suite='nose.collector',

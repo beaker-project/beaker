@@ -20,7 +20,6 @@ from sqlalchemy.orm.exc import NoResultFound
 from sqlalchemy.ext.associationproxy import association_proxy
 from bkr.server.database import session, session_connection, relationship_overlaps
 from bkr.server import identity
-from bkr.server.helpers import make_link
 from bkr.server.util import convert_db_lookup_error, ensure_str
 from bkr.server.installopts import InstallOptions, global_install_options
 from .sql import ConditionalInsert
@@ -635,11 +634,6 @@ class Distro(DeclarativeMappedObject, ActivityMixin):
             'id': self.id,
             'name': self.name,
         }
-
-    @property
-    def link(self):
-        return make_link(url = '/distros/%s' % self.id,
-                         text = self.name)
 
     def expire(self, service=u'XMLRPC'):
         for tree in self.trees:
