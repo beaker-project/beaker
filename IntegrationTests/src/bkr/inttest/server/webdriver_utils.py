@@ -12,6 +12,8 @@ from selenium.webdriver.support.expected_conditions import staleness_of
 from selenium.webdriver.support.ui import Select, WebDriverWait
 from bkr.inttest import data_setup, get_server_base
 
+IMPLICIT_WAIT = 15
+
 def login(browser, user=None, password=None):
     if user is None and password is None:
         user = data_setup.ADMIN_USER
@@ -26,7 +28,9 @@ def login(browser, user=None, password=None):
     browser.find_element_by_name('password').send_keys(password)
     login_button = browser.find_element_by_name('login')
     login_button.click()
+    browser.implicitly_wait(0)
     WebDriverWait(browser, 30).until(staleness_of(login_button))
+    browser.implicitly_wait(IMPLICIT_WAIT)
 
 def logout(browser):
     browser.find_element_by_xpath('//body[not(div[contains(@class, "bootstrap-growl")])]')

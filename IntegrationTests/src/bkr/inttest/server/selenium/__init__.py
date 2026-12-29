@@ -13,6 +13,7 @@ from selenium import webdriver
 from selenium.common.exceptions import ErrorInResponseException
 from bkr.inttest import Process
 from bkr.inttest import DatabaseTestCase
+from bkr.inttest.server.webdriver_utils import IMPLICIT_WAIT
 import pkg_resources
 
 pkg_resources.require('selenium >= 2.0b2')
@@ -72,7 +73,7 @@ class WebDriverTestCase(DatabaseTestCase):
         driver = _start_firefox() if six.PY2 else _start_chromium()
         _spawned_browsers.append(driver)
         self.addCleanup(driver.quit)
-        driver.implicitly_wait(15)
+        driver.implicitly_wait(IMPLICIT_WAIT)
         driver.set_window_position(0, 0)
         driver.set_window_size(1920, 1200)
         return driver
