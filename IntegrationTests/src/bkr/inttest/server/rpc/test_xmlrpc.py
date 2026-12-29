@@ -5,6 +5,8 @@
 # (at your option) any later version.
 
 from six.moves import xmlrpc_client
+
+from bkr.inttest import get_server_base
 from bkr.inttest.server.rpc import XmlRpcTestCase
 
 class NonexistentXmlRpcMethodTest(XmlRpcTestCase):
@@ -20,3 +22,18 @@ class NonexistentXmlRpcMethodTest(XmlRpcTestCase):
         except xmlrpc_client.Fault as e:
             self.assertEqual(e.faultString,
                     'XML-RPC method flimflam not implemented by this server')
+
+    def test_error_message_for_methods_which_are_not_exposed(self):
+        for method in ['auth.__init__', 'jobs.nosuchmethod', 'nosuchnamespace.filter']:
+            with self.assertRaises(xmlrpc_client.Fault) as assertion:
+                getattr(self.server, method)()
+            self.assertEqual(assertion.exception.faultString,
+                    'XML-RPC method %s not implemented by this server' % method)
+
+
+class XmlRpcEndpointTest(XmlRpcTestCase):
+
+    def test_endpoints(self):
+        for path in ['RPC2', 'RPC2/', 'client', 'client/']:
+            server = xmlrpc_client.ServerProxy(get_server_base() + path, allow_none=True)
+            self.assertIsInstance(server.lab_controllers(), list, path)

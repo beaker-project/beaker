@@ -236,16 +236,16 @@ class IdentityFailure(_IdentityFailureBase):
         if cherrypy is None:
             self.status = 403
             return
-        if cherrypy.request.method not in ('GET', 'HEAD'):
+        if flask.request.method not in ('GET', 'HEAD'):
             # Other HTTP methods cannot be safely redirected through the login 
             # form, so we will just show a 403.
             self.status = 403
         else:
             self.status = 302
             if current.anonymous:
-                forward_url = cherrypy.request.path
-                if cherrypy.request.query_string:
-                    forward_url += '?%s' % cherrypy.request.query_string
+                forward_url = flask.request.path
+                if flask.request.query_string:
+                    forward_url += '?%s' % flask.request.query_string
                 self.urls = [absolute_url('/login', forward_url=forward_url)]
             else:
                 self.urls = [absolute_url('/forbidden', reason=message)]

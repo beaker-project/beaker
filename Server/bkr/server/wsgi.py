@@ -121,6 +121,23 @@ import bkr.server.tag
 import bkr.server.tasks
 import bkr.server.controllers
 
+import bkr.server.rpc.root
+import bkr.server.rpc.authentication
+import bkr.server.rpc.distrotrees
+import bkr.server.rpc.distros
+import bkr.server.rpc.group
+import bkr.server.rpc.labcontroller
+import bkr.server.rpc.prefs
+import bkr.server.rpc.taskactions
+import bkr.server.rpc.tasks
+import bkr.server.rpc.user
+import bkr.server.rpc.systems
+import bkr.server.rpc.jobs
+import bkr.server.rpc.recipes
+import bkr.server.rpc.recipesets
+import bkr.server.rpc.watchdogs
+import bkr.server.rpc.dispatch
+
 
 @app.before_first_request
 def init():
