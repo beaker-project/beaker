@@ -149,9 +149,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
-      - name: Install iPXE image tools and a Kerberos server
-        if: matrix.test-target == 'bkr.inttest.server'
-        run: dnf install -y mtools syslinux ipxe-bootimgs krb5-server
+        with:
+          submodules: recursive
       - name: Wait for database
         run: |
           for i in $(seq 1 60); do

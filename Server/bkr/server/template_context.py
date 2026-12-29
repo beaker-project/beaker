@@ -10,7 +10,7 @@ import bkr.common
 from bkr.common.helpers import ensure_str, ensure_text
 from bkr.server import identity, model
 from bkr.server.app import app
-from bkr.server.assets import get_assets_env
+from bkr.server.assets import get_asset_urls
 from bkr.server.flask_util import delete_flash_cookie
 from bkr.server.motd import get_motd
 from bkr.server.util import url
@@ -39,16 +39,16 @@ def page_context():
     """Return the variables which every page needs."""
     if 'tg_flash' in request.cookies:
         after_this_request(delete_flash_cookie)
-    assets = get_assets_env()
+    assets = get_asset_urls()
     motd = get_motd()
     return {
         'beaker_version': beaker_version(),
-        'css_urls': [url(css_url) for css_url in assets['css'].urls()],
+        'css_urls': [url(css_url) for css_url in assets['css']],
         'device_classes': model.device_classes,
         'flash_message': request.cookies.get('tg_flash'),
         'identity': identity.current,
         'js_urls': [url('/static/javascript/jquery-2.0.2.min.js')]
-                   + [url(js_url) for js_url in assets['js'].urls()],
+                   + [url(js_url) for js_url in assets['js']],
         'login_url': login_url,
         'motd': ensure_text(motd) if motd else None,
         'url': url,
