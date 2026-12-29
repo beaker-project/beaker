@@ -1,0 +1,14 @@
+{% extends 'master.html' %}
+{% block title %}Forbidden{% endblock %}
+{% block head %}
+    <style type="text/css">
+        div#fedora-content {
+            padding: 1em;
+        }
+    </style>
+{% endblock %}
+{% block body_class %}flora{% endblock %}
+{% block content %}
+    <h2>Forbidden</h2>
+    <p id="reasons">{{ reason or '' }}</p>
+{% endblock %}

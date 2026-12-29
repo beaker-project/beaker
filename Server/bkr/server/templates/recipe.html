@@ -1,14 +1,9 @@
-<!DOCTYPE html>
-<html xmlns="http://www.w3.org/1999/xhtml" xmlns:py="http://purl.org/kid/ns#"
-    py:extends="'master.kid'">
-<head>
-    <meta content="text/html; charset=UTF-8" http-equiv="content-type" py:replace="''"/>
-    <title>${title}</title>
-</head>
-<body>
+{% extends 'master.html' %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
   <script type="text/javascript">
-    var recipe = new Recipe(${tg.to_json(recipe.to_json(include_recipeset=True))},
-        {parse: true, url: ${tg.to_json(tg.url(recipe.href))}});
+    var recipe = new Recipe({{ recipe.to_json(include_recipeset=True)|tojson }},
+        {parse: true, url: {{ url(recipe.href)|tojson }}});
     $(function () {
         var layout = new RecipePageLayout({model: recipe});
         $('#container').append(layout.el);
@@ -25,5 +20,4 @@
     };
     _.delay(autofetch, 30000);
   </script>
-</body>
-</html>
+{% endblock %}

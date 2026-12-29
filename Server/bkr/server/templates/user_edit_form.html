@@ -1,0 +1,11 @@
+{% extends 'master.html' %}
+{% block title %}{{ attributes['user_name'] }}{% endblock %}
+{% block content %}
+  <div id="user-view"></div>
+  <script type="text/javascript">
+    var user = new User({{ attributes|tojson }}, {parse: true, url: {{ url(user_url)|tojson }}});
+    $(function () {
+        new UserView({model: user, el: $('#user-view')});
+    });
+  </script>
+{% endblock %}

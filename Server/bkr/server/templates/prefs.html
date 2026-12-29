@@ -1,14 +1,6 @@
-<!DOCTYPE html>
-<html xmlns="http://www.w3.org/1999/xhtml" xmlns:py="http://purl.org/kid/ns#"
-    py:extends="'master.kid'">
-
-<head>
-    <meta content="text/html; charset=UTF-8" http-equiv="content-type" py:replace="''"/>
-
-    <title>User Preferences</title>
-</head>
-
-<body>
+{% extends 'master.html' %}
+{% block title %}User Preferences{% endblock %}
+{% block content %}
 <div class="page-header">
   <h1>User Preferences</h1>
 </div>
@@ -30,13 +22,13 @@
 </div>
 
 <script type="text/javascript">
-  var user = new User(${tg.to_json(attributes)}, {parse: true, url: ${tg.to_json(tg.url(user.href))}});
+  var user = new User({{ attributes|tojson }}, {parse: true, url: {{ url(user.href)|tojson }}});
   $(function () {
       new UserRootPasswordView({
           model: user,
           el: $('#root-password'),
-          default_root_password: ${tg.to_json(default_root_password)},
-          default_root_passwords: ${tg.to_json(default_root_passwords)},
+          default_root_password: {{ default_root_password|tojson }},
+          default_root_passwords: {{ default_root_passwords|tojson }},
       });
       new UserSSHPublicKeysView({model:user, el: $('#ssh-public-keys')});
       new UserSubmissionDelegatesView({model:user, el: $('#submission-delegates')});
@@ -45,6 +37,4 @@
       link_tabs_to_anchor('beaker_prefs_tabs', '.nav-tabs');
   });
 </script>
-
-</body>
-</html>
+{% endblock %}

@@ -10,11 +10,11 @@ from bkr.server import identity
 from sqlalchemy.orm.exc import NoResultFound
 from datetime import datetime, timedelta
 
-from flask import request, jsonify
+from flask import request, jsonify, render_template
 from bkr.server.app import app
 from bkr.server.flask_util import auth_required, read_json_request, \
     BadRequest400, Forbidden403, NotFound404, request_wants_json, \
-    render_tg_template, convert_internal_errors, Conflict409
+    convert_internal_errors, Conflict409
 from bkr.server.util import absolute_url
 from bkr.server.model import \
     LabController, User, Group, DistroTree, \
@@ -215,12 +215,13 @@ def get_labcontrollers():
     if request_wants_json():
         return jsonify(entries=labcontrollers)
     can_edit = identity.current.user is not None and identity.current.user.is_admin()
-    return render_tg_template('bkr.server.templates.labcontrollers', {
-        'title': 'Lab Controllers',
-        'labcontrollers': labcontrollers,
-        'labcontrollers_url': absolute_url('/labcontrollers/'),
-        'can_edit': can_edit,
-    })
+    return render_template(
+        'labcontrollers.html',
+        title='Lab Controllers',
+        labcontrollers=labcontrollers,
+        labcontrollers_url=absolute_url('/labcontrollers/'),
+        can_edit=can_edit,
+    )
 
 @app.route('/labcontrollers/', methods=['POST'])
 @auth_required

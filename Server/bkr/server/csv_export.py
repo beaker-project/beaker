@@ -4,21 +4,22 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-from flask import redirect, request
+from flask import redirect, render_template, request
 
 from bkr.server.app import app
 from bkr.server.CSV_import_export import csv_types
-from bkr.server.flask_util import NotFound404, auth_required, render_tg_template
+from bkr.server.flask_util import NotFound404, auth_required
 from bkr.server.util import absolute_url
 
 
 @app.route('/csv/', methods=['GET'])
 @auth_required
 def csv_export_page():
-    return render_tg_template('bkr.server.templates.csv_export', {
-        'title': u'CSV Export',
-        'csv_type': request.args.get('csv_type', u'system'),
-    })
+    return render_template(
+        'csv_export.html',
+        title=u'CSV Export',
+        csv_type=request.args.get('csv_type', u'system'),
+    )
 
 
 @app.route('/csv/action_export', methods=['GET'])

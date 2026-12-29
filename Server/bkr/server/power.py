@@ -4,7 +4,7 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-from flask import jsonify, request
+from flask import jsonify, render_template, request
 from sqlalchemy.orm.exc import NoResultFound
 
 from bkr.server.model import session, PowerType, System, Power, Activity
@@ -13,7 +13,7 @@ from bkr.server.app import app
 from bkr.server.util import url
 from bkr.server.flask_util import admin_auth_required, read_json_request,\
     convert_internal_errors, BadRequest400, NotFound404,\
-    Conflict409, request_wants_json, render_tg_template
+    Conflict409, request_wants_json
 
 
 @app.route('/powertypes/', methods=['GET'])
@@ -22,12 +22,13 @@ def get_powertypes():
     result = PowerType.query.order_by(PowerType.name).all()
     if request_wants_json():
         return jsonify(power_types=result)
-    return render_tg_template('bkr.server.templates.power_types', {
-        'title': 'Power Types',
-        'power_types': result,
-        'power_types_url': url('/powertypes/'),
-        'user_can_edit': identity.current.user is not None and identity.current.user.is_admin()
-    })
+    return render_template(
+        'power_types.html',
+        title='Power Types',
+        power_types=result,
+        power_types_url=url('/powertypes/'),
+        user_can_edit=identity.current.user is not None and identity.current.user.is_admin()
+    )
 
 
 @app.route('/powertypes/<id>', methods=['DELETE'])

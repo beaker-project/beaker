@@ -5,21 +5,22 @@
 
 import lxml.etree
 import six
-from flask import redirect, request
+from flask import redirect, render_template, request
 from sqlalchemy.exc import InvalidRequestError
 
 from bkr.server.app import app
-from bkr.server.flask_util import auth_required, render_tg_template
+from bkr.server.flask_util import auth_required
 from bkr.server.jobs import redirect_to_jobs
 from bkr.server.model import Job, RecipeSet
 from bkr.server.util import absolute_url
 
 
 def _render_new_job_page(title, job_xml=None):
-    return render_tg_template('bkr.server.templates.new_job', {
-        'title': title,
-        'job_xml': job_xml,
-    })
+    return render_template(
+        'new_job.html',
+        title=title,
+        job_xml=job_xml,
+    )
 
 
 @app.route('/jobs/new', methods=['GET'])

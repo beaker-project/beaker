@@ -19,7 +19,7 @@ from bkr.server.bexceptions import NoChangeException
 from bkr.server.flask_util import (
     request_wants_json, auth_required, admin_auth_required, read_json_request,
     convert_internal_errors, json_collection, Forbidden403, NotFound404,
-    Conflict409, render_tg_template, UnsupportedMediaType415,
+    Conflict409, UnsupportedMediaType415,
     MethodNotAllowed405, BadRequest400
 )
 from bkr.server.model import (
@@ -238,10 +238,11 @@ def get_user(username):
     attributes = user_full_json(user)
     if request_wants_json():
         return jsonify(attributes)
-    return render_tg_template('bkr.server.templates.user_edit_form', {
-        'attributes': attributes,
-        'url': user.href,
-    })
+    return render_template(
+        'user_edit_form.html',
+        attributes=attributes,
+        user_url=user.href,
+    )
 
 
 @app.route('/users/<path:username>', methods=['PATCH'])
@@ -345,12 +346,13 @@ def prefs():
                         .order_by(rootpw.value_class.valid_from.desc()).all() \
                     + rootpw.values().filter(rootpw.value_class.valid_from <= datetime.utcnow()) \
                           .order_by(rootpw.value_class.valid_from.desc())[:5]
-    return render_tg_template('bkr.server.templates.prefs', {
-        'user': user,
-        'attributes': attributes,
-        'default_root_password': rootpw.current_value(),
-        'default_root_passwords': rootpw_values,
-    })
+    return render_template(
+        'prefs.html',
+        user=user,
+        attributes=attributes,
+        default_root_password=rootpw.current_value(),
+        default_root_passwords=rootpw_values,
+    )
 
 
 @app.route('/users/<path:username>/ssh-public-keys/', methods=['POST'])

@@ -19,7 +19,7 @@ from bkr.server.app import app
 from bkr.server.model import Job, RetentionTag, Product, System, TaskStatus
 from bkr.server.flask_util import auth_required, convert_internal_errors, \
     BadRequest400, NotFound404, Forbidden403, Conflict409, request_wants_json, \
-    read_json_request, render_tg_template, stringbool
+    read_json_request, stringbool
 from flask import redirect, request, jsonify, make_response, render_template
 from bkr.server.bexceptions import DatabaseLookupError
 from bkr.server.search_redirects import redirect_to_search, search_term
@@ -103,10 +103,11 @@ def get_job(id):
         return redirect_to_jobs(u'Invalid job id %s' % id)
     if request_wants_json():
         return jsonify(job.__json__())
-    return render_tg_template('bkr.server.templates.job', {
-        'title': job.t_id, # N.B. JobHeaderView in JS updates the page title
-        'job': job,
-    })
+    return render_template(
+        'job.html',
+        title=job.t_id, # N.B. JobHeaderView in JS updates the page title
+        job=job,
+    )
 
 @app.route('/jobs/<int:id>.xml', methods=['GET'])
 def job_xml(id):

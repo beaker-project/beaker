@@ -3,12 +3,12 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-from flask import request
+from flask import render_template, request
 from sqlalchemy.orm.exc import NoResultFound
 
 from bkr.server.api.reserve_workflow import list_distro_trees, list_distros
 from bkr.server.app import app
-from bkr.server.flask_util import BadRequest400, auth_required, render_tg_template
+from bkr.server.flask_util import BadRequest400, auth_required
 from bkr.server.model import DistroTag, DistroTree, LabController, OSMajor
 
 
@@ -30,10 +30,11 @@ def reserve_workflow_page():
             selection['osmajor'] = distro_tree.distro.osversion.osmajor.osmajor
     distros = list_distros(osmajor=selection.get('osmajor'), tag=selection.get('tag'))
     distro_trees = list_distro_trees(distro=selection.get('distro'))
-    return render_tg_template('bkr.server.templates.reserve_workflow', {
-        'title': u'Reserve Workflow',
-        'selection': selection,
-        'options': {
+    return render_template(
+        'reserve_workflow.html',
+        title=u'Reserve Workflow',
+        selection=selection,
+        options={
             'tag': [tag.tag for tag in DistroTag.used()],
             'osmajor': [osmajor.osmajor for osmajor
                         in OSMajor.ordered_by_osmajor(OSMajor.in_any_lab())],
@@ -42,4 +43,4 @@ def reserve_workflow_page():
             'lab': [lc.fqdn for lc
                     in LabController.query.filter(LabController.removed == None)],  # noqa: E711
         },
-    })
+    )

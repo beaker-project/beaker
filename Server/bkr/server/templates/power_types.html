@@ -1,0 +1,20 @@
+{% extends 'master.html' %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+  <div class="page-header">
+    <h1>{{ title }}</h1>
+  </div>
+  <script type="text/javascript">
+    var power_types = new PowerTypes({{ power_types|tojson }}, {url: {{ power_types_url|tojson }}});
+    $(function () {
+        new PowerTypesView({collection: power_types, el: $('#power-types ul'), user_can_edit: {{ user_can_edit|tojson }}});
+        if ( {{ user_can_edit|tojson }} )
+            new AddPowerTypeForm({collection: power_types, el: $('#power-types-add-form')});
+    });
+  </script>
+  <div id="power-types">
+    <ul class="list-group power-types-list">
+    </ul>
+  </div>
+  <div id="power-types-add-form"></div>
+{% endblock %}
