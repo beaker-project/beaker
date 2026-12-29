@@ -4,8 +4,7 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-from turbogears.widgets import (JSLink,
-                                Widget, CSSLink)
+from turbogears.widgets import CSSLink, JSLink
 
 from bkr.server.assets import get_assets_env
 from bkr.server.util import url
@@ -72,8 +71,3 @@ jquery = LocalJSLink('bkr', '/static/javascript/jquery-2.0.2.min.js',
         order=1) # needs to come after MochiKit
 beaker_js = LocalJSBundleLink('js', order=5)
 beaker_css = LocalCSSBundleLink('css')
-
-
-class SystemDetails(Widget):
-    template = "bkr.server.templates.system_details"
-    params = ['system']

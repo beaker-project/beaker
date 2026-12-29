@@ -11,7 +11,6 @@ from bkr.server.app import app
 from bkr.server.flask_util import (
     NotFound404,
     convert_internal_errors,
-    render_tg_template,
 )
 from bkr.server.search_redirects import redirect_to_search, search_term
 from bkr.server.util import absolute_url, url
@@ -53,12 +52,13 @@ def render_distros_page():
 
 
 def render_distro_page(distro):
-    return render_tg_template('bkr.server.templates.distro', {
-        'value': distro,
-        'distro': describe_distro(distro),
-        'url': url('/distros/%s' % distro.id),
-        'can_edit': can_tag_distros(),
-    })
+    return render_template(
+        'distro.html',
+        value=distro,
+        distro=describe_distro(distro),
+        distro_url=url('/distros/%s' % distro.id),
+        can_edit=can_tag_distros(),
+    )
 
 
 @app.route('/distros/view', methods=['GET'])

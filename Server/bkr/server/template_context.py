@@ -16,6 +16,13 @@ from bkr.server.motd import get_motd
 from bkr.server.util import url
 
 
+def none_to_empty(value):
+    return u'' if value is None else value
+
+
+app.jinja_env.finalize = none_to_empty
+
+
 def beaker_version():
     return getattr(bkr.common, '__version__', 'devel-version')
 

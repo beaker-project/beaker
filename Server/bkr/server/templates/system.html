@@ -1,13 +1,9 @@
-<!DOCTYPE html>
-<html xmlns="http://www.w3.org/1999/xhtml" xmlns:py="http://purl.org/kid/ns#"
-    py:extends="'master.kid'">
-
- <head>
-  <meta content="text/html; charset=UTF-8" http-equiv="content-type" py:replace="''"/>
-  <title>${title}</title>
+{% extends 'master.html' %}
+{% block title %}{{ title }}{% endblock %}
+{% block head %}
   <script type="text/javascript">
-    var system = new System(${tg.to_json(value)}, {parse: true, url: ${tg.to_json(tg.url('/systems/%s/' % value.fqdn))}});
-    var distro_picker_options = ${tg.to_json(distro_picker_options)};
+    var system = new System({{ value|tojson }}, {parse: true, url: {{ (url('/systems/%s/' % value.fqdn))|tojson }}});
+    var distro_picker_options = {{ distro_picker_options|tojson }};
     $(function () {
         if (system.get('can_change_fqdn')) {
             // XXX renaming is an extremely uncommon operation, it probably 
@@ -33,24 +29,24 @@
         new SystemSchedulerSettingsView({model: system, el: $('#scheduler-settings')});
         new SystemNotesView({model: system, el: $('#notes')});
         new SystemAccessPolicyView({model: system, el: $('#access-policy')});
-        var can_edit = ${tg.to_json(not readonly)};
-        var arches = ${tg.to_json([arch.arch for arch in value.arch])};
-        var families = ${tg.to_json(families)};
+        var can_edit = {{ (not readonly)|tojson }};
+        var arches = {{ value.arch|map(attribute='arch')|list|tojson }};
+        var families = {{ families|tojson }};
         new SystemKeyValuesView({
-            collection: new SystemKeyValues(${tg.to_json(key_values)}, {system: system, parse: true}),
+            collection: new SystemKeyValues({{ key_values|tojson }}, {system: system, parse: true}),
             el: $('#keys'),
             can_edit: can_edit,
         });
         if ($('.system-excluded-families').length) {
             new SystemExcludedFamiliesView({
-                model: new SystemExcludedFamilies(${tg.to_json(excluded_families)}, {system: system}),
+                model: new SystemExcludedFamilies({{ excluded_families|tojson }}, {system: system}),
                 el: $('.system-excluded-families'),
                 can_edit: can_edit,
                 arches: arches,
                 families: families,
             });
             new SystemInstallOptionsView({
-                collection: new SystemInstallOptions(${tg.to_json(install_options)}, {system: system, parse: true}),
+                collection: new SystemInstallOptions({{ install_options|tojson }}, {system: system, parse: true}),
                 el: $('.system-install-options'),
                 can_edit: can_edit,
                 arches: arches,
@@ -59,7 +55,7 @@
         }
         if ($('#labinfo').length) {
             new SystemLabInfoView({
-                model: new SystemLabInfo(${tg.to_json(lab_info)}, {system: system}),
+                model: new SystemLabInfo({{ lab_info|tojson }}, {system: system}),
                 el: $('#labinfo'),
                 can_edit: can_edit,
             });
@@ -81,10 +77,10 @@
         });
     });
   </script>
- </head>
-
-<body class="with-localised-datetimes">
-  <div class="page-header"><h1>${value.fqdn}</h1></div>
+{% endblock %}
+{% block body_class %}with-localised-datetimes{% endblock %}
+{% block content %}
+  <div class="page-header"><h1>{{ value.fqdn }}</h1></div>
   <div class="system-quick-info"></div>
   <div class="system-main-content">
     <ul class="nav nav-list system-nav">
@@ -92,7 +88,9 @@
       <li><a data-toggle="tab" href="#essentials">Essentials</a></li>
       <li><a data-toggle="tab" href="#details">Details</a></li>
       <li><a data-toggle="tab" href="#keys">Key/Values</a></li>
-      <li py:if="lab_info"><a data-toggle="tab" href="#labinfo">Lab Info</a></li>
+      {% if lab_info %}
+      <li><a data-toggle="tab" href="#labinfo">Lab Info</a></li>
+      {% endif %}
       <li class="nav-header">Control</li>
       <li><a data-toggle="tab" href="#power">Power</a></li>
       <li><a data-toggle="tab" href="#provision">Provision</a></li>
@@ -116,10 +114,12 @@
       <li><a data-toggle="tab" href="#tasks">Executed Tasks</a></li>
     </ul>
     <div class="tab-content system-tabs">
-      <div class="tab-pane" id="essentials"/>
+      <div class="tab-pane" id="essentials"></div>
       <div class="tab-pane" id="details">
         <div class="system-hardware-details"></div>
-    ${details_widget.display(system=value)} 
+        <div>
+{% include 'system_details.html' %}
+        </div>
       </div>
       <div class="tab-pane" id="keys"></div>
       <div class="tab-pane" id="owner"></div>
@@ -127,27 +127,37 @@
       <div class="tab-pane" id="loan"></div>
       <div class="tab-pane" id="access-policy"></div>
    <div class="tab-pane" id="exclude">
-    <span py:if="value.lab_controller and value.arch">
+    {% if value.lab_controller and value.arch %}
+    <span>
      <div class="system-excluded-families"></div>
     </span>
-    <span py:if="not value.lab_controller or not value.arch">
+    {% endif %}
+    {% if not value.lab_controller or not value.arch %}
+    <span>
      System must be associated to a lab controller and have at least one architecture specified to edit exclude families.
     </span>
+    {% endif %}
    </div>
       <div class="tab-pane" id="power"></div>
       <div class="tab-pane" id="power-settings"></div>
       <div class="tab-pane" id="scheduler-settings"></div>
       <div class="tab-pane" id="notes"></div>
    <div class="tab-pane" id="install">
-    <span py:if="value.lab_controller and value.arch">
+    {% if value.lab_controller and value.arch %}
+    <span>
      <div class="system-install-options"></div>
     </span>
-    <span py:if="not value.lab_controller or not value.arch">
+    {% endif %}
+    {% if not value.lab_controller or not value.arch %}
+    <span>
      System must be associated to a lab controller and have at least one architecture specified to edit install options.
     </span>
+    {% endif %}
    </div>
-      <div class="tab-pane" id="provision"/>
-      <div class="tab-pane" id="labinfo" py:if="lab_info"></div>
+      <div class="tab-pane" id="provision"></div>
+      {% if lab_info %}
+      <div class="tab-pane" id="labinfo"></div>
+      {% endif %}
       <div class="tab-pane" id="history"></div>
       <div class="tab-pane" id="tasks"></div>
     </div>
@@ -155,5 +165,4 @@
   <script type="text/javascript">
     $(function () { link_tabs_to_anchor('beaker_system_tabs', '.system-nav'); });
   </script>
- </body>
-</html>
+{% endblock %}
