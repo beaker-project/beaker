@@ -4,7 +4,7 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-from flask import redirect, request
+from flask import redirect, render_template, request
 from sqlalchemy.exc import InvalidRequestError
 from sqlalchemy.orm import subqueryload
 
@@ -15,10 +15,8 @@ from bkr.server.api.system_key_values import list_key_values
 from bkr.server.api.system_lab_info import describe_lab_info
 from bkr.server.app import app
 from bkr.server.bexceptions import DatabaseLookupError
-from bkr.server.flask_util import render_tg_template
 from bkr.server.model import DistroTag, OSMajor, System
 from bkr.server.util import absolute_url
-from bkr.server.widgets import SystemDetails
 
 
 def _redirect_to_systems(message):
@@ -29,27 +27,27 @@ def _redirect_to_systems(message):
 
 def _render_page(system):
     user = identity.current.user
-    return render_tg_template('bkr.server.templates.system', {
-        'title': system.fqdn,
-        'readonly': not user or not system.can_edit(user),
-        'value': system,
-        'key_values': list_key_values(system),
+    return render_template(
+        'system.html',
+        title=system.fqdn,
+        readonly=not user or not system.can_edit(user),
+        value=system,
+        key_values=list_key_values(system),
         # Lab Info is deprecated, only show it if the system has existing data
-        'lab_info': describe_lab_info(system) if system.labinfo else None,
-        'excluded_families': list_excluded_families(system),
-        'install_options': list_install_options(system),
-        'families': [
+        lab_info=describe_lab_info(system) if system.labinfo else None,
+        excluded_families=list_excluded_families(system),
+        install_options=list_install_options(system),
+        families=[
             {'osmajor': osmajor.osmajor,
              'osminors': [osversion.osminor or u'' for osversion in osmajor.osversions]}
             for osmajor in OSMajor.ordered_by_osmajor(
                 OSMajor.query.options(subqueryload(OSMajor.osversions)))],
-        'details_widget': SystemDetails(),
-        'distro_picker_options': {
+        distro_picker_options={
             'tag': [tag.tag for tag in DistroTag.used()],
             'osmajor': [osmajor.osmajor for osmajor in
                         OSMajor.ordered_by_osmajor(OSMajor.in_lab(system.lab_controller))],
         },
-    })
+    )
 
 
 def render_system_page(fqdn):

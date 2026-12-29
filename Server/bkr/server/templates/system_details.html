@@ -1,0 +1,176 @@
+{% if value.cpu %}
+<section>
+<h3>CPU</h3>
+<table class="table table-vertical">
+  <tbody>
+    <tr>
+      <th>Vendor</th>
+      <td>
+          {{ value.cpu.vendor }}
+      </td>
+    </tr>
+    <tr>
+      <th style="white-space: nowrap;">Model Name</th>
+      <td>
+          {{ value.cpu.model_name }}
+      </td>
+    </tr>
+    <tr>
+      <th>Family</th>
+      <td>
+          {{ value.cpu.family }}
+      </td>
+    </tr>
+    <tr>
+      <th>Model</th>
+      <td>
+          {{ value.cpu.model }}
+      </td>
+    </tr>
+    <tr>
+      <th>Stepping</th>
+      <td>
+          {{ value.cpu.stepping }}
+      </td>
+    </tr>
+    <tr>
+      <th>Speed</th>
+      <td>
+          {{ value.cpu.speed }}
+      </td>
+    </tr>
+    <tr>
+      <th>Processors</th>
+      <td>
+          {{ value.cpu.processors }}
+      </td>
+    </tr>
+    <tr>
+      <th>Cores</th>
+      <td>
+          {{ value.cpu.cores }}
+      </td>
+    </tr>
+    <tr>
+      <th>Sockets</th>
+      <td>
+          {{ value.cpu.sockets }}
+      </td>
+    </tr>
+    <tr>
+      <th>Hyper</th>
+      <td>
+          {{ value.cpu.hyper }}
+      </td>
+    </tr>
+    <tr>
+      <th>Flags</th>
+      <td>
+        {% for flag in value.cpu.flags %}
+        <span>
+         {{ flag.flag }}
+        </span>
+        {% endfor %}
+      </td>
+    </tr>
+    <tr>
+      <th>Arch(s)</th>
+      <td>
+         {% for arch in value.arch %}
+         <span>
+            {{ arch.arch }}
+         </span>
+         {% endfor %}
+      </td>
+    </tr>
+  </tbody>
+</table>
+</section>
+{% endif %}
+
+{% if value.disks %}
+<section>
+<h3>Disks</h3>
+<table class="table table-striped">
+  <thead>
+    <tr>
+      <th>Model</th>
+      <th>Size</th>
+      <th>Logical sector size</th>
+      <th>Physical sector size</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for disk in value.disks %}
+    <tr id="disk-{{ disk.id }}">
+        <td>
+            {{ disk.model }}
+        </td>
+        <td>
+            {{ '%0.2f' % (disk.size / 1000.0**3) }} GB /
+            {{ '%0.2f' % (disk.size / 1024.0**3) }} GiB
+        </td>
+        <td>
+            {{ disk.sector_size }} bytes
+        </td>
+        <td>
+            {{ disk.phys_sector_size }} bytes
+        </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</section>
+{% endif %}
+
+<section>
+<h3>Devices</h3>
+<table class="table table-striped">
+  <thead>
+    <tr>
+      <th>Description</th>
+      <th>Type</th>
+      <th>Bus</th>
+      <th>Driver</th>
+      <th>Vendor ID</th>
+      <th>Device ID</th>
+      <th>Subsys Vendor ID</th>
+      <th>Subsys Device ID</th>
+      <th>Firmware Version</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for device in value.devices %}
+    <tr>
+        <td>
+            <a href="{{ url('/devices/view/%s' % device.id) }}">{{ device.description }}</a>
+        </td>
+        <td>
+            {{ device.device_class }}
+        </td>
+        <td>
+            {{ device.bus }}
+        </td>
+        <td>
+            {{ device.driver }}
+        </td>
+        <td>
+            {{ device.vendor_id }}
+        </td>
+        <td>
+            {{ device.device_id }}
+        </td>
+        <td>
+            {{ device.subsys_vendor_id }}
+        </td>
+        <td>
+            {{ device.subsys_device_id }}
+        </td>
+        <td>
+            {{ device.fw_version }}
+        </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</section>

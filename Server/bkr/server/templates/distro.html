@@ -1,0 +1,66 @@
+{% extends 'master.html' %}
+{% block title %}{{ value.name }}{% endblock %}
+{% block head %}
+  <script type="text/javascript">
+    var distro = new Distro({{ distro|tojson }});
+    distro.url = {{ distro_url|tojson }};
+    $(function () {
+        new DistroTagsEditor({model: distro, el: $('.tags'), can_edit: {{ can_edit|tojson }}});
+        new ExecutedTasksView({model: distro, el: $('#executed-tasks')})
+            .collection.fetch({reset: true});
+    });
+  </script>
+{% endblock %}
+{% block body_class %}with-localised-datetimes{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1>{{ value.name }}</h1>
+</div>
+
+<table class="table table-bordered">
+  <tbody>
+    <tr>
+      <th>ID</th>
+      <td>{{ value.id }}</td>
+    </tr>
+    <tr>
+      <th>Date Created</th>
+      <td class="datetime">{{ value.date_created }}</td>
+    </tr>
+    <tr>
+      <th>OS Version</th>
+      <td>{{ value.osversion }}</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>Distro Trees</h2>
+<table class="table table-striped table-hover">
+  <thead>
+    <tr>
+      <th>ID</th><th>Variant</th><th>Arch</th><th>Provision</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for tree in value.trees %}
+    <tr>
+      <td><a href="{{ url('/distrotrees/%s' % tree.id) }}">{{ tree.id }}</a></td>
+      <td>{{ tree.variant }}</td>
+      <td>{{ tree.arch }}</td>
+      <td>
+        {% if tree.lab_controller_assocs %}
+        <div class="btn-group">
+          <a class="btn" href="{{ url('/reserveworkflow/', distro_tree_id=tree.id) }}">Provision</a>
+        </div>
+        {% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+  <h2>Tags</h2>
+  <div class="tags"></div>
+  <h2>Executed Tasks</h2>
+  <div id="executed-tasks"></div>
+{% endblock %}
