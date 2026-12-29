@@ -49,7 +49,7 @@ def _read_from_pipe(f):
                 raise
     if six.PY3:
         # Keep data in bytes until the end to reduce memory footprint
-        return b"".join(chunks).decode("utf-8")
+        return b"".join(chunks).decode("utf-8", "replace")
     return "".join(chunks)
 
 def _timeout_kill(p, timeout):

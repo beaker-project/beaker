@@ -52,6 +52,18 @@ class SubprocessTest(unittest.TestCase):
         gevent_wait()
         greenlet.get(block=False)
 
+    def test_output_which_is_not_utf8_does_not_fail(self):
+        def _test():
+            p = MonitoredSubprocess(['printf', r'ok \377'], stdout=subprocess.PIPE,
+                                    timeout=5)
+            p.dead.wait()
+            self.assertEqual(p.returncode, 0)
+            self.assertTrue(p.stdout_reader.get().startswith('ok '))
+
+        greenlet = gevent.spawn(_test)
+        gevent_wait()
+        greenlet.get(block=False)
+
     def test_timeout_is_enforced(self):
         def _test():
             p = MonitoredSubprocess(['sleep', '10'], timeout=1)
