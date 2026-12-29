@@ -5,10 +5,11 @@
 
 """
 RDF descriptions of a system, as used by the Beaker client. On Python 2 the
-same URL is served by the legacy web UI.
+same URL also serves the system page.
 """
 
 import rdflib.graph
+import six
 from flask import Response, redirect, request
 from six.moves import urllib
 
@@ -25,10 +26,13 @@ RDF_FORMATS = {
 }
 
 
-@app.route('/view/<fqdn>', methods=['GET'])
+@app.route('/view/<fqdn>', methods=['GET'], strict_slashes=False)
 def view_system(fqdn):
     tg_format = request.args.get('tg_format')
     if tg_format not in RDF_FORMATS:
+        if six.PY2:
+            from bkr.server.system_page import render_system_page
+            return render_system_page(fqdn)
         return redirect(absolute_url(
             '/systems/%s/' % urllib.parse.quote(fqdn.encode('utf8'), '')))
     try:

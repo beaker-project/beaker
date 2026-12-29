@@ -93,3 +93,20 @@ class SystemPagesTest(WebDriverTestCase):
         self.assertEqual('Systems', b.title)
         b.get(get_server_base())
         b.find_element_by_xpath('//body[not(.//*[contains(@class, "flash")])]')
+
+    def test_system_page_by_id(self):
+        with session.begin():
+            system = data_setup.create_system()
+        b = self.browser
+        for path in ('view?id=%s' % system.id, 'view/?id=%s' % system.id,
+                     'view?fqdn=%s' % system.fqdn, 'view/%s' % system.fqdn):
+            b.get(get_server_base() + path)
+            b.find_element_by_xpath('//h1[text()="%s"]' % system.fqdn)
+
+    def test_system_page_with_invalid_id(self):
+        b = self.browser
+        for path, message in [('view?id=0', 'Unable to find system with id of 0'),
+                              ('view', 'No given system to view')]:
+            b.get(get_server_base() + path)
+            self.assertIn(message, b.find_element_by_class_name('flash').text)
+            self.assertEqual('Systems', b.title)
