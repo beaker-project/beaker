@@ -4,6 +4,7 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
+import six
 from bkr.inttest.server.selenium import WebDriverTestCase
 from bkr.inttest import get_server_base
 from bkr.server import config
@@ -18,7 +19,7 @@ class TestMOTD(WebDriverTestCase):
         f = open(config.get('beaker.motd'), 'rb')
         parser = etree.XMLParser(recover=True)
         tree = etree.parse(f,parser)
-        the_motd = etree.tostring(tree, method='text', encoding=unicode)
+        the_motd = etree.tostring(tree, method='text', encoding=six.text_type)
         f.close()
         b = self.browser
         b.get(get_server_base())

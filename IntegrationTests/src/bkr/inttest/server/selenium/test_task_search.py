@@ -5,7 +5,7 @@
 # (at your option) any later version.
 
 import datetime
-import urllib
+from six.moves import urllib
 
 from bkr.inttest.server.selenium import WebDriverTestCase
 from bkr.inttest.server.webdriver_utils import check_task_search_results, search_systems_grid
@@ -108,7 +108,7 @@ class ExecutedTasksTest(WebDriverTestCase):
         b.find_element_by_xpath('//tr[@class="task-result"]/td[text()="No results"]')
 
     def go_to_executed_tasks(self, **params):
-        self.browser.get(get_server_base() + 'tasks/executed?' + urllib.urlencode(params, True))
+        self.browser.get(get_server_base() + 'tasks/executed?' + urllib.parse.urlencode(params, True))
 
     def assert_search_box(self, value):
         self.assertEqual(value, self.browser.find_element_by_css_selector(

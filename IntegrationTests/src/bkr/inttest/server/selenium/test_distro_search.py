@@ -3,9 +3,7 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-import urllib
-
-import urlparse
+from six.moves import urllib
 
 from bkr.inttest import data_setup, get_server_base
 from bkr.inttest.server.selenium import WebDriverTestCase
@@ -72,9 +70,9 @@ class DistroSearchFormLinksTest(WebDriverTestCase):
 
     def get_query(self, params, path='distros/'):
         b = self.browser
-        b.get(get_server_base() + path + '?' + urllib.urlencode(params))
+        b.get(get_server_base() + path + '?' + urllib.parse.urlencode(params))
         self.assertEqual('Distros', b.title)
-        return urlparse.parse_qs(urlparse.urlsplit(b.current_url).query)['q'][0]
+        return urllib.parse.parse_qs(urllib.parse.urlsplit(b.current_url).query)['q'][0]
 
     def test_search_form_links_are_translated(self):
         for table, operation, value, expected in [

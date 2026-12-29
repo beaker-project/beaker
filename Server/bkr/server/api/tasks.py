@@ -73,7 +73,7 @@ def get_tasks():
         'excluded_osmajor': (Task.excluded_osmajors, OSMajor.osmajor),
     })
 
-    if six.PY3 or request_wants_json():
+    if request_wants_json():
         return jsonify(json_result)
     from bkr.server.tasks import render_tasks_page
     return render_tasks_page(json_result)
@@ -114,7 +114,7 @@ def _get_task(task_id):
 @app.route('/tasks/<int:task_id>', methods=['GET'])
 def get_task(task_id):
     task = _get_task(task_id)
-    if six.PY3 or request_wants_json():
+    if request_wants_json():
         return jsonify(task.to_dict())
     from bkr.server.tasks import render_task_page
     return render_task_page(task)
@@ -152,7 +152,7 @@ def update_task(task_id):
 
 @app.route('/tasks/executed/', methods=['GET'], strict_slashes=False)
 def get_executed_tasks():
-    if six.PY3 or request_wants_json():
+    if request_wants_json():
         return jsonify(list_executed_tasks())
     from bkr.server.tasks import render_executed_tasks_page
     return render_executed_tasks_page()

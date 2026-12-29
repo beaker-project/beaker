@@ -7,7 +7,7 @@
 from bkr.server.database import session
 from bkr.inttest import data_setup
 from bkr.inttest.client import start_client, run_client, ClientError, \
-        ClientTestCase, xmlrpc
+        ClientTestCase
 
 class JobWatchTest(ClientTestCase):
 

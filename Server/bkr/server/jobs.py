@@ -98,7 +98,7 @@ def get_job(id):
     try:
         job = _get_job_by_id(id)
     except NotFound404:
-        if six.PY3 or request_wants_json():
+        if request_wants_json():
             raise
         return redirect_to_jobs(u'Invalid job id %s' % id)
     if request_wants_json():

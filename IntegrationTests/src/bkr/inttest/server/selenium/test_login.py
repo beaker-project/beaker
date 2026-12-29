@@ -4,7 +4,7 @@
 # (at your option) any later version.
 
 from bkr.server.database import session
-import urllib
+from six.moves import urllib
 
 import requests
 
@@ -75,7 +75,7 @@ class LoginTest(WebDriverTestCase):
 
         # Go to the group page, whose URL contains URI-delimiting characters
         b = self.browser
-        b.get(get_server_base() + '/groups/%s' % urllib.quote(bad_group_name))
+        b.get(get_server_base() + '/groups/%s' % urllib.parse.quote(bad_group_name))
 
         # Click log in, and fill in details
         b.find_element_by_link_text('Log in').click()

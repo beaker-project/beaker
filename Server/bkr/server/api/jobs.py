@@ -7,7 +7,6 @@ import logging
 import re
 
 import lxml.etree
-import six
 from flask import jsonify, request
 from sqlalchemy import not_, or_
 from sqlalchemy.orm import contains_eager, joinedload
@@ -109,7 +108,7 @@ def list_jobs(*criteria):
 
 
 def _jobs_response(title, *criteria):
-    if six.PY3 or request_wants_json():
+    if request_wants_json():
         return jsonify(list_jobs(*criteria))
     from bkr.server.jobs import render_jobs_page
     return render_jobs_page(title, *criteria)

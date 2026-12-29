@@ -316,10 +316,10 @@ class CSVImportTest(WebDriverTestCase):
     # https://bugzilla.redhat.com/show_bug.cgi?id=972411
     def test_malformed(self):
         login(self.browser)
-        self.import_csv('gar\x00bage')
-        self.assertEqual(self.browser.find_element_by_xpath(
-            '//table[@id="csv-import-log"]//td').text,
-                          'Error parsing CSV file: line contains NULL byte')
+        self.import_csv(b'gar\x00bage')
+        self.assertIn('Error parsing CSV file: line contains NUL',
+                      self.browser.find_element_by_xpath(
+                          '//table[@id="csv-import-log"]//td').text)
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1085047
     def test_rolls_back_on_error(self):

@@ -90,7 +90,7 @@ def list_distro_trees():
 
 @app.route('/distrotrees/', methods=['GET'], strict_slashes=False)
 def get_distro_trees():
-    if six.PY3 or request_wants_json():
+    if request_wants_json():
         return jsonify(list_distro_trees())
     from bkr.server.distrotrees import render_distro_trees_page
     return render_distro_trees_page()
@@ -128,7 +128,7 @@ def describe_distro_tree(distro_tree):
 @app.route('/distrotrees/<int:distro_tree_id>', methods=['GET'])
 def get_distro_tree(distro_tree_id):
     distro_tree = _get_distro_tree(distro_tree_id)
-    if six.PY3 or request_wants_json():
+    if request_wants_json():
         return jsonify(describe_distro_tree(distro_tree))
     from bkr.server.distrotrees import render_distro_tree_page
     return render_distro_tree_page(distro_tree)

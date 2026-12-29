@@ -5,12 +5,11 @@
 # (at your option) any later version.
 
 import lxml.etree
-import six
 from flask import Response, redirect, request
 
 from bkr.common.bexceptions import BeakerException
 from bkr.server.app import app
-from bkr.server.flask_util import NotFound404, stringbool
+from bkr.server.flask_util import stringbool
 from bkr.server.model import TaskBase
 from bkr.server.util import absolute_url
 
@@ -29,8 +28,6 @@ def get_task_xml():
         task = TaskBase.get_by_t_id(taskid)
     except (BeakerException, ValueError):
         message = u'Invalid Task: %s' % taskid
-        if six.PY3:
-            raise NotFound404(message)
         response = redirect(absolute_url('/'))
         response.set_cookie('tg_flash', message)
         return response

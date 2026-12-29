@@ -9,8 +9,8 @@ import datetime
 import email
 import logging
 import re
-import urlparse
 from six import assertRegex
+from six.moves import urllib
 from bkr.server.database import session
 
 from bkr.server.model import TaskStatus, TaskResult, RecipeTaskResult, \
@@ -175,7 +175,7 @@ class TestRecipeView(WebDriverTestCase):
         msg = email.message_from_string(captured_mails[0][2])
         self.assertIn('Related to: %s <%srecipes/%s>'
                 % (recipe.t_id, get_server_base(), recipe.id),
-                msg.get_payload(decode=True))
+                msg.get_payload(decode=True).decode('utf8'))
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1335343
     def test_page_updates_itself_while_recipe_is_running(self):
@@ -366,8 +366,8 @@ class TestRecipeView(WebDriverTestCase):
 
         b = self.browser
         go_to_recipe_view(b, recipe=recipe, tab='Tasks')
-        b.find_element_by_xpath('//div[@class="task-result-path"]/.[contains(text(), "%s")]' % external_task.fetch_url)
-        b.find_element_by_xpath('//span[@class="task-name"]/.[contains(text(), "%s")]' % external_task.fetch_url)
+        b.find_element_by_xpath('//div[@class="task-result-path"][contains(text(), "%s")]' % external_task.fetch_url)
+        b.find_element_by_xpath('//span[@class="task-name"][contains(text(), "%s")]' % external_task.fetch_url)
 
     def test_possible_systems(self):
         with session.begin():
@@ -524,7 +524,7 @@ class TestRecipeView(WebDriverTestCase):
         b = self.browser
         go_to_recipe_view(b, recipe)
         b.find_element_by_css_selector('#reservation.active')
-        _, fragment = urlparse.urldefrag(b.current_url)
+        _, fragment = urllib.parse.urldefrag(b.current_url)
         self.assertEqual(fragment, 'reservation')
 
     def test_shows_installation_tab_while_installing(self):
@@ -535,7 +535,7 @@ class TestRecipeView(WebDriverTestCase):
         b = self.browser
         go_to_recipe_view(b, recipe)
         b.find_element_by_css_selector('#installation.active')
-        _, fragment = urlparse.urldefrag(b.current_url)
+        _, fragment = urllib.parse.urldefrag(b.current_url)
         self.assertEqual(fragment, 'installation')
 
     def test_first_failed_task_should_expand_when_first_loading(self):
@@ -552,7 +552,7 @@ class TestRecipeView(WebDriverTestCase):
         # The in class is an indication that a task is expanded.
         b.find_element_by_css_selector('#task%s .recipe-task-details.collapse.in'
                 % recipe.tasks[0].id)
-        _, fragment = urlparse.urldefrag(b.current_url)
+        _, fragment = urllib.parse.urldefrag(b.current_url)
         self.assertEqual(fragment, 'task%s' % recipe.tasks[0].id)
 
     def test_task_without_failed_results_should_not_expand(self):
@@ -569,7 +569,7 @@ class TestRecipeView(WebDriverTestCase):
         for task in recipe.tasks:
             b.find_element_by_xpath('//div[@id="recipe-task-details-%s" and '
                     'not(contains(@class, "in"))]' % task.id)
-        _, fragment = urlparse.urldefrag(b.current_url)
+        _, fragment = urllib.parse.urldefrag(b.current_url)
         self.assertEqual(fragment, 'tasks')
 
     def test_tasks_are_expanded_according_to_anchor(self):
@@ -600,7 +600,7 @@ class TestRecipeView(WebDriverTestCase):
         b = self.browser
         b.get(get_server_base() + 'recipes/%s#no-such-anchor-exists' % recipe.id)
         b.find_element_by_css_selector('#installation.active')
-        _, fragment = urlparse.urldefrag(b.current_url)
+        _, fragment = urllib.parse.urldefrag(b.current_url)
         self.assertEqual(fragment, 'installation')
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=706435

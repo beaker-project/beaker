@@ -13,6 +13,7 @@ from bkr.server.model import Arch, ExcludeOSMajor, SystemType, \
         LabControllerDistroTree, SystemPermission, TaskBase, SystemStatus
 from selenium.webdriver.support.ui import Select
 import unittest, time, re, os
+import six
 from bkr.server.database import session
 
 WORKFLOW_DESCR = "Reserve Workflow provision of distro %s on %s for %s seconds"
@@ -65,7 +66,7 @@ class ReserveWorkflow(WebDriverTestCase):
         for name, expected in [
                 ('osmajor', [self.distro.osversion.osmajor.osmajor]),
                 ('distro', [self.distro.name]),
-                ('distro_tree_id', [unicode(tree) for tree in trees]),
+                ('distro_tree_id', [six.text_type(tree) for tree in trees]),
         ]:
             selected = Select(self.browser.find_element_by_name(name)).all_selected_options
             self.assertEqual([option.text for option in selected], expected)
@@ -262,7 +263,7 @@ class ReserveWorkflow(WebDriverTestCase):
         self.assertIn(wb_descr, wboard.text, msg="Fail to match default whiteboard")
         with session.begin():
             job = TaskBase.get_by_t_id(job_id)
-            cloned_job_xml = lxml.etree.tostring(job.to_xml(clone=True), encoding=unicode)  # cloning re-parses hostRequires
+            cloned_job_xml = lxml.etree.tostring(job.to_xml(clone=True), encoding=six.text_type)  # cloning re-parses hostRequires
             self.assertIn(
                     u'<hostRequires><labcontroller op="=" value="%s"/>'
                     u'<system_type op="=" value="Machine"/></hostRequires>'
@@ -298,7 +299,7 @@ class ReserveWorkflow(WebDriverTestCase):
         self.assertIn(wb_descr, wboard.text, msg="Fail to match default whiteboard")
         with session.begin():
             job = TaskBase.get_by_t_id(job_id)
-            cloned_job_xml = lxml.etree.tostring(job.to_xml(clone=True), encoding=unicode)  # cloning re-parses hostRequires
+            cloned_job_xml = lxml.etree.tostring(job.to_xml(clone=True), encoding=six.text_type)  # cloning re-parses hostRequires
             self.assertIn(
                 u'<hostRequires force="%s"/>' % manual_system.fqdn,
                 cloned_job_xml)
@@ -312,7 +313,7 @@ def go_to_reserve_systems(browser, distro_tree=None):
         Select(b.find_element_by_name('distro')).select_by_visible_text(
                 distro_tree.distro.name)
         Select(b.find_element_by_name('distro_tree_id')).select_by_visible_text(
-                unicode(distro_tree))
+                six.text_type(distro_tree))
     browser.find_element_by_xpath(
             '//div[contains(string(.//label), "Specific system:")]'
             '//a[text()="Select"]').click()
@@ -440,7 +441,7 @@ class ReserveSystem(WebDriverTestCase):
         b.get(b.current_url + '&q=fqdn:%s' % self.system.fqdn)
         b.find_element_by_xpath('//tr[normalize-space(string(td[1]))="%s"]'
                 '/td/a[text()="Reserve Now"]' % self.system.fqdn).click()
-        b.find_element_by_name('whiteboard').send_keys(unicode(self.distro_tree))
+        b.find_element_by_name('whiteboard').send_keys(six.text_type(self.distro_tree))
         b.find_element_by_xpath('//button[text()="Submit job"]').click()
         # we should end up on the job page
         b.find_element_by_xpath('//h1[contains(string(.), "J:")]')

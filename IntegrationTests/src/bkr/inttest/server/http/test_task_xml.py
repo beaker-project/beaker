@@ -6,7 +6,6 @@
 
 import lxml.etree
 import requests
-import six
 
 from bkr.inttest import DatabaseTestCase, data_setup, get_server_base
 from bkr.server.database import session
@@ -47,9 +46,5 @@ class TaskXmlHTTPTest(DatabaseTestCase):
     def test_invalid_task(self):
         for taskid in ('J:0', 'X:1', 'nonsense', ''):
             response = self.get(taskid=taskid)
-            if six.PY3:
-                self.assertEqual(response.status_code, 404)
-                self.assertEqual(response.text, 'Invalid Task: %s' % taskid)
-            else:
-                self.assertEqual(response.status_code, 302)
-                self.assertEqual(response.headers['Location'], get_server_base())
+            self.assertEqual(response.status_code, 302)
+            self.assertEqual(response.headers['Location'], get_server_base())

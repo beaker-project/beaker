@@ -17,7 +17,7 @@ def assert_sorted(things, key=None):
     """
     if len(things) == 0: return
     if key is not None:
-        things = map(key, things)
+        things = [key(thing) for thing in things]
     for n in range(1, len(things)):
         if things[n] < things[n - 1]:
             raise AssertionError('Not in sorted order, found %r after %r' %

@@ -89,7 +89,7 @@ def list_watchdogs():
 @app.route('/watchdogs/', methods=['GET'], strict_slashes=False)
 def get_watchdogs():
     result = list_watchdogs()
-    if six.PY3 or request_wants_json():
+    if request_wants_json():
         return jsonify(result)
     return render_template(
         'backgrid.html',

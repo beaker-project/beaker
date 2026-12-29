@@ -130,7 +130,7 @@ def list_possible_systems(recipe):
 
 @app.route('/recipes/', methods=['GET'], strict_slashes=False)
 def get_recipes():
-    if six.PY3 or request_wants_json():
+    if request_wants_json():
         return jsonify(list_recipes())
     from bkr.server.recipes import render_recipes_page
     return render_recipes_page()
@@ -140,7 +140,7 @@ def get_recipes():
 @auth_required
 def get_my_recipes():
     criteria = Job.owner == identity.current.user
-    if six.PY3 or request_wants_json():
+    if request_wants_json():
         return jsonify(list_recipes(criteria))
     from bkr.server.recipes import render_recipes_page
     return render_recipes_page(criteria)
@@ -152,7 +152,7 @@ def get_possible_systems():
         recipe = Recipe.by_id(request.args.get('recipe_id', type=int))
     except NoResultFound:
         raise BadRequest400('Recipe not found')
-    if six.PY3 or request_wants_json():
+    if request_wants_json():
         return jsonify(list_possible_systems(recipe))
     from bkr.server.recipes import render_possible_systems_page
     return render_possible_systems_page(recipe)
