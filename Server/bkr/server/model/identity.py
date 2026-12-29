@@ -13,7 +13,6 @@ import random
 import string
 import re
 import pwquality
-from lxml.etree import Element
 import passlib.context
 from sqlalchemy import (Table, Column, ForeignKey, Integer, Unicode,
         UnicodeText, String, DateTime, Boolean, UniqueConstraint)
@@ -204,7 +203,6 @@ class User(DeclarativeMappedObject, ActivityMixin):
                 data['root_password_expiry'] = self.rootpw_expiry
                 data['ssh_public_keys'] = self.sshpubkeys
                 data['submission_delegates'] = self.submission_delegates
-                data['use_old_job_page'] = self.use_old_job_page
                 data['notify_job_completion'] = self.notify_job_completion
                 data['notify_broken_system'] = self.notify_broken_system
                 data['notify_system_loan'] = self.notify_system_loan
@@ -250,12 +248,6 @@ class User(DeclarativeMappedObject, ActivityMixin):
         """Return True if we can delegate jobs on behalf of user"""
         return SubmissionDelegate.query.filter_by(delegate_id=self.user_id,
             user_id=user.user_id).first() is not None
-
-    def email_link(self):
-        a = Element('a', {'href': 'mailto:%s' % self.email_address})
-        a.text = self.user_name
-        return a
-    email_link = property(email_link)
 
     @property
     def href(self):

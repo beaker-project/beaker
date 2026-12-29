@@ -83,17 +83,6 @@ def _redirect_to_recipes(message):
     return response
 
 
-def _render_old_recipe_page(recipe):
-    from bkr.server.widgets import RecipeWidget
-    if recipe.is_deleted:
-        return _redirect_to_recipes(u'Invalid %s, has been deleted' % recipe.t_id)
-    return render_tg_template('bkr.server.templates.recipe-old', {
-        'title': u'Recipe',
-        'recipe': recipe,
-        'recipe_widget': RecipeWidget(),
-    })
-
-
 def _get_recipe_by_id(id):
     """Get recipe by id, reporting HTTP 404 if the recipe is not found"""
     try:
@@ -119,8 +108,6 @@ def get_recipe(id):
         recipe.set_reviewed_state(identity.current.user, True)
     if request_wants_json():
         return jsonify(recipe.to_json(include_recipeset=True))
-    if identity.current.user and identity.current.user.use_old_job_page:
-        return _render_old_recipe_page(recipe)
     return render_tg_template('bkr.server.templates.recipe', {
         'title': recipe.t_id,
         'recipe': recipe,

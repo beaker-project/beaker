@@ -307,6 +307,24 @@ class TestViewJob(WebDriverTestCase):
             job.update_status()
             self.assertEqual(recipeset.status, TaskStatus.cancelled)
 
+    def test_can_change_mind_about_cancelling_recipeset(self):
+        with session.begin():
+            job_owner = data_setup.create_user(password=u'owner')
+            job = data_setup.create_job(owner=job_owner)
+            recipeset = job.recipesets[0]
+        b = self.browser
+        login(b, user=job_owner.user_name, password=u'owner')
+        self.go_to_job_page(job)
+        b.find_element_by_xpath(
+            '//tr[td/span[@class="recipeset-id" and normalize-space(string(.))="%s"]]'
+            '//button[normalize-space(string(.))="Cancel"]' % recipeset.t_id).click()
+        b.find_element_by_class_name('modal').find_element_by_xpath(
+            u'.//button[text()="Don\u2019t cancel"]').click()
+        b.find_element_by_xpath('//body[not(.//div[contains(@class, "modal")])]')
+        with session.begin():
+            session.expire_all()
+            self.assertEqual(recipeset.recipes[0].tasks[0].status, TaskStatus.new)
+
     def test_change_recipeset_priority(self):
         with session.begin():
             job_owner = data_setup.create_user(password=u'owner')

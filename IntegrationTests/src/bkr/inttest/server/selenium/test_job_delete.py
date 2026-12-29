@@ -123,18 +123,3 @@ class JobDeleteWD(WebDriverTestCase):
         # table should have no remaining jobs, since we searched by id
         b.find_element_by_xpath('//div[@id="grid"]/table/tbody[not(.//a)]')
         self.check_deleted(job)
-
-    def test_delete_on_old_job_page(self):
-        with session.begin():
-            self.user.use_old_job_page = True
-        login(self.browser, user=self.user.user_name, password=self.password)
-        b = self.browser
-        job = self.job_to_delete
-        b.get(get_server_base() + 'jobs/%d' % job.id)
-        b.find_element_by_xpath('//div[contains(@class, "job-action-container")]'
-                                '//a[text()="Delete"]').click()
-        self.confirm_delete()
-        b.find_element_by_xpath('//title[text()="My Jobs"]')
-        with session.begin():
-            session.expire_all()
-            self.assertTrue(job.is_deleted)

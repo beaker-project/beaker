@@ -71,7 +71,6 @@ class SearchRecipes(WebDriverTestCase):
     def test_shows_message_for_invalid_recipe_once(self):
         with session.begin():
             user = data_setup.create_user(password=u'password')
-            user.use_old_job_page = True
         b = self.browser
         login(b, user=user.user_name, password=u'password')
         b.get(get_server_base() + 'recipes/0')
