@@ -130,7 +130,7 @@ class LoginTest(WebDriverTestCase):
         self.assertEqual(self.post_login_form().status_code, 403)
         response = requests.get(get_server_base() + 'forbidden?reason=<b>no</b>')
         self.assertEqual(response.status_code, 403)
-        self.assertIn('&lt;b>no&lt;/b>', response.text)
+        self.assertIn('&lt;b&gt;no&lt;/b&gt;', response.text)
 
     def test_only_redirects_to_beaker(self):
         for forward_url, expected in [('/jobs/mine?q=id:1', 'jobs/mine?q=id:1'),

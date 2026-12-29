@@ -1,13 +1,8 @@
-<!DOCTYPE html>
-<html xmlns="http://www.w3.org/1999/xhtml" xmlns:py="http://purl.org/kid/ns#"
-    py:extends="'master.kid'">
-<head>
-  <meta content="text/html; charset=UTF-8" http-equiv="content-type" py:replace="''"/>
-  <title>${title}</title>
-</head>
-<body>
+{% extends 'master.html' %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
   <script type="text/javascript">
-    var group = new Group(${tg.to_json(group.to_json())}, {parse: true, url: ${tg.to_json(tg.url(group.href))}});
+    var group = new Group({{ group.to_json()|tojson }}, {parse: true, url: {{ url(group.href)|tojson }}});
     $(function () {
         new GroupDetailsView({model: group, el: $('#group-details')});
         new GroupMembersListView({model: group, el: $('#members')});
@@ -32,5 +27,4 @@
   <script type="text/javascript">
     $(function () { link_tabs_to_anchor('beaker_group_tabs', '.group-nav'); });
   </script>
-</body>
-</html>
+{% endblock %}

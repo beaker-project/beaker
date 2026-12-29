@@ -14,7 +14,7 @@ import six
 from bkr.server.flask_util import auth_required, \
     convert_internal_errors, read_json_request, BadRequest400, \
     Forbidden403, MethodNotAllowed405, NotFound404, Conflict409, \
-    UnsupportedMediaType415, request_wants_json, render_tg_template, \
+    UnsupportedMediaType415, request_wants_json, \
     json_collection
 from bkr.server.util import absolute_url
 from sqlalchemy.orm import contains_eager
@@ -97,10 +97,11 @@ def get_pool(pool_name):
     pool = _get_pool_by_name(pool_name)
     if request_wants_json():
         return jsonify(pool.__json__())
-    return render_tg_template('bkr.server.templates.system_pool', {
-        'title': pool.name,
-        'system_pool': pool,
-    })
+    return render_template(
+        'system_pool.html',
+        title=pool.name,
+        system_pool=pool,
+    )
 
 def _get_owner(data):
     if data is None:

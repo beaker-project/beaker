@@ -1,13 +1,8 @@
-<!DOCTYPE html>
-<html xmlns="http://www.w3.org/1999/xhtml" xmlns:py="http://purl.org/kid/ns#"
-    py:extends="'master.kid'">
-<head>
-  <meta content="text/html; charset=UTF-8" http-equiv="content-type" py:replace="''"/>
-  <title>${title}</title>
-</head>
-<body>
+{% extends 'master.html' %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
   <script type="text/javascript">
-    var system_pool = new SystemPool(${tg.to_json(system_pool)}, {parse: true, url: ${tg.to_json(tg.url(system_pool.href))}});
+    var system_pool = new SystemPool({{ system_pool|tojson }}, {parse: true, url: {{ url(system_pool.href)|tojson }}});
     $(function () {
         new SystemPoolInfo({model: system_pool, el: $('#system-pool-info')});
         new SystemPoolSystemsView({model: system_pool, el: $('#systems')});
@@ -26,5 +21,4 @@
   <script type="text/javascript">
     $(function () { link_tabs_to_anchor('beaker_system_pools_tabs', '.system-pool-nav'); });
   </script>
-</body>
-</html>
+{% endblock %}

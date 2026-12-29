@@ -1,0 +1,17 @@
+{% extends 'master.html' %}
+{% block title %}Task {{ task['name'] }}{% endblock %}
+{% block body_class %}with-localised-datetimes{% endblock %}
+{% block content %}
+    <div id="task-view"></div>
+    <h2>Executed Tasks</h2>
+    <div id="executed-tasks"></div>
+
+    <script type="text/javascript">
+        var task = new Task({{ task|tojson }}, {parse: true, url: {{ task_url|tojson }}});
+        $(function() {
+            new TaskView({model: task, el: $('#task-view')});
+            new ExecutedTasksView({model: task, el: $('#executed-tasks')})
+                .collection.fetch({reset: true});
+        });
+    </script>
+{% endblock %}

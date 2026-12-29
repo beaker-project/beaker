@@ -17,7 +17,7 @@ from bkr.server.util import absolute_url
 from bkr.server.flask_util import auth_required, \
     convert_internal_errors, read_json_request, BadRequest400, \
     Forbidden403, MethodNotAllowed405, NotFound404, Conflict409, \
-    request_wants_json, render_tg_template, admin_auth_required, \
+    request_wants_json, admin_auth_required, \
     json_collection
 
 import logging
@@ -176,10 +176,11 @@ def get_group(group_name):
     group = _get_group_by_name(group_name)
     if request_wants_json():
         return jsonify(group.to_json())
-    return render_tg_template('bkr.server.templates.group', {
-        'title': group.group_name,
-        'group': group,
-    })
+    return render_template(
+        'group.html',
+        title=group.group_name,
+        group=group,
+    )
 
 # To support the old urls that look like groups/edit?group_id=13 or
 # groups/edit?group_name=abc

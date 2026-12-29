@@ -6,11 +6,10 @@
 
 import re
 
-from flask import make_response, redirect, request
+from flask import make_response, redirect, render_template, request
 
 from bkr.server import identity
 from bkr.server.app import app
-from bkr.server.flask_util import render_tg_template
 from bkr.server.model import User
 from bkr.server.util import absolute_url, url
 
@@ -33,11 +32,12 @@ def login_page():
             return redirect(forward_url)
         message = (u'The credentials you supplied were not correct or '
                    u'did not grant access to this resource.')
-    return make_response(render_tg_template('bkr.server.templates.login', {
-        'message': message,
-        'action': '',
-        'forward_url': forward_url,
-    }), 403)
+    return make_response(render_template(
+        'login.html',
+        message=message,
+        action='',
+        forward_url=forward_url,
+    ), 403)
 
 
 @app.route('/logout', methods=['GET', 'POST'], strict_slashes=False)
@@ -48,6 +48,7 @@ def logout_page():
 
 @app.route('/forbidden', methods=['GET'], strict_slashes=False)
 def forbidden_page():
-    return make_response(render_tg_template('bkr.server.templates.forbidden', {
-        'reason': request.args.get('reason'),
-    }), 403)
+    return make_response(render_template(
+        'forbidden.html',
+        reason=request.args.get('reason'),
+    ), 403)

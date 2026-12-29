@@ -1,0 +1,19 @@
+{% extends 'master.html' %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+  <div class="page-header">
+    <h1>{{ title }}</h1>
+  </div>
+  <script type="text/javascript">
+    var labcontrollers = new LabControllers({{ labcontrollers|tojson }}, {url: {{ labcontrollers_url|tojson }}});
+    $(function () {
+        new LabControllersView({collection: labcontrollers, el: $('#labcontrollers ul'), can_edit: {{ can_edit|tojson }}});
+        new LabControllersManageView({collection: labcontrollers, el: $('#labcontrollers-add'), can_edit: {{ can_edit|tojson }}});
+    });
+  </script>
+  <div id="labcontrollers">
+    <ul class="list-group labcontrollers-list">
+    </ul>
+  </div>
+  <div id="labcontrollers-add"></div>
+{% endblock %}

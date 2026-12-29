@@ -1,11 +1,7 @@
-<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
-    "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
-<html xmlns="http://www.w3.org/1999/xhtml"
-    xmlns:py="http://purl.org/kid/ns#">
-
+<!DOCTYPE html>
+<html>
 <head>
-    <meta content="text/html; charset=UTF-8"
-        http-equiv="content-type" py:replace="''"/>
+    <meta charset="utf-8">
     <title>Login</title>
     <style type="text/css">
         #loginBox
@@ -75,15 +71,15 @@
 <body>
     <div id="loginBox">
         <h1>Login</h1>
-        <p id="message">${message}</p>
-        <form action="${action}" method="POST">
+        <p id="message">{{ message or '' }}</p>
+        <form action="{{ action }}" method="POST">
             <table>
                 <tr>
                     <td class="label">
                         <label for="user_name">User Name:</label>
                     </td>
                     <td class="field">
-                        <input type="text" id="user_name" name="user_name"/>
+                        <input type="text" id="user_name" name="user_name">
                     </td>
                 </tr>
                 <tr>
@@ -91,18 +87,19 @@
                         <label for="password">Password:</label>
                     </td>
                     <td class="field">
-                        <input type="password" id="password" name="password"/>
+                        <input type="password" id="password" name="password">
                     </td>
                 </tr>
                 <tr>
                     <td colspan="2" class="buttons">
-                        <input type="submit" name="login" value="Login"/>
+                        <input type="submit" name="login" value="Login">
                     </td>
                 </tr>
             </table>
 
-            <input py:if="forward_url" type="hidden" name="forward_url"
-                value="${forward_url}"/>
+            {% if forward_url %}
+            <input type="hidden" name="forward_url" value="{{ forward_url }}">
+            {% endif %}
         </form>
     </div>
 </body>

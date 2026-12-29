@@ -20,7 +20,7 @@ from bkr.server.search_redirects import redirect_to_search, search_term
 from bkr.server.util import absolute_url, url
 from bkr.server.flask_util import BadRequest400, NotFound404, \
     Forbidden403, auth_required, read_json_request, convert_internal_errors, \
-    request_wants_json, render_tg_template, stringbool
+    request_wants_json, stringbool
 from flask import request, jsonify, redirect as flask_redirect, make_response, render_template
 from bkr.server.bexceptions import BeakerException
 
@@ -110,10 +110,11 @@ def get_recipe(id):
         recipe.set_reviewed_state(identity.current.user, True)
     if request_wants_json():
         return jsonify(recipe.to_json(include_recipeset=True))
-    return render_tg_template('bkr.server.templates.recipe', {
-        'title': recipe.t_id,
-        'recipe': recipe,
-    })
+    return render_template(
+        'recipe.html',
+        title=recipe.t_id,
+        recipe=recipe,
+    )
 
 @app.route('/recipes/<int:id>.xml', methods=['GET'])
 def recipe_xml(id):
