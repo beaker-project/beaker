@@ -24,7 +24,6 @@
 
 <?python
 from bkr.server.model import device_classes
-from bkr.server.reports import Reports
 ?>
 <nav class="navbar navbar-static-top">
     <div class="navbar-inner">
@@ -92,7 +91,6 @@ from bkr.server.reports import Reports
                     <li><a href="${tg.url('/matrix')}">Matrix</a></li>
                     <li><a href="${tg.url('/csv')}">CSV</a></li>
                     <li><a href="${tg.url('/tasks/executed')}">Executed</a></li>
-                    <li py:for="controller in Reports.extension_controllers" py:replace="controller.menu_item" />
                 </ul>
             </li>
             <li class="dropdown">

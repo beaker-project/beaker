@@ -6,7 +6,7 @@
 
 from bkr.inttest.server.selenium import WebDriverTestCase
 from bkr.inttest import get_server_base
-import turbogears as tg
+from bkr.server import config
 from lxml import etree
 
 class TestMOTD(WebDriverTestCase):
@@ -15,7 +15,7 @@ class TestMOTD(WebDriverTestCase):
         self.browser = self.get_browser()
 
     def test_motd(self):
-        f = open(tg.config.get('beaker.motd'), 'rb')
+        f = open(config.get('beaker.motd'), 'rb')
         parser = etree.XMLParser(recover=True)
         tree = etree.parse(f,parser)
         the_motd = etree.tostring(tree, method='text', encoding=unicode)

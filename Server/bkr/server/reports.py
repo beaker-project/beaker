@@ -4,30 +4,10 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-import logging
-
-import pkg_resources
-from turbogears import controllers
-
 from bkr.server.api.reservations import list_reservations
 from bkr.server.app import app
 from bkr.server.flask_util import render_tg_template
-from bkr.server.rpc import _NAMESPACES
 from bkr.server.util import url
-
-log = logging.getLogger(__name__)
-
-class Reports(controllers.Controller):
-    exposed = True
-
-    extension_controllers = []
-    for entry_point in pkg_resources.iter_entry_points('bkr.controllers.reports'):
-        controller = entry_point.load()
-        log.info('Attaching reports extension controller %s as %s',
-                controller, entry_point.name)
-        extension_controllers.append(controller)
-        locals()[entry_point.name] = controller
-        _NAMESPACES['reports.' + entry_point.name] = controller
 
 
 @app.route('/reports/', methods=['GET'])

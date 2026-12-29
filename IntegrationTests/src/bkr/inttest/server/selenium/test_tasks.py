@@ -12,8 +12,8 @@ from bkr.inttest.server.webdriver_utils import login
 from bkr.inttest import data_setup, get_server_base
 import unittest as unittest
 import pkg_resources
+from bkr.server import config
 from bkr.server.database import session
-import turbogears as tg
 
 
 class TestSubmitTask(WebDriverTestCase):
@@ -112,7 +112,7 @@ class TestSubmitTask(WebDriverTestCase):
         b.find_element_by_xpath('//button[text()="Upload"]').click()
         self.assertEqual(b.find_element_by_css_selector('.upload-error .alert').text,
                           'BAD REQUEST: Failed to import task: error reading package header')
-        rpms = tg.config.get('basepath.rpms')
+        rpms = config.get('basepath.rpms')
         self.assertEqual(os.path.exists('%s/%s' % (rpms, invalidtask)), False)
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=915549

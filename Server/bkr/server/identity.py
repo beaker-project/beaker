@@ -9,14 +9,10 @@ import errno
 import logging
 from decorator import decorator
 import itsdangerous
-try:
-    import cherrypy
-except ImportError:
-    cherrypy = None
 import flask
 from bkr.server import config
 from bkr.common.helpers import AtomicFileReplacement
-from bkr.server.util import absolute_url, ensure_text
+from bkr.server.util import ensure_text
 
 log = logging.getLogger(__name__)
 
@@ -216,48 +212,10 @@ current = CurrentIdentity()
 
 # Mimics the identity.require decorator and predicates from TurboGears:
 
-# TODO: drop this cherrypy conditional once the server runs on Python 3 only
-if cherrypy is not None:
-    class _IdentityFailureBase(cherrypy.HTTPRedirect, cherrypy.HTTPError):
-        pass
-else:
-    class _IdentityFailureBase(Exception):
-        pass
-
-class IdentityFailure(_IdentityFailureBase):
-
-    # This is a CherryPy exception, so normally it will be raised out to
-    # CherryPy which will return a redirect or other response as appropriate. 
-    # For XML-RPC we instead catch it and return it as a fault.
+class IdentityFailure(Exception):
 
     def __init__(self, message=None):
-        self._message = message or u'Please log in'
-        self.args = [self._message]
-        if cherrypy is None:
-            self.status = 403
-            return
-        if flask.request.method not in ('GET', 'HEAD'):
-            # Other HTTP methods cannot be safely redirected through the login 
-            # form, so we will just show a 403.
-            self.status = 403
-        else:
-            self.status = 302
-            if current.anonymous:
-                forward_url = flask.request.path
-                if flask.request.query_string:
-                    forward_url += '?%s' % flask.request.query_string
-                self.urls = [absolute_url('/login', forward_url=forward_url)]
-            else:
-                self.urls = [absolute_url('/forbidden', reason=message)]
-
-    def set_response(self):
-        # This is a bit awkward... CherryPy has two unrelated exceptions, 
-        # HTTPRedirect for redirects and HTTPError for errors. We could be 
-        # either.
-        if self.status < 400:
-            return cherrypy.HTTPRedirect.set_response(self)
-        else:
-            return cherrypy.HTTPError.set_response(self)
+        super(IdentityFailure, self).__init__(message or u'Please log in')
 
 class IdentityPredicate(object):
 
