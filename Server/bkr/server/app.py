@@ -5,7 +5,7 @@
 # (at your option) any later version.
 
 import os
-from flask import Flask, send_from_directory
+from flask import Flask, Response, redirect, send_from_directory, url_for
 from bkr.server import config
 from bkr.server import jsonify
 
@@ -36,3 +36,13 @@ def assets(filename):
     return send_from_directory(
             os.path.abspath(config.get('basepath.assets')),
             filename)
+
+
+@app.route('/favicon.ico', methods=['GET'])
+def favicon_ico():
+    return redirect(url_for('assets', filename='favicon.ico'))
+
+
+@app.route('/robots.txt', methods=['GET'])
+def robots_txt():
+    return Response('User-agent: *\nDisallow: /\n', mimetype='text/plain')

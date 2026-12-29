@@ -4,6 +4,9 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
+import six
+from formencode import validators
+from formencode.api import Invalid
 from sqlalchemy.orm.exc import NoResultFound
 from bkr.server import identity
 from bkr.server.model import User
@@ -54,6 +57,10 @@ class Preferences(object):
         :param email_address: email address
         :type email_address: string
         """
+        try:
+            email_address = validators.Email().to_python(email_address)
+        except Invalid as e:
+            raise BeakerException(six.text_type(e))
         if email_address:
             if email_address == identity.current.user.email_address:
                 raise BeakerException("Email address not changed: new address is same as before")
