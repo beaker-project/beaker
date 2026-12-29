@@ -518,7 +518,7 @@ class LogArchiver(ProxyHelper):
         out, err = p.communicate()
         if p.returncode != 0:
             logger.error('Failed to rsync recipe logs from %s to %s\nExit status: %s\n%s',
-                    src, dst, p.returncode, err)
+                    src, dst, p.returncode, ensure_text(err, errors='replace'))
             return False
         return True
 
@@ -654,7 +654,8 @@ class Proxy(ProxyHelper):
                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
         output, _ = p.communicate()
         if p.returncode:
-            raise RuntimeError('sudo beaker-clear-netboot failed: %s' % output.strip())
+            raise RuntimeError('sudo beaker-clear-netboot failed: %s'
+                    % ensure_text(output, errors='replace').strip())
         logger.debug('clear_netboot %s completed', fqdn)
         return self.hub.labcontrollers.add_completed_command(fqdn, "clear_netboot")
 
