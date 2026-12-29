@@ -35,12 +35,18 @@ def _create_env(source_dir, output_dir, **kwargs):
     env.append_path(source_dir, url='/assets')
     env.config['UGLIFYJS_EXTRA_ARGS'] = ['--mangle', '--compress']
     env.register('css',
-            'style.less',
-            filters=['less', 'cssrewrite', YCSSMin()],
-            output='beaker-%(version)s.css',
-            depends=['*.less', 'bootstrap/less/*.less', 'font-awesome/less/*.less',
-                'bootstrap-datepicker/less/*.less',
-                'bootstrap-select/less/*.less'])
+            'bootstrap/docs/assets/css/bootstrap.css',
+            'bootstrap/docs/assets/css/bootstrap-responsive.css',
+            'font-awesome/css/font-awesome.css',
+            'bootstrap-datepicker/css/datepicker.css',
+            'bootstrap-select/dist/css/bootstrap-select.css',
+            webassets.Bundle(
+                'style.less',
+                filters=['less'],
+                output='beaker-style-%(version)s.css',
+                depends=['*.less', 'bootstrap/less/*.less', 'font-awesome/less/*.less']),
+            filters=['cssrewrite', YCSSMin()],
+            output='beaker-%(version)s.css')
     env.register('js',
             # third-party
             'bootstrap/js/bootstrap-transition.js',
