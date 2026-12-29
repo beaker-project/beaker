@@ -156,7 +156,7 @@ if systemd_unit_dir():
 
 setup(
     name='beaker-server',
-    version='29.1',
+    version='29.3',
     description='Beaker scheduler and web interface',
     long_description=
         'Beaker is a system for full stack software integration testing '

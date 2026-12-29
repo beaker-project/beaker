@@ -46,7 +46,7 @@ if systemd_unit_dir():
 
 setup(
     name='beaker-lab-controller',
-    version='29.1',
+    version='29.3',
     description='Daemons for controlling a Beaker lab',
     author='Red Hat, Inc.',
     author_email='beaker-devel@lists.fedorahosted.org',
