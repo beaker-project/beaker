@@ -6,6 +6,8 @@
 from bkr.server.database import session
 import urllib
 
+import requests
+
 from bkr.inttest import data_setup, with_transaction, get_server_base
 from bkr.inttest.server.selenium import WebDriverTestCase
 from bkr.inttest.server.webdriver_utils import login
@@ -115,3 +117,36 @@ class LoginTest(WebDriverTestCase):
         self.assertEqual(b.find_element_by_css_selector('#message').text,
                           'The credentials you supplied were not correct or '
                           'did not grant access to this resource.')
+
+    def post_login_form(self, **data):
+        return requests.post(get_server_base() + 'login',
+                             data=dict(user_name=self.user.user_name, **data),
+                             allow_redirects=False)
+
+    def test_status_codes(self):
+        self.assertEqual(requests.get(get_server_base() + 'login').status_code, 403)
+        self.assertEqual(self.post_login_form(password='wrong').status_code, 403)
+        self.assertEqual(self.post_login_form(password='').status_code, 403)
+        self.assertEqual(self.post_login_form().status_code, 403)
+        response = requests.get(get_server_base() + 'forbidden?reason=<b>no</b>')
+        self.assertEqual(response.status_code, 403)
+        self.assertIn('&lt;b>no&lt;/b>', response.text)
+
+    def test_only_redirects_to_beaker(self):
+        for forward_url, expected in [('/jobs/mine?q=id:1', 'jobs/mine?q=id:1'),
+                                      ('//example.com/', ''),
+                                      ('/\\example.com/', ''),
+                                      ('http://example.com/', '')]:
+            response = self.post_login_form(password=self.password,
+                                            forward_url=forward_url)
+            self.assertEqual(response.status_code, 302)
+            self.assertEqual(response.headers['Location'], get_server_base() + expected)
+
+    def test_logout(self):
+        b = self.browser
+        login(b, self.user.user_name, self.password)
+        b.get(get_server_base() + 'logout')
+        b.find_element_by_link_text('Log in')
+        self.assertEqual('Systems', b.title)
+        b.get(get_server_base() + 'jobs/mine')
+        b.find_element_by_name('user_name')
