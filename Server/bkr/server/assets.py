@@ -169,6 +169,7 @@ STATIC_FILES = [
     'font-awesome/fonts/fontawesome-webfont.svg',
     'font-awesome/fonts/fontawesome-webfont.ttf',
     'font-awesome/fonts/fontawesome-webfont.woff',
+    'font-awesome/fonts/fontawesome-webfont.woff2',
     'favicon.ico',
     'favicon-16.png',
     'favicon-32.png',
