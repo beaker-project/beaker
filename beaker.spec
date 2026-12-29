@@ -174,7 +174,6 @@ BuildRequires:  rpm-python
 BuildRequires:  python-netaddr
 BuildRequires:  python-itsdangerous
 BuildRequires:  python-decorator
-BuildRequires:  python-webassets
 BuildRequires:  python-flask
 BuildRequires:  python-simplejson
 BuildRequires:  python-passlib
@@ -201,7 +200,6 @@ Requires:       python-itsdangerous
 Requires:       python-decorator
 Requires:       python-flask
 Requires:       python-simplejson
-Requires:       python-webassets
 Requires:       python-passlib
 Requires:       python-alembic
 Requires:       python-futures

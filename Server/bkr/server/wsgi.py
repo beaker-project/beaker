@@ -135,7 +135,7 @@ def init():
 
     # Build assets. If assets.auto_build is True in the config, this will also
     # happen on page request. Otherwise, it only happens once at startup here.
-    assets.build_assets()
+    assets.get_asset_urls()
 
     # Global device class list... a terrible hack, desperately needs deleting
     from bkr.server import model

@@ -22,8 +22,8 @@ Repo Layout
 
     + `assets/`  
       Source files for static assets (JavaScript, LESS) which are served to the 
-      web browser. The webassets module manages compilation and minification of 
-      the raw source files into a form suitable for serving to the browser.
+      web browser. `bkr/server/assets.py` compiles and minifies them into 
+      one CSS and one JavaScript file.
 
     + `bkr/server/tools/`  
       Various modules that are run as ancillary processes to the server.
@@ -42,7 +42,7 @@ Repo Layout
       kickstart templates as needed.
 
     + `bkr/server/static/`  
-      Legacy static assets (not managed by the webassets module). No new assets 
+      Legacy static assets (not managed by `bkr/server/assets.py`). No new assets 
       are added here.
 
     + `bkr/server/templates/`  
