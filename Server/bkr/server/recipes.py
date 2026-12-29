@@ -17,7 +17,7 @@ from bkr.server.model import (Recipe, TaskStatus, RecipeResource, TaskBase,
                               RecipeReservationRequest, RecipeReservationCondition)
 from bkr.server.app import app
 from bkr.server.search_redirects import redirect_to_search, search_term
-from bkr.server.util import url
+from bkr.server.util import absolute_url, url
 from bkr.server.flask_util import BadRequest400, NotFound404, \
     Forbidden403, auth_required, read_json_request, convert_internal_errors, \
     request_wants_json, render_tg_template, stringbool
@@ -77,6 +77,23 @@ def render_possible_systems_page(recipe):
     })
 
 
+def _redirect_to_recipes(message):
+    response = flask_redirect(absolute_url('/recipes/'))
+    response.set_cookie('tg_flash', message)
+    return response
+
+
+def _render_old_recipe_page(recipe):
+    from bkr.server.widgets import RecipeWidget
+    if recipe.is_deleted:
+        return _redirect_to_recipes(u'Invalid %s, has been deleted' % recipe.t_id)
+    return render_tg_template('bkr.server.templates.recipe-old', {
+        'title': u'Recipe',
+        'recipe': recipe,
+        'recipe_widget': RecipeWidget(),
+    })
+
+
 def _get_recipe_by_id(id):
     """Get recipe by id, reporting HTTP 404 if the recipe is not found"""
     try:
@@ -91,14 +108,19 @@ def get_recipe(id):
 
     :param id: Recipe's id.
     """
-    recipe = _get_recipe_by_id(id)
+    try:
+        recipe = _get_recipe_by_id(id)
+    except NotFound404:
+        if six.PY3 or request_wants_json():
+            raise
+        return _redirect_to_recipes(u'Invalid recipe id %s' % id)
     if identity.current.user and (recipe.is_finished()
                                   or recipe.status == TaskStatus.reserved):
         recipe.set_reviewed_state(identity.current.user, True)
     if request_wants_json():
         return jsonify(recipe.to_json(include_recipeset=True))
     if identity.current.user and identity.current.user.use_old_job_page:
-        return NotFound404('Fall back to old recipe page')
+        return _render_old_recipe_page(recipe)
     return render_tg_template('bkr.server.templates.recipe', {
         'title': recipe.t_id,
         'recipe': recipe,

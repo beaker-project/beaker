@@ -43,13 +43,13 @@ from bkr.server.model import (TaskBase, System,
                               OSMajor, DistroTree, Arch, User,
                               LabController, DistroTag)
 from bkr.server.legacy.preferences import Preferences
-from bkr.server.legacy.recipes import Recipes
+from bkr.server.rpc.recipes import Recipes
 from bkr.server.reports import Reports
 from bkr.server.rpc.recipesets import RecipeSets
 from bkr.server.rpc.reserve_workflow import ReserveWorkflow
 from bkr.server.rpc.root import Root as RootRPC
 from bkr.server.legacy.systems import SystemsController
-from bkr.server.legacy.task_actions import TaskActions
+from bkr.server.rpc.taskactions import TaskActions
 from bkr.server.rpc.tasks import Tasks
 from bkr.server.rpc.user import Users
 from bkr.server.util import absolute_url, url
