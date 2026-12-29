@@ -1,8 +1,5 @@
 import sys
 sys.stdout = sys.stderr
-import __main__
-__main__.__requires__ = ['TurboGears', 'Flask']
-import pkg_resources
 
 import os
 os.environ['PYTHON_EGG_CACHE'] = '/var/www/.python-eggs'

@@ -79,8 +79,6 @@ def load_config(configfile=None):
     # messages from the libraries we are using.
     logging.getLogger().setLevel(logging.INFO)
     logging.getLogger('bkr').setLevel(logging.DEBUG)
-    # We don't need access logs from TurboGears, we have the Apache logs.
-    logging.getLogger('turbogears.access').setLevel(logging.WARN)
     # Note that the actual level of log output is controlled by the handlers,
     # not the loggers (for example command line tools will typically log to
     # stderr at WARNING level). The main entry point for the program should
@@ -101,12 +99,6 @@ def load_config(configfile=None):
     app.config.update(ConfigObj(appcfg, unrepr=True)['global'])
     # Read our beaker config and store it to Flask config
     app.config.update(configdata['global'])
-    # Keep this until we completely remove TurboGears
-    try:
-        import turbogears
-        turbogears.update_config(configfile=configfile, modulename="bkr.server.config")
-    except ImportError:
-        pass
     _config_loaded = configfile
 
 def strip_webpath(url):

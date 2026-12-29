@@ -12,24 +12,10 @@ Normal Beaker code should not import this module, since it has side effects
 application container.
 """
 
-import __main__
-__main__.__requires__ = ['CherryPy < 3.0']
-import pkg_resources
-
-# Terrible hack to prevent CherryPy from futzing with signal handlers on import
-import signal
-orig_signal_signal = signal.signal
-signal.signal = lambda signum, handler: None
-import cherrypy._cpengine
-signal.signal = orig_signal_signal
-del orig_signal_signal
-
 import os
 import sys
 import logging
-import kid
-import turbogears.config
-import turbogears.view
+
 from bkr.common import __version__
 from bkr.server import assets, config, identity
 from bkr.server.app import app
@@ -120,7 +106,6 @@ import bkr.server.tasks
 import bkr.server.template_context
 import bkr.server.reports
 import bkr.server.static_files
-import bkr.server.stdvars
 
 import bkr.server.rpc.root
 import bkr.server.rpc.authentication
@@ -142,11 +127,6 @@ import bkr.server.rpc.dispatch
 
 @app.before_first_request
 def init():
-    turbogears.config.update({'global': {
-        'kid.outputformat': kid.HTMLSerializer(doctype=('html',)),
-    }})
-    turbogears.view.load_engines()
-
     # If rlimit_as is defined in the config file then set the limit here.
     if config.get('rlimit_as'):
         import resource

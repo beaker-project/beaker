@@ -33,7 +33,6 @@ from bkr.server.database import (session, session_connection, query_with_lockmod
 from bkr.server import identity, metrics, mail
 from bkr.server.bexceptions import (BX, InsufficientSystemPermissions,
         StaleCommandStatusException, StaleSystemUserException)
-from bkr.server.helpers import make_link
 from bkr.server.hybrid import hybrid_property, hybrid_method
 from bkr.server.installopts import InstallOptions
 from bkr.server.util import is_valid_fqdn, convert_db_lookup_error, ensure_str, ensure_text
@@ -1625,14 +1624,6 @@ class System(DeclarativeMappedObject, ActivityMixin):
     def href(self):
         """Returns a relative URL for this system's page."""
         return urllib.parse.quote((u'/view/%s' % self.fqdn).encode('utf8'))
-
-    def link(self):
-        """ Return a link to this system
-        """
-        return make_link(url = '/view/%s' % self.fqdn,
-                         text = self.fqdn)
-
-    link = property(link)
 
     def report_problem_href(self, **kwargs):
         return url('/report_problem', system_id=self.id, **kwargs)

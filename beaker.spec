@@ -142,7 +142,6 @@ BuildRequires:  python3-formencode
 Summary:        Beaker scheduler and web interface
 Group:          Applications/Internet
 Requires:       %{name}-common = %{version}-%{release}
-BuildRequires:  python-kid
 # These runtime dependencies are needed at build time as well, because
 # the unit tests and Sphinx autodoc import the server code as part of the
 # build process.
@@ -163,7 +162,8 @@ Requires:       nodejs-less >= 1.7, nodejs-less <= 2.0
 Requires:       /usr/bin/cssmin
 Requires:       /usr/bin/uglifyjs
 BuildRequires:  python-requests
-BuildRequires:  TurboGears >= 1.1.3
+BuildRequires:  python-configobj
+BuildRequires:  python-formencode
 BuildRequires:  python-sqlalchemy >= 0.9
 BuildRequires:  python-lxml
 BuildRequires:  python-ldap
@@ -181,7 +181,8 @@ BuildRequires:  python-passlib
 BuildRequires:  python-alembic
 BuildRequires:  python-daemon
 BuildRequires:  python-futures
-Requires:       TurboGears >= 1.1.3
+Requires:       python-configobj
+Requires:       python-formencode
 Requires:       python-sqlalchemy >= 0.9
 Requires:       python-decorator
 Requires:       python-lxml
