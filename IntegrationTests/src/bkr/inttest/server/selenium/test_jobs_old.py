@@ -5,14 +5,15 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-import time
+import datetime
 import re
+import time
 from bkr.server.database import session
 from selenium.webdriver.support.ui import Select
 from bkr.inttest.server.selenium import WebDriverTestCase
 from bkr.inttest.server.webdriver_utils import login
 from bkr.inttest import data_setup, get_server_base
-from bkr.server.model import GuestRecipe
+from bkr.server.model import GuestRecipe, TaskPriority
 
 
 # OLD, DEPRECATED JOB PAGE ONLY
@@ -70,7 +71,7 @@ class TestViewJob(WebDriverTestCase):
         b.find_element_by_xpath('//form[@id="job_whiteboard_form"]'
                                 '//button[@type="submit"]').click()
         b.find_element_by_xpath(
-            '//form[@id="job_whiteboard_form"]//div[@class="msg success"]')
+            '//form[@id="job_whiteboard_form"]//div[text()="Whiteboard has been updated"]')
         b.get(get_server_base() + 'jobs/%s' % job.id)
         b.find_element_by_xpath('//input[@name="whiteboard" and @value="%s"]'
                                 % new_whiteboard)
@@ -172,6 +173,21 @@ class TestViewJob(WebDriverTestCase):
         activity_row.find_element_by_xpath('./td[2][text()="%s"]' % u'test')
         activity_row.find_element_by_xpath('./td[4][text()="%s"]' % 'Job: %s' % job.id)
         activity_row.find_element_by_xpath('./td[6][text()="%s"]' % u'change')
+
+    def test_deleted_or_missing_job_redirects_to_job_list(self):
+        with session.begin():
+            user = data_setup.create_user(password=u'asdf')
+            user.use_old_job_page = True
+            job = data_setup.create_completed_job()
+            job.deleted = datetime.datetime.utcnow()
+        b = self.browser
+        login(b, user=user.user_name, password='asdf')
+        for job_id, message in [(job.id, 'Invalid %s, has been deleted' % job.t_id),
+                                (0, 'Invalid job id 0')]:
+            b.get(get_server_base() + 'jobs/%s' % job_id)
+            b.find_element_by_xpath('//title[text()="Jobs"]')
+            b.find_element_by_xpath('//div[contains(@class, "flash") and '
+                                    'contains(., "%s")]' % message)
 
 
 class JobAttributeChangeTest(WebDriverTestCase):
@@ -285,6 +301,71 @@ class JobAttributeChangeTest(WebDriverTestCase):
             .select_by_visible_text('scratch')
         b.find_element_by_xpath('//button[text()="Clear product"]').click()
         b.find_element_by_xpath('//div[text()="Tag has been updated"]')
+        with session.begin():
+            session.expire_all()
+            self.assertEqual(job.retention_tag.tag, u'scratch')
+            self.assertIsNone(job.product)
+
+    def test_change_retention_tag_selecting_product(self):
+        with session.begin():
+            job_owner = data_setup.create_user(password=u'owner')
+            job_owner.use_old_job_page = True
+            job = data_setup.create_job(owner=job_owner, retention_tag=u'scratch')
+            product = data_setup.create_product()
+        login(self.browser, user=job_owner.user_name, password=u'owner')
+        b = self.browser
+        b.get(get_server_base() + 'jobs/%s' % job.id)
+        Select(b.find_element_by_id('job_retentiontag')) \
+            .select_by_visible_text('active')
+        modal = b.find_element_by_class_name('modal')
+        Select(modal.find_element_by_tag_name('select')) \
+            .select_by_visible_text(product.name)
+        modal.find_element_by_xpath('.//button[text()="Select"]').click()
+        b.find_element_by_xpath('//div[text()="Tag has been updated"]')
+        with session.begin():
+            session.expire_all()
+            self.assertEqual(job.retention_tag.tag, u'active')
+            self.assertEqual(job.product, product)
+
+    def test_change_product_selecting_retention_tag(self):
+        with session.begin():
+            job_owner = data_setup.create_user(password=u'owner')
+            job_owner.use_old_job_page = True
+            job = data_setup.create_job(owner=job_owner, retention_tag=u'scratch')
+            product = data_setup.create_product()
+        login(self.browser, user=job_owner.user_name, password=u'owner')
+        b = self.browser
+        b.get(get_server_base() + 'jobs/%s' % job.id)
+        Select(b.find_element_by_id('job_product')) \
+            .select_by_visible_text(product.name)
+        modal = b.find_element_by_class_name('modal')
+        Select(modal.find_element_by_tag_name('select')) \
+            .select_by_visible_text('audit')
+        modal.find_element_by_xpath('.//button[text()="Save product"]').click()
+        b.find_element_by_xpath('//div[text()="Product has been updated"]')
+        with session.begin():
+            session.expire_all()
+            self.assertEqual(job.retention_tag.tag, u'audit')
+            self.assertEqual(job.product, product)
+
+    def test_cancelled_change_restores_the_saved_values(self):
+        with session.begin():
+            job_owner = data_setup.create_user(password=u'owner')
+            job_owner.use_old_job_page = True
+            product = data_setup.create_product()
+            job = data_setup.create_job(owner=job_owner, retention_tag=u'active',
+                                        product=product)
+        login(self.browser, user=job_owner.user_name, password=u'owner')
+        b = self.browser
+        b.get(get_server_base() + 'jobs/%s' % job.id)
+        tag = Select(b.find_element_by_id('job_retentiontag'))
+        tag.select_by_visible_text('scratch')
+        b.find_element_by_xpath('//button[text()="Cancel"]').click()
+        b.find_element_by_xpath('//body[not(.//div[contains(@class, "modal")])]')
+        self.assertEqual(tag.first_selected_option.text, 'active')
+        self.assertEqual(
+            Select(b.find_element_by_id('job_product')).first_selected_option.text,
+            product.name)
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=995012
     def test_record_retention_tag_change(self):
@@ -296,7 +377,8 @@ class JobAttributeChangeTest(WebDriverTestCase):
         login(self.browser, user=job_owner.user_name, password=u'owner')
         self.check_can_change_retention_tag(job, '60days')
         with session.begin():
-            self.assertEqual(job.activity[0].service, u'WEBUI')
+            session.expire_all()
+            self.assertEqual(job.activity[0].service, u'HTTP')
             self.assertEqual(job.activity[0].field_name, 'Retention Tag')
             self.assertEqual(job.activity[0].object_name(), 'Job: %s' % job.id)
             self.assertEqual(job.activity[0].old_value, u'scratch')
@@ -313,11 +395,44 @@ class JobAttributeChangeTest(WebDriverTestCase):
         b.get(get_server_base() + 'jobs/%s' % job.id)
         Select(b.find_element_by_id('priority_recipeset_%s' % job.recipesets[0].id)) \
             .select_by_visible_text('Low')
-        b.find_element_by_xpath('//msg[text()="Priority has been updated"]')
+        b.find_element_by_xpath('//div[text()="Priority has been updated"]')
         with session.begin():
-            self.assertEqual(job.recipesets[0].activity[0].service, u'WEBUI')
+            session.expire_all()
+            self.assertEqual(job.recipesets[0].activity[0].service, u'HTTP')
             self.assertEqual(job.recipesets[0].activity[0].field_name, 'Priority')
             self.assertEqual(job.recipesets[0].activity[0].object_name(),
                               'RecipeSet: %s' % job.recipesets[0].id)
             self.assertEqual(job.recipesets[0].activity[0].old_value, u'Normal')
             self.assertEqual(job.recipesets[0].activity[0].new_value, u'Low')
+
+    def test_set_all_priorities(self):
+        with session.begin():
+            job_owner = data_setup.create_user(password=u'owner')
+            job_owner.use_old_job_page = True
+            job = data_setup.create_job(owner=job_owner, num_recipesets=2)
+            data_setup.mark_job_queued(job)
+        login(self.browser, user=job_owner.user_name, password=u'owner')
+        b = self.browser
+        b.get(get_server_base() + 'jobs/%s' % job.id)
+        b.find_element_by_link_text('Low').click()
+        b.find_element_by_xpath(
+            '//body[count(.//div[text()="Priority has been updated"])=2]')
+        with session.begin():
+            session.expire_all()
+            self.assertEqual([rs.priority for rs in job.recipesets],
+                             [TaskPriority.low, TaskPriority.low])
+
+    def test_priority_which_is_not_allowed(self):
+        with session.begin():
+            job_owner = data_setup.create_user(password=u'owner')
+            job_owner.use_old_job_page = True
+            job = data_setup.create_job(owner=job_owner)
+            data_setup.mark_job_queued(job)
+        login(self.browser, user=job_owner.user_name, password=u'owner')
+        b = self.browser
+        b.get(get_server_base() + 'jobs/%s' % job.id)
+        b.find_element_by_link_text('Urgent').click()
+        b.find_element_by_xpath('//div[contains(@class, "alert-error") and '
+                                'contains(., "Unable to update priority")]')
+        priority = b.find_element_by_id('priority_recipeset_%s' % job.recipesets[0].id)
+        self.assertEqual(Select(priority).first_selected_option.text, 'Normal')

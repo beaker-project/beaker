@@ -148,6 +148,7 @@ def _create_env(source_dir, output_dir, **kwargs):
             'comments-link.js',
             'ctrl-enter-form-submit.js',
             'job-actions.js',
+            'job-attributes.js',
             'job-header.js',
             'job-info.js',
             'job-matrix.js',

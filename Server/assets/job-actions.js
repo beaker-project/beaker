@@ -53,6 +53,15 @@ $(document).on('click', '.cancel-recipeset', function (evt) {
     new RecipeSetCancelModal({model: recipeset});
 });
 
+$(document).on('click', '.report-system-problem', function (evt) {
+    evt.preventDefault();
+    var $button = $(evt.currentTarget);
+    new SystemReportProblemModal({
+        model: new System({fqdn: $button.data('fqdn')}),
+        recipe_id: $button.data('recipe-id'),
+    });
+});
+
 $(document).on('click', '.release-system', function (evt) {
     evt.preventDefault();
     var $button = $(evt.currentTarget);

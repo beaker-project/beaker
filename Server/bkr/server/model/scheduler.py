@@ -38,7 +38,7 @@ from bkr.server.database import session, session_connection, relationship_overla
 from bkr.common.helpers import makedirs_ignore, total_seconds
 from bkr.server import identity, metrics, mail
 from bkr.server.bexceptions import BX, BeakerException, StaleTaskStatusException
-from bkr.server.helpers import make_link, make_fake_link
+from bkr.server.helpers import make_link
 from bkr.server.hybrid import hybrid_method, hybrid_property
 from bkr.server.installopts import InstallOptions
 from bkr.server.messaging import send_scheduler_update
@@ -1144,38 +1144,6 @@ class Job(TaskBase, ActivityMixin):
     @is_deleted.expression
     def is_deleted(cls):  # pylint: disable=E0213
         return cls.deleted != None
-
-    def priority_settings(self, prefix, colspan='1'):
-        span = Element('span')
-        title = Element('td')
-        title.attrib['class'] = 'title'
-        title.text = "Set all RecipeSet priorities"
-        content = Element('td')
-        content.attrib['colspan'] = colspan
-        for p in TaskPriority:
-            id = '%s%s' % (prefix, self.id)
-            a_href = make_fake_link(p.value, id, p.value)
-            content.append(a_href)
-
-        span.append(title)
-        span.append(content)
-        return span
-
-    def retention_settings(self, prefix, colspan='1'):
-        span = Element('span')
-        title = Element('td')
-        title.attrib['class'] = 'title'
-        title.text = "Set all RecipeSet tags"
-        content = Element('td')
-        content.attrib['colspan'] = colspan
-        tags = RetentionTag.query.all()
-        for t in tags:
-            id = '%s%s' % (u'retentiontag_job_', self.id)
-            a_href = make_fake_link(six.text_type(t.id), id, t.tag)
-            content.append(a_href)
-        span.append(title)
-        span.append(content)
-        return span
 
     def _create_job_elem(self, clone=False):
         job = etree.Element("job")

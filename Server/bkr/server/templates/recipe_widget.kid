@@ -24,9 +24,16 @@
    <th>Family</th>
    <td py:if="recipe.distro_tree is not None">${recipe.distro_tree.distro.osversion}</td>
    <td py:if="recipe.distro_tree is None">${recipe.installation.osmajor}</td>
-    <?py action_ = action_widget(task=recipe)?>
-   <th py:if="action_">Action(s)</th>
-   <td py:if="action_">${action_}</td>
+   <th>Action(s)</th>
+   <td>
+    <a class="btn" href="${recipe.clone_link()}">Clone RecipeSet</a>
+    <div py:if="recipe.status == recipe_status_reserved">
+      <a class="btn release-system" href="#" data-recipe-id="${recipe.id}">Release System</a>
+    </div>
+    <a py:if="not tg.identity.anonymous and getattr(recipe.resource, 'system', None)"
+       class="btn report-system-problem" href="#" data-recipe-id="${recipe.id}"
+       data-fqdn="${recipe.resource.system.fqdn}">Report Problem with System</a>
+   </td>
   </tr>
   <tr>
    <th>Queued</th>

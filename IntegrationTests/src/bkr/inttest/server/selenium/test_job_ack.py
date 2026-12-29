@@ -28,7 +28,7 @@ class JobAckTest(WebDriverTestCase):
         # click response radio button
         rs.find_element_by_xpath('.//label[normalize-space(string(.))="%s"]/input'
                                  % response).click()
-        rs.find_element_by_xpath('.//span[text()="Success"]')
+        rs.find_element_by_xpath('.//div[text()="Success"]')
 
         with session.begin():
             session.refresh(recipeset)
@@ -113,11 +113,12 @@ class JobAckTest(WebDriverTestCase):
         b.get(get_server_base() + 'jobs/%s' % job.id)
         rs = b.find_element_by_xpath('//*[@id="RS_%s"]' % job.recipesets[0].id)
         rs.find_element_by_xpath('.//label[normalize-space(string(.))="Nak"]/input').click()
-        rs.find_element_by_xpath('.//span[text()="Success"]')
+        rs.find_element_by_xpath('.//div[text()="Success"]')
         with session.begin():
-            self.assertEqual(job.recipesets[0].activity[0].service, u'WEBUI')
-            self.assertEqual(job.recipesets[0].activity[0].field_name, 'Ack/Nak')
+            session.expire_all()
+            self.assertEqual(job.recipesets[0].activity[0].service, u'HTTP')
+            self.assertEqual(job.recipesets[0].activity[0].field_name, u'Waived')
             self.assertEqual(job.recipesets[0].activity[0].object_name(),
                               'RecipeSet: %s' % job.recipesets[0].id)
-            self.assertEqual(job.recipesets[0].activity[0].old_value, u'ack')
-            self.assertEqual(job.recipesets[0].activity[0].new_value, u'nak')
+            self.assertEqual(job.recipesets[0].activity[0].old_value, u'False')
+            self.assertEqual(job.recipesets[0].activity[0].new_value, u'True')

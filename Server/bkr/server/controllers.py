@@ -37,11 +37,10 @@ from bkr.server.bexceptions import DatabaseLookupError
 from bkr.server.rpc.distros import Distros
 from bkr.server.rpc.distrotrees import DistroTrees
 from bkr.server.rpc.group import Groups
-from bkr.server.legacy.jobs import Jobs
+from bkr.server.rpc.jobs import Jobs
 from bkr.server.rpc.labcontroller import LabControllers
 from bkr.server.model import (TaskBase, System,
-                              OSMajor, DistroTree, Arch, TaskPriority,
-                              RecipeSet, User,
+                              OSMajor, DistroTree, Arch, User,
                               LabController, DistroTag)
 from bkr.server.legacy.preferences import Preferences
 from bkr.server.legacy.recipes import Recipes
@@ -49,7 +48,6 @@ from bkr.server.reports import Reports
 from bkr.server.rpc.recipesets import RecipeSets
 from bkr.server.rpc.reserve_workflow import ReserveWorkflow
 from bkr.server.rpc.root import Root as RootRPC
-from bkr.server.system_action import SystemAction as SystemActionController
 from bkr.server.legacy.systems import SystemsController
 from bkr.server.legacy.task_actions import TaskActions
 from bkr.server.rpc.tasks import Tasks
@@ -91,7 +89,6 @@ class Root(RPCRoot, RootRPC):
     reports = Reports()
     reserveworkflow = ReserveWorkflow()
     watchdogs = Watchdogs()
-    system_action = SystemActionController()
     systems = SystemsController()
     prefs = Preferences()
 
@@ -119,37 +116,6 @@ class Root(RPCRoot, RootRPC):
             return dict(ks_meta=None)
         install_options = system.manual_provision_install_options(distro_tree)
         return install_options.as_strings()
-
-    @expose(format='json')
-    def change_priority_recipeset(self, priority, recipeset_id):
-        user = identity.current.user
-        if not user:
-            return {'success': None, 'msg': 'Must be logged in'}
-
-        try:
-            recipeset = RecipeSet.by_id(recipeset_id)
-        except NoResultFound as e:
-            log.error('No rows returned for recipeset_id %s in change_priority_recipeset:%s' % (
-                recipeset_id, e))
-            return {'success': None, 'msg': 'RecipeSet is not valid'}
-
-        try:
-            priority = TaskPriority.from_string(priority)
-        except ValueError:
-            log.exception('Invalid priority')
-            return {'success': None, 'msg': 'Priority not found',
-                    'current_priority': recipeset.priority.value}
-
-        if priority not in recipeset.allowed_priorities(user):
-            return {'success': None, 'msg': 'Insufficient privileges for that priority',
-                    'current_priority': recipeset.priority.value}
-
-        old_priority = recipeset.priority.value if recipeset.priority else None
-        recipeset.priority = priority
-        recipeset.record_activity(user=identity.current.user, service=u'WEBUI',
-                                  field=u'Priority', action=u'Changed', old=old_priority,
-                                  new=priority.value)
-        return {'success': True}
 
     def _history_search(self, activity, **kw):
         history_search = su.History.search(activity)
