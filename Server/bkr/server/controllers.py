@@ -8,36 +8,22 @@ import re
 
 import cherrypy
 import kid
-import lxml.etree
 import pkg_resources
-import rdflib.graph
 import time
 from cherrypy import response
-from sqlalchemy.exc import InvalidRequestError
-from sqlalchemy.orm import subqueryload
-from turbogears import expose, flash
+from turbogears import expose
 from turbogears import redirect
 from bkr.server import config
 
-import bkr
-import bkr.server.rdf
-import bkr.server.recipes
 import bkr.server.stdvars
 from bkr.server import metrics, identity
-from bkr.server.api.system_excluded_families import list_excluded_families
-from bkr.server.api.system_install_options import list_install_options
-from bkr.server.api.system_key_values import list_key_values
-from bkr.server.api.system_lab_info import describe_lab_info
 from bkr.server.rpc.authentication import Auth
-from bkr.server.bexceptions import DatabaseLookupError
 from bkr.server.rpc.distros import Distros
 from bkr.server.rpc.distrotrees import DistroTrees
 from bkr.server.rpc.group import Groups
 from bkr.server.rpc.jobs import Jobs
 from bkr.server.rpc.labcontroller import LabControllers
-from bkr.server.model import (TaskBase, System,
-                              OSMajor, User,
-                              DistroTag)
+from bkr.server.model import User
 from bkr.server.rpc.prefs import Preferences
 from bkr.server.rpc.recipes import Recipes
 from bkr.server.reports import Reports
@@ -50,7 +36,6 @@ from bkr.server.rpc.tasks import Tasks
 from bkr.server.rpc.user import Users
 from bkr.server.util import url
 from bkr.server.rpc.watchdogs import Watchdogs
-from bkr.server.widgets import SystemDetails
 from bkr.server.xmlrpccontroller import RPCRoot
 
 
@@ -83,107 +68,6 @@ class Root(RPCRoot, RootRPC):
         log.info('Attaching root extension controller %s as %s',
                  controller, entry_point.name)
         locals()[entry_point.name] = controller
-
-    system_details = SystemDetails()
-
-    @expose(template="bkr.server.templates.system")
-    def _view_system_as_html(self, fqdn=None, **kw):
-        if fqdn:
-            try:
-                system = System.by_fqdn(fqdn, identity.current.user)
-            except DatabaseLookupError:
-                flash(u"Unable to find %s" % fqdn)
-                redirect("/")
-        elif kw.get('id'):
-            try:
-                system = System.by_id(kw['id'], identity.current.user)
-            except InvalidRequestError:
-                flash(u"Unable to find system with id of %s" % kw['id'])
-                redirect("/")
-        else:
-            flash(u"No given system to view")
-            redirect("/")
-        our_user = identity.current.user
-        if our_user:
-            readonly = not system.can_edit(our_user)
-            is_user = (system.user == our_user)
-            has_loan = (system.loaned == our_user)
-            can_reserve = system.can_reserve(our_user)
-        else:
-            readonly = True
-            is_user = False
-            has_loan = False
-            can_reserve = False
-        title = system.fqdn
-        distro_picker_options = {
-            'tag': [tag.tag for tag in DistroTag.used()],
-            'osmajor': [osmajor.osmajor for osmajor in
-                        OSMajor.ordered_by_osmajor(OSMajor.in_lab(system.lab_controller))],
-        }
-
-        return dict(
-            title=title,
-            readonly=readonly,
-            value=system,
-            key_values=list_key_values(system),
-            # Lab Info is deprecated, only show it if the system has existing data
-            lab_info=describe_lab_info(system) if system.labinfo else None,
-            excluded_families=list_excluded_families(system),
-            install_options=list_install_options(system),
-            families=[{'osmajor': osmajor.osmajor,
-                       'osminors': [osversion.osminor or u'' for osversion in osmajor.osversions]}
-                      for osmajor in OSMajor.ordered_by_osmajor(
-                          OSMajor.query.options(subqueryload(OSMajor.osversions)))],
-            details_widget=self.system_details,
-            distro_picker_options=distro_picker_options,
-        )
-
-    _view_system_as_html.exposed = False  # exposed indirectly by view()
-
-    def _view_system_as_rdf(self, fqdn, **kwargs):
-        try:
-            system = System.by_fqdn(fqdn, identity.current.user)
-        except DatabaseLookupError:
-            raise cherrypy.NotFound(fqdn)
-        graph = rdflib.graph.Graph()
-        bkr.server.rdf.describe_system(system, graph)
-        bkr.server.rdf.bind_namespaces(graph)
-        if kwargs['tg_format'] == 'turtle':
-            cherrypy.response.headers['Content-Type'] = 'application/x-turtle'
-            return graph.serialize(format='turtle')
-        else:
-            cherrypy.response.headers['Content-Type'] = 'application/rdf+xml'
-            return graph.serialize(format='pretty-xml')
-
-    @cherrypy.expose
-    def view(self, fqdn=None, **kwargs):
-        if isinstance(fqdn, str):
-            fqdn = fqdn.decode('utf8')  # for virtual paths like /view/asdf.example.com
-        # XXX content negotiation too?
-        tg_format = kwargs.get('tg_format', 'html')
-        if tg_format in ('rdfxml', 'turtle'):
-            return self._view_system_as_rdf(fqdn, **kwargs)
-        else:
-            return self._view_system_as_html(fqdn, **kwargs)
-
-    @expose()
-    def to_xml(self, taskid, to_screen=False, pretty=True, *args, **kw):
-        try:
-            task = TaskBase.get_by_t_id(taskid)
-        except Exception:
-            flash('Invalid Task: %s' % taskid)
-            redirect(url('/'))
-        xml_text = lxml.etree.tostring(task.to_xml(), pretty_print=pretty, encoding='utf8')
-
-        if to_screen:  # used for testing contents of XML
-            cherrypy.response.headers['Content-Disposition'] = ''
-            cherrypy.response.headers['Content-Type'] = 'text/plain; charset=utf-8'
-        else:
-            cherrypy.response.headers[
-                'Content-Disposition'] = 'attachment; filename=%s.xml' % taskid
-            cherrypy.response.headers['Content-Type'] = 'text/xml; charset=utf-8'
-
-        return xml_text
 
     @expose(template='bkr.server.templates.forbidden')
     def forbidden(self, reason=None, **kwargs):

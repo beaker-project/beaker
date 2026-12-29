@@ -85,6 +85,7 @@ import bkr.server.api.system_key_values
 import bkr.server.api.system_lab_info
 import bkr.server.api.systems
 import bkr.server.api.tags
+import bkr.server.api.task_xml
 import bkr.server.api.tasks
 import bkr.server.api.watchdogs
 import bkr.server.authentication
@@ -98,6 +99,8 @@ import bkr.server.user
 import bkr.server.group
 import bkr.server.systems
 import bkr.server.system_feeds
+import bkr.server.system_page
+import bkr.server.system_rdf
 import bkr.server.reserve_system
 import bkr.server.reserve_workflow
 import bkr.server.osversion
