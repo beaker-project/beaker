@@ -30,6 +30,12 @@ class RecipeHTTPTest(DatabaseTestCase):
                     self.recipe_without_reservation_request],
                     owner=self.owner)
 
+    def test_get_missing_recipe(self):
+        response = requests.get(get_server_base() + 'recipes/0',
+                                headers={'Accept': 'application/json'})
+        self.assertEqual(response.status_code, 404)
+        self.assertEqual(response.text, 'Recipe not found')
+
     def test_get_recipe(self):
         response = requests.get(get_server_base() +
                 'recipes/%s' % self.recipe.id,

@@ -54,6 +54,16 @@ class TestRecipeView(WebDriverTestCase):
         self.go_to_recipe_view(recipe)
         self.assertEqual(b.find_element_by_xpath('//a[@class="recipe-id"]').text, recipe.t_id)
 
+    def test_deleted_recipe_redirects_to_recipe_list(self):
+        with session.begin():
+            self.job.deleted = datetime.datetime.utcnow()
+            recipe = self.job.recipesets[0].recipes[0]
+        b = self.browser
+        b.get(get_server_base() + 'recipes/%s' % recipe.id)
+        b.find_element_by_xpath('//title[text()="Recipes"]')
+        b.find_element_by_xpath('//div[contains(@class, "flash") and '
+                                'contains(., "Invalid %s, has been deleted")]' % recipe.t_id)
+
     def test_recipe_systems(self):
         with session.begin():
             self.system.user = self.user
