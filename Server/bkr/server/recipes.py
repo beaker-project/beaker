@@ -21,7 +21,7 @@ from bkr.server.util import absolute_url, url
 from bkr.server.flask_util import BadRequest400, NotFound404, \
     Forbidden403, auth_required, read_json_request, convert_internal_errors, \
     request_wants_json, render_tg_template, stringbool
-from flask import request, jsonify, redirect as flask_redirect, make_response
+from flask import request, jsonify, redirect as flask_redirect, make_response, render_template
 from bkr.server.bexceptions import BeakerException
 
 import six
@@ -58,23 +58,25 @@ def render_recipes_page(*criteria):
         terms = _search_form_terms()
     if terms:
         return redirect_to_search(terms)
-    return render_tg_template('bkr.server.templates.backgrid', {
-        'title': u'Recipes',
-        'grid_collection_type': 'Recipes',
-        'grid_collection_data': list_recipes(*criteria),
-        'grid_collection_url': url(request.path),
-        'grid_view_type': 'RecipesView',
-    })
+    return render_template(
+        'backgrid.html',
+        title=u'Recipes',
+        grid_collection_type='Recipes',
+        grid_collection_data=list_recipes(*criteria),
+        grid_collection_url=url(request.path),
+        grid_view_type='RecipesView',
+    )
 
 
 def render_possible_systems_page(recipe):
-    return render_tg_template('bkr.server.templates.backgrid', {
-        'title': u'Recipe Systems',
-        'grid_collection_type': 'PossibleSystems',
-        'grid_collection_data': list_possible_systems(recipe),
-        'grid_collection_url': url('/recipes/systems', recipe_id=recipe.id),
-        'grid_view_type': 'PossibleSystemsView',
-    })
+    return render_template(
+        'backgrid.html',
+        title=u'Recipe Systems',
+        grid_collection_type='PossibleSystems',
+        grid_collection_data=list_possible_systems(recipe),
+        grid_collection_url=url('/recipes/systems', recipe_id=recipe.id),
+        grid_view_type='PossibleSystemsView',
+    )
 
 
 def _redirect_to_recipes(message):

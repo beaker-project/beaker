@@ -7,7 +7,7 @@ from bkr.server import config
 from bkr.server.database import session
 from sqlalchemy.orm import joinedload
 from sqlalchemy.orm.exc import NoResultFound
-from flask import jsonify, request, redirect as flask_redirect
+from flask import jsonify, request, redirect as flask_redirect, render_template
 from bkr.server.app import app
 from bkr.server import mail, identity
 
@@ -67,23 +67,24 @@ def get_groups():
     if request_wants_json():
         return jsonify(json_result)
     if identity.current.user:
-        grid_add_view_type = 'GroupCreateModal',
+        grid_add_view_type = 'GroupCreateModal'
         grid_add_view_options = {
             'can_create_ldap': Group.can_create_ldap(identity.current.user),
         }
     else:
         grid_add_view_type = 'null'
         grid_add_view_options = {}
-    return render_tg_template('bkr.server.templates.backgrid', {
-        'title': u'Groups',
-        'grid_collection_type': 'Groups',
-        'grid_collection_data': json_result,
-        'grid_collection_url': request.path,
-        'grid_view_type': 'GroupsView',
-        'grid_add_label': 'Create',
-        'grid_add_view_type': grid_add_view_type,
-        'grid_add_view_options': grid_add_view_options,
-    })
+    return render_template(
+        'backgrid.html',
+        title=u'Groups',
+        grid_collection_type='Groups',
+        grid_collection_data=json_result,
+        grid_collection_url=request.path,
+        grid_view_type='GroupsView',
+        grid_add_label='Create',
+        grid_add_view_type=grid_add_view_type,
+        grid_add_view_options=grid_add_view_options,
+    )
 
 @app.route('/groups/mine', methods=['GET'])
 @auth_required

@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <link rel="shortcut icon" href="{{ url('/assets/favicon.ico') }}">
+    <link rel="icon" href="{{ url('/assets/favicon.ico') }}" sizes="16x16 32x32 64x64">
+    <link rel="icon" href="{{ url('/assets/favicon-32.png') }}" sizes="32x32">
+    <link rel="icon" href="{{ url('/assets/favicon-152.png') }}" sizes="152x152">
+    <script type="text/javascript">
+    window.beaker_url_prefix = {{ url('/')|tojson }};
+    </script>
+    {% for css_url in css_urls %}
+    <link rel="stylesheet" type="text/css" media="all" href="{{ css_url }}">
+    {% endfor %}
+    {% for js_url in js_urls %}
+    <script type="text/javascript" src="{{ js_url }}"></script>
+    {% endfor %}
+    {% if identity.user %}
+    <script type="text/javascript">
+    window.beaker_current_user = new User({{ identity.user|tojson }});
+    </script>
+    {% endif %}
+    <title>{% block title %}{% endblock %}</title>
+    {% block head %}{% endblock %}
+</head>
+
+<body>
+<nav class="navbar navbar-static-top">
+    <div class="navbar-inner">
+        <a class="brand" href="{{ url('/') }}">Beaker</a>
+        <ul id="nav-left" class="nav">
+            <li class="dropdown">
+                <a href="#" class="dropdown-toggle" data-toggle="dropdown">
+                    Systems
+                    <b class="caret"></b>
+                </a>
+                <ul class="dropdown-menu">
+                    <li><a href="{{ url('/') }}">All</a></li>
+                    <li><a href="{{ url('/available/') }}">Available</a></li>
+                    <li><a href="{{ url('/free/') }}">Free</a></li>
+                    <li><a href="{{ url('/removed/') }}">Removed</a></li>
+                    <li><a href="{{ url('/pools/') }}">Pools</a></li>
+                    <li><a href="{{ url('/reserveworkflow/') }}">Reserve</a></li>
+                </ul>
+            </li>
+            <li class="dropdown">
+                <a href="#" class="dropdown-toggle" data-toggle="dropdown">
+                    Devices
+                    <b class="caret"></b>
+                </a>
+                <ul class="dropdown-menu">
+                    <li><a href="{{ url('/devices') }}">All</a></li>
+                    {% for device_class in device_classes %}
+                    <li>
+                        <a href="{{ url('/devices/%s' % device_class) }}">{{ device_class }}</a>
+                    </li>
+                    {% endfor %}
+                </ul>
+            </li>
+            <li class="dropdown">
+                <a href="#" class="dropdown-toggle" data-toggle="dropdown">
+                    Distros
+                    <b class="caret"></b>
+                </a>
+                <ul class="dropdown-menu">
+                    <li><a href="{{ url('/distros') }}">All</a></li>
+                    <li><a href="{{ url('/distrotrees/') }}">Trees</a></li>
+                    <li><a href="{{ url('/distrofamily') }}">Family</a></li>
+                </ul>
+            </li>
+            <li class="dropdown">
+                <a href="#" class="dropdown-toggle" data-toggle="dropdown">
+                    Scheduler
+                    <b class="caret"></b>
+                </a>
+                <ul class="dropdown-menu">
+                    <li><a href="{{ url('/jobs/new') }}">New Job</a></li>
+                    <li><a href="{{ url('/jobs') }}">Jobs</a></li>
+                    <li><a href="{{ url('/recipes') }}">Recipes</a></li>
+                    <li><a href="{{ url('/tasks/new') }}">New Task</a></li>
+                    <li><a href="{{ url('/tasks') }}">Task Library</a></li>
+                    <li><a href="{{ url('/watchdogs') }}">Watchdog</a></li>
+                    <li><a href="{{ url('/reserveworkflow/') }}">Reserve</a></li>
+                </ul>
+            </li>
+            <li class="dropdown">
+                <a href="#" class="dropdown-toggle" data-toggle="dropdown">
+                    Reports
+                    <b class="caret"></b>
+                </a>
+                <ul class="dropdown-menu">
+                    <li><a href="{{ url('/reports') }}">Reserve</a></li>
+                    <li><a href="{{ url('/matrix') }}">Matrix</a></li>
+                    <li><a href="{{ url('/csv') }}">CSV</a></li>
+                    <li><a href="{{ url('/tasks/executed') }}">Executed</a></li>
+                </ul>
+            </li>
+            <li class="dropdown">
+                <a href="#" class="dropdown-toggle" data-toggle="dropdown">
+                    Activity
+                    <b class="caret"></b>
+                </a>
+                <ul class="dropdown-menu">
+                    <li><a href="{{ url('/activity/') }}">All</a></li>
+                    <li><a href="{{ url('/activity/system') }}">Systems</a></li>
+                    <li><a href="{{ url('/activity/pool') }}">System Pools</a></li>
+                    <li><a href="{{ url('/activity/labcontroller') }}">Lab Controllers</a></li>
+                    <li><a href="{{ url('/activity/group') }}">Groups</a></li>
+                    <li><a href="{{ url('/activity/distro') }}">Distros</a></li>
+                    <li><a href="{{ url('/activity/distrotree') }}">Distro Trees</a></li>
+                </ul>
+            </li>
+            {% if 'admin' in identity.groups %}
+            <li class="dropdown">
+                <a href="#" class="dropdown-toggle" data-toggle="dropdown">
+                    Admin
+                    <b class="caret"></b>
+                </a>
+                <ul class="dropdown-menu">
+                    <li><a href="{{ url('/users/') }}">Users</a></li>
+                    <li><a href="{{ url('/groups/') }}">Groups</a></li>
+                    <li><a href="{{ url('/configuration') }}">Configuration</a></li>
+                    <li><a href="{{ url('/retentiontag/admin') }}">Retention Tags</a></li>
+                    <li><a href="{{ url('/labcontrollers') }}">Lab Controllers</a></li>
+                    <li><a href="{{ url('/powertypes') }}">Power Types</a></li>
+                    <li><a href="{{ url('/keytypes') }}">Key Types</a></li>
+                    <li><a href="{{ url('/osversions') }}">OS Versions</a></li>
+                    <li><a href="{{ url('/csv/csv_import') }}">Import</a></li>
+                    <li><a href="{{ url('/csv') }}">Export</a></li>
+                </ul>
+            </li>
+            {% endif %}
+        </ul>
+        <ul id="nav-right" class="nav pull-right">
+            {% if not identity.anonymous %}
+            <li class="dropdown">
+                <a href="#" class="dropdown-toggle" data-toggle="dropdown">
+                    Hello<span class="navbar-wide-viewport-only">, {{ identity.user.user_name }}</span>
+                    <b class="caret"></b>
+                </a>
+                <ul class="dropdown-menu">
+                    <li><a href="{{ url('/prefs/') }}">Preferences</a></li>
+                    <li><a href="{{ url('/users/' + identity.user.user_name) }}">My Account</a></li>
+                    {% if 'admin' not in identity.groups %}
+                    <li><a href="{{ url('/groups') }}">Groups</a></li>
+                    {% endif %}
+                    <li><a href="{{ url('/mine') }}">My Systems</a></li>
+                    <li><a href="{{ url('/pools/?q=owner.user_name:' + identity.user.user_name) }}">My System Pools</a></li>
+                    <li><a href="{{ url('/jobs/mine') }}">My Jobs</a></li>
+                    <li><a href="{{ url('/jobs/mygroups') }}">My Group Jobs</a></li>
+                    <li><a href="{{ url('/recipes/mine') }}">My Recipes</a></li>
+                    <li><a href="{{ url('/groups/?q=member.user_name:' + identity.user.user_name) }}">My Groups</a></li>
+                    <li><a href="{{ url('/logout') }}">Log out</a></li>
+                </ul>
+            </li>
+            {% endif %}
+            {% if not identity.anonymous %}
+            <li class="navbar-wide-viewport-only">
+              <a href="{{ url('/jobs/mine') }}">My Jobs</a>
+            </li>
+            {% endif %}
+            {% if identity.anonymous %}
+            <li><a href="{{ login_url() }}">Log in</a>
+            </li>
+            {% endif %}
+            <li class="dropdown">
+              <a href="#" class="dropdown-toggle" data-toggle="dropdown">
+                Help
+                <b class="caret"></b>
+              </a>
+              <ul class="dropdown-menu" id="help-menu">
+                <li><a href="{{ config['beaker.documentation_link'] }}">Documentation</a></li>
+                <li><a href="{{ config['beaker.issue_create_link'] }}">Report a Bug</a></li>
+              </ul>
+            </li>
+        </ul>
+    </div>
+</nav>
+
+<div id="container" class="container-fluid">
+
+    {% if motd %}
+    <div class="alert motd alert-info alert-block">
+        <h4>Message of the day</h4>
+        {{ motd|safe }}
+    </div>
+    {% endif %}
+
+    {% if flash_message or message %}
+    <div class="alert flash">
+        {{ flash_message or message }}
+        <a class="close" data-dismiss="alert" href="#"><i class="fa fa-times"></i></a>
+    </div>
+    {% endif %}
+
+    {% block content %}{% endblock %}
+
+</div>
+
+<footer>
+  <p><a href="https://beaker-project.org/">Beaker</a> {{ beaker_version }}</p>
+</footer>
+
+</body>
+</html>

@@ -3,7 +3,7 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-from flask import request
+from flask import render_template, request
 from formencode.variabledecode import variable_decode
 
 from bkr.server import identity
@@ -41,13 +41,14 @@ def render_distro_trees_page():
         terms = _search_form_terms()
     if terms:
         return redirect_to_search(terms)
-    return render_tg_template('bkr.server.templates.backgrid', {
-        'title': u'Distro Trees',
-        'grid_collection_type': 'DistroTrees',
-        'grid_collection_data': list_distro_trees(),
-        'grid_collection_url': url('/distrotrees/'),
-        'grid_view_type': 'DistroTreesView',
-    })
+    return render_template(
+        'backgrid.html',
+        title=u'Distro Trees',
+        grid_collection_type='DistroTrees',
+        grid_collection_data=list_distro_trees(),
+        grid_collection_url=url('/distrotrees/'),
+        grid_view_type='DistroTreesView',
+    )
 
 
 def render_distro_tree_page(distro_tree):

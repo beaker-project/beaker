@@ -5,10 +5,9 @@
 # (at your option) any later version.
 
 from sqlalchemy.orm import contains_eager
-from flask import request, jsonify
+from flask import request, jsonify, render_template
 from bkr.server.app import app
-from bkr.server.flask_util import json_collection, request_wants_json, \
-        render_tg_template
+from bkr.server.flask_util import json_collection, request_wants_json
 from bkr.server.model import (Activity, User, Distro, DistroTree,
         LabController, System, Group, Arch, DistroActivity, DistroTreeActivity,
                               LabControllerActivity, SystemActivity, GroupActivity,
@@ -61,13 +60,14 @@ def get_activity():
             skip_count=True)
     if request_wants_json():
         return jsonify(json_result)
-    return render_tg_template('bkr.server.templates.backgrid', {
-        'title': u'Activity',
-        'grid_collection_type': 'Activity',
-        'grid_collection_data': json_result,
-        'grid_collection_url': request.path,
-        'grid_view_type': 'ActivityView',
-    })
+    return render_template(
+        'backgrid.html',
+        title=u'Activity',
+        grid_collection_type='Activity',
+        grid_collection_data=json_result,
+        grid_collection_url=request.path,
+        grid_view_type='ActivityView',
+    )
 
 @app.route('/activity/distro', methods=['GET'])
 def get_distro_activity():
@@ -98,13 +98,14 @@ def get_distro_activity():
             skip_count=True)
     if request_wants_json():
         return jsonify(json_result)
-    return render_tg_template('bkr.server.templates.backgrid', {
-        'title': u'Distro Activity',
-        'grid_collection_type': 'Activity',
-        'grid_collection_data': json_result,
-        'grid_collection_url': request.path,
-        'grid_view_type': 'DistroActivityView',
-    })
+    return render_template(
+        'backgrid.html',
+        title=u'Distro Activity',
+        grid_collection_type='Activity',
+        grid_collection_data=json_result,
+        grid_collection_url=request.path,
+        grid_view_type='DistroActivityView',
+    )
 
 @app.route('/activity/distrotree', methods=['GET'])
 def get_distro_tree_activity():
@@ -144,13 +145,14 @@ def get_distro_tree_activity():
             skip_count=True)
     if request_wants_json():
         return jsonify(json_result)
-    return render_tg_template('bkr.server.templates.backgrid', {
-        'title': u'Distro Tree Activity',
-        'grid_collection_type': 'Activity',
-        'grid_collection_data': json_result,
-        'grid_collection_url': request.path,
-        'grid_view_type': 'DistroTreeActivityView',
-    })
+    return render_template(
+        'backgrid.html',
+        title=u'Distro Tree Activity',
+        grid_collection_type='Activity',
+        grid_collection_data=json_result,
+        grid_collection_url=request.path,
+        grid_view_type='DistroTreeActivityView',
+    )
 
 @app.route('/activity/group', methods=['GET'])
 def get_group_activity():
@@ -180,13 +182,14 @@ def get_group_activity():
                 }))
     if request_wants_json():
         return jsonify(json_result)
-    return render_tg_template('bkr.server.templates.backgrid', {
-        'title': u'Group Activity',
-        'grid_collection_type': 'Activity',
-        'grid_collection_data': json_result,
-        'grid_collection_url': request.path,
-        'grid_view_type': 'GroupActivityView',
-    })
+    return render_template(
+        'backgrid.html',
+        title=u'Group Activity',
+        grid_collection_type='Activity',
+        grid_collection_data=json_result,
+        grid_collection_url=request.path,
+        grid_view_type='GroupActivityView',
+    )
 
 @app.route('/activity/labcontroller', methods=['GET'])
 def get_lab_controller_activity():
@@ -216,13 +219,14 @@ def get_lab_controller_activity():
                 }))
     if request_wants_json():
         return jsonify(json_result)
-    return render_tg_template('bkr.server.templates.backgrid', {
-        'title': u'Lab Controller Activity',
-        'grid_collection_type': 'Activity',
-        'grid_collection_data': json_result,
-        'grid_collection_url': request.path,
-        'grid_view_type': 'LabControllerActivityView',
-    })
+    return render_template(
+        'backgrid.html',
+        title=u'Lab Controller Activity',
+        grid_collection_type='Activity',
+        grid_collection_data=json_result,
+        grid_collection_url=request.path,
+        grid_view_type='LabControllerActivityView',
+    )
 
 @app.route('/activity/system', methods=['GET'])
 def get_systems_activity(): # distinct from get_system_activity
@@ -253,13 +257,14 @@ def get_systems_activity(): # distinct from get_system_activity
             skip_count=True)
     if request_wants_json():
         return jsonify(json_result)
-    return render_tg_template('bkr.server.templates.backgrid', {
-        'title': u'System Activity',
-        'grid_collection_type': 'Activity',
-        'grid_collection_data': json_result,
-        'grid_collection_url': request.path,
-        'grid_view_type': 'SystemsActivityView',
-    })
+    return render_template(
+        'backgrid.html',
+        title=u'System Activity',
+        grid_collection_type='Activity',
+        grid_collection_data=json_result,
+        grid_collection_url=request.path,
+        grid_view_type='SystemsActivityView',
+    )
 
 
 @app.route('/activity/pool', methods=['GET'])
@@ -297,10 +302,11 @@ def get_system_pools_activity():
             skip_count=True)
     if request_wants_json():
         return jsonify(json_result)
-    return render_tg_template('bkr.server.templates.backgrid', {
-        'title': u'System Pool Activity',
-        'grid_collection_type': 'Activity',
-        'grid_collection_data': json_result,
-        'grid_collection_url': request.path,
-        'grid_view_type': 'SystemPoolActivityView',
-    })
+    return render_template(
+        'backgrid.html',
+        title=u'System Pool Activity',
+        grid_collection_type='Activity',
+        grid_collection_data=json_result,
+        grid_collection_url=request.path,
+        grid_view_type='SystemPoolActivityView',
+    )

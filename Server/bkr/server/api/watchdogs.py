@@ -5,13 +5,12 @@
 
 import isodate
 import six
-from flask import jsonify
+from flask import jsonify, render_template
 from sqlalchemy.orm import contains_eager
 
 from bkr.server.app import app
 from bkr.server.flask_util import (
     json_collection,
-    render_tg_template,
     request_wants_json,
 )
 from bkr.server.model import (
@@ -92,10 +91,11 @@ def get_watchdogs():
     result = list_watchdogs()
     if six.PY3 or request_wants_json():
         return jsonify(result)
-    return render_tg_template('bkr.server.templates.backgrid', {
-        'title': u'Watchdogs',
-        'grid_collection_type': 'Watchdogs',
-        'grid_collection_data': result,
-        'grid_collection_url': url('/watchdogs/'),
-        'grid_view_type': 'WatchdogsView',
-    })
+    return render_template(
+        'backgrid.html',
+        title=u'Watchdogs',
+        grid_collection_type='Watchdogs',
+        grid_collection_data=result,
+        grid_collection_url=url('/watchdogs/'),
+        grid_view_type='WatchdogsView',
+    )

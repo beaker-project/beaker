@@ -3,7 +3,7 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-from flask import redirect, request
+from flask import redirect, render_template, request
 from formencode.variabledecode import variable_decode
 
 from bkr.server.api.distros import can_tag_distros, describe_distro, list_distros
@@ -42,13 +42,14 @@ def render_distros_page():
         terms = _search_form_terms()
     if terms:
         return redirect_to_search(terms)
-    return render_tg_template('bkr.server.templates.backgrid', {
-        'title': u'Distros',
-        'grid_collection_type': 'Distros',
-        'grid_collection_data': list_distros(),
-        'grid_collection_url': url('/distros/'),
-        'grid_view_type': 'DistrosView',
-    })
+    return render_template(
+        'backgrid.html',
+        title=u'Distros',
+        grid_collection_type='Distros',
+        grid_collection_data=list_distros(),
+        grid_collection_url=url('/distros/'),
+        grid_view_type='DistrosView',
+    )
 
 
 def render_distro_page(distro):

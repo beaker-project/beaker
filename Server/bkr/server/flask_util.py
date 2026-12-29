@@ -123,7 +123,7 @@ def json_collection(query, columns=None, extra_sort_columns=None, max_page_size=
             result['count'] = (page - 1) * page_size + len(result['entries'])
     return result
 
-def _delete_flash_cookie(response):
+def delete_flash_cookie(response):
     response.delete_cookie('tg_flash')
     return response
 
@@ -145,7 +145,7 @@ def render_tg_template(template_name, data):
     data['tg_js_bodybottom'] = []
     if 'tg_flash' in request.cookies:
         data['tg_flash'] = request.cookies['tg_flash']
-        after_this_request(_delete_flash_cookie)
+        after_this_request(delete_flash_cookie)
     return render(data, template_name)
 
 # Error handling helpers that play nice with the Beaker CLI.

@@ -117,6 +117,7 @@ import bkr.server.labcontroller
 import bkr.server.retention_tags
 import bkr.server.tag
 import bkr.server.tasks
+import bkr.server.template_context
 import bkr.server.reports
 import bkr.server.static_files
 import bkr.server.stdvars
