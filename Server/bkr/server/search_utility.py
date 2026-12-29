@@ -629,40 +629,9 @@ class Search(object):
         field = class_field_list[1] 
         return (display_name,field)
 
-class TaskSearch(Search):
-    search_table = []
-
 class KeySearch(Search):
     search_table = []
 
-
-class LabControllerActivitySearch(Search):
-    search_table = []
-
-
-class GroupActivitySearch(Search):
-    search_table = []
-    def __init__(self, activity):
-        self.queri = activity
-
-
-class SystemActivitySearch(Search):
-    search_table = []
-    def __init__(self, activity):
-        self.queri = activity
-
-class DistroTreeActivitySearch(Search):
-    search_table = []
-
-class DistroActivitySearch(Search):
-    search_table = []
-
-
-class ActivitySearch(Search):
-    search_table = [] 
-
-class HistorySearch(Search):
-    search_table = []   
 
 class SystemSearch(Search): 
     search_table = []
@@ -900,104 +869,6 @@ class System(SystemObject):
         """
         query = model.System.query.filter(model.System.notes.any(model.Note.text.ilike(val)))
         return model.System.id.in_([x.id for x in query])
-
-class Activity(SystemObject):
-    search = ActivitySearch    
-    searchable_columns = { 
-                           'User' : MyColumn(col_type='string', column=model.User.user_name, relations='user'),
-                           'Via' : MyColumn(col_type='string', column=model.Activity.service),
-                           'Property': MyColumn(col_type='string', column=model.Activity.field_name),
-                           'Action' : MyColumn(col_type='string', column=model.Activity.action),
-                           'Old Value' : MyColumn(col_type='string', column=model.Activity.old_value),
-                           'New Value' : MyColumn(col_type='string', column=model.Activity.new_value),
-                         }  
-
-
-class LabControllerActivity(SystemObject):
-    search = LabControllerActivitySearch
-    searchable_columns = { 'LabController/Name' : MyColumn(col_type='string', column=model.LabController.fqdn, relations='object'),
-                           'User' : MyColumn(col_type='string', column=model.User.user_name, relations='user'),
-                           'Via' : MyColumn(col_type='string', column=model.Activity.service),
-                           'Property': MyColumn(col_type='string', column=model.Activity.field_name),
-                           'Action' : MyColumn(col_type='string', column=model.Activity.action),
-                           'Old Value' : MyColumn(col_type='string', column=model.Activity.old_value),
-                           'New Value' : MyColumn(col_type='string', column=model.Activity.new_value), }
-
-
-class SystemActivity(SystemObject):
-    search = SystemActivitySearch
-    searchable_columns = {
-                           'System/Name' : MyColumn(col_type='string', column=model.System.fqdn, relations='object'),
-                           'User' : MyColumn(col_type='string', column=model.User.user_name, relations='user'),
-                           'Via' : MyColumn(col_type='string', column=model.Activity.service),
-                           'Property': MyColumn(col_type='string', column=model.Activity.field_name),
-                           'Action' : MyColumn(col_type='string', column=model.Activity.action),
-                           'Old Value' : MyColumn(col_type='string', column=model.Activity.old_value),
-                           'New Value' : MyColumn(col_type='string', column=model.Activity.new_value),
-                         }
-
-
-class GroupActivity(SystemObject):
-    search = GroupActivitySearch
-    searchable_columns = {
-                           'Group/Name' : MyColumn(col_type='string', column=model.Group.display_name, relations='object'),
-                           'Via' : MyColumn(col_type='string', column=model.Activity.service),
-                           'Property': MyColumn(col_type='string', column=model.Activity.field_name),
-                           'Action' : MyColumn(col_type='string', column=model.Activity.action),
-                           'Old Value' : MyColumn(col_type='string', column=model.Activity.old_value),
-                           'New Value' : MyColumn(col_type='string', column=model.Activity.new_value),
-                         }
-
-class DistroTreeActivity(SystemObject):
-    search = DistroTreeActivitySearch
-    searchable_columns = {'DistroTree/Arch': MyColumn(col_type='string',
-                                                  column=model.Arch.arch,
-                                                  relations=['object', 'arch'],
-                                                  aliased=False),
-                          'DistroTree/Variant': MyColumn(col_type='string',
-                                                    column=model.DistroTree.variant,
-                                                    relations='object',
-                                                    aliased=False),
-                          'DistroTree/Distro Name': MyColumn(col_type='string',
-                                                        column=model.Distro.name,
-                                                        relations=['object',
-                                                                   'distro'],
-                                                        aliased=False),
-                          'Via': MyColumn(col_type='string',
-                                     column=model.Activity.service),
-                          'Property': MyColumn(col_type='string',
-                                          column=model.Activity.field_name),
-                          'Action': MyColumn(col_type='string',
-                                        column=model.Activity.action),
-                          'Old Value': MyColumn(col_type='string',
-                                           column=model.Activity.old_value),
-                          'New Value': MyColumn(col_type='string',
-                                           column=model.Activity.new_value),}
-
-
-class DistroActivity(SystemObject):
-    search = DistroActivitySearch
-    searchable_columns = {
-                           'Distro/Name' : MyColumn(col_type='string', column=model.Distro.name, relations='object'),
-                           'Via' : MyColumn(col_type='string', column=model.Activity.service),
-                           'Property': MyColumn(col_type='string', column=model.Activity.field_name),
-                           'Action' : MyColumn(col_type='string', column=model.Activity.action),
-                           'Old Value' : MyColumn(col_type='string', column=model.Activity.old_value),
-                           'New Value' : MyColumn(col_type='string', column=model.Activity.new_value),
-                         }
-
-
-class History(SystemObject):
-    search = HistorySearch
-    searchable_columns = {
-                          'User' : MyColumn(col_type='string', column=model.User.user_name,relations='user'),
-                          'Service' : MyColumn(col_type='string', column=model.Activity.service),
-                          'Field Name' : MyColumn(col_type='string', column=model.Activity.field_name),
-                          'Action' : MyColumn(col_type='string', column=model.Activity.action),
-                          'Old Value' : MyColumn(col_type='string', column=model.Activity.old_value),
-                          'New Value' : MyColumn(col_type='string', column=model.Activity.new_value) 
-                         }  
-
 
 class Key(SystemObject):
     searchable_columns = {'Value': None}

@@ -13,10 +13,8 @@ import pkg_resources
 import rdflib.graph
 import time
 from cherrypy import response
-from flask import redirect as flask_redirect
 from sqlalchemy.exc import InvalidRequestError
 from sqlalchemy.orm import subqueryload
-from sqlalchemy.orm.exc import NoResultFound
 from turbogears import expose, flash
 from turbogears import redirect
 from bkr.server import config
@@ -24,14 +22,12 @@ from bkr.server import config
 import bkr
 import bkr.server.rdf
 import bkr.server.recipes
-import bkr.server.search_utility as su
 import bkr.server.stdvars
 from bkr.server import metrics, identity
 from bkr.server.api.system_excluded_families import list_excluded_families
 from bkr.server.api.system_install_options import list_install_options
 from bkr.server.api.system_key_values import list_key_values
 from bkr.server.api.system_lab_info import describe_lab_info
-from bkr.server.app import app
 from bkr.server.rpc.authentication import Auth
 from bkr.server.bexceptions import DatabaseLookupError
 from bkr.server.rpc.distros import Distros
@@ -40,19 +36,19 @@ from bkr.server.rpc.group import Groups
 from bkr.server.rpc.jobs import Jobs
 from bkr.server.rpc.labcontroller import LabControllers
 from bkr.server.model import (TaskBase, System,
-                              OSMajor, DistroTree, Arch, User,
-                              LabController, DistroTag)
-from bkr.server.legacy.preferences import Preferences
+                              OSMajor, User,
+                              DistroTag)
+from bkr.server.rpc.prefs import Preferences
 from bkr.server.rpc.recipes import Recipes
 from bkr.server.reports import Reports
 from bkr.server.rpc.recipesets import RecipeSets
 from bkr.server.rpc.reserve_workflow import ReserveWorkflow
 from bkr.server.rpc.root import Root as RootRPC
-from bkr.server.legacy.systems import SystemsController
+from bkr.server.rpc.systems import SystemsController
 from bkr.server.rpc.taskactions import TaskActions
 from bkr.server.rpc.tasks import Tasks
 from bkr.server.rpc.user import Users
-from bkr.server.util import absolute_url, url
+from bkr.server.util import url
 from bkr.server.rpc.watchdogs import Watchdogs
 from bkr.server.widgets import SystemDetails
 from bkr.server.xmlrpccontroller import RPCRoot
@@ -64,22 +60,12 @@ log = logging.getLogger("bkr.server.controllers")
 config.update({'kid.outputformat': kid.HTMLSerializer(doctype=('html',))})
 
 
-class Arches:
-    @expose(format='json')
-    def by_name(self, name):
-        name = name.lower()
-        search = Arch.list_by_name(name)
-        arches = [match.arch for match in search]
-        return dict(arches=arches)
-
-
 class Root(RPCRoot, RootRPC):
     groups = Groups()
     labcontrollers = LabControllers()
     distros = Distros()
     distrotrees = DistroTrees()
     users = Users()
-    arches = Arches()
     auth = Auth()
     jobs = Jobs()
     recipesets = RecipeSets()
@@ -99,57 +85,6 @@ class Root(RPCRoot, RootRPC):
         locals()[entry_point.name] = controller
 
     system_details = SystemDetails()
-
-    @expose(format='json')
-    def get_fields(self, table_name):
-        return dict(fields=System.get_fields(table_name))
-
-    @expose(format='json')
-    def get_installoptions(self, system_id=None, distro_tree_id=None):
-        try:
-            system = System.by_id(system_id, identity.current.user)
-        except NoResultFound:
-            return dict(ks_meta=None)
-        try:
-            distro_tree = DistroTree.by_id(distro_tree_id)
-        except NoResultFound:
-            return dict(ks_meta=None)
-        install_options = system.manual_provision_install_options(distro_tree)
-        return install_options.as_strings()
-
-    def _history_search(self, activity, **kw):
-        history_search = su.History.search(activity)
-        for search in kw['historysearch']:
-            col = search['table']
-            history_search.append_results(search['value'], col, search['operation'], **kw)
-        return history_search.return_results()
-
-    def histories(self, activity, **kw):
-
-        return_dict = {}
-        if 'simplesearch' in kw:
-            simplesearch = kw['simplesearch']
-            kw['historysearch'] = [{'table': 'Field Name',
-                                    'operation': 'contains',
-                                    'value': kw['simplesearch']}]
-
-        else:
-            simplesearch = None
-        return_dict.update({'simplesearch': simplesearch})
-
-        if kw.get("historysearch"):
-            searchvalue = kw['historysearch']
-            activities_found = self._history_search(activity, **kw)
-            return_dict.update({'activities_found': activities_found})
-            return_dict.update({'searchvalue': searchvalue})
-        return return_dict
-
-    @expose(format='json')
-    def by_fqdn(self, input):
-        input = input.lower()
-        search = System.list_by_fqdn(input, identity.current.user).all()
-        matches = [match.fqdn for match in search]
-        return dict(matches=matches)
 
     @expose(template="bkr.server.templates.system")
     def _view_system_as_html(self, fqdn=None, **kw):
@@ -282,15 +217,6 @@ class Root(RPCRoot, RootRPC):
     def logout(self):
         identity.clear_authentication()
         raise redirect("/")
-
-    @expose()
-    def robots_txt(self):
-        return "User-agent: *\nDisallow: /\n"
-
-
-@app.route('/favicon.ico', methods=['GET'])
-def favicon_ico():
-    return flask_redirect(absolute_url('/assets/favicon.ico'))
 
 
 _startup_time = None
