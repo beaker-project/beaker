@@ -37,7 +37,7 @@ jobs:
     - name: Fetch Beaker repository
       run: |
         wget https://beaker-project.org/yum/beaker-server-RedHatEnterpriseLinux.repo -P /etc/yum.repos.d/
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
     - name: Install Beaker dependency from specfile
       run: |
         yum-builddep *.spec -y
@@ -45,7 +45,7 @@ jobs:
       run: |
         make -C documentation html SPHINXOPTS="-W"
         mv documentation/_build/html /__w
-    - uses: actions/upload-artifact@v4
+    - uses: actions/upload-artifact@v7
       with:
         name: beaker-docs
         path: /home/runner/work/html
@@ -81,7 +81,7 @@ jobs:
           curl -LO https://unofficial-builds.nodejs.org/download/release/v24.24.0/node-v24.24.0-linux-x64-glibc-217.tar.xz
           tar -xf node-v24.24.0-linux-x64-glibc-217.tar.xz --strip-components 1 -C /node24217
       - name: Checkout
-        uses: actions/checkout@v3
+        uses: actions/checkout@v7
 
       - name: Checkout submodules
         run: |
@@ -148,7 +148,7 @@ jobs:
           - 3306
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - name: Install iPXE image tools and a Kerberos server
         if: matrix.test-target == 'bkr.inttest.server'
         run: dnf install -y mtools syslinux ipxe-bootimgs krb5-server
@@ -235,9 +235,8 @@ jobs:
             dnf install -y $package
           done
 
-      # Do not upgrade to @v4 as node 20 is incompatible with CentOS 7
       - name: Checkout
-        uses: actions/checkout@v3
+        uses: actions/checkout@v7
 
       - name: Add Beaker Server YUM repository
         if: matrix.os-target.name == 'centos:7'
@@ -300,7 +299,7 @@ jobs:
           curl -LO https://unofficial-builds.nodejs.org/download/release/v24.24.0/node-v24.24.0-linux-x64-glibc-217.tar.xz
           tar -xf node-v24.24.0-linux-x64-glibc-217.tar.xz --strip-components 1 -C /node24217
       - name: Checkout
-        uses: actions/checkout@v3
+        uses: actions/checkout@v7
 
       - name: Checkout submodules
         run: |
@@ -379,7 +378,7 @@ jobs:
           exit $rc
 
       - name: Publish Test Report
-        uses: mikepenz/action-junit-report@v5
+        uses: mikepenz/action-junit-report@v6
         if: success() || failure()
         with:
           report_paths: '**/results/*.xml'
