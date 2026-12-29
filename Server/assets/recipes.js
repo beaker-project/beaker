@@ -55,7 +55,7 @@ window.RecipesView = StatusSearchGrid.extend({
             {name: 'arch', label: 'Arch', cell: 'string', editable: false},
             {name: 'system', label: 'System', cell: BackgridRecipeSystemCell, editable: false},
             {name: 'distro_tree', label: 'Distro Tree', cell: DistroTreeCell, editable: false, sortable: false},
-            {name: 'progress', label: 'Progress', cell: BackgridProgressCell, editable: false, sortable: false},
+            {name: 'task_counts', label: 'Progress', cell: BackgridProgressCell, editable: false, sortable: false},
             {name: 'status', label: 'Status', cell: BackgridJobStatusCell, editable: false},
             {name: 'result', label: 'Result', cell: BackgridResultCell, editable: false},
             {name: 'action', label: 'Action', cell: CloneCell, editable: false, sortable: false},

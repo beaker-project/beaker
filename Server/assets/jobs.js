@@ -86,7 +86,7 @@ window.JobsView = StatusSearchGrid.extend({
             {name: 'whiteboard', label: 'Whiteboard', cell: WhiteboardCell, editable: false},
             {name: 'group', label: 'Group', cell: GroupCell, editable: false},
             {name: 'owner', label: 'Owner', cell: OwnerCell, editable: false},
-            {name: 'progress', label: 'Progress', cell: BackgridProgressCell, editable: false, sortable: false},
+            {name: 'task_counts', label: 'Progress', cell: BackgridProgressCell, editable: false, sortable: false},
             {name: 'status', label: 'Status', cell: BackgridJobStatusCell, editable: false},
             {name: 'result', label: 'Result', cell: BackgridResultCell, editable: false},
             {name: 'action', label: 'Action', cell: ActionCell, editable: false, sortable: false},
