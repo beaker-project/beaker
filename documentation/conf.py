@@ -1,3 +1,4 @@
+import os
 import six
 extensions = ['sphinx.ext.autodoc', 'sphinx.ext.intersphinx', 'sphinx.ext.todo',
     'sphinx.ext.extlinks']
@@ -50,7 +51,7 @@ man_server_pages = [
      'Send Beaker usage reminder',
      [u'The Beaker team <beaker-devel@lists.fedorahosted.org>'], 8),
 ]
-if six.PY2:  # Server supported only for Python 2
+if six.PY2 or os.environ.get('BKR_SERVER') == '1':
     man_pages += man_server_pages
 man_show_urls = True
 
@@ -74,7 +75,6 @@ if six.PY3:
 # This config is also a Sphinx extension with some Beaker-specific customisations:
 
 import sys
-import os
 import re
 import docutils.core, docutils.nodes
 

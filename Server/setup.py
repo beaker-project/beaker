@@ -16,7 +16,7 @@ import sys
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'Common'))
 sys.path.insert(1, os.path.dirname(__file__))
 
-poFiles = filter(os.path.isfile, glob.glob('po/*.po'))
+poFiles = [path for path in glob.glob('po/*.po') if os.path.isfile(path)]
 
 SUBSTFILES = ('bkr/server/config/app.cfg')
 
@@ -140,7 +140,7 @@ data_files = \
     ("/etc/cron.d", ["cron.d/beaker"]),
     ("/etc/rsyslog.d", ["rsyslog.d/beaker-server.conf"]),
     ("/etc/logrotate.d", ["logrotate.d/beaker"]),
-    ("/usr/share/bkr", filter(os.path.isfile, glob.glob("apache/*.wsgi"))),
+    ("/usr/share/bkr", glob.glob("apache/*.wsgi")),
     ("/var/log/beaker", []),
     ("/var/cache/beaker/assets", []),
     ("/var/www/beaker/logs", []),

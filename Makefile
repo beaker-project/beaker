@@ -12,6 +12,9 @@ SUBDIRS := Common Client documentation Server LabController IntegrationTests
 ifeq ($(BKR_PY3),1)
 	DEPCMD := dnf builddep
 	SUBDIRS := Common Client documentation LabController
+ifeq ($(BKR_SERVER),1)
+	SUBDIRS += Server IntegrationTests
+endif
 endif
 
 

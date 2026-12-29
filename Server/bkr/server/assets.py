@@ -331,6 +331,6 @@ def get_asset_urls():
 
 def list_asset_sources(source_dir):
     """Return the paths of all asset source files, relative to the given directory."""
-    less = [path for path in _find(source_dir, LESS_SOURCES) if path != 'site.less']
+    less = _find(source_dir, LESS_SOURCES)
     templates = _find(source_dir, TEMPLATES)
     return CSS_LIBRARIES + less + JS_LIBRARIES + templates + JS_FILES + STATIC_FILES
