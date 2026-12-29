@@ -9,7 +9,7 @@ from bkr.server import identity
 from bkr.server.api.systems import list_systems
 from bkr.server.model import Key
 from bkr.server.search_redirects import redirect_to_search, search_term
-from bkr.server.util import absolute_url, url
+from bkr.server.util import absolute_url, strip_webpath, url
 
 _SEARCH_FORM_FIELDS = {
     'System/Added': 'added_at',
@@ -107,7 +107,7 @@ def render_systems_page(title, scope, form_searches):
         return redirect_form_searches(form_searches)
     return render_systems_grid(
         title,
-        atom_url=absolute_url(request.path, tg_format='atom',
+        atom_url=absolute_url(strip_webpath(request.path), tg_format='atom',
                               list_tgp_order='-date_modified', q=request.args.get('q')),
         grid_collection_data=list_systems(scope),
         grid_collection_url=url('/systems', scope=scope))

@@ -63,7 +63,7 @@ def render_recipes_page(*criteria):
         title=u'Recipes',
         grid_collection_type='Recipes',
         grid_collection_data=list_recipes(*criteria),
-        grid_collection_url=url(request.path),
+        grid_collection_url=request.path,
         grid_view_type='RecipesView',
     )
 

@@ -12,7 +12,7 @@ import re
 
 from flask import redirect, request
 
-from bkr.server.util import absolute_url
+from bkr.server.util import absolute_url, strip_webpath
 
 
 def _move_date(value, days):
@@ -54,4 +54,4 @@ def search_term(field, operation, value):
 def redirect_to_search(terms, **params):
     """Redirect to the current page with the given search terms."""
     return redirect(absolute_url(
-        request.path, q=u' '.join(term for term in terms if term), **params))
+        strip_webpath(request.path), q=u' '.join(term for term in terms if term), **params))

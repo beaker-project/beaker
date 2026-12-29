@@ -23,7 +23,7 @@ from bkr.server.flask_util import auth_required, convert_internal_errors, \
 from flask import redirect, request, jsonify, make_response, render_template
 from bkr.server.bexceptions import DatabaseLookupError
 from bkr.server.search_redirects import redirect_to_search, search_term
-from bkr.server.util import absolute_url, url
+from bkr.server.util import absolute_url
 
 import six
 
@@ -69,7 +69,7 @@ def render_jobs_page(title, *criteria):
         title=title,
         grid_collection_type='Jobs',
         grid_collection_data=list_jobs(*criteria),
-        grid_collection_url=url(request.path),
+        grid_collection_url=request.path,
         grid_view_type='JobsView',
     )
 
