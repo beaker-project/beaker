@@ -47,3 +47,21 @@ Beaker 29.1
     Fixed invalid escape sequences in Python 3.12 across various client code.
   | (Contributed by `Michael Hofmann <https://github.com/mh21>`_)
 
+Beaker 29.2
+~~~~~~~~~~~
+* | `GH#258 <https://github.com/beaker-project/beaker/issues/258>`_:
+    Beaker Client now allows to define `fetch_url` parameter when adding a new task.
+    (Contributed by `skycastlelily <https://github.com/skycastlelily>`_)
+
+Beaker 29.3
+~~~~~~~~~~~
+* | Beaker Common and Lab Controller no longer depend on the deprecated ``pkg_resources``
+    module. Resources are now loaded via an in-tree ``bkr.common.resources`` helper, which
+    keeps the client and common packages working on Python distributions where
+    ``pkg_resources`` is no longer shipped by default.
+  | (Contributed by `Martin Styk <https://github.com/StykMartin>`_)
+* | Fixed a ``NameError`` in the XML-RPC GSSAPI cleanup error path. When the Kerberos
+    context cleanup failed, the error handler referenced an undefined variable and crashed
+    instead of raising the intended ``ProtocolError``.
+  | (Contributed by `Ian Wienand <https://github.com/iwienand>`_)
+
