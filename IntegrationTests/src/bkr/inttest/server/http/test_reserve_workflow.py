@@ -4,6 +4,8 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
+import datetime
+
 import lxml.etree
 import requests
 from six import text_type
@@ -161,3 +163,52 @@ class ReserveWorkflowHTTPTest(DatabaseTestCase):
         unsupported = response.json()['options'][text_type(self.distro_tree_i386)]
         self.assertIn(other_lc.fqdn, unsupported)
         self.assertNotIn(self.lc.fqdn, unsupported)
+
+    def get_entries(self, path, **params):
+        response = requests.get(get_server_base() + 'reserveworkflow/' + path, params=params)
+        response.raise_for_status()
+        return response.json()['entries']
+
+    def test_distros(self):
+        with session.begin():
+            osmajor = data_setup.unique_name(u'ReserveLinux%s')
+            system = data_setup.create_system(arch=u'i386', shared=True, lab_controller=self.lc)
+            older, newer, other_arch = [
+                data_setup.create_distro_tree(osmajor=osmajor, arch=arch, lab_controllers=[self.lc],
+                                              distro_name=data_setup.unique_name(u'reserve%s')).distro
+                for arch in (u'i386', u'i386', u'ppc64')]
+            for day, distro in enumerate([older, newer, other_arch], 1):
+                distro.date_created = datetime.datetime(2020, 1, day)
+            older.tags.append(u'RESERVE')
+            not_in_lab = data_setup.create_distro_tree(osmajor=osmajor, lab_controllers=[],
+                distro_name=data_setup.unique_name(u'reserve%s')).distro
+        entries = self.get_entries('distros', osmajor=osmajor)
+        self.assertEqual(entries, [{'id': distro.id, 'name': distro.name}
+                                   for distro in (other_arch, newer, older)])
+        self.assertNotIn(not_in_lab.name, [entry['name'] for entry in entries])
+        for params, expected in [
+                ({'tag': u'RESERVE'}, [older.id]),
+                ({'tag': u''}, [other_arch.id, newer.id, older.id]),
+                ({'system': system.fqdn}, [newer.id, older.id]),
+                ({'system': u'nosuchsystem'}, []),
+        ]:
+            entries = self.get_entries('distros', osmajor=osmajor, **params)
+            self.assertEqual([entry['id'] for entry in entries], expected, params)
+        self.assertEqual(self.get_entries('distros'), [])
+
+    def test_distro_trees(self):
+        with session.begin():
+            system = data_setup.create_system(arch=u'i386', shared=True, lab_controller=self.lc)
+            for tree in (self.distro_tree_i386, self.distro_tree_x86_64):
+                tree.lab_controller_assocs[:] = [LabControllerDistroTree(
+                    lab_controller=self.lc, url=u'http://whatever')]
+            data_setup.create_distro_tree(variant=u'Server', arch=u'ppc64', distro=self.distro,
+                                          lab_controllers=[])
+        i386, x86_64 = [{'id': tree.id, 'name': text_type(tree)}
+                        for tree in (self.distro_tree_i386, self.distro_tree_x86_64)]
+        name = self.distro.name
+        self.assertEqual(self.get_entries('distro-trees', distro=name), [i386, x86_64])
+        self.assertEqual(self.get_entries('distro-trees', distro=name, system=system.fqdn), [i386])
+        self.assertEqual(self.get_entries('distro-trees', distro=name, system=u'nosuch'), [])
+        self.assertEqual(self.get_entries('distro-trees', distro=u'nosuch'), [])
+        self.assertEqual(self.get_entries('distro-trees'), [])

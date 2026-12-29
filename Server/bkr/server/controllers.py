@@ -23,7 +23,6 @@ from bkr.server.rpc.prefs import Preferences
 from bkr.server.rpc.recipes import Recipes
 from bkr.server.reports import Reports
 from bkr.server.rpc.recipesets import RecipeSets
-from bkr.server.rpc.reserve_workflow import ReserveWorkflow
 from bkr.server.rpc.root import Root as RootRPC
 from bkr.server.rpc.systems import SystemsController
 from bkr.server.rpc.taskactions import TaskActions
@@ -52,7 +51,6 @@ class Root(RPCRoot, RootRPC):
     tasks = Tasks()
     taskactions = TaskActions()
     reports = Reports()
-    reserveworkflow = ReserveWorkflow()
     watchdogs = Watchdogs()
     systems = SystemsController()
     prefs = Preferences()

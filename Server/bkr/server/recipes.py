@@ -11,7 +11,7 @@ from formencode.variabledecode import variable_decode
 from bkr.server.api.recipes import list_possible_systems, list_recipes
 from bkr.server.database import session
 from bkr.server import identity
-from bkr.server.reserve_workflow import MAX_SECONDS_PROVISION, MAX_HOURS_PROVISION
+from bkr.server.api.reserve_workflow import MAX_SECONDS_PROVISION, MAX_HOURS_PROVISION
 from bkr.server.junitxml import recipe_to_junit_xml
 from bkr.server.model import (Recipe, TaskStatus, RecipeResource, TaskBase,
                               RecipeReservationRequest, RecipeReservationCondition)

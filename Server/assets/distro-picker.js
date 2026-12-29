@@ -66,7 +66,7 @@ window.DistroPicker = Backbone.View.extend({
             this.$('select[name=distro]').after(loading);
             var xhr = this.get_distros_xhr = $.ajax({
                 url: beaker_url_prefix +
-                        'reserveworkflow/get_distro_options?tg_format=json&' +
+                        'reserveworkflow/distros?' +
                         this.$('.distro_filter_criterion').serialize(),
                 dataType: 'json',
             });
@@ -74,14 +74,14 @@ window.DistroPicker = Backbone.View.extend({
             xhr.always(function () { loading.remove() });
         } else {
             // shortcut
-            this.replace_distros({options: []});
+            this.replace_distros({entries: []});
         }
     },
     replace_distros: function (result) {
         var select = this.$('select[name=distro]');
         select.empty();
-        _.each(result.options, function (option) {
-            select.append($('<option/>').attr('value', option).text(option));
+        _.each(result.entries, function (distro) {
+            select.append($('<option/>').attr('value', distro.name).text(distro.name));
         });
         select.change();
     },
@@ -93,7 +93,7 @@ window.DistroPicker = Backbone.View.extend({
             this.$('select[name=distro_tree_id]').after(loading);
             var xhr = this.get_distro_trees_xhr = $.ajax({
                 url: beaker_url_prefix +
-                        'reserveworkflow/get_distro_tree_options?tg_format=json&' +
+                        'reserveworkflow/distro-trees?' +
                         this.$('.distro_tree_filter_criterion').serialize(),
                 dataType: 'json',
             });
@@ -101,14 +101,14 @@ window.DistroPicker = Backbone.View.extend({
             xhr.always(function () { loading.remove() ; });
         } else {
             // shortcut
-            this.replace_distro_trees({options: []});
+            this.replace_distro_trees({entries: []});
         }
     },
     replace_distro_trees: function (result) {
         var select = this.$('select[name=distro_tree_id]');
         select.empty();
-        _.each(result.options, function (option) {
-            select.append($('<option/>').attr('value', option[0]).text(option[1]));
+        _.each(result.entries, function (tree) {
+            select.append($('<option/>').attr('value', tree.id).text(tree.name));
         });
         select.change();
     },
