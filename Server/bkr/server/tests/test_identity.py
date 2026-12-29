@@ -3,7 +3,16 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
+import os
+import shutil
+import tempfile
 import unittest
+
+try:
+    from unittest import mock
+except ImportError:
+    import mock
+
 from bkr.server import identity
 from bkr.server.app import app
 from bkr.server.model import session, User
@@ -15,6 +24,23 @@ def acquire_cookie(user, proxied_by_user=None):
     with app.test_request_context():
         identity.set_authentication(user, proxied_by_user)
         return '%s=%s' % (identity._token_cookie_name, identity._generate_token())
+
+class FallbackTokenKeyTest(unittest.TestCase):
+
+    def setUp(self):
+        directory = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, directory)
+        self.key_path = os.path.join(directory, 'fallback-token-key')
+        for patcher in [mock.patch.object(identity, '_fallback_key_path', self.key_path),
+                        mock.patch.object(identity.config, 'get', return_value=None)]:
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
+    def test_key_is_generated_and_reused(self):
+        token = identity._get_serializer().dumps({'user_name': 'mwatney'})
+        self.assertEqual(64, os.path.getsize(self.key_path))
+        self.assertEqual({'user_name': 'mwatney'}, identity._get_serializer().loads(token))
+
 
 class CheckAuthenticationUnitTest(unittest.TestCase):
 

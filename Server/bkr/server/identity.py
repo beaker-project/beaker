@@ -27,11 +27,11 @@ def _get_serializer():
         # is less efficient, so admins should set a key in the config; this is 
         # just a convenience so that Beaker is usable with a default config.
         try:
-            key = open(_fallback_key_path, 'r').read()
+            key = open(_fallback_key_path, 'rb').read()
         except IOError as e:
             if e.errno != errno.ENOENT:
                 raise
-            with AtomicFileReplacement(_fallback_key_path, mode=0o600) as f:
+            with AtomicFileReplacement(_fallback_key_path, mode=0o600, binary=True) as f:
                 key = os.urandom(64)
                 f.write(key)
     return itsdangerous.URLSafeTimedSerializer(key)
