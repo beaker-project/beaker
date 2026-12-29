@@ -1,19 +1,26 @@
 # License: GPL v2 or later
 # Copyright Red Hat Inc. 2008
 
+BKR_PY3 ?= 0
+COMMAND := python2
+
+ifeq ($(BKR_PY3),1)
+	COMMAND := python3
+endif
+
 .PHONY: build
 build:
 	env PYTHONPATH=../Common$${PYTHONPATH:+:$$PYTHONPATH} \
-	    python2 setup.py build --install-data=/usr/share/
+	    $(COMMAND) setup.py build --install-data=/usr/share/
 
 .PHONY: install
 install: build
-	python2 setup.py install -O1 --skip-build \
+	$(COMMAND) setup.py install -O1 --skip-build \
             --install-data=/usr/share --root $(DESTDIR)
 
 .PHONY: clean
 clean:
-	python2 setup.py clean
+	$(COMMAND) setup.py clean
 	rm -rf build
 
 .PHONY: check

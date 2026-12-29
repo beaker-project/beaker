@@ -4,6 +4,18 @@
 %bcond_with python3
 %endif
 
+%if %{without python3} || 0%{?rhel} == 9
+%bcond_without server
+%else
+%bcond_with server
+%endif
+
+%if %{with python3}
+%global server_sitelib %{python3_sitelib}
+%else
+%global server_sitelib %{python2_sitelib}
+%endif
+
 %global _lc_services beaker-proxy beaker-provision beaker-watchdog beaker-transfer
 
 # This will not necessarily match the RPM Version if the real version number is
@@ -137,7 +149,7 @@ BuildRequires:  python3-formencode
 %endif
 %endif
 
-%if %{without python3}
+%if %{with server}
 %package server
 Summary:        Beaker scheduler and web interface
 Group:          Applications/Internet
@@ -155,9 +167,41 @@ Requires:       syslinux
 Requires:       mtools
 Requires:       intltool
 Requires:       crontabs
-Requires:       mod_wsgi
 Requires:       httpd
 Requires:       dnf
+%if %{with python3}
+Requires:       python3-mod_wsgi
+Requires:       python3-lesscpy
+Requires:       python3-rcssmin
+Requires:       /usr/bin/uglifyjs
+Requires:       python3-alembic
+Requires:       python3-configobj
+Requires:       python3-daemon
+Requires:       python3-decorator
+Requires:       python3-dnf
+Requires:       python3-flask
+Requires:       python3-formencode
+Requires:       python3-gssapi
+Requires:       python3-isodate
+Requires:       python3-itsdangerous
+Requires:       python3-jinja2
+Requires:       python3-ldap
+Requires:       python3-lockfile
+Requires:       python3-lxml
+Requires:       python3-mysqlclient
+Requires:       python3-netaddr
+Requires:       python3-passlib
+Requires:       python3-pwquality
+Requires:       python3-rdflib
+Requires:       python3-requests
+Requires:       python3-requests-kerberos
+Requires:       python3-rpm
+Requires:       python3-setuptools
+Requires:       python3-simplejson
+Requires:       python3-six
+Requires:       python3-sqlalchemy
+%else
+Requires:       mod_wsgi
 Requires:       nodejs-less >= 1.7, nodejs-less <= 2.0
 Requires:       /usr/bin/cssmin
 Requires:       /usr/bin/uglifyjs
@@ -203,6 +247,7 @@ Requires:       python-simplejson
 Requires:       python-passlib
 Requires:       python-alembic
 Requires:       python-futures
+%endif
 BuildRequires:  systemd
 BuildRequires:  pkgconfig(systemd)
 Requires:       systemd-units
@@ -211,7 +256,7 @@ Requires(pre):  systemd
 Requires(postun):  systemd
 %endif
 
-%if %{without python3}
+%if %{with server}
 %package integration-tests
 Summary:        Integration tests for Beaker
 Group:          Applications/Internet
@@ -219,11 +264,19 @@ Requires:       %{name}-common = %{version}-%{release}
 Requires:       %{name}-server = %{version}-%{release}
 Requires:       %{name}-client = %{version}-%{release}
 Requires:       %{name}-lab-controller = %{version}-%{release}
-Requires:       Xvfb
-Requires:       firefox
+Requires:       /usr/bin/Xvfb
 Requires:       lsof
 Requires:       openldap-servers
 Requires:       nss_wrapper
+%if %{with python3}
+Requires:       chromedriver
+Requires:       python3-gunicorn
+Requires:       python3-pytest
+Requires:       python3-requests
+Requires:       python3-requests-kerberos
+Requires:       python3-selenium
+%else
+Requires:       firefox
 # old style Python package names
 Requires:       python-nose >= 0.10
 %if 0%{?rhel}
@@ -237,6 +290,7 @@ Requires:       python-gunicorn
 Requires:       python-mock
 # Workaround for https://bugzilla.redhat.com/show_bug.cgi?id=1358533
 Requires:       python-cssselect
+%endif
 %endif
 
 %package lab-controller
@@ -280,7 +334,6 @@ Requires(postun):  systemd
 %if %{with python3}
 Requires:          fence-agents-all
 Requires:          python3
-Requires:          python3-cpio
 Requires:          python3-daemon
 Requires:          python3-flask
 Requires:          python3-gssapi
@@ -320,7 +373,7 @@ Python modules which are used by other Beaker packages.
 The bkr client is a command-line tool for interacting with Beaker servers. You
 can use it to submit Beaker jobs, fetch results, and perform many other tasks.
 
-%if %{without python3}
+%if %{with server}
 %description server
 This package provides the central server components for Beaker, which
 consist of:
@@ -330,7 +383,7 @@ consist of:
 * command-line tools for managing a Beaker installation.
 %endif
 
-%if %{without python3}
+%if %{with server}
 %description integration-tests
 This package contains integration tests for Beaker, which require a running
 database and Beaker server.
@@ -371,6 +424,7 @@ tar -C Server/assets/moment-duration-format --strip-components=1 -xzf %{SOURCE15
 
 %build
 export BKR_PY3=%{with python3}
+export BKR_SERVER=%{with server}
 make
 
 %install
@@ -380,13 +434,10 @@ ln -sf %{_bindir}/nosetests-%{python3_version} %{buildroot}/nosetests-3
 %endif
 
 export BKR_PY3=%{with python3}
+export BKR_SERVER=%{with server}
 DESTDIR=%{buildroot} make install
 
-%if %{without python3}
-# Newer RPM fails if site.less doesn't exist, even though it's marked %%ghost
-# and therefore is not included in the RPM. Seems like an RPM bug...
-ln -s /dev/null %{buildroot}%{_datadir}/bkr/server/assets/site.less
-%else
+%if %{without server}
 install -m0755 -d %{buildroot}/%{_localstatedir}/log/%{name}
 install -m0755 -d %{buildroot}/%{_sysconfdir}/logrotate.d
 install -m0644 Server/logrotate.d/beaker %{buildroot}/%{_sysconfdir}/logrotate.d/beaker
@@ -397,12 +448,13 @@ install -m0644 Server/logrotate.d/beaker %{buildroot}/%{_sysconfdir}/logrotate.d
 export PATH=%{buildroot}:$PATH
 %endif
 export BKR_PY3=%{with python3}
+export BKR_SERVER=%{with server}
 make check
 %if 0%{?rhel} >= 8
 unlink %{buildroot}/nosetests-3
 %endif
 
-%if %{without python3}
+%if %{with server}
 %post server
 %systemd_post beakerd.service
 
@@ -412,10 +464,6 @@ chown root:root %{_localstatedir}/log/%{name}/*.log >/dev/null 2>&1 || :
 chmod go-w %{_localstatedir}/log/%{name}/*.log >/dev/null 2>&1 || :
 # Restart rsyslog so that it notices the config which we ship
 /sbin/service rsyslog condrestart >/dev/null 2>&1 || :
-# Create symlink for site.less (this is ghosted so that other packages can overwrite it)
-if [ ! -f %{_datadir}/bkr/server/assets/site.less ] ; then
-    ln -s /dev/null %{_datadir}/bkr/server/assets/site.less || :
-fi
 %endif
 
 %post lab-controller
@@ -428,7 +476,7 @@ chmod go-w %{_localstatedir}/log/%{name}/*.log >/dev/null 2>&1 || :
 # Restart rsyslog so that it notices the config which we ship
 /sbin/service rsyslog condrestart >/dev/null 2>&1 || :
 
-%if %{without python3}
+%if %{with server}
 %postun server
 %systemd_postun_with_restart beakerd.service
 %endif
@@ -436,7 +484,7 @@ chmod go-w %{_localstatedir}/log/%{name}/*.log >/dev/null 2>&1 || :
 %postun lab-controller
 %systemd_postun_with_restart %{_lc_services}
 
-%if %{without python3}
+%if %{with server}
 %preun server
 %systemd_preun beakerd.service
 %endif
@@ -461,13 +509,13 @@ chmod go-w %{_localstatedir}/log/%{name}/*.log >/dev/null 2>&1 || :
 %endif
 %doc COPYING
 
-%if %{without python3}
+%if %{with server}
 %files server
 %dir %{_sysconfdir}/%{name}
 %doc documentation/_build/text/whats-new/
-%{python2_sitelib}/bkr/server/
-%{python2_sitelib}/beaker_server-*-nspkg.pth
-%{python2_sitelib}/beaker_server-*.egg-info/
+%{server_sitelib}/bkr/server/
+%{server_sitelib}/beaker_server-*-nspkg.pth
+%{server_sitelib}/beaker_server-*.egg-info/
 %{_bindir}/beaker-init
 %{_bindir}/beaker-usage-reminder
 %{_bindir}/beaker-log-delete
@@ -495,7 +543,6 @@ chmod go-w %{_localstatedir}/log/%{name}/*.log >/dev/null 2>&1 || :
 %attr(-,apache,root) %dir %{_datadir}/bkr
 %attr(-,apache,root) %{_datadir}/bkr/beaker-server.wsgi
 %attr(-,apache,root) %{_datadir}/bkr/server
-%ghost %attr(0777,root,root) %{_datadir}/bkr/server/assets/site.less
 %attr(0660,apache,root) %config(noreplace) %{_sysconfdir}/%{name}/server.cfg
 %dir %{_localstatedir}/log/%{name}
 %dir %{_localstatedir}/cache/%{name}
@@ -506,11 +553,11 @@ chmod go-w %{_localstatedir}/log/%{name}/*.log >/dev/null 2>&1 || :
 %attr(-,apache,root) %dir %{_localstatedir}/lib/%{name}
 %endif
 
-%if %{without python3}
+%if %{with server}
 %files integration-tests
-%{python2_sitelib}/bkr/inttest/
-%{python2_sitelib}/beaker_integration_tests-*-nspkg.pth
-%{python2_sitelib}/beaker_integration_tests-*.egg-info/
+%{server_sitelib}/bkr/inttest/
+%{server_sitelib}/beaker_integration_tests-*-nspkg.pth
+%{server_sitelib}/beaker_integration_tests-*.egg-info/
 %{_datadir}/beaker-integration-tests
 %endif
 
