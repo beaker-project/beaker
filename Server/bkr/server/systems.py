@@ -365,8 +365,8 @@ def add_system():
         session.add(system)
         # new systems are visible to everybody by default
         system.custom_access_policy = SystemAccessPolicy()
-        system.custom_access_policy.add_rule(SystemPermission.view,
-                                             everybody=True)
+        system.custom_access_policy.rules.append(
+                SystemAccessPolicyRule(permission=SystemPermission.view))
         _update_system(system, data)
     # XXX this should be 201 with Location: /systems/FQDN/ but 302 is more
     # convenient because it lets us use a traditional browser form without AJAX

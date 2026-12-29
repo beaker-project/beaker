@@ -6,6 +6,7 @@
 # (at your option) any later version.
 
 import datetime
+import threading
 import uuid
 import requests
 from six import text_type
@@ -13,7 +14,7 @@ from bkr.server.database import session
 from bkr.inttest import assertions, data_setup, get_server_base, DatabaseTestCase
 from bkr.server.model import Cpu, Hypervisor, Job, Disk, PowerType, ReleaseAction, \
         SystemPermission, SystemStatus
-from bkr.inttest.server.requests_utils import patch_json, login as requests_login
+from bkr.inttest.server.requests_utils import patch_json, post_json, login as requests_login
 
 
 class IpxeScriptHTTPTest(DatabaseTestCase):
@@ -708,3 +709,25 @@ class SystemHTTPTest(DatabaseTestCase):
         with session.begin():
             session.expire_all()
             self.assertEqual([a.field_name for a in self.system.activity], [u'power_type'])
+
+
+class ParallelCreateSystemHTTPTest(DatabaseTestCase):
+
+    def test_systems_can_be_added_in_parallel(self):
+        responses = []
+
+        def add_systems():
+            s = requests.Session()
+            requests_login(s)
+            for _ in range(10):
+                responses.append(post_json(
+                    get_server_base() + 'systems/', session=s, allow_redirects=False,
+                    data={'fqdn': data_setup.unique_name(u'parallel%s.example.com')}))
+
+        threads = [threading.Thread(target=add_systems) for _ in range(8)]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join()
+        self.assertEqual([r.text for r in responses if r.status_code != 302], [])
+        self.assertEqual(len(responses), 80)
