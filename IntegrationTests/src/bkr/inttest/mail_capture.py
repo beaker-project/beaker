@@ -10,25 +10,16 @@ e-mails sent by Beaker and assert their contents.
 See bkr.server.test.selenium.test_systems for an example of how to use this.
 """
 
-import asyncore  # TODO: Removed in Python 3.12
 import logging
-import smtpd  # TODO: Removed in Python 3.12
 import threading
+
+from aiosmtpd.controller import Controller
 
 log = logging.getLogger(__name__)
 
 
-class CapturingSMTPServer(smtpd.SMTPServer):
-    def __init__(self, localaddr, remoteaddr):
-        # XXX smtpd.SMTPServer uses asyncore, which keeps a global map
-        # of open connections -- that is really bad! This thread should have its
-        # own map, otherwise it will interfere with any other threads using asyncore.
-        # Sadly smtpd.SMTPServer does not give us any nice way to do that :-(
-        # For now this works because we don't have any other threads using asyncore
-        # in our tests.
-        assert not asyncore.socket_map, asyncore.socket_map
-        smtpd.SMTPServer.__init__(self, localaddr, remoteaddr, decode_data=True)
-        self._running = True
+class CapturingHandler:
+    def __init__(self):
         # If the fake server is "running" but not "capturing" that means it
         # will just discard any received mails.
         self.capturing = False
@@ -36,34 +27,16 @@ class CapturingSMTPServer(smtpd.SMTPServer):
         # This event will be set on the first mail captured after start_capturing is called.
         self.has_captured = threading.Event()
 
-    def process_message(self, peer, mailfrom, rcpttos, data, **kwargs):
+    async def handle_DATA(self, server, session, envelope):
         if self.capturing:
-            log.debug("Captured mail from peer %r: %r", peer, (mailfrom, rcpttos, data))
-            self.captured_mails.append((mailfrom, rcpttos, data))
+            data = envelope.content.decode("utf-8").replace("\r\n", "\n").removesuffix("\n")
+            mail = (envelope.mail_from, envelope.rcpt_tos, data)
+            log.debug("Captured mail from peer %r: %r", session.peer, mail)
+            self.captured_mails.append(mail)
             self.has_captured.set()
         else:
-            log.debug("Discarded mail for %r", rcpttos)
-
-    def close(self):
-        smtpd.SMTPServer.close(self)
-        # also clean up any orphaned SMTP channels
-        for dispatcher in asyncore.socket_map.values():
-            if (
-                isinstance(dispatcher, smtpd.SMTPChannel)
-                and dispatcher._SMTPChannel__server is self
-            ):
-                log.debug("%r: Forcing close of orphaned channel %r", self, dispatcher)
-                dispatcher.close()
-
-    def run(self):
-        try:
-            while self._running:
-                asyncore.loop(timeout=1, count=1)
-        finally:
-            self.close()
-
-    def stop(self):
-        self._running = False
+            log.debug("Discarded mail for %r", envelope.rcpt_tos)
+        return "250 OK"
 
 
 # Contrary to its name, this does not subclass Thread anymore, since we need to
@@ -72,34 +45,29 @@ class CapturingSMTPServer(smtpd.SMTPServer):
 # by the beaker-server-redhat tests.
 class MailCaptureThread:
     def start_capturing(self):
-        if self.server.capturing:
+        if self.handler.capturing:
             raise RuntimeError("%r is already capturing, missing a call to stop_capturing?")
-        self.server.has_captured.clear()
-        self.server.capturing = True
+        self.handler.has_captured.clear()
+        self.handler.capturing = True
 
     def stop_capturing(self, wait=True):
         if wait:
-            self.server.has_captured.wait(10)
-            if not self.server.has_captured.is_set():
+            self.handler.has_captured.wait(10)
+            if not self.handler.has_captured.is_set():
                 raise RuntimeError("No mails captured")
-        self.server.capturing = False
-        captured_mails = list(self.server.captured_mails)
-        self.server.captured_mails[:] = []
+        self.handler.capturing = False
+        captured_mails = list(self.handler.captured_mails)
+        self.handler.captured_mails[:] = []
         return captured_mails
 
     def clear(self):
-        self.server.capturing = False
-        self.server.captured_mails[:] = []
+        self.handler.capturing = False
+        self.handler.captured_mails[:] = []
 
     def stop(self):
-        self.server.stop()
-        self._thread.join()
+        self.controller.stop()
 
     def start(self):
-        self.server = CapturingSMTPServer(("127.0.0.1", 19999), None)
-        log.debug("Spawning %r", self.server)
-        self._thread = threading.Thread(
-            target=self.server.run, name="MailCaptureThread-%s" % id(self)
-        )
-        self._thread.daemon = True
-        self._thread.start()
+        self.handler = CapturingHandler()
+        self.controller = Controller(self.handler, hostname="127.0.0.1", port=19999)
+        self.controller.start()
