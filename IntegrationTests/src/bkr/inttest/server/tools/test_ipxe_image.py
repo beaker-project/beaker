@@ -4,6 +4,7 @@
 # (at your option) any later version.
 
 import os
+import unittest
 
 from bkr.common import __version__
 from bkr.inttest import DatabaseTestCase
@@ -16,6 +17,7 @@ class IpxeImageTest(DatabaseTestCase):
         self.assertEqual(out.strip(), __version__)
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1389562
+    @unittest.skipUnless(os.path.exists("/usr/share/ipxe/ipxe.lkrn"), "ipxe.lkrn is missing")
     def test_image_should_not_be_deleted_when_not_uploaded(self):
         out = run_command("ipxe_image.py", "beaker-create-ipxe-image", ["--no-upload"])
         self.assertTrue(os.path.exists(out.strip()))

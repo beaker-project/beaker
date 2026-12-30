@@ -3,6 +3,7 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
+import os
 import subprocess
 import unittest
 
@@ -43,6 +44,7 @@ def list_msdos_filesystem(image_filename):
 
 
 class IpxeImageTest(unittest.TestCase):
+    @unittest.skipUnless(os.path.exists("/usr/share/ipxe/ipxe.lkrn"), "ipxe.lkrn is missing")
     def test_image_generation(self):
         f = ipxe_image.generate_image()
         self.assertCountEqual(list_msdos_filesystem(f.name), ["::/syslinux.cfg", "::/ipxe.lkrn"])
