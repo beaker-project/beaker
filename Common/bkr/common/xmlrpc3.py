@@ -339,7 +339,7 @@ class CookieTransport(xmlrpclib.Transport):
         self.verbose = verbose
 
         try:
-            http_con = self.send_request(host, handler, request_body, False)  # pylint: disable=too-many-function-args
+            http_con = self.send_request(host, handler, request_body, False)
             self._extra_headers = []
             response = http_con.getresponse()
 
@@ -354,7 +354,7 @@ class CookieTransport(xmlrpclib.Transport):
 
                 # retry the original request & add the Authorization header:
                 self._extra_headers = [("Authorization", "Negotiate %s" % challenge)]
-                http_con = self.send_request(host, handler, request_body, verbose)  # pylint: disable=too-many-function-args
+                http_con = self.send_request(host, handler, request_body, verbose)
                 self._extra_headers = []
 
                 response = http_con.getresponse()
