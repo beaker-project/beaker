@@ -17,7 +17,7 @@ def rhts2beaker(jobfile):
     return convert.toxml()
 
 
-class Convert(object):
+class Convert:
     doc = xml.dom.minidom.Document()
     rhts2beaker = staticmethod(rhts2beaker)
     invalidjobtags = ['submitter',

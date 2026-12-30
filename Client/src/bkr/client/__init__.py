@@ -13,13 +13,11 @@ import re
 import sys
 import xml.dom.minidom
 from optparse import OptionGroup
-
-from six.moves.urllib_parse import urljoin
-
-from bkr.common.resources import resource_listdir, resource_string
+from urllib.parse import urljoin
 
 from bkr.client.command import Command
 from bkr.common.pyconfig import PyConfigParser
+from bkr.common.resources import resource_listdir, resource_string
 
 user_config_file = os.environ.get("BEAKER_CLIENT_CONF", None)
 if not user_config_file:
@@ -92,12 +90,7 @@ class BeakerCommand(Command):
                                proxy_user=proxy_user)
 
     def requests_session(self):
-        try:
-            import requests
-        except ImportError:
-            # requests is not available for Python < 2.6 (for example on RHEL5),
-            # so client commands which use it will raise this exception.
-            raise RuntimeError('The requests package is not available on your system')
+        import requests
         # share cookiejar with hub, to re-use authentication token
         cookies = self.hub._transport.cookiejar
         # use custom CA cert/bundle, if given
@@ -193,7 +186,7 @@ class BeakerWorkflow(BeakerCommand):
 
     def __init__(self, *args, **kwargs):
         """ Initialize Workflow """
-        super(BeakerWorkflow, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
         self.multi_host = False
 
     def options(self):
@@ -729,7 +722,7 @@ class BeakerJobTemplateError(ValueError):
     pass
 
 
-class BeakerBase(object):
+class BeakerBase:
     doc = xml.dom.minidom.Document()
 
     def clone(self):
@@ -1088,9 +1081,9 @@ EOF
         Add a partition node
         """
         if not name:
-            raise BeakerJobTemplateError(u'You must specify name when adding a partition')
+            raise BeakerJobTemplateError('You must specify name when adding a partition')
         if not size:
-            raise BeakerJobTemplateError(u'You must specify size when adding a partition')
+            raise BeakerJobTemplateError('You must specify size when adding a partition')
         partition = self.doc.createElement('partition')
         if fs:
             partition.setAttribute('fs', str(fs))
@@ -1111,7 +1104,7 @@ EOF
 
     def add_autopick(self, random):
         recipeAutopick = self.doc.createElement('autopick')
-        random = u'{}'.format(random).lower()
+        random = '{}'.format(random).lower()
         recipeAutopick.setAttribute('random', random)
         self.node.appendChild(recipeAutopick)
 
@@ -1191,7 +1184,7 @@ EOF
 class BeakerRecipe(BeakerRecipeBase):
     def __init__(self, *args, **kwargs):
         self.node = self.doc.createElement('recipe')
-        super(BeakerRecipe, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
 
     def add_guest_recipe(self, guestrecipe):
         """ properly add a guest recipe to this recipe """
@@ -1201,7 +1194,7 @@ class BeakerRecipe(BeakerRecipeBase):
               and guestrecipe.tagName == 'guestrecipe'):
             self.node.appendChild(guestrecipe.cloneNode(True))
         else:
-            raise BeakerJobTemplateError(u'Invalid guest recipe')
+            raise BeakerJobTemplateError('Invalid guest recipe')
 
     addGuestRecipe = add_guest_recipe
 
@@ -1209,7 +1202,7 @@ class BeakerRecipe(BeakerRecipeBase):
 class BeakerGuestRecipe(BeakerRecipeBase):
     def __init__(self, *args, **kwargs):
         self.node = self.doc.createElement('guestrecipe')
-        super(BeakerGuestRecipe, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
 
     def set_guestargs(self, value):
         self.node.setAttribute('guestargs', value)

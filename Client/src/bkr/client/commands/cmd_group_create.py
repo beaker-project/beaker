@@ -61,7 +61,6 @@ See also
 :manpage:`bkr(1)`
 """
 
-from __future__ import print_function
 
 from bkr.client import BeakerCommand
 

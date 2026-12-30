@@ -5,11 +5,8 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-from __future__ import print_function
 
 import sys
-
-import six
 import time
 
 __all__ = (
@@ -21,7 +18,7 @@ __all__ = (
 def display_tasklist_status(task_list):
     state_dict = {}
     for task in task_list:
-        for state, value in six.iteritems(task.get_state_dict()):
+        for state, value in task.get_state_dict().items():
             state_dict.setdefault(state, 0)
             state_dict[state] += value
     print("--> " + " ".join(("%s: %s" % (key, state_dict[key])
@@ -66,7 +63,7 @@ def watch_tasks(hub, task_id_list, indentation_level=0, sleep_time=30, task_url=
     return is_failed
 
 
-class TaskWatcher(object):
+class TaskWatcher:
     display_tasklist_status = staticmethod(display_tasklist_status)
 
     def __init__(self):
@@ -79,7 +76,7 @@ class TaskWatcher(object):
             return False
 
         result = task.task_info.get("is_finished", False)
-        for subtask in six.itervalues(self.subtask_dict):
+        for subtask in self.subtask_dict.values():
             result &= subtask.is_finished()
         return result
 
@@ -89,7 +86,7 @@ class TaskWatcher(object):
             return False
 
         result = task.task_info.get("is_failed", False)
-        for subtask in six.itervalues(self.subtask_dict):
+        for subtask in self.subtask_dict.values():
             result |= subtask.is_failed()
         return result
 
@@ -125,7 +122,7 @@ class TaskWatcher(object):
         return changed
 
 
-class Task(object):
+class Task:
 
     def __init__(self, hub, task_id, indentation_level=0):
         self.hub = hub
@@ -159,8 +156,8 @@ class Task(object):
             state_dict.setdefault(state, 0)
             state_dict[state] += 1
 
-        for subtask in six.itervalues(self.subtask_dict):
-            for state, value in six.iteritems(subtask.get_state_dict()):
+        for subtask in self.subtask_dict.values():
+            for state, value in subtask.get_state_dict().items():
                 state_dict.setdefault(state, 0)
                 state_dict[state] += value
 

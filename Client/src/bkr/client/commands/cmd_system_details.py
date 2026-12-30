@@ -52,9 +52,8 @@ See also
 :manpage:`bkr-system-list(1)`, :manpage:`bkr(1)`
 """
 
-from __future__ import print_function
 
-from six.moves.urllib import parse
+from urllib import parse
 
 from bkr.client import BeakerCommand
 

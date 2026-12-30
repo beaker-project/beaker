@@ -98,7 +98,6 @@ See also
 :manpage:`bkr(1)`
 """
 
-from __future__ import print_function
 
 import sys
 from xml.dom.minidom import Document

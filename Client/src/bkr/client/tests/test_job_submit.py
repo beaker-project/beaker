@@ -10,16 +10,10 @@ import shutil
 import tempfile
 import unittest
 import xml.dom.minidom
-
-from six.moves import StringIO
+from io import StringIO
+from unittest.mock import patch
 
 from bkr.client.commands.cmd_job_submit import Job_Submit, combine_attr
-
-try:
-    from unittest.mock import patch
-except ImportError:
-    from mock import patch
-
 
 JOB_XML_TEMPLATE = """\
 <job{attrs}>

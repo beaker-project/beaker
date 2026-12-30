@@ -64,15 +64,11 @@ See also
 :manpage:`bkr(1)`
 """
 
-from __future__ import print_function
 
 import sys
 import xml.dom.minidom
 
-from bkr.client import BeakerJob
-from bkr.client import BeakerRecipe
-from bkr.client import BeakerRecipeSet
-from bkr.client import BeakerWorkflow
+from bkr.client import BeakerJob, BeakerRecipe, BeakerRecipeSet, BeakerWorkflow
 from bkr.client.task_watcher import *
 
 
@@ -84,7 +80,7 @@ class Machine_Test(BeakerWorkflow):
     doc = xml.dom.minidom.Document()
 
     def options(self):
-        super(Machine_Test, self).options()
+        super().options()
 
         self.parser.remove_option("--family")
         self.parser.remove_option("--clients")

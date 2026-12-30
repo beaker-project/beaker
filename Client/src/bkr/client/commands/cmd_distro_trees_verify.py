@@ -79,7 +79,6 @@ See also
 :manpage:`bkr-distro-trees-list(1)`, :manpage:`bkr(1)`
 """
 
-from __future__ import print_function
 
 import sys
 
