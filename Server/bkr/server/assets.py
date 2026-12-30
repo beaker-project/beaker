@@ -192,7 +192,12 @@ def _read(source_dir, path):
 
 
 def _run(command):
-    process = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    process = subprocess.Popen(
+        command,
+        env=dict(os.environ, NODE_OPTIONS="--jitless"),
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+    )
     output, errors = process.communicate()
     if process.returncode != 0:
         raise RuntimeError("%s failed: %s" % (" ".join(command), errors.decode("utf8", "replace")))
