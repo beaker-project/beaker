@@ -627,11 +627,8 @@ class Group(DeclarativeMappedObject, ActivityMixin):
         with convert_db_lookup_error("No group with ID: %s" % id):
             return cls.query.filter_by(group_id=id).one()
 
-    def __unicode__(self):
-        return self.group_name
-
     def __str__(self):
-        return ensure_str(self.__unicode__())
+        return self.group_name
 
     def __repr__(self):
         return "Group(group_name=%r, display_name=%r)" % (self.group_name, self.display_name)
@@ -1062,7 +1059,7 @@ class Permission(DeclarativeMappedObject):
         super().__init__()
         self.permission_name = permission_name
 
-    def __unicode__(self):
+    def __str__(self):
         return self.permission_name
 
 
