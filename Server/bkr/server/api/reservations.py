@@ -38,10 +38,11 @@ def list_reservations():
         .join(reservation_user, Reservation.user)
         .outerjoin(loan_user, System.loaned)
         .options(
-            contains_eager(System.open_reservation),
-            contains_eager(System.open_reservation, Reservation.user, alias=reservation_user),
+            contains_eager(System.open_reservation).options(
+                contains_eager(Reservation.user, alias=reservation_user),
+                subqueryload(Reservation.recipe),
+            ),
             contains_eager(System.loaned, alias=loan_user),
-            subqueryload(System.open_reservation, Reservation.recipe),
             subqueryload(System.pools),
         )
         .order_by(Reservation.start_time, Reservation.id)

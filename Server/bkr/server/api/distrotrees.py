@@ -65,11 +65,11 @@ def list_distro_trees():
         .join(DistroTree.arch)
         .filter(DistroTree.lab_controller_assocs.any())
         .options(
-            contains_eager(DistroTree.distro),
-            contains_eager(DistroTree.distro, Distro.osversion),
-            contains_eager(DistroTree.distro, Distro.osversion, OSVersion.osmajor),
+            contains_eager(DistroTree.distro).options(
+                contains_eager(Distro.osversion).contains_eager(OSVersion.osmajor),
+                subqueryload(Distro._tags),
+            ),
             contains_eager(DistroTree.arch),
-            subqueryload(DistroTree.distro, Distro._tags),
         )
         .order_by(DistroTree.date_created.desc(), DistroTree.id.desc())
     )

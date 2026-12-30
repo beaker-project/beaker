@@ -64,10 +64,10 @@ def list_watchdogs():
         .outerjoin(Recipe.resource)
         .outerjoin(Watchdog.recipetask)
         .options(
-            contains_eager(Watchdog.recipe),
-            contains_eager(Watchdog.recipe, Recipe.recipeset),
-            contains_eager(Watchdog.recipe, Recipe.recipeset, RecipeSet.lab_controller),
-            contains_eager(Watchdog.recipe, Recipe.resource),
+            contains_eager(Watchdog.recipe).options(
+                contains_eager(Recipe.recipeset).contains_eager(RecipeSet.lab_controller),
+                contains_eager(Recipe.resource),
+            ),
             contains_eager(Watchdog.recipetask),
         )
         .order_by(Job.id, Recipe.id)

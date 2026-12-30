@@ -80,11 +80,10 @@ def list_recipes(*criteria):
         .outerjoin(Recipe.resource)
         .filter(Recipe.type == "machine_recipe", not_(Job.is_deleted), *criteria)
         .options(
-            contains_eager(Recipe.recipeset),
-            contains_eager(Recipe.recipeset, RecipeSet.job),
-            contains_eager(Recipe.distro_tree),
-            contains_eager(Recipe.distro_tree, DistroTree.arch),
-            contains_eager(Recipe.distro_tree, DistroTree.distro),
+            contains_eager(Recipe.recipeset).contains_eager(RecipeSet.job),
+            contains_eager(Recipe.distro_tree).options(
+                contains_eager(DistroTree.arch), contains_eager(DistroTree.distro)
+            ),
             contains_eager(Recipe.resource),
             joinedload(Recipe.installation),
         )

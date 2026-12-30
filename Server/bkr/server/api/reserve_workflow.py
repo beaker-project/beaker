@@ -35,7 +35,8 @@ def list_distros(osmajor=None, tag=None, system=None):
     if not osmajor:
         return []
     query = (
-        Distro.query.join(Distro.osversion, OSVersion.osmajor)
+        Distro.query.join(Distro.osversion)
+        .join(OSVersion.osmajor)
         .filter(Distro.trees.any(DistroTree.lab_controller_assocs.any()))
         .filter(OSMajor.osmajor == osmajor)
         .order_by(Distro.date_created.desc())

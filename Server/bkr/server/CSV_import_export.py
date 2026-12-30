@@ -545,11 +545,13 @@ class CSV_Exclude(CSV):
     def query(cls):
         for system in System.all(identity.current.user):
             for exclude in (
-                ExcludeOSMajor.query.join("system").yield_per(10000).filter(System.id == system.id)
+                ExcludeOSMajor.query.join(ExcludeOSMajor.system)
+                .yield_per(10000)
+                .filter(System.id == system.id)
             ):
                 yield CSV_Exclude(exclude)
             for exclude in (
-                ExcludeOSVersion.query.join("system")
+                ExcludeOSVersion.query.join(ExcludeOSVersion.system)
                 .yield_per(10000)
                 .filter(System.id == system.id)
             ):
@@ -831,11 +833,13 @@ class CSV_KeyValue(CSV):
     def query(cls):
         for system in System.all(identity.current.user):
             for key_int in (
-                Key_Value_Int.query.join("system").yield_per(10000).filter(System.id == system.id)
+                Key_Value_Int.query.join(Key_Value_Int.system)
+                .yield_per(10000)
+                .filter(System.id == system.id)
             ):
                 yield CSV_KeyValue(key_int)
             for key_string in (
-                Key_Value_String.query.join("system")
+                Key_Value_String.query.join(Key_Value_String.system)
                 .yield_per(10000)
                 .filter(System.id == system.id)
             ):

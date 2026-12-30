@@ -31,6 +31,7 @@ from bkr.server.model import (
     GuestResource,
     Job,
     LabController,
+    LabControllerDistroTree,
     MachineRecipe,
     Power,
     PowerType,
@@ -251,7 +252,9 @@ def queue_processed_recipeset(recipeset_id):
         bad_l_controllers = set()
         # Find all the lab controllers that this recipeset may run.
         rsl_controllers = set(
-            LabController.query.join("systems", "queued_recipes", "recipeset")
+            LabController.query.join(LabController.systems)
+            .join(System.queued_recipes)
+            .join(Recipe.recipeset)
             .filter(RecipeSet.id == recipeset.id)
             .all()
         )
@@ -262,7 +265,8 @@ def queue_processed_recipeset(recipeset_id):
         # on one lab controller
         for recipe in recipeset.machine_recipes:
             rl_controllers = set(
-                LabController.query.join("systems", "queued_recipes")
+                LabController.query.join(LabController.systems)
+                .join(System.queued_recipes)
                 .filter(Recipe.id == recipe.id)
                 .all()
             )
@@ -541,7 +545,9 @@ def provision_virt_recipes(*args):
         recipes = (
             MachineRecipe.query.join(Recipe.recipeset)
             .join(RecipeSet.job)
-            .join(Recipe.distro_tree, DistroTree.lab_controller_assocs, LabController)
+            .join(Recipe.distro_tree)
+            .join(DistroTree.lab_controller_assocs)
+            .join(LabControllerDistroTree.lab_controller)
             .filter(Recipe.status == TaskStatus.queued)
             .filter(Recipe.virt_status == RecipeVirtStatus.possible)
             .filter(LabController.disabled == False)

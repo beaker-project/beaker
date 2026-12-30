@@ -858,14 +858,12 @@ class Job(TaskBase, ActivityMixin):
         if query is None:
             query = cls.query
         query = (
-            query.join(
-                cls.recipesets,
-                RecipeSet.recipes,
-                Recipe.distro_tree,
-                DistroTree.distro,
-                Distro.osversion,
-                OSVersion.osmajor,
-            )
+            query.join(cls.recipesets)
+            .join(RecipeSet.recipes)
+            .join(Recipe.distro_tree)
+            .join(DistroTree.distro)
+            .join(Distro.osversion)
+            .join(OSVersion.osmajor)
             .filter(OSMajor.osmajor == family)
             .reset_joinpoint()
         )
@@ -889,7 +887,7 @@ class Job(TaskBase, ActivityMixin):
             product = [product]
         product_query = cls.product_id.in_([Product.by_name(p).id for p in product])
 
-        return query.join("product").filter(product_query)
+        return query.join(cls.product).filter(product_query)
 
     @classmethod
     def by_owner(cls, owner, query=None):
@@ -903,7 +901,7 @@ class Job(TaskBase, ActivityMixin):
                 raise NoResultFound("Owner %s is invalid" % o)
         owner_query = cls.owner_id.in_([User.by_user_name(o).id for o in owner])
 
-        return query.join("owner").filter(owner_query)
+        return query.join(cls.owner).filter(owner_query)
 
     @classmethod
     def by_groups(cls, groups, query=None):
@@ -912,7 +910,7 @@ class Job(TaskBase, ActivityMixin):
         if isinstance(groups, str):
             groups = [groups]
         groups_query = cls.group_id.in_([Group.by_name(g).id for g in groups])
-        return query.join("group").filter(groups_query)
+        return query.join(cls.group).filter(groups_query)
 
     @classmethod
     def by_whiteboard(cls, desc, like=False):
@@ -1783,7 +1781,7 @@ class RecipeSet(TaskBase, ActivityMixin):
 
     @classmethod
     def by_job_id(cls, job_id):
-        queri = RecipeSet.query.outerjoin("job").filter(Job.id == job_id)
+        queri = RecipeSet.query.outerjoin(RecipeSet.job).filter(Job.id == job_id)
         return queri
 
     @classmethod
