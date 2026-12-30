@@ -40,4 +40,3 @@ venv/
 !.gitignore
 !.gitmodules
 !.packit.yaml
-!.stickler.yml
