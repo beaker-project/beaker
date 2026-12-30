@@ -3,8 +3,6 @@
 
 import unittest
 
-import six
-
 from bkr.common.helpers import SensitiveUnicode
 from bkr.labcontroller.provision import CommandQueuePoller, build_power_env
 
@@ -13,12 +11,12 @@ class TestBuildPowerEnv(unittest.TestCase):
     def test_build_power_env(self):
         t_command = {
             "power": {
-                "address": u"192.168.1.1",
-                "id": u"42",
-                "user": u"root",
-                "passwd": SensitiveUnicode(u"toor"),
+                "address": "192.168.1.1",
+                "id": "42",
+                "user": "root",
+                "passwd": SensitiveUnicode("toor"),
             },
-            "action": u"reboot",
+            "action": "reboot",
         }
 
         expected = {
@@ -31,13 +29,13 @@ class TestBuildPowerEnv(unittest.TestCase):
 
         actual = build_power_env(t_command)
 
-        for key, value in six.iteritems(expected):
+        for key, value in expected.items():
             self.assertEqual(expected[key], actual[key])
 
     def test_build_power_env_with_missing_fields(self):
         t_command = {
-            "power": {"address": u"192.168.1.1", "passwd": SensitiveUnicode(u"toor")},
-            "action": u"reboot",
+            "power": {"address": "192.168.1.1", "passwd": SensitiveUnicode("toor")},
+            "action": "reboot",
         }
 
         expected = {
@@ -50,18 +48,18 @@ class TestBuildPowerEnv(unittest.TestCase):
 
         actual = build_power_env(t_command)
 
-        for key, value in six.iteritems(expected):
+        for key, value in expected.items():
             self.assertEqual(expected[key], actual[key])
 
     def test_build_power_env_with_none_values(self):
         t_command = {
             "power": {
-                "address": u"/var/run/docker.sock",
-                "id": u"beaker-machine-1",
+                "address": "/var/run/docker.sock",
+                "id": "beaker-machine-1",
                 "user": None,
                 "passwd": None,
             },
-            "action": u"interrupt",
+            "action": "interrupt",
         }
 
         actual = build_power_env(t_command)
@@ -71,12 +69,12 @@ class TestBuildPowerEnv(unittest.TestCase):
         self.assertEqual(actual["power_address"], "/var/run/docker.sock")
         self.assertEqual(actual["power_id"], "beaker-machine-1")
         self.assertEqual(actual["power_mode"], "interrupt")
-        for key, value in six.iteritems(actual):
+        for key, value in actual.items():
             self.assertIsInstance(value, str,
                                  "env[%r] is %r, expected str" % (key, value))
 
 
-class FakeHub(object):
+class FakeHub:
 
     def __init__(self):
         self.labcontrollers = self

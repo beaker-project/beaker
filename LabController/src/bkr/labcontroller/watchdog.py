@@ -4,25 +4,25 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-import os
-import sys
-import signal
 import logging
-import time
-import socket
+import signal
 import subprocess
-import lxml.etree
-import daemon
-from daemon import pidfile
+import sys
+import xmlrpc.client
 from optparse import OptionParser
-import gevent, gevent.hub, gevent.event, gevent.monkey
-from bkr.common.helpers import ensure_binary, ensure_text
-from bkr.labcontroller.proxy import ProxyHelper, Monitor
-from bkr.labcontroller.config import load_conf, get_conf
+
+import daemon
+import gevent
+import gevent.event
+import gevent.hub
+import gevent.monkey
+import lxml.etree
+from daemon import pidfile
+
+from bkr.common.helpers import ensure_binary
+from bkr.labcontroller.config import get_conf, load_conf
+from bkr.labcontroller.proxy import Monitor, ProxyHelper
 from bkr.log import log_to_stream, log_to_syslog
-
-from six.moves import xmlrpc_client
-
 
 # Like beaker-provision and beaker-transfer, this daemon is structured as
 # a polling loop. Each iteration of the loop, it asks Beaker for the list of
@@ -60,14 +60,14 @@ def run_monitor(monitor):
 class Watchdog(ProxyHelper):
 
     def __init__(self, *args, **kwargs):
-        super(Watchdog, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
         self.monitor_greenlets = {} #: dict of (recipe id -> greenlet which is monitoring its console log)
 
     def get_active_watchdogs(self):
         logger.debug('Polling for active watchdogs')
         try:
             return self.hub.recipes.tasks.watchdogs('active')
-        except xmlrpc_client.Fault as fault:
+        except xmlrpc.client.Fault as fault:
             if 'not currently logged in' in fault.faultString:
                 logger.debug('Session expired, re-authenticating')
                 self.hub._login()
@@ -79,7 +79,7 @@ class Watchdog(ProxyHelper):
         logger.debug('Polling for expired watchdogs')
         try:
             return self.hub.recipes.tasks.watchdogs('expired')
-        except xmlrpc_client.Fault as fault:
+        except xmlrpc.client.Fault as fault:
             if 'not currently logged in' in fault.faultString:
                 logger.debug('Session expired, re-authenticating')
                 self.hub._login()
@@ -109,7 +109,7 @@ class Watchdog(ProxyHelper):
                     timeout=300)
             logger.debug('Waiting on external watchdog script pid %s', p.pid)
             p.dead.wait()
-            output = ensure_text(p.stdout_reader.get(), errors='replace')
+            output = p.stdout_reader.get()
             if p.returncode != 0:
                 logger.error('External watchdog script exited with status %s:\n%s',
                         p.returncode, output)

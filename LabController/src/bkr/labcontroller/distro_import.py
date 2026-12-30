@@ -4,29 +4,30 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-import sys, os
-import glob
-import getopt
-import io
-from optparse import OptionParser, OptionGroup
-import logging
-import socket
+import configparser
 import copy
-from bkr.log import log_to_stream
-from bkr.common.bexceptions import BX
-import pprint
-import time
+import io
 import json
+import logging
+import os
+import pprint
+import socket
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
 import uuid
+import xmlrpc.client
+from optparse import OptionGroup, OptionParser
+
+from bkr.common.bexceptions import BX
+from bkr.log import log_to_stream
 
 try:
     import dnf
 except ImportError:
     dnf = None
-
-from six.moves import configparser
-from six.moves import urllib
-from six.moves import xmlrpc_client
 
 
 def url_exists(url):
@@ -74,8 +75,8 @@ class IncompleteTree(BX):
 class _DummyProxy:
 
 
-    """A class that enables RPCs to be accessed as attributes ala xmlrpc_client.ServerProxy
-       Inspired/ripped from xmlrpc_client.ServerProxy
+    """A class that enables RPCs to be accessed as attributes ala xmlrpc.client.ServerProxy
+       Inspired/ripped from xmlrpc.client.ServerProxy
     """
 
     def __init__(self, name):
@@ -89,7 +90,7 @@ class _DummyProxy:
         return True
 
 
-class SchedulerProxy(object):
+class SchedulerProxy:
     """Scheduler Proxy"""
     def __init__(self, options):
         self.add_distro_cmd = options.add_distro_cmd
@@ -97,7 +98,7 @@ class SchedulerProxy(object):
         if options.dry_run:
 
 
-            class _Dummy(object):
+            class _Dummy:
 
                 def __getattr__(self, name):
                     return _DummyProxy(name)
@@ -105,7 +106,7 @@ class SchedulerProxy(object):
 
             self.proxy = _Dummy()
         else:
-            self.proxy = xmlrpc_client.ServerProxy(options.lab_controller,
+            self.proxy = xmlrpc.client.ServerProxy(options.lab_controller,
                                            allow_none=True)
 
     def add_distro(self, profile):
@@ -142,7 +143,7 @@ class SchedulerProxy(object):
         return False
 
 
-class Parser(object):
+class Parser:
     """
     base class to use for processing .composeinfo and .treeinfo
     """
@@ -217,13 +218,13 @@ class Tparser(Parser):
 
 class TparserRhel5(Tparser):
     def get(self, section, key, default=None):
-        value = super(TparserRhel5, self).get(section, key, default=default)
+        value = super().get(section, key, default=default)
         # .treeinfo for RHEL5 incorrectly reports ppc when it should report ppc64
         if section == 'general' and key == 'arch' and value == 'ppc':
             value = 'ppc64'
         return value
 
-class Importer(object):
+class Importer:
     def __init__(self, parser):
         self.parser = parser
 
@@ -251,7 +252,7 @@ class Importer(object):
             'importer' % self.__class__.__name__)
 
 
-class ComposeInfoMixin(object):
+class ComposeInfoMixin:
     @classmethod
     def is_importer_for(cls, url, options=None):
         parser = Cparser()
@@ -786,7 +787,7 @@ sources = Workstation/source/SRPMS
         return exit_status
 
 
-class TreeInfoMixin(object):
+class TreeInfoMixin:
     """
     Base class for TreeInfo methods
     """
@@ -948,7 +949,7 @@ class TreeInfoMixin(object):
         try:
             self.add_to_beaker()
             logging.info('%s %s %s added to beaker.' % (self.tree['name'], self.tree['variant'], self.tree['arch']))
-        except (xmlrpc_client.Fault, socket.error) as e:
+        except (xmlrpc.client.Fault, socket.error) as e:
             raise BX('failed to add %s %s %s to beaker: %s' % (self.tree['name'], self.tree['variant'], self.tree['arch'], e))
 
     def extend_tree(self):
@@ -1952,7 +1953,7 @@ class NakedTree(Importer):
         try:
             self.add_to_beaker()
             logging.info('%s added to beaker.' % self.tree['name'])
-        except (xmlrpc_client.Fault, socket.error) as e:
+        except (xmlrpc.client.Fault, socket.error) as e:
             raise BX('failed to add %s to beaker: %s' % (self.tree['name'],e))
 
     def add_to_beaker(self):
@@ -2118,7 +2119,7 @@ def main():
         except (configparser.NoSectionError, configparser.NoOptionError) as e:
             logging.critical(str(e))
             sys.exit(3)
-    except (xmlrpc_client.Fault,BX) as err:
+    except (xmlrpc.client.Fault,BX) as err:
         logging.critical(err)
         sys.exit(127)
     if opts.run_jobs:

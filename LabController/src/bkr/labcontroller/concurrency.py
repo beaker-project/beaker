@@ -8,15 +8,16 @@
 Async utilities that should probably be in gevent.
 """
 
-import sys
-import os
-import subprocess
-import signal
-import fcntl
 import errno
+import fcntl
 import logging
-import gevent.event, gevent.socket, gevent.hub
-import six
+import os
+import signal
+import subprocess
+
+import gevent.event
+import gevent.hub
+import gevent.socket
 
 logger = logging.getLogger(__name__)
 
@@ -47,10 +48,8 @@ def _read_from_pipe(f):
         except IOError as e:
             if e.errno != errno.EAGAIN:
                 raise
-    if six.PY3:
-        # Keep data in bytes until the end to reduce memory footprint
-        return b"".join(chunks).decode("utf-8", "replace")
-    return "".join(chunks)
+    # Keep data in bytes until the end to reduce memory footprint
+    return b"".join(chunks).decode("utf-8", "replace")
 
 def _read_and_close(f):
     try:
@@ -107,7 +106,7 @@ class MonitoredSubprocess(subprocess.Popen):
                 orig_preexec_fn()
 
         kwargs["preexec_fn"] = preexec_fn
-        super(MonitoredSubprocess, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
         if kwargs.get('stdout') == subprocess.PIPE:
             self.stdout_reader = gevent.spawn(_read_and_close, self.stdout)
         if kwargs.get('stderr') == subprocess.PIPE:

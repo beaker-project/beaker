@@ -4,42 +4,41 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-import errno
-import os
-import sys
-import logging
-import time
 import base64
-import lxml.etree
-import re
+import errno
 import json
-import shutil
-import tempfile
-import subprocess
+import logging
+import os
+import re
 import shlex
-from xml.sax.saxutils import escape as xml_escape, quoteattr as xml_quoteattr
-from werkzeug.wrappers import Response
-from werkzeug.exceptions import BadRequest, NotAcceptable, NotFound, \
-        LengthRequired, UnsupportedMediaType, Conflict
-from werkzeug.utils import redirect
+import shutil
+import subprocess
+import tempfile
+import time
+import xmlrpc.client
+from xml.sax.saxutils import escape as xml_escape
+from xml.sax.saxutils import quoteattr as xml_quoteattr
+
+import lxml.etree
+from werkzeug.exceptions import (
+    BadRequest,
+    Conflict,
+    LengthRequired,
+    NotAcceptable,
+    NotFound,
+    UnsupportedMediaType,
+)
 from werkzeug.http import parse_content_range_header
+from werkzeug.utils import redirect
+from werkzeug.wrappers import Response
 from werkzeug.wsgi import wrap_file
-from bkr.common.helpers import ensure_binary, ensure_text
+
+from bkr.common.helpers import ensure_binary
 from bkr.common.hub import HubProxy
 from bkr.common.resources import resource_listdir, resource_string
 from bkr.labcontroller import utils
 from bkr.labcontroller.config import get_conf
 from bkr.labcontroller.log_storage import LogStorage
-
-import six
-from six.moves import xmlrpc_client
-
-
-try:
-    #pylint: disable=E0611
-    from subprocess import check_output
-except ImportError:
-    from utils import check_output
 
 logger = logging.getLogger(__name__)
 
@@ -47,7 +46,7 @@ def replace_with_blanks(match):
     return b' ' * (match.end() - match.start() - 1) + b'\n'
 
 
-class ProxyHelper(object):
+class ProxyHelper:
 
 
     def __init__(self, conf=None, hub=None, **kwargs):
@@ -75,8 +74,7 @@ class ProxyHelper(object):
                 self.hub)
 
     def close(self):
-        if sys.version_info >= (2, 7):
-            self.hub._hub('close')()
+        self.hub._hub('close')()
 
     def recipe_upload_file(self,
                          recipe_id,
@@ -187,7 +185,7 @@ class ProxyHelper(object):
         """
         return self.hub.recipes.console_output(recipe_id, length)
 
-class ConsoleLogHelper(object):
+class ConsoleLogHelper:
     """
     Helper class to watch console log outputs and upload them to Scheduler
     """
@@ -198,7 +196,7 @@ class ConsoleLogHelper(object):
         self.proxy = proxy
         self.logfile_name = logfile_name if logfile_name is not None else "console.log"
         self.strip_ansi = re.compile(b"(\033\[[0-9;\?]*[ABCDHfsnuJKmhr])")
-        ascii_control_chars = [six.int2byte(c) for c in list(range(0, 32)) + [127]]
+        ascii_control_chars = [bytes([c]) for c in list(range(0, 32)) + [127]]
         keep_chars = [b'\t', b'\n']
         strip_control_chars = [c for c in ascii_control_chars if c not in keep_chars]
         self.strip_cntrl = re.compile(b'[%s]' % re.escape(b''.join(strip_control_chars)))
@@ -249,7 +247,7 @@ class ConsoleLogHelper(object):
                 raise
 
 
-class ConsoleWatchLogFiles(object):
+class ConsoleWatchLogFiles:
     """ Monitor a directory for log files and upload them """
     def __init__(self, logdir, system_name, watchdog, proxy, panic):
         self.logdir = os.path.abspath(logdir)
@@ -289,7 +287,7 @@ class ConsoleWatchFile(ConsoleLogHelper):
 
     def __init__(self, log, watchdog, proxy, panic, logfile_name=None):
         self.log = log
-        super(ConsoleWatchFile, self).__init__(
+        super().__init__(
             watchdog, proxy, panic, logfile_name=logfile_name)
 
     def update(self):
@@ -357,7 +355,7 @@ class ConsoleWatchVirt(ConsoleLogHelper):
         return True
 
 
-class PanicDetector(object):
+class PanicDetector:
 
     def __init__(self, pattern):
         self.pattern = re.compile(ensure_binary(pattern))
@@ -371,9 +369,9 @@ class PanicDetector(object):
         match = self.pattern.search(line)
         if match:
             self.fired = True
-            return ensure_text(match.group(), errors='replace')
+            return match.group().decode('utf-8', 'replace')
 
-class InstallFailureDetector(object):
+class InstallFailureDetector:
 
     def __init__(self):
         self.patterns = []
@@ -426,7 +424,7 @@ class InstallFailureDetector(object):
             match = pattern.search(line)
             if match:
                 self.fired = True
-                return ensure_text(match.group(), errors='replace')
+                return match.group().decode('utf-8', 'replace')
 
 
 class LogArchiver(ProxyHelper):
@@ -437,7 +435,7 @@ class LogArchiver(ProxyHelper):
         logger.debug('Polling for recipes to be transferred')
         try:
             recipe_ids = self.hub.recipes.by_log_server(server)
-        except xmlrpc_client.Fault as fault:
+        except xmlrpc.client.Fault as fault:
             if 'Anonymous access denied' in fault.faultString:
                 logger.debug('Session expired, re-authenticating')
                 self.hub._login()
@@ -518,7 +516,7 @@ class LogArchiver(ProxyHelper):
         out, err = p.communicate()
         if p.returncode != 0:
             logger.error('Failed to rsync recipe logs from %s to %s\nExit status: %s\n%s',
-                    src, dst, p.returncode, ensure_text(err, errors='replace'))
+                    src, dst, p.returncode, err.decode('utf-8', 'replace'))
             return False
         return True
 
@@ -655,7 +653,7 @@ class Proxy(ProxyHelper):
         output, _ = p.communicate()
         if p.returncode:
             raise RuntimeError('sudo beaker-clear-netboot failed: %s'
-                    % ensure_text(output, errors='replace').strip())
+                    % output.decode('utf-8', 'replace').strip())
         logger.debug('clear_netboot %s completed', fqdn)
         return self.hub.labcontrollers.add_completed_command(fqdn, "clear_netboot")
 
@@ -774,7 +772,7 @@ class Proxy(ProxyHelper):
         """
         return self.hub.labcontrollers.get_installation_for_system(fqdn)
 
-class ProxyHTTP(object):
+class ProxyHTTP:
 
     def __init__(self, proxy):
         self.hub = proxy.hub
@@ -805,7 +803,7 @@ class ProxyHTTP(object):
                     self._result_types[result],
                     req.form.get('path'), req.form.get('score'),
                     req.form.get('message'))
-        except xmlrpc_client.Fault as fault:
+        except xmlrpc.client.Fault as fault:
             # XXX need to find a less fragile way to do this
             if 'Cannot record result for finished task' in fault.faultString:
                 return Response(status=409, response=fault.faultString,
@@ -845,7 +843,7 @@ class ProxyHTTP(object):
                 self.hub.recipes.tasks.stop(task_id, 'stop')
             elif status == 'aborted':
                 self.hub.recipes.tasks.stop(task_id, 'abort', message)
-        except xmlrpc_client.Fault as fault:
+        except xmlrpc.client.Fault as fault:
             # XXX This has to be completely replaced with JSON response in next major release
             # We don't want to blindly return 500 because of opposite side
             # will try to retry request - which is almost in all situation wrong
@@ -913,7 +911,7 @@ class ProxyHTTP(object):
                     log_file.truncate(req.content_length)
                     log_file.update_chunk(req.data, 0)
         # XXX need to find a less fragile way to do this
-        except xmlrpc_client.Fault as fault:
+        except xmlrpc.client.Fault as fault:
             if 'Cannot register file for finished ' in fault.faultString:
                 return Response(status=409, response=fault.faultString,
                         content_type='text/plain')
@@ -989,7 +987,7 @@ class ProxyHTTP(object):
     def list_recipe_logs(self, req, recipe_id):
         try:
             logs = self.hub.taskactions.files('R:%s' % recipe_id)
-        except xmlrpc_client.Fault as fault:
+        except xmlrpc.client.Fault as fault:
             # XXX need to find a less fragile way to do this
             if 'is not a valid Recipe id' in fault.faultString:
                 raise NotFound()
@@ -1002,7 +1000,7 @@ class ProxyHTTP(object):
     def list_task_logs(self, req, recipe_id, task_id):
         try:
             logs = self.hub.taskactions.files('T:%s' % task_id)
-        except xmlrpc_client.Fault as fault:
+        except xmlrpc.client.Fault as fault:
             # XXX need to find a less fragile way to do this
             if 'is not a valid RecipeTask id' in fault.faultString:
                 raise NotFound()
@@ -1015,7 +1013,7 @@ class ProxyHTTP(object):
     def list_result_logs(self, req, recipe_id, task_id, result_id):
         try:
             logs = self.hub.taskactions.files('TR:%s' % result_id)
-        except xmlrpc_client.Fault as fault:
+        except xmlrpc.client.Fault as fault:
             # XXX need to find a less fragile way to do this
             if 'is not a valid RecipeTaskResult id' in fault.faultString:
                 raise NotFound()

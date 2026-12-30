@@ -1,10 +1,7 @@
-from setuptools import setup, find_packages
 from glob import glob
+from subprocess import getstatusoutput
 
-try:
-    from subprocess import getstatusoutput
-except ImportError:
-    from commands import getstatusoutput
+from setuptools import find_packages, setup
 
 
 def systemd_unit_dir():
@@ -69,11 +66,10 @@ setup(
         ],
     },
 
-    python_requires='>=2.7, !=3.0.*, !=3.1.*, !=3.2.*, !=3.3.*, !=3.4.*, !=3.5.*, !=3.6.*, !=3.7.*, !=3.8.*',
+    python_requires='>=3.9',
     classifiers = [
         'Development Status :: 5 - Production/Stable',
         'Operating System :: POSIX :: Linux',
-        'Programming Language :: Python :: 2.7',
         'Programming Language :: Python :: 3.9',
         'Programming Language :: Python :: 3.10',
         'Programming Language :: Python :: 3.11',

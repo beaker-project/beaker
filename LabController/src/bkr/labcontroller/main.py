@@ -4,31 +4,34 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-import os
-import time
-import sys
-import signal
-import daemon
-from daemon import pidfile
-from optparse import OptionParser
-from datetime import datetime
-from flask.wrappers import Request, Response
-from werkzeug.routing import Map as RoutingMap, Rule
-from werkzeug.exceptions import HTTPException, NotFound, MethodNotAllowed, \
-BadRequest, RequestEntityTooLarge
-import gevent, gevent.pool, gevent.pywsgi, gevent.event, gevent.monkey
-from bkr.common.helpers import RepeatTimer
-from bkr.labcontroller.proxy import Proxy, ProxyHTTP
-from bkr.labcontroller.config import get_conf, load_conf
-from bkr.log import log_to_stream, log_to_syslog
 import logging
+import signal
+import sys
+from datetime import datetime
+from optparse import OptionParser
+from xmlrpc.server import SimpleXMLRPCDispatcher, XMLRPCDocGenerator
 
-from six.moves.xmlrpc_server import SimpleXMLRPCDispatcher
-try:
-    from xmlrpc.server import XMLRPCDocGenerator
-except ImportError:
-    from DocXMLRPCServer import XMLRPCDocGenerator
+import daemon
+import gevent
+import gevent.event
+import gevent.monkey
+import gevent.pool
+import gevent.pywsgi
+from daemon import pidfile
+from flask.wrappers import Request, Response
+from werkzeug.exceptions import (
+    BadRequest,
+    HTTPException,
+    MethodNotAllowed,
+    RequestEntityTooLarge,
+)
+from werkzeug.routing import Map as RoutingMap
+from werkzeug.routing import Rule
 
+from bkr.common.helpers import RepeatTimer
+from bkr.labcontroller.config import get_conf, load_conf
+from bkr.labcontroller.proxy import Proxy, ProxyHTTP
+from bkr.log import log_to_stream, log_to_syslog
 
 logger = logging.getLogger(__name__)
 
@@ -56,7 +59,7 @@ class XMLRPCDispatcher(SimpleXMLRPCDispatcher, XMLRPCDocGenerator):
 class LimitedRequest(Request):
     max_content_length = 10 * 1024 * 1024 # 10MB
 
-class WSGIApplication(object):
+class WSGIApplication:
 
     def __init__(self, proxy):
         self.proxy = proxy
@@ -165,7 +168,7 @@ class WSGIApplication(object):
 # Temporary hack to disable keepalive in gevent.wsgi.WSGIServer. This should be easier.
 class WSGIHandler(gevent.pywsgi.WSGIHandler):
     def read_request(self, raw_requestline):
-        result = super(WSGIHandler, self).read_request(raw_requestline)
+        result = super().read_request(raw_requestline)
         self.close_connection = True
         return result
 
