@@ -239,6 +239,8 @@ def get_self():
     Returns details about the currently authenticated user account.
     """
     attributes = user_full_json(identity.current.user)
+    if identity.current.user.is_admin():
+        attributes["is_admin"] = True
     if identity.current.proxied_by_user is not None:
         attributes["proxied_by_user"] = user_full_json(identity.current.proxied_by_user)
     return jsonify(attributes)

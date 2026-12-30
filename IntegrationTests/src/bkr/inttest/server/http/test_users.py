@@ -46,6 +46,14 @@ class UserHTTPTest(DatabaseTestCase):
         response.raise_for_status()
         self.assertEqual(response.json()["user_name"], user.user_name)
         self.assertEqual(response.json()["email_address"], user.email_address)
+        self.assertNotIn("is_admin", response.json())
+
+    def test_get_self_for_admin(self):
+        s = requests.Session()
+        requests_login(s)
+        response = s.get(get_server_base() + "users/+self", headers={"Accept": "application/json"})
+        response.raise_for_status()
+        self.assertIs(response.json()["is_admin"], True)
 
     def test_get_self_for_proxied_user(self):
         with session.begin():
