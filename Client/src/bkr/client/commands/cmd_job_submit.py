@@ -101,13 +101,13 @@ See also
 import sys
 import xml.dom.minidom
 import xml.parsers.expat
+from importlib.resources import files
 
 import lxml.etree
 
 from bkr.client import BeakerCommand
 from bkr.client.convert import Convert
 from bkr.client.task_watcher import *
-from bkr.common.resources import resource_stream
 
 
 def combine_tag(olddoc, newdoc, tag_name):
@@ -210,7 +210,7 @@ stdin."""
         if not jobs:
             jobs = ["-"]  # read one job from stdin by default
         job_schema = lxml.etree.RelaxNG(
-            lxml.etree.parse(resource_stream("bkr.common", "schema/beaker-job.rng"))
+            lxml.etree.parse(files("bkr.common").joinpath("schema/beaker-job.rng").open("rb"))
         )
 
         self.set_hub(**kwargs)

@@ -10,12 +10,12 @@ import os
 import re
 import sys
 import xml.dom.minidom
+from importlib.resources import files
 from optparse import OptionGroup
 from urllib.parse import urljoin
 
 from bkr.client.command import Command
 from bkr.common.pyconfig import PyConfigParser
-from bkr.common.resources import resource_listdir, resource_string
 
 user_config_file = os.environ.get("BEAKER_CLIENT_CONF", None)
 if not user_config_file:
@@ -50,11 +50,10 @@ def host_filter_presets():
         return _host_filter_presets
 
     _host_filter_presets = {}
-    for name in sorted(resource_listdir("bkr.client", "host-filters")):
-        if name.endswith(".conf"):
-            content = resource_string("bkr.client", "host-filters/" + name).decode(
-                "utf-8", errors="replace"
-            )
+    package_files = files("bkr.client").joinpath("host-filters").iterdir()
+    for package_file in sorted(package_files, key=lambda item: item.name):
+        if package_file.name.endswith(".conf"):
+            content = package_file.read_bytes().decode("utf-8", errors="replace")
             for line in content.splitlines():
                 matched = re.match(r"^(\w+)\s+(\S+.*)$", line)
                 if matched:

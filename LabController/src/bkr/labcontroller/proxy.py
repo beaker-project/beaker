@@ -15,6 +15,7 @@ import subprocess
 import tempfile
 import time
 import xmlrpc.client
+from importlib.resources import files
 from xml.sax.saxutils import escape as xml_escape
 from xml.sax.saxutils import quoteattr as xml_quoteattr
 
@@ -34,7 +35,6 @@ from werkzeug.wsgi import wrap_file
 
 from bkr.common.helpers import ensure_binary
 from bkr.common.hub import HubProxy
-from bkr.common.resources import resource_listdir, resource_string
 from bkr.labcontroller import utils
 from bkr.labcontroller.config import get_conf
 from bkr.labcontroller.log_storage import LogStorage
@@ -397,11 +397,12 @@ class InstallFailureDetector:
                 site_patterns = []
             else:
                 raise
-        package_patterns = resource_listdir("bkr.labcontroller", "install-failure-patterns")
         # site patterns override package patterns of the same name
-        for p in site_patterns:
-            if p in package_patterns:
-                package_patterns.remove(p)
+        package_patterns = [
+            item
+            for item in files("bkr.labcontroller").joinpath("install-failure-patterns").iterdir()
+            if item.name not in site_patterns
+        ]
         patterns = []
         for p in site_patterns:
             try:
@@ -412,10 +413,7 @@ class InstallFailureDetector:
                 else:
                     raise
         for p in package_patterns:
-            raw = resource_string("bkr.labcontroller", "install-failure-patterns/" + p)
-            if not isinstance(raw, str):
-                raw = raw.decode("utf-8")
-            patterns.append(raw)
+            patterns.append(p.read_text(encoding="utf-8"))
         return patterns
 
     def feed(self, line):
