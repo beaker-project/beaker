@@ -144,6 +144,7 @@ class DistroHTTPTest(DatabaseTestCase):
                 "osminor": "3",
                 "created_at": "2020-01-15T00:00:00Z",
                 "tags": ["SAD"],
+                "can_edit": False,
                 "trees": [
                     {
                         "id": self.tree.id,
@@ -172,6 +173,10 @@ class DistroHTTPTest(DatabaseTestCase):
         self.assertEqual(204, response.status_code)
         self.assertEqual(["HAPPY", "SAD"], self.s.get(self.url).json()["tags"])
         self.check_activity("Added", None, "HAPPY")
+
+    def test_can_edit_with_the_tag_permission(self):
+        self.login_as_tagger()
+        self.assertIs(self.s.get(self.url).json()["can_edit"], True)
 
     def test_adding_a_tag_twice_changes_nothing(self):
         self.login_as_tagger()
@@ -204,10 +209,12 @@ class DistroHTTPTest(DatabaseTestCase):
             ]
 
         self.assertEqual([401, 401], statuses())
+        self.assertIs(self.s.get(self.url).json()["can_edit"], False)
         with session.begin():
             user = data_setup.create_user(password="password")
         requests_login(self.s, user, "password")
         self.assertEqual([403, 403], statuses())
+        self.assertIs(self.s.get(self.url).json()["can_edit"], False)
         self.assertEqual(["SAD"], self.s.get(self.url).json()["tags"])
 
 

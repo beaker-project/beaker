@@ -104,7 +104,9 @@ def can_tag_distros():
 def describe_distro(distro):
     """Return the distro with all its trees."""
     return dict(
-        _serialize_distro(distro), trees=[_serialize_distro_tree(tree) for tree in distro.trees]
+        _serialize_distro(distro),
+        can_edit=can_tag_distros(),
+        trees=[_serialize_distro_tree(tree) for tree in distro.trees],
     )
 
 

@@ -261,6 +261,7 @@ class DistroTreeHTTPTest(DatabaseTestCase):
                 "osminor": "3",
                 "created_at": "2020-01-15T00:00:00Z",
                 "tags": ["STABLE"],
+                "can_edit": False,
                 "ks_meta": "no_debug_repos",
                 "kernel_options": None,
                 "kernel_options_post": None,
@@ -405,6 +406,9 @@ class DistroTreeHTTPTest(DatabaseTestCase):
             user = data_setup.create_user(password="password")
         requests_login(self.s, user, "password")
         self.assertEqual([403] * 3, statuses())
+        self.assertIs(self.get()["can_edit"], False)
+        requests_login(self.s)
+        self.assertIs(self.get()["can_edit"], True)
         self.assertEqual([], self.get_activity())
 
     def test_lists_executed_tasks(self):

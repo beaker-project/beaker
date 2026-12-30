@@ -6,7 +6,6 @@
 from flask import render_template, request
 from formencode.variabledecode import variable_decode
 
-from bkr.server import identity
 from bkr.server.api.distrotrees import describe_distro_tree, list_distro_trees
 from bkr.server.flask_util import convert_internal_errors
 from bkr.server.model import LabController
@@ -53,13 +52,13 @@ def render_distro_trees_page():
 
 
 def render_distro_tree_page(distro_tree):
-    user = identity.current.user
+    data = describe_distro_tree(distro_tree)
     lab_controllers = LabController.query.filter_by(removed=None).order_by(LabController.fqdn)
     return render_template(
         "distrotree.html",
         value=distro_tree,
-        distro_tree=describe_distro_tree(distro_tree),
+        distro_tree=data,
         distro_tree_url=url("/distrotrees/%s" % distro_tree.id),
-        can_edit=user is not None and user.is_admin(),
+        can_edit=data["can_edit"],
         lab_controllers=[lab_controller.fqdn for lab_controller in lab_controllers],
     )

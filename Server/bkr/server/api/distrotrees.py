@@ -106,6 +106,11 @@ def _get_distro_tree(distro_tree_id):
         raise NotFound404("No such distro tree %s" % distro_tree_id)
 
 
+def _can_edit_distro_trees():
+    user = identity.current.user
+    return user is not None and user.is_admin()
+
+
 def describe_distro_tree(distro_tree):
     """Return the distro tree with its locations, install options, repos and images."""
     assocs = sorted(
@@ -116,6 +121,7 @@ def describe_distro_tree(distro_tree):
     data.update((name, getattr(distro_tree, name)) for name in _INSTALL_OPTIONS)
     data.update(
         {
+            "can_edit": _can_edit_distro_trees(),
             "lab_controllers": [
                 {"id": assoc.id, "lab_controller": assoc.lab_controller.fqdn, "url": assoc.url}
                 for assoc in assocs
