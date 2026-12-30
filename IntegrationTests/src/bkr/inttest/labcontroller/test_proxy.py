@@ -269,7 +269,7 @@ class TaskResultTest(LabControllerTestCase):
             self.assertEqual(len(self.recipe.tasks[0].results), 7500)
         # Test XMLRPC endpoint
         s = xmlrpc.client.ServerProxy(self.get_proxy_url())
-        with self.assertRaisesRegexp(xmlrpc.client.Fault, 'Too many results'):
+        with self.assertRaisesRegex(xmlrpc.client.Fault, 'Too many results'):
             s.task_result(self.recipe.tasks[0].id, 'pass_', '/', 0, 'Should fail')
         # Test POST endpoint
         results_url = '%srecipes/%s/tasks/%s/results/' % (self.get_proxy_url(),

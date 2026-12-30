@@ -250,7 +250,7 @@ class TestJobsController(DatabaseTestCase):
         self.assertEqual(2, len(tree.xpath('*[namespace-uri()]')))
         self.assertEqual('<b:option xmlns:b="http://example.com/bar">--foobar arbitrary</b:option>',
                          ensure_str(lxml.etree.tostring(tree.xpath('*[namespace-uri()]')[0], encoding='utf8')))
-        self.assertEqual('<f:test xmlns:f="http://example.com/foo">unicode text: heißer Шис</f:test>'.encode('utf8'),
+        self.assertEqual('<f:test xmlns:f="http://example.com/foo">unicode text: heißer Шис</f:test>'.encode(),
                          lxml.etree.tostring(tree.xpath('*[namespace-uri()]')[1], encoding='utf8'))
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1295642

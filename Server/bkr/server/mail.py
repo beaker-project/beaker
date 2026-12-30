@@ -137,7 +137,7 @@ def system_problem_report(system, description, recipe=None, reporter=None):
     if recipe is not None:
         body.append('Related to: %s <%s>' % (recipe.t_id,
                 absolute_url('/recipes/%s' % recipe.id)))
-    body.extend(['', str('Problem description:'), description])
+    body.extend(['', 'Problem description:', description])
     headers=[('X-Beaker-Notification', 'system-problem'),
         ('X-Beaker-System', system.fqdn),
         ('X-Lender', system.lender or ''),
@@ -164,7 +164,7 @@ def broken_system_notify(system, reason, recipe=None):
             return
         body = ['Beaker has automatically marked system \n%s <%s> \nas broken, due to:'
                 % (system.fqdn, absolute_url('/view/%s' % system.fqdn)), '', reason, '',
-                str('Please investigate this error and take appropriate action.'), '']
+                'Please investigate this error and take appropriate action.', '']
         if recipe:
             body.extend(['Failure occurred in %s <%s>' % (recipe.t_id,
                     absolute_url('/recipes/%s' % recipe.id)), ''])

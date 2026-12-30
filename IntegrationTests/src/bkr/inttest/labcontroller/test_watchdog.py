@@ -8,6 +8,7 @@
 import os, os.path
 import time
 import unittest
+from unittest.mock import patch
 import pkg_resources
 from bkr.common.helpers import ensure_binary
 from bkr.server.database import session
@@ -20,10 +21,6 @@ from bkr.server.model import LogRecipe, TaskResult, TaskStatus
 from bkr.inttest import data_setup
 from bkr.inttest.assertions import wait_for_condition
 from bkr.inttest.labcontroller import LabControllerTestCase
-try:
-    from unittest.mock import patch
-except ImportError:
-    from mock import patch
 
 
 class TestHelper(LabControllerTestCase):
@@ -281,7 +278,7 @@ class WatchdogConsoleLogTest(TestHelper):
         # The characters we really care about are the box drawing ones used by 
         # Anaconda, but the bug actually affects a wide range of characters, so 
         # we test an assortment of ones that might appear.
-        line = '┌───┤ Uničode röcks! аяяй 幸せ\n'.encode('utf8')
+        line = '┌───┤ Uničode röcks! аяяй 幸せ\n'.encode()
         open(self.console_log, 'wb').write(line)
         wait_for_condition(self.check_console_log_registered)
         wait_for_condition(lambda: self.check_cached_log_contents(line))

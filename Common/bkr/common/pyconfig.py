@@ -26,7 +26,6 @@ PyConfigParser accepts following python-like syntax:
    - from <file_without_suffix> import var1, var2
 """
 
-from __future__ import print_function
 
 import os
 import fnmatch

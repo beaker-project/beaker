@@ -983,7 +983,7 @@ class NewJobTest(WebDriverTestCase):
                     </recipe>
                 </recipeSet>
             </job>
-            '''.encode('utf8'))
+            '''.encode())
         xml_file.flush()
         b.find_element_by_id('job_file').send_keys(xml_file.name)
         queue_loaded_job(b)

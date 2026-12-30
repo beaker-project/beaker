@@ -1674,8 +1674,8 @@ class System(DeclarativeMappedObject, ActivityMixin):
         if count >= 2:
             # Broken!
             metrics.increment('counters.suspicious_aborts')
-            reason = str('System has a run of aborted recipes '
-                    'with reliable distros')
+            reason = ('System has a run of aborted recipes '
+                      'with reliable distros')
             log.warn(reason)
             self.mark_broken(reason=reason)
 

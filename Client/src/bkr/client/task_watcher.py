@@ -20,8 +20,8 @@ def display_tasklist_status(task_list):
         for state, value in task.get_state_dict().items():
             state_dict.setdefault(state, 0)
             state_dict[state] += value
-    print("--> " + " ".join(("%s: %s" % (key, state_dict[key])
-                             for key in sorted(state_dict)))
+    print("--> " + " ".join("%s: %s" % (key, state_dict[key])
+                             for key in sorted(state_dict))
           + " [total: %s]" % sum(state_dict.values()))
 
 

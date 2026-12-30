@@ -50,16 +50,16 @@ class CSVImportTest(WebDriverTestCase):
             self.assertTrue(self.system.date_modified > orig_date_modified)
 
         # attempting to import a system with no FQDN should fail
-        self.import_csv(('csv_type,fqdn,location,arch\n'
-                         'system,'',Under my desk,ia64').encode('utf8'))
+        self.import_csv(b'csv_type,fqdn,location,arch\n'
+                         b'system,'b',Under my desk,ia64')
         self.assertEqual(self.browser.find_element_by_xpath(
             '//table[@id="csv-import-log"]//td').text,
                           "Error importing line 2: "
                           "System must have an associated FQDN")
 
         # attempting to import a system with an invalid FQDN should fail
-        self.import_csv(('csv_type,fqdn,location,arch\n'
-                         'system,invalid--fqdn,Under my desk,ia64').encode('utf8'))
+        self.import_csv(b'csv_type,fqdn,location,arch\n'
+                         b'system,invalid--fqdn,Under my desk,ia64')
         self.assertEqual(self.browser.find_element_by_xpath(
             '//table[@id="csv-import-log"]//td').text,
                           "Error importing line 2: "
@@ -348,7 +348,7 @@ class CSVImportTest(WebDriverTestCase):
     # https://bugzilla.redhat.com/show_bug.cgi?id=1085238
     def test_error_on_empty_csv(self):
         login(self.browser)
-        self.import_csv(('csv_type,fqdn,location,arch\n').encode('utf8'))
+        self.import_csv(b'csv_type,fqdn,location,arch\n')
         import_log = self.browser.find_element_by_xpath(
             '//table[@id="csv-import-log"]//td').text
         self.assertIn('Empty CSV file supplied', import_log)

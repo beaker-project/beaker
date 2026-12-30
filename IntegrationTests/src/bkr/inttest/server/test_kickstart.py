@@ -4399,4 +4399,4 @@ volgroup bootvg --pesize=32768 pv.01
         ks = recipe.installation.rendered_kickstart.kickstart
         ks_lines = ks.splitlines()
         for actual, expected in itertools.zip_longest(payload, ks_lines):
-            self.assert_(actual == expected, ks)
+            self.assertTrue(actual == expected, ks)
