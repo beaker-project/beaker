@@ -43,6 +43,8 @@ Source15:       https://github.com/jsmreese/moment-duration-format/archive/8d0bf
 BuildArch:      noarch
 BuildRequires:  make
 BuildRequires:  python3-setuptools
+BuildRequires:  python3-hatchling
+BuildRequires:  python3-pip
 BuildRequires:  python3-pytest
 BuildRequires:  python3-devel
 BuildRequires:  python3-docutils
@@ -58,7 +60,7 @@ Obsoletes:      %{name} < 0.17.0-1
 Summary:        Command-line client for interacting with Beaker
 Group:          Applications/Internet
 Requires:       %{name}-common = %{version}-%{release}
-# setup.py uses pkg-config to find the right installation paths
+# The Makefile uses pkg-config to find the right installation path
 BuildRequires:  pkgconfig(bash-completion)
 # These client dependencies are needed in build because of sphinx
 BuildRequires:  python3-gssapi
@@ -352,7 +354,7 @@ chmod go-w %{_localstatedir}/log/%{name}/*.log >/dev/null 2>&1 || :
 %{python3_sitelib}/bkr/common/
 %{python3_sitelib}/bkr/log.py*
 %{python3_sitelib}/bkr/__pycache__/*
-%{python3_sitelib}/%{name}_common-*.egg-info/
+%{python3_sitelib}/%{name}_common-*.dist-info/
 %doc COPYING
 
 %if %{with server}
@@ -409,7 +411,7 @@ chmod go-w %{_localstatedir}/log/%{name}/*.log >/dev/null 2>&1 || :
 %dir %{_sysconfdir}/%{name}
 %doc Client/client.conf.example
 %{python3_sitelib}/bkr/client/
-%{python3_sitelib}/%{name}_client-*.egg-info/
+%{python3_sitelib}/%{name}_client-*.dist-info/
 %{_bindir}/beaker-wizard
 %{_bindir}/bkr
 %{_mandir}/man1/beaker-wizard.1.gz

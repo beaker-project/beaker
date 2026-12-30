@@ -1,0 +1,42 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "beaker-client"
+version = "29.3"
+description = "Command-line client for interacting with Beaker"
+readme = {text = "Command-line client for interacting with Beaker", content-type = "text/plain"}
+license = {text = "GPL-2.0-or-later"}
+authors = [{name = "Beaker developers", email = "beaker-devel@lists.fedorahosted.org"}]
+requires-python = ">=3.9"
+dependencies = [
+    "beaker-common",
+    "gssapi",
+    "Jinja2",
+    "lxml",
+    "PrettyTable",
+    "requests",
+]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
+    "License :: OSI Approved :: GNU General Public License v2 or later (GPLv2+)",
+]
+
+[project.scripts]
+bkr = "bkr.client.main:main"
+beaker-wizard = "bkr.client.wizard:main"
+
+[project.urls]
+Homepage = "https://beaker-project.org/"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/bkr"]
