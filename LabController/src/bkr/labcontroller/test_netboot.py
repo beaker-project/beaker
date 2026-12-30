@@ -12,7 +12,6 @@ import tempfile
 import unittest
 from unittest import mock
 
-from bkr.common.helpers import makedirs_ignore
 from bkr.labcontroller import netboot
 
 # This FQDN is embedded in a lot of the expected output for test cases
@@ -308,7 +307,7 @@ label linux
 
     def test_doesnt_overwrite_existing_default_config(self):
         pxelinux_dir = os.path.join(self.tftp_root, "pxelinux.cfg")
-        makedirs_ignore(pxelinux_dir, mode=0o755)
+        os.makedirs(pxelinux_dir, mode=0o755, exist_ok=True)
         pxelinux_default_path = os.path.join(pxelinux_dir, "default")
         # in reality it will probably be a menu
         custom = """
@@ -380,7 +379,7 @@ boot || exit 1
 
     def test_doesnt_overwrite_existing_default_config(self):
         ipxe_dir = os.path.join(self.tftp_root, "ipxe")
-        makedirs_ignore(ipxe_dir, mode=0o755)
+        os.makedirs(ipxe_dir, mode=0o755, exist_ok=True)
         ipxe_default_path = os.path.join(ipxe_dir, "default")
         # in reality it will probably be a menu
         custom = """#!ipxe

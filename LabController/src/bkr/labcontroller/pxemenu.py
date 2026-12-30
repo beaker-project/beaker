@@ -20,8 +20,6 @@ from jinja2 import Environment, PackageLoader
 from bkr.common.helpers import (
     atomic_symlink,
     atomically_replaced_file,
-    makedirs_ignore,
-    siphon,
 )
 from bkr.labcontroller.config import get_conf
 from bkr.labcontroller.distro_tree import DistroTree
@@ -88,7 +86,7 @@ def _group_distro_trees(distro_trees):
 
 def _get_images(tftp_root, distro_tree_id, url, images):
     dest_dir = os.path.join(tftp_root, "distrotrees", str(distro_tree_id))
-    makedirs_ignore(dest_dir, mode=0o755)
+    os.makedirs(dest_dir, mode=0o755, exist_ok=True)
     for image_type, path in images:
         if image_type in ("kernel", "initrd"):
             dest_path = os.path.join(dest_dir, image_type)
@@ -98,7 +96,7 @@ def _get_images(tftp_root, distro_tree_id, url, images):
                 image_url = urllib.parse.urljoin(url, path)
                 print("Fetching %s %s for distro tree %s" % (image_type, image_url, distro_tree_id))
                 with atomically_replaced_file(dest_path, binary=True) as dest:
-                    siphon(urllib.request.urlopen(image_url), dest)
+                    shutil.copyfileobj(urllib.request.urlopen(image_url), dest)
 
 
 def _get_all_images(tftp_root, distro_trees):
@@ -179,7 +177,7 @@ def write_menus(tftp_root, tags, xml_filter):
 
     x86_distrotrees = arch_distrotrees["x86_64"] + arch_distrotrees["i386"]
     print("Generating PXELINUX menus for %s distro trees" % len(x86_distrotrees))
-    makedirs_ignore(os.path.join(tftp_root, "pxelinux.cfg"), mode=0o755)
+    os.makedirs(os.path.join(tftp_root, "pxelinux.cfg"), mode=0o755, exist_ok=True)
     pxe_menu = atomically_replaced_file(os.path.join(tftp_root, "pxelinux.cfg", "beaker_menu"))
     write_menu(pxe_menu, "pxelinux-menu", x86_distrotrees)
 
@@ -187,7 +185,7 @@ def write_menus(tftp_root, tags, xml_filter):
         arch_distrotrees["x86_64"] + arch_distrotrees["aarch64"] + arch_distrotrees["i386"]
     )
     print("Generating iPXE menus for %s distro trees" % len(ipxe_distrotrees))
-    makedirs_ignore(os.path.join(tftp_root, "ipxe"), mode=0o755)
+    os.makedirs(os.path.join(tftp_root, "ipxe"), mode=0o755, exist_ok=True)
     pxe_menu = atomically_replaced_file(os.path.join(tftp_root, "ipxe", "beaker_menu"))
     write_menu(pxe_menu, "ipxe-menu", ipxe_distrotrees)
 
@@ -203,13 +201,13 @@ def write_menus(tftp_root, tags, xml_filter):
     ]
 
     print("Generating EFI GRUB menus for %s distro trees" % len(x86_efi_distrotrees))
-    makedirs_ignore(os.path.join(tftp_root, "grub"), mode=0o755)
+    os.makedirs(os.path.join(tftp_root, "grub"), mode=0o755, exist_ok=True)
     atomic_symlink("../distrotrees", os.path.join(tftp_root, "grub", "distrotrees"))
     efi_grub_menu = atomically_replaced_file(os.path.join(tftp_root, "grub", "efidefault"))
     write_menu(efi_grub_menu, "efi-grub-menu", x86_efi_distrotrees)
 
     print("Generating GRUB2 menus for x86 EFI for %s distro trees" % len(x86_efi_distrotrees))
-    makedirs_ignore(os.path.join(tftp_root, "boot", "grub2"), mode=0o755)
+    os.makedirs(os.path.join(tftp_root, "boot", "grub2"), mode=0o755, exist_ok=True)
     x86_grub2_menu = atomically_replaced_file(
         os.path.join(tftp_root, "boot", "grub2", "beaker_menu_x86.cfg")
     )
@@ -218,7 +216,7 @@ def write_menus(tftp_root, tags, xml_filter):
     ppc64_distrotrees = arch_distrotrees["ppc64"]
     if ppc64_distrotrees:
         print("Generating GRUB2 menus for PPC64 EFI for %s distro trees" % len(ppc64_distrotrees))
-        makedirs_ignore(os.path.join(tftp_root, "boot", "grub2"), mode=0o755)
+        os.makedirs(os.path.join(tftp_root, "boot", "grub2"), mode=0o755, exist_ok=True)
         ppc64_grub2_menu = atomically_replaced_file(
             os.path.join(tftp_root, "boot", "grub2", "beaker_menu_ppc64.cfg")
         )
@@ -227,7 +225,7 @@ def write_menus(tftp_root, tags, xml_filter):
     ppc64le_distrotrees = arch_distrotrees["ppc64le"]
     if ppc64le_distrotrees:
         print("Generating GRUB2 menus for PPC64LE EFI for %s distro trees" % len(ppc64_distrotrees))
-        makedirs_ignore(os.path.join(tftp_root, "boot", "grub2"), mode=0o755)
+        os.makedirs(os.path.join(tftp_root, "boot", "grub2"), mode=0o755, exist_ok=True)
         ppc64le_grub2_menu = atomically_replaced_file(
             os.path.join(tftp_root, "boot", "grub2", "beaker_menu_ppc64le.cfg")
         )
@@ -237,7 +235,7 @@ def write_menus(tftp_root, tags, xml_filter):
     aarch64_distrotrees = arch_distrotrees["aarch64"]
     if aarch64_distrotrees:
         print("Generating GRUB2 menus for aarch64 for %s distro trees" % len(aarch64_distrotrees))
-        makedirs_ignore(os.path.join(tftp_root, "aarch64"), mode=0o755)
+        os.makedirs(os.path.join(tftp_root, "aarch64"), mode=0o755, exist_ok=True)
         aarch64_menu = atomically_replaced_file(
             os.path.join(tftp_root, "aarch64", "beaker_menu.cfg")
         )

@@ -10,7 +10,7 @@ import unittest
 from importlib.resources import files
 from unittest.mock import patch
 
-from bkr.common.helpers import ensure_binary, makedirs_ignore
+from bkr.common.helpers import ensure_binary
 from bkr.inttest import data_setup
 from bkr.inttest.assertions import wait_for_condition
 from bkr.inttest.labcontroller import LabControllerTestCase
@@ -59,7 +59,7 @@ class TestHelper(LabControllerTestCase):
 class WatchdogConsoleLogTest(TestHelper):
     @classmethod
     def setUpClass(cls):
-        makedirs_ignore(get_conf().get("CONSOLE_LOGS"), 0o755)
+        os.makedirs(get_conf().get("CONSOLE_LOGS"), 0o755, exist_ok=True)
 
     def setUp(self):
         with session.begin():
@@ -341,7 +341,7 @@ class WatchdogVirtConsoleLogTest(TestHelper):
 class WatchdogGuestConsoleLogTest(TestHelper):
     @classmethod
     def setUpClass(cls):
-        makedirs_ignore(get_conf().get("CONSOLE_LOGS"), 0o755)
+        os.makedirs(get_conf().get("CONSOLE_LOGS"), 0o755, exist_ok=True)
 
     def setUp(self):
         with session.begin():

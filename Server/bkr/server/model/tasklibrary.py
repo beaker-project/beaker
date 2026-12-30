@@ -4,10 +4,11 @@
 # (at your option) any later version.
 
 import logging
-import os.path
+import os
 import shutil
 import subprocess
 from datetime import datetime
+from pathlib import Path
 
 import lxml.etree
 import rpm
@@ -20,8 +21,6 @@ from bkr.common.helpers import (
     AtomicFileReplacement,
     Flock,
     ensure_text,
-    makedirs_ignore,
-    unlink_ignore,
 )
 from bkr.server import identity, testinfo
 from bkr.server.bexceptions import BX
@@ -129,7 +128,7 @@ class TaskLibrary:
     def _unlink_locked_rpms(self, rpm_names):
         # Internal call that assumes the flock is already held
         for rpm_name in rpm_names:
-            unlink_ignore(self.get_rpm_path(rpm_name))
+            Path(self.get_rpm_path(rpm_name)).unlink(missing_ok=True)
 
     def _unlink_locked_rpm(self, rpm_name):
         # Internal call that assumes the flock is already held
@@ -185,10 +184,10 @@ class TaskLibrary:
 
     def _link_rpms(self, dst):
         """Hardlink the task rpms into dst"""
-        makedirs_ignore(dst, 0o755)
+        os.makedirs(dst, 0o755, exist_ok=True)
         for srcpath, name in self._all_rpms():
             dstpath = os.path.join(dst, name)
-            unlink_ignore(dstpath)
+            Path(dstpath).unlink(missing_ok=True)
             os.link(srcpath, dstpath)
 
     def make_snapshot_repo(self, repo_dir):

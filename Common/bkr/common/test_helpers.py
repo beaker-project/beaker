@@ -3,13 +3,12 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-import io
 import os
 import shutil
 import tempfile
 import unittest
 
-from bkr.common.helpers import AtomicFileReplacement, siphon
+from bkr.common.helpers import AtomicFileReplacement
 from bkr.common.helpers_six import parse_content_type
 
 
@@ -20,26 +19,6 @@ class ParsingContentType(unittest.TestCase):
 
     def test_empty(self):
         self.assertEqual(parse_content_type(""), "")
-
-
-class TestSiphon(unittest.TestCase):
-    def test_siphon_text_to_text_file(self):
-        src = io.StringIO("hello world")
-        dest = io.StringIO()
-        siphon(src, dest)
-        self.assertEqual(dest.getvalue(), "hello world")
-
-    def test_siphon_binary_to_binary_file(self):
-        binary_data = b"\x00\x01\xcd\xfe\xff" * 1000
-        src = io.BytesIO(binary_data)
-        tmp = tempfile.NamedTemporaryFile(mode="wb", delete=False)
-        try:
-            siphon(src, tmp)
-            tmp.close()
-            with open(tmp.name, "rb") as f:
-                self.assertEqual(f.read(), binary_data)
-        finally:
-            os.unlink(tmp.name)
 
 
 class TestAtomicFileReplacement(unittest.TestCase):
