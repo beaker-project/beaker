@@ -48,7 +48,7 @@ def copy_ignore(path, source_file):
     """
     try:
         f = open(path, "xb")
-    except IOError as e:
+    except OSError as e:
         if e.errno == errno.EEXIST:
             return
         else:
@@ -76,7 +76,7 @@ def copy_path_ignore(dest_path, source_path):
     """
     try:
         source_file = open(source_path, 'rb')
-    except IOError as e:
+    except OSError as e:
         if e.errno == errno.ENOENT:
             return
         else:

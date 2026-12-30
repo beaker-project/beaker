@@ -240,7 +240,7 @@ class ConsoleLogHelper:
                     self.logfile_name, create=(self.where == 0))
             with log_file:
                 log_file.update_chunk(block, self.where)
-        except (OSError, IOError) as e:
+        except OSError as e:
             if e.errno == errno.ENOENT:
                 pass # someone has removed our log, discard the update
             else:
@@ -296,7 +296,7 @@ class ConsoleWatchFile(ConsoleLogHelper):
         """
         try:
             file = open(self.log, "rb")
-        except (OSError, IOError) as e:
+        except OSError as e:
             if e.errno == errno.ENOENT:
                 return False # doesn't exist
             else:
@@ -316,7 +316,7 @@ class ConsoleWatchFile(ConsoleLogHelper):
     def truncate(self):
         try:
             f = open(self.log, 'r+b')
-        except IOError as e:
+        except OSError as e:
             if e.errno != errno.ENOENT:
                 raise
         else:
@@ -925,7 +925,7 @@ class ProxyHTTP:
     def _get_log(self, log_file, req):
         try:
             f = log_file.open_ro()
-        except IOError as e:
+        except OSError as e:
             if e.errno == errno.ENOENT:
                 raise NotFound()
             else:

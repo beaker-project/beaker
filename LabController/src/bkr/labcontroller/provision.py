@@ -232,7 +232,7 @@ def truncate_logfile(console_log):
     logger.debug('Truncating console log %s', console_log)
     try:
         f = open(console_log, 'r+')
-    except IOError as e:
+    except OSError as e:
         if e.errno != errno.ENOENT:
             raise
     else:

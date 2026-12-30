@@ -21,7 +21,7 @@ class DummyTransport:
     def request(self, hostname, failures=0):
         self.request_count += 1
         if self.request_count <= failures:
-            raise socket.error
+            raise OSError
         return self.request_count
 
     def close(self):
