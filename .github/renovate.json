@@ -1,0 +1,33 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended", "schedule:weekly"],
+  "enabledManagers": ["github-actions", "custom.regex"],
+  "minimumReleaseAge": "7 days",
+  "internalChecksFilter": "strict",
+  "customManagers": [
+    {
+      "customType": "regex",
+      "managerFilePatterns": ["/^\\.github/workflows/.+\\.yml$/"],
+      "matchStrings": [
+        "uvx (?<depName>[\\w-]+)@(?<currentValue>[\\d.]+)",
+        "(?<depName>types-lxml)==(?<currentValue>[\\d.]+)"
+      ],
+      "datasourceTemplate": "pypi"
+    }
+  ],
+  "packageRules": [
+    {
+      "matchManagers": ["github-actions"],
+      "matchDepTypes": ["action"],
+      "groupName": "GitHub Actions"
+    },
+    {
+      "matchManagers": ["custom.regex"],
+      "groupName": "CI tools"
+    },
+    {
+      "matchPackageNames": ["mariadb", "quay.io/centos/centos", "quay.io/fedora/fedora"],
+      "enabled": false
+    }
+  ]
+}

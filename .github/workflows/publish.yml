@@ -12,6 +12,9 @@ on:
       - 'beaker-*'
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   build-python-package:
     strategy:
@@ -23,9 +26,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
     - name: Checkout source code
-      uses: actions/checkout@v3
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
     - name: Set up Python
-      uses: actions/setup-python@v4
+      uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
       with:
         python-version: "3.x"
     - name: Install python dependencies
@@ -33,7 +38,7 @@ jobs:
     - name: Build python package
       run: cd ${{ matrix.component }} && python -m build
     - name: Upload python artifacts
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       with:
         path: ${{ matrix.component }}/dist
         name: artifact-${{ matrix.component }}
@@ -53,12 +58,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
     - name: Download artifacts
-      uses: actions/download-artifact@v4
+      uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
       with:
         name: artifact-${{ matrix.component }}
         path: dist
     - name: Publish package distributions to PyPI
-      uses: pypa/gh-action-pypi-publish@release/v1
+      uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
       with:
         packages-dir: dist
 
@@ -69,10 +74,14 @@ jobs:
     container:
       image: quay.io/fedora/fedora:44
     steps:
-      - uses: actions/checkout@v1
       - name: Install release toolbox
         run: |
           dnf install git rpkg copr-cli /usr/bin/spectool -y
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
       - name: Setup Copr config file
         env:
           # https://copr.fedorainfracloud.org/api/.

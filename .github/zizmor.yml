@@ -1,0 +1,4 @@
+rules:
+  unpinned-images:
+    ignore:
+      - review-checks.yml
