@@ -6,7 +6,7 @@
 # (at your option) any later version.
 
 import os
-from six.moves import urllib
+import urllib.parse
 from bkr.inttest.server.selenium import WebDriverTestCase
 from bkr.inttest.server.webdriver_utils import login
 from bkr.inttest import data_setup, get_server_base

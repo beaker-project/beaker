@@ -13,7 +13,7 @@ import tempfile
 import threading
 import unittest
 
-from six.moves.xmlrpc_server import SimpleXMLRPCRequestHandler, SimpleXMLRPCServer
+from xmlrpc.server import SimpleXMLRPCRequestHandler, SimpleXMLRPCServer
 
 from bkr.inttest import labcontroller
 from bkr.inttest.assertions import wait_for_condition

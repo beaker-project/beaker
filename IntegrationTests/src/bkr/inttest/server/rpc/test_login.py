@@ -4,8 +4,7 @@
 # (at your option) any later version.
 
 from bkr.server.database import session
-from six.moves import xmlrpc_client
-from six import assertRaisesRegex
+import xmlrpc.client
 from bkr.inttest import data_setup
 from bkr.inttest.server.rpc import XmlRpcTestCase
 
@@ -38,7 +37,7 @@ class XmlRpcLoginTest(XmlRpcTestCase):
         try:
             server.auth.who_am_i()
             self.fail('should raise')
-        except xmlrpc_client.Fault as e:
+        except xmlrpc.client.Fault as e:
             self.assertTrue('Anonymous access denied' in e.faultString, e.faultString)
 
     def test_disabled_accounts_cannot_log_in(self):
@@ -46,5 +45,5 @@ class XmlRpcLoginTest(XmlRpcTestCase):
             user = data_setup.create_user(password=u'lulz')
             user.disabled = True
         server = self.get_server()
-        with assertRaisesRegex(self, xmlrpc_client.Fault, 'Invalid username or password'):
+        with self.assertRaisesRegex(xmlrpc.client.Fault, 'Invalid username or password'):
             server.auth.login_password(user.user_name, u'lulz')

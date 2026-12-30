@@ -6,8 +6,8 @@
 import lxml.etree
 import rdflib.graph
 import requests
-from six.moves.urllib.parse import quote, urlencode, urljoin
-from six.moves.urllib.request import urlopen
+from urllib.parse import quote, urlencode, urljoin
+from urllib.request import urlopen
 from bkr.server.database import session
 from bkr.server.model import Hypervisor, Key, Key_Value_String, System, \
     SystemStatus

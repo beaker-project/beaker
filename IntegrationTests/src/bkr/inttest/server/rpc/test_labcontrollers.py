@@ -5,7 +5,7 @@
 # (at your option) any later version.
 
 import datetime
-from six.moves import xmlrpc_client
+import xmlrpc.client
 from threading import Thread, Event
 from bkr.server.database import session
 
@@ -269,7 +269,7 @@ class AddDistroTreeXmlRpcTest(XmlRpcTestCase):
         try:
             self.server.labcontrollers.add_distro_tree(distro_data)
             self.fail('should raise')
-        except xmlrpc_client.Fault as e:
+        except xmlrpc.client.Fault as e:
              self.assertIn('OSMajor cannot be empty', e.faultString)
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1173368
@@ -281,7 +281,7 @@ class AddDistroTreeXmlRpcTest(XmlRpcTestCase):
         try:
             self.server.labcontrollers.add_distro_tree(distro_data)
             self.fail('should raise')
-        except xmlrpc_client.Fault as e:
+        except xmlrpc.client.Fault as e:
              self.assertIn('Distro name cannot be empty', e.faultString)
 
 

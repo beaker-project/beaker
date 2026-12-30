@@ -8,7 +8,6 @@ import difflib
 import time
 import datetime
 
-from six.moves import range
 
 
 def assert_sorted(things, key=None):

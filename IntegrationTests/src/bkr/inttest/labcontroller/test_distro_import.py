@@ -16,7 +16,7 @@ from bkr.inttest.labcontroller import LabControllerTestCase
 from bkr.server.model import OSMajor
 from bkr.server.database import session
 
-from six.moves import urllib
+import urllib.parse
 
 
 _current_dir = os.path.dirname(__file__)

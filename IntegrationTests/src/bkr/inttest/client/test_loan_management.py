@@ -10,7 +10,6 @@ from bkr.server.model import SystemPermission
 from bkr.inttest import data_setup, with_transaction
 from bkr.inttest.client import run_client, create_client_config, ClientError, \
         ClientTestCase
-from six import assertRegex
 
 class SystemLoanTest(ClientTestCase):
     # This test checks the loan management CLI is wired up correctly
@@ -56,7 +55,7 @@ class SystemLoanTest(ClientTestCase):
             self.fail('Permissions error expected')
         except ClientError as e:
             self.assertEqual(e.status, 1)
-            assertRegex(self, e.stderr_output, expected_error)
+            self.assertRegex(e.stderr_output, expected_error)
 
     def test_owner_can_borrow_system(self):
         # user1 should be able to lend the system to themselves

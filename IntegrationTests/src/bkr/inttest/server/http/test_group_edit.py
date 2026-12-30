@@ -6,8 +6,7 @@
 import datetime
 import re
 import requests
-from six import assertCountEqual, text_type
-from six.moves.urllib.parse import unquote
+from urllib.parse import unquote
 from bkr.inttest import data_setup, get_server_base, DatabaseTestCase
 from bkr.inttest.server.requests_utils import login as requests_login, \
         patch_json, post_json
@@ -364,11 +363,11 @@ class GroupHTTPTest(DatabaseTestCase):
         response.raise_for_status()
         with session.begin():
             session.expire_all()
-            assertCountEqual(self, self.group.permissions, [permission])
+            self.assertCountEqual(self.group.permissions, [permission])
             self.assertEqual(self.group.activity[-1].field_name, 'Permission')
             self.assertEqual(self.group.activity[-1].action, 'Added')
             self.assertEqual(self.group.activity[-1].new_value,
-                    text_type(permission)[:Activity.new_value.type.length])
+                    str(permission)[:Activity.new_value.type.length])
 
     def test_adding_permission_to_nonexistent_group_raises_an_error(self):
         with session.begin():
@@ -416,7 +415,7 @@ class GroupHTTPTest(DatabaseTestCase):
             self.assertEqual(self.group.activity[-1].field_name, 'Permission')
             self.assertEqual(self.group.activity[-1].action, 'Removed')
             self.assertEqual(self.group.activity[-1].old_value,
-                    text_type(permission)[:Activity.old_value.type.length])
+                    str(permission)[:Activity.old_value.type.length])
 
     def test_non_group_owner_cannot_modify_membership(self):
         with session.begin():
@@ -468,11 +467,11 @@ class GroupHTTPTest(DatabaseTestCase):
             self.assertEqual(self.group.activity[-1].user, self.user)
             self.assertEqual(self.group.activity[-1].field_name, 'Owner')
             self.assertEqual(self.group.activity[-1].action, 'Added')
-            self.assertEqual(self.group.activity[-1].new_value, text_type(user))
+            self.assertEqual(self.group.activity[-1].new_value, str(user))
             self.assertEqual(self.group.activity[-2].user, self.user)
             self.assertEqual(self.group.activity[-2].field_name, 'User')
             self.assertEqual(self.group.activity[-2].action, 'Added')
-            self.assertEqual(self.group.activity[-2].new_value, text_type(user))
+            self.assertEqual(self.group.activity[-2].new_value, str(user))
 
     def test_can_remove_member(self):
         with session.begin():
@@ -489,7 +488,7 @@ class GroupHTTPTest(DatabaseTestCase):
             self.assertEqual(self.group.activity[-1].user, self.user)
             self.assertEqual(self.group.activity[-1].field_name, 'User')
             self.assertEqual(self.group.activity[-1].action, 'Removed')
-            self.assertEqual(self.group.activity[-1].old_value, text_type(user))
+            self.assertEqual(self.group.activity[-1].old_value, str(user))
 
     def test_cannot_modify_ownership_on_unowned_group(self):
         with session.begin():
@@ -528,7 +527,7 @@ class GroupHTTPTest(DatabaseTestCase):
             self.assertEqual(self.group.activity[-1].user, self.user)
             self.assertEqual(self.group.activity[-1].field_name, 'Owner')
             self.assertEqual(self.group.activity[-1].action, 'Added')
-            self.assertEqual(self.group.activity[-1].new_value, text_type(user))
+            self.assertEqual(self.group.activity[-1].new_value, str(user))
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1308625
     def test_can_grant_ownership_to_additional_users_on_inverted_groups(self):
@@ -562,11 +561,11 @@ class GroupHTTPTest(DatabaseTestCase):
             self.assertEqual(self.group.activity[-1].user, self.user)
             self.assertEqual(self.group.activity[-1].field_name, 'Owner')
             self.assertEqual(self.group.activity[-1].action, 'Added')
-            self.assertEqual(self.group.activity[-1].new_value, text_type(user))
+            self.assertEqual(self.group.activity[-1].new_value, str(user))
             self.assertEqual(self.group.activity[-2].user, self.user)
             self.assertEqual(self.group.activity[-2].field_name, 'User')
             self.assertEqual(self.group.activity[-2].action, 'Added')
-            self.assertEqual(self.group.activity[-2].new_value, text_type(user))
+            self.assertEqual(self.group.activity[-2].new_value, str(user))
 
     def test_can_revoke_ownership(self):
         with session.begin():
@@ -584,7 +583,7 @@ class GroupHTTPTest(DatabaseTestCase):
             self.assertEqual(self.group.activity[-1].user, self.user)
             self.assertEqual(self.group.activity[-1].field_name, 'Owner')
             self.assertEqual(self.group.activity[-1].action, 'Removed')
-            self.assertEqual(self.group.activity[-1].old_value, text_type(user))
+            self.assertEqual(self.group.activity[-1].old_value, str(user))
 
     def test_cannot_remove_the_only_owner(self):
         """
@@ -741,7 +740,7 @@ class GroupHTTPTest(DatabaseTestCase):
             self.assertEqual(self.inverted_group.activity[-1].user, self.user)
             self.assertEqual(self.inverted_group.activity[-1].field_name, u'User')
             self.assertEqual(self.inverted_group.activity[-1].action, u'Excluded')
-            self.assertEqual(self.inverted_group.activity[-1].new_value, text_type(user))
+            self.assertEqual(self.inverted_group.activity[-1].new_value, str(user))
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1220610
     def test_can_readd_user(self):
@@ -763,7 +762,7 @@ class GroupHTTPTest(DatabaseTestCase):
             self.assertEqual(self.inverted_group.activity[-1].user, self.user)
             self.assertEqual(self.inverted_group.activity[-1].field_name, 'User')
             self.assertEqual(self.inverted_group.activity[-1].action, 'Re-added')
-            self.assertEqual(self.inverted_group.activity[-1].old_value, text_type(user))
+            self.assertEqual(self.inverted_group.activity[-1].old_value, str(user))
 
 # There are no callers of the group XMLRPC methods left in Beaker itself, but 
 # we still support the XMLRPC methods for older client versions and other 

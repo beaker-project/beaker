@@ -5,7 +5,7 @@
 # (at your option) any later version.
 
 import datetime
-from six.moves import urllib
+import urllib.parse
 
 from bkr.inttest.server.selenium import WebDriverTestCase
 from bkr.inttest.server.webdriver_utils import check_task_search_results, search_systems_grid

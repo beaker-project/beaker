@@ -4,7 +4,7 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-from six.moves import xmlrpc_client
+import xmlrpc.client
 from bkr.server.database import session
 from bkr.inttest.server.rpc import XmlRpcTestCase
 from bkr.inttest import data_setup, with_transaction
@@ -49,7 +49,7 @@ class DistroEditVersionXmlRpcTest(XmlRpcTestCase):
         try:
             self.server.distros.edit_version(self.distro.name, '')
             self.fail('should raise')
-        except xmlrpc_client.Fault as e:
+        except xmlrpc.client.Fault as e:
              self.assertIn('OSMajor cannot be empty', e.faultString)
 
 
@@ -83,7 +83,7 @@ class DistroTaggingXmlRpcTest(XmlRpcTestCase):
         try:
             self.server.distros.tag(self.distro.name, 'HAPPY')
             self.fail('should raise')
-        except xmlrpc_client.Fault as e:
+        except xmlrpc.client.Fault as e:
             self.assertTrue('IdentityFailure' in e.faultString)
 
     def test_non_admin_user_cannot_remove_tag(self):
@@ -91,7 +91,7 @@ class DistroTaggingXmlRpcTest(XmlRpcTestCase):
         try:
             self.server.distros.untag(self.distro.name, 'SAD')
             self.fail('should raise')
-        except xmlrpc_client.Fault as e:
+        except xmlrpc.client.Fault as e:
             self.assertTrue('IdentityFailure' in e.faultString)
 
     def test_adding_tag_is_recorded_in_distro_activity(self):

@@ -10,10 +10,7 @@ import shutil
 import logging
 import threading
 import pkg_resources
-try:
-    from unittest.mock import patch
-except ImportError:
-    from mock import patch
+from unittest.mock import patch
 
 from bkr.server.model import TaskStatus, Job, System, User, \
         Group, SystemStatus, SystemActivity, Recipe, Cpu, LabController, \
@@ -35,7 +32,6 @@ from bkr.server import dynamic_virt
 from bkr.server.model import OSMajor
 from bkr.inttest.assertions import assert_datetime_within
 from unittest import SkipTest
-import six
 
 
 log = logging.getLogger(__name__)
@@ -2198,7 +2194,7 @@ class TestBeakerdMetrics(DatabaseTestCase):
                                   status=SystemStatus.removed)
         session.flush()
         beakerd.system_count_metrics()
-        for name, value in six.iteritems(expected):
+        for name, value in expected.items():
             mock_metrics.measure.assert_any_call(name, value)
 
     def test_system_count_metrics_uses_active_access_policy(self, mock_metrics):
@@ -2256,7 +2252,7 @@ class TestBeakerdMetrics(DatabaseTestCase):
             expected['gauges.recipes_new.by_arch.%s' % arch] += 1
         session.flush()
         beakerd.recipe_count_metrics()
-        for name, value in six.iteritems(expected):
+        for name, value in expected.items():
             mock_metrics.measure.assert_any_call(name, value)
         # Processing the recipes should set their virt status correctly
         mock_metrics.reset_mock()
@@ -2273,7 +2269,7 @@ class TestBeakerdMetrics(DatabaseTestCase):
             recipe.recipeset.job.update_status()
         session.flush()
         beakerd.recipe_count_metrics()
-        for name, value in six.iteritems(expected):
+        for name, value in expected.items():
             mock_metrics.measure.assert_any_call(name, value)
 
     def test_dirty_job_metrics(self, mock_metrics):

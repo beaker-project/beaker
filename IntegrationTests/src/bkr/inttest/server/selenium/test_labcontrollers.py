@@ -6,7 +6,6 @@
 
 import re
 from bkr.server.database import session
-from six import assertRegex
 
 from bkr.inttest.server.selenium import WebDriverTestCase
 from bkr.inttest.server.webdriver_utils import login
@@ -69,7 +68,7 @@ class LabControllerCreateTest(WebDriverTestCase):
         b = self.browser
         expected = re.compile(r'User %s is already associated with lab controller %s' % (
             existing_lc.user.user_name, existing_lc.fqdn))
-        assertRegex(self,
+        self.assertRegex(
             b.find_element_by_class_name('alert-error').text, expected)
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1290266
@@ -126,7 +125,7 @@ class LabControllerViewTest(WebDriverTestCase):
         b.find_element_by_class_name('edit-labcontroller').submit()
         expected = re.compile(r'User %s is already associated with lab controller %s' % (
             other_lc.user.user_name, other_lc.fqdn))
-        assertRegex(self,
+        self.assertRegex(
             b.find_element_by_class_name('alert-error').text, expected)
 
     def test_lab_controller_remove(self):

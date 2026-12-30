@@ -4,6 +4,7 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
+import itertools
 import crypt
 import os
 import os.path
@@ -16,7 +17,6 @@ import unittest
 
 import lxml.etree
 import pkg_resources
-import six
 
 from bkr.common.helpers import ensure_binary, ensure_str
 from bkr.inttest import data_setup, get_server_base, Process
@@ -4398,5 +4398,5 @@ volgroup bootvg --pesize=32768 pv.01
             ''' % '\n'.join(payload), self.system)
         ks = recipe.installation.rendered_kickstart.kickstart
         ks_lines = ks.splitlines()
-        for actual, expected in six.moves.zip_longest(payload, ks_lines):
+        for actual, expected in itertools.zip_longest(payload, ks_lines):
             self.assert_(actual == expected, ks)

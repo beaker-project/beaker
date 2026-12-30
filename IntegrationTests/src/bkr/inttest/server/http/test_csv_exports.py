@@ -5,10 +5,10 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
+import io
 import csv
 
 import requests
-import six
 
 from bkr.common.helpers import ensure_str
 from bkr.inttest import DatabaseTestCase, data_setup, get_server_base
@@ -57,8 +57,7 @@ class CSVExportsHTTPTest(DatabaseTestCase):
         self.assertEqual('text/csv; charset=utf-8', response.headers['Content-Type'])
         self.assertEqual('attachment; filename="%s.csv"' % csv_type,
                          response.headers['Content-Disposition'])
-        return list(csv.DictReader(six.StringIO(ensure_str(response.content), newline='')
-                                   if six.PY3 else response.content.splitlines(True)))
+        return list(csv.DictReader(io.StringIO(response.content.decode('utf8'), newline='')))
 
     def assert_rows(self, csv_type, expected, **values):
         rows = [row for row in self.export(csv_type) if row['fqdn'] == self.system.fqdn]

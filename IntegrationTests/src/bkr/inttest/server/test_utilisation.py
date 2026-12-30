@@ -6,7 +6,6 @@
 
 import datetime
 
-import six
 from bkr.server.database import session
 
 from bkr.server.model import SystemStatus, SystemStatusDuration, System, Arch
@@ -58,7 +57,7 @@ class SystemUtilisationTest(DatabaseTestCase):
         self.assertEqual(u['idle_automated'], datetime.timedelta(days=2))
         self.assertEqual(u['idle_broken'], datetime.timedelta(days=1))
         self.assertEqual(u['idle_removed'], datetime.timedelta(0))
-        self.assertEqual(sum((v for k, v in six.iteritems(u)), datetime.timedelta(0)),
+        self.assertEqual(sum((v for k, v in u.items()), datetime.timedelta(0)),
                 datetime.timedelta(days=4))
 
     def test_idle_with_status_duration_covering_entire_period(self):
@@ -84,7 +83,7 @@ class SystemUtilisationTest(DatabaseTestCase):
         u = system_utilisation(system, datetime.datetime(2010, 1, 1, 0, 0, 0),
                 datetime.datetime(2010, 1, 5, 0, 0, 0))
         self.assertEqual(u['idle_automated'], datetime.timedelta(days=2))
-        self.assertEqual(sum((v for k, v in six.iteritems(u)), datetime.timedelta(0)),
+        self.assertEqual(sum((v for k, v in u.items()), datetime.timedelta(0)),
                 datetime.timedelta(days=2))
 
     def test_system_removed_during_period(self):
@@ -103,7 +102,7 @@ class SystemUtilisationTest(DatabaseTestCase):
                 datetime.datetime(2010, 1, 5, 0, 0, 0))
         self.assertEqual(u['idle_automated'], datetime.timedelta(days=2))
         self.assertEqual(u['idle_removed'], datetime.timedelta(days=2))
-        self.assertEqual(sum((v for k, v in six.iteritems(u)), datetime.timedelta(0)),
+        self.assertEqual(sum((v for k, v in u.items()), datetime.timedelta(0)),
                 datetime.timedelta(days=4))
 
     def test_counts(self):

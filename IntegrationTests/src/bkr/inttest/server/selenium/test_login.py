@@ -4,7 +4,7 @@
 # (at your option) any later version.
 
 from bkr.server.database import session
-from six.moves import urllib
+import urllib.parse
 
 import requests
 

@@ -11,8 +11,7 @@ import unittest
 
 import gssapi
 import requests
-from six import assertRaisesRegex
-from six.moves import xmlrpc_client
+import xmlrpc.client
 
 from bkr.common.hub import HubProxy
 from bkr.inttest import data_setup, get_server_base, kdc
@@ -59,7 +58,7 @@ class KerberosLoginTest(XmlRpcTestCase):
                         KRB_KEYTAB=keytab or self.keytab, **kwargs)
 
     def assert_rejected(self, token, message):
-        with assertRaisesRegex(self, xmlrpc_client.Fault, message):
+        with self.assertRaisesRegex(xmlrpc.client.Fault, message):
             self.get_server().auth.login_krbv(self.encode(token))
         response = post_json(self.rest_url,
                              data={'krb_request': self.encode(token)})
@@ -90,7 +89,7 @@ class KerberosLoginTest(XmlRpcTestCase):
     def test_cannot_log_in_as_proxy_user_without_permission(self):
         with session.begin():
             proxied = data_setup.create_user().user_name
-        with assertRaisesRegex(self, xmlrpc_client.Fault,
+        with self.assertRaisesRegex(xmlrpc.client.Fault,
                                'does not have proxy_auth permission'):
             self.hub(PROXY_USER=proxied)
 
@@ -106,12 +105,12 @@ class KerberosLoginTest(XmlRpcTestCase):
     def test_disabled_user_cannot_log_in(self):
         with session.begin():
             self.user.disabled = True
-        with assertRaisesRegex(self, xmlrpc_client.Fault, 'Invalid username'):
+        with self.assertRaisesRegex(xmlrpc.client.Fault, 'Invalid username'):
             self.hub()
 
     def test_unknown_user_cannot_log_in(self):
         name = data_setup.unique_name(u'nobody%s')
-        with assertRaisesRegex(self, xmlrpc_client.Fault, 'Invalid username'):
+        with self.assertRaisesRegex(xmlrpc.client.Fault, 'Invalid username'):
             self.hub(principal=name, keytab=kdc.add_principal(name))
 
     def test_replayed_request_is_rejected(self):
@@ -139,5 +138,5 @@ class KerberosLoginTest(XmlRpcTestCase):
 
     def test_old_client_is_told_to_upgrade(self):
         token = self.make_token(flags=OLD_CLIENT_FLAGS)
-        with assertRaisesRegex(self, xmlrpc_client.Fault, 'upgrade the client'):
+        with self.assertRaisesRegex(xmlrpc.client.Fault, 'upgrade the client'):
             self.get_server().auth.login_krbv(self.encode(token))

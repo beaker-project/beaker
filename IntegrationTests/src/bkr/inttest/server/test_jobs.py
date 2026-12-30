@@ -7,7 +7,6 @@
 import datetime
 import lxml.etree
 import pkg_resources
-from six import assertRaisesRegex
 from bkr.common.helpers import ensure_str
 from bkr.server.database import session
 from bkr.server.bexceptions import BX
@@ -397,7 +396,7 @@ class TestJobsController(DatabaseTestCase):
                 </recipeSet>
             </job>
         ''')
-        with assertRaisesRegex(self, BX, 'No arch matches'):
+        with self.assertRaisesRegex(BX, 'No arch matches'):
             self.controller.process_xmljob(jobxml, self.user)
 
     def test_osminor_defaults_to_zero_when_not_provided_in_distro_metadata(self):
@@ -447,7 +446,7 @@ class TestJobsController(DatabaseTestCase):
                 </recipeSet>
             </job>
         ''')
-        with assertRaisesRegex(self, BX, '<initrd/> element is required'):
+        with self.assertRaisesRegex(BX, '<initrd/> element is required'):
             self.controller.process_xmljob(jobxml, self.user)
         jobxml = lxml.etree.fromstring('''
             <job>
@@ -469,7 +468,7 @@ class TestJobsController(DatabaseTestCase):
                 </recipeSet>
             </job>
         ''')
-        with assertRaisesRegex(self, BX, '<kernel/> element is required'):
+        with self.assertRaisesRegex(BX, '<kernel/> element is required'):
             self.controller.process_xmljob(jobxml, self.user)
         jobxml = lxml.etree.fromstring('''
             <job>
@@ -491,5 +490,5 @@ class TestJobsController(DatabaseTestCase):
                 </recipeSet>
             </job>
         ''')
-        with assertRaisesRegex(self, BX, '<osmajor/> element is required'):
+        with self.assertRaisesRegex(BX, '<osmajor/> element is required'):
             self.controller.process_xmljob(jobxml, self.user)

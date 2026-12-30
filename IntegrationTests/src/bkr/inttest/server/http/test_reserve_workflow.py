@@ -8,7 +8,6 @@ import datetime
 
 import lxml.etree
 import requests
-from six import text_type
 from bkr.server.database import session
 from bkr.server.model import Job, LabControllerDistroTree, SystemStatus
 from bkr.inttest import data_setup, get_server_base, DatabaseTestCase
@@ -130,7 +129,7 @@ class ReserveWorkflowHTTPTest(DatabaseTestCase):
         with session.begin():
             job = Job.by_id(job_id)
             self.check_whiteboard(job, u'any lab system')
-            cloned_job_xml = lxml.etree.tostring(job.to_xml(clone=True), encoding=text_type)
+            cloned_job_xml = lxml.etree.tostring(job.to_xml(clone=True), encoding=str)
             self.assertIn(
                     u'<hostRequires><labcontroller op="=" value="%s"/>'
                     u'<system_type op="=" value="Machine"/></hostRequires>'
@@ -147,7 +146,7 @@ class ReserveWorkflowHTTPTest(DatabaseTestCase):
         with session.begin():
             job = Job.by_id(job_id)
             self.check_whiteboard(job, u'a specific system')
-            cloned_job_xml = lxml.etree.tostring(job.to_xml(clone=True), encoding=text_type)
+            cloned_job_xml = lxml.etree.tostring(job.to_xml(clone=True), encoding=str)
             self.assertIn(u'<hostRequires force="%s"/>' % manual_system.fqdn,
                     cloned_job_xml)
 
@@ -160,7 +159,7 @@ class ReserveWorkflowHTTPTest(DatabaseTestCase):
                 get_server_base() + 'reserveworkflow/unsupported-lab-controllers',
                 params={'distro_tree_id': self.distro_tree_i386.id})
         response.raise_for_status()
-        unsupported = response.json()['options'][text_type(self.distro_tree_i386)]
+        unsupported = response.json()['options'][str(self.distro_tree_i386)]
         self.assertIn(other_lc.fqdn, unsupported)
         self.assertNotIn(self.lc.fqdn, unsupported)
 
@@ -204,7 +203,7 @@ class ReserveWorkflowHTTPTest(DatabaseTestCase):
                     lab_controller=self.lc, url=u'http://whatever')]
             data_setup.create_distro_tree(variant=u'Server', arch=u'ppc64', distro=self.distro,
                                           lab_controllers=[])
-        i386, x86_64 = [{'id': tree.id, 'name': text_type(tree)}
+        i386, x86_64 = [{'id': tree.id, 'name': str(tree)}
                         for tree in (self.distro_tree_i386, self.distro_tree_x86_64)]
         name = self.distro.name
         self.assertEqual(self.get_entries('distro-trees', distro=name), [i386, x86_64])

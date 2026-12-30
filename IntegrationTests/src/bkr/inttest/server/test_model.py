@@ -4,8 +4,7 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-import six
-from six.moves import urllib
+import urllib.parse
 import re
 import time
 import datetime
@@ -14,12 +13,8 @@ import pkg_resources
 import shutil
 import lxml.etree
 from decimal import Decimal
-try:
-    from unittest.mock import patch
-except ImportError:
-    from mock import patch
+from unittest.mock import patch
 import inspect
-from six import assertRegex
 from bkr.server.database import session
 from bkr.server.installopts import InstallOptions
 from bkr.server import config
@@ -836,7 +831,7 @@ class TestBrokenSystemDetection(DatabaseTestCase):
         self.system.activity.append(SystemActivity(service=u'WEBUI',
                 action=u'Changed', field_name=u'Status',
                 old_value=u'Broken',
-                new_value=six.text_type(self.system.status)))
+                new_value=str(self.system.status)))
         session.flush()
         time.sleep(1)
         # another recipe aborts...
@@ -1722,7 +1717,7 @@ class RecipeSetTest(DatabaseTestCase):
         recipeset.comments.append(RecipeSetComment(user=commenter,
                 created=datetime.datetime(2015, 11, 13, 11, 54, 26),
                 comment=u'is free'))
-        xml = lxml.etree.tostring(recipeset.to_xml(clone=False), encoding=six.text_type)
+        xml = lxml.etree.tostring(recipeset.to_xml(clone=False), encoding=str)
         self.assertIn(u'<comments>'
                 u'<comment user="cpscott" created="2015-11-13 11:54:26">'
                 u'is free'
@@ -1754,7 +1749,7 @@ class RecipeTest(DatabaseTestCase):
         ])
         for i in range(3):
             data_setup.mark_recipe_running(job.recipesets[0].recipes[i], system=systems[i])
-        xml = lxml.etree.tostring(job.recipesets[0].recipes[0].to_xml(clone=False), encoding=six.text_type)
+        xml = lxml.etree.tostring(job.recipesets[0].recipes[0].to_xml(clone=False), encoding=str)
         self.assertTrue(u'<roles>'
                 u'<role value="CLIENTONE"><system value="clientone.roles-to-xml"/></role>'
                 u'<role value="CLIENTTWO"><system value="clienttwo.roles-to-xml"/></role>'
@@ -1767,11 +1762,11 @@ class RecipeTest(DatabaseTestCase):
         data_setup.mark_recipe_complete(recipe)
         root = recipe.to_xml(clone=False)
         installation = root.find('recipeSet/recipe/installation')
-        assertRegex(self, installation.get('install_started'),
+        self.assertRegex(installation.get('install_started'),
                 r'^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$')
-        assertRegex(self, installation.get('install_finished'),
+        self.assertRegex(installation.get('install_finished'),
                 r'^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$')
-        assertRegex(self, installation.get('postinstall_finished'),
+        self.assertRegex(installation.get('postinstall_finished'),
                 r'^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$')
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=999056
@@ -1791,7 +1786,7 @@ class RecipeTest(DatabaseTestCase):
 
         host_requires = u'<hostRequires force="{0}"/>'
         job.recipesets[0].recipes[0]._host_requires = host_requires.format(system.fqdn)
-        xml = lxml.etree.tostring(job.recipesets[0].recipes[0].to_xml(clone=True), encoding=six.text_type)
+        xml = lxml.etree.tostring(job.recipesets[0].recipes[0].to_xml(clone=True), encoding=str)
         self.assertIn(host_requires.format(system.fqdn), xml)
 
     def test_recipe_reservesys_clone(self):
@@ -1806,12 +1801,12 @@ class RecipeTest(DatabaseTestCase):
             reservesys=True,
             reservesys_duration=3600)
         job = data_setup.create_job_for_recipes([recipe1, recipe2])
-        xml = lxml.etree.tostring(job.recipesets[0].recipes[0].to_xml(clone=True), encoding=six.text_type)
+        xml = lxml.etree.tostring(job.recipesets[0].recipes[0].to_xml(clone=True), encoding=str)
         reservation_string = u'<task name="/distribution/check-install" role="STANDALONE"/>' +  \
                              u'<task name="/distribution/check-install" role="STANDALONE"/>' + \
                              u'<reservesys duration="86400" when="always"/>'
         self.assertIn(reservation_string, xml)
-        xml = lxml.etree.tostring(job.recipesets[0].recipes[1].to_xml(clone=True), encoding=six.text_type)
+        xml = lxml.etree.tostring(job.recipesets[0].recipes[1].to_xml(clone=True), encoding=str)
         reservation_string = u'<task name="/distribution/check-install" role="STANDALONE"/>' +  \
                              u'<task name="/distribution/check-install" role="STANDALONE"/>' + \
                              u'<reservesys duration="3600" when="always"/>'
@@ -2335,7 +2330,7 @@ class LogRecipeTest(DatabaseTestCase):
                         recipe_id=self.recipe.id)
                 self.fail('We should only allow %s attempts' % _max_valid_attempts)
             except OperationalError as e:
-                if '(OperationalError) (1213, blahlbha' not in six.text_type(e):
+                if '(OperationalError) (1213, blahlbha' not in str(e):
                     raise
             self.assertEqual(_raise_counter, _max_valid_attempts)
         finally:
