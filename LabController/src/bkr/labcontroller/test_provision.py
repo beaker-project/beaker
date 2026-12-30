@@ -88,6 +88,12 @@ class FakeHub(object):
         self.while_asking()
         return ids
 
+    def get_queued_command_details(self):
+        commands = [{'id': 1, 'fqdn': 'one.example.com'},
+                    {'id': 2, 'fqdn': 'two.example.com'}]
+        self.while_asking()
+        return commands
+
     def mark_command_aborted(self, id, message):
         self.aborted.append(id)
 
@@ -115,3 +121,30 @@ class TestOrphanedCommands(unittest.TestCase):
         self.hub.while_asking = lambda: self.poller.commands.update({2: {}})
         self.poller.clear_orphaned_commands()
         self.assertEqual(self.hub.aborted, [])
+
+
+class TestQueuedCommands(unittest.TestCase):
+
+    def setUp(self):
+        self.hub = FakeHub()
+        self.hub.get_running_command_ids = lambda: []
+        self.spawned = []
+        self.poller = CommandQueuePoller.__new__(CommandQueuePoller)
+        self.poller.hub = self.hub
+        self.poller.greenlets = {}
+        self.poller.spawn_handler = self.spawn_handler
+
+    def spawn_handler(self, command, predecessors):
+        self.spawned.append(command['id'])
+
+    def test_new_command_is_started(self):
+        self.poller.commands = {1: {'fqdn': 'one.example.com'}}
+        self.poller.poll()
+        self.assertEqual(self.spawned, [2])
+
+    def test_command_finished_while_asking_is_not_started_again(self):
+        self.poller.commands = {1: {'fqdn': 'one.example.com'},
+                                2: {'fqdn': 'two.example.com'}}
+        self.hub.while_asking = lambda: self.poller.commands.pop(2)
+        self.poller.poll()
+        self.assertEqual(self.spawned, [])
