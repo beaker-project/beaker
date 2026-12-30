@@ -6,11 +6,11 @@
 import tempfile
 import unittest
 
+from bkr.server import testinfo
 from bkr.server.testinfo import (
     ParserError,
     ParserWarning,
     StrictParser,
-    TestInfo,
     get_namespace_for_package,
     parse_string,
 )
@@ -412,7 +412,7 @@ class SiteConfigDeclarationTests(unittest.TestCase):
 
     def test_output_relative_siteconfig(self):
         "Ensure that the output methods collapse redundant paths in relative SiteConfig declarations"
-        ti = TestInfo()
+        ti = testinfo.TestInfo()
         ti.test_name = "/foo/bar"
         ti.siteconfig = [("/foo/bar/baz/fubar", "Dummy value")]
         self.assertEqual(ti.generate_siteconfig_lines(), "SiteConfig(baz/fubar): Dummy value\n")
