@@ -27,13 +27,15 @@ def upgrade():
     # there is no way to do the necessary two-step insertion into activity and
     # group_activity using just bulk INSERT...SELECT statements.
     connection = op.get_bind()
-    rows = connection.execute("""
+    rows = connection.execute(
+        text("""
         SELECT tg_group.group_id, tg_user.user_id, tg_user.user_name
         FROM tg_group
         INNER JOIN user_group ON tg_group.group_id = user_group.group_id
         INNER JOIN tg_user ON tg_user.user_id = user_group.user_id
         WHERE tg_user.removed IS NOT NULL
         """)
+    )
     activity_insert = text("""
         INSERT INTO activity (user_id, created, type, service, field_name, action, old_value)
         VALUES ((SELECT MIN(user_id) FROM tg_user), UTC_TIMESTAMP(), 'group_activity', 'Migration', 'User', 'Removed', :user_name)
@@ -48,10 +50,12 @@ def upgrade():
         """)
     for group_id, user_id, user_name in rows:
         log.debug("Clearing user %s from group %s", user_name, group_id)
-        result = connection.execute(activity_insert, user_name=user_name)
+        result = connection.execute(activity_insert, {"user_name": user_name})
         activity_id = result.lastrowid
-        connection.execute(group_activity_insert, activity_id=activity_id, group_id=group_id)
-        connection.execute(user_group_delete, user_id=user_id, group_id=group_id)
+        connection.execute(
+            group_activity_insert, {"activity_id": activity_id, "group_id": group_id}
+        )
+        connection.execute(user_group_delete, {"user_id": user_id, "group_id": group_id})
 
 
 def downgrade():

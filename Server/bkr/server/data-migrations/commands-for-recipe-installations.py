@@ -24,7 +24,7 @@ a user manually or by release action ReProvision.
 
 import logging
 
-from sqlalchemy import inspect
+from sqlalchemy import inspect, text
 
 logger = logging.getLogger(__name__)
 
@@ -40,7 +40,8 @@ def migrate_one_batch(engine):
     # Associate commands for provisioning recipes with their newly created
     # installation rows.
     with engine.begin() as connection:
-        result = connection.execute("""
+        result = connection.execute(
+            text("""
             UPDATE command_queue
             SET installation_id = (
                 SELECT installation.id
@@ -57,6 +58,7 @@ def migrate_one_batch(engine):
             ORDER BY id DESC
             LIMIT 2000
             """)
+        )
     if result.rowcount != 0:
         logger.info("Associated %d commands with installations", result.rowcount)
         return False  # more work to do
@@ -65,7 +67,8 @@ def migrate_one_batch(engine):
     # Now go back and fill in kernel_options for the installations, copied from
     # the configure_netboot command.
     with engine.begin() as connection:
-        connection.execute("""
+        connection.execute(
+            text("""
             UPDATE installation
             INNER JOIN command_queue ON command_queue.installation_id = installation.id
             SET installation.kernel_options = command_queue.kernel_options
@@ -73,5 +76,6 @@ def migrate_one_batch(engine):
                 AND command_queue.kernel_options IS NOT NULL
                 AND installation.kernel_options = ''
             """)
+        )
     logger.info("Populated kernel options for installations")
     return True  # migration complete

@@ -20,7 +20,7 @@ import lxml.etree
 import netaddr
 import pkg_resources
 from sqlalchemy.exc import IntegrityError, OperationalError
-from sqlalchemy.sql import not_
+from sqlalchemy.sql import not_, text
 
 from bkr.inttest import DatabaseTestCase, data_setup, get_server_base
 from bkr.server import config, model
@@ -87,11 +87,14 @@ class SchemaSanityTest(DatabaseTestCase):
             # It doesn't really matter though.
             if table == "alembic_version":
                 continue
-            engine_used = engine.scalar(
-                "SELECT engine FROM information_schema.tables "
-                "WHERE table_schema = DATABASE() AND table_name = %s",
-                table,
-            )
+            with engine.connect() as connection:
+                engine_used = connection.scalar(
+                    text(
+                        "SELECT engine FROM information_schema.tables "
+                        "WHERE table_schema = DATABASE() AND table_name = :table"
+                    ),
+                    {"table": table},
+                )
             self.assertEqual(
                 engine_used, "InnoDB", "MySQL storage engine for table %s should be InnoDB" % table
             )
