@@ -65,6 +65,11 @@ class XMLRPCDispatcher(SimpleXMLRPCDispatcher, XMLRPCDocGenerator):
 class LimitedRequest(Request):
     max_content_length = 10 * 1024 * 1024  # 10MB
 
+    def on_json_loading_failed(self, e):
+        if e is None:
+            return None
+        return super().on_json_loading_failed(e)
+
 
 class WSGIApplication:
     def __init__(self, proxy):
