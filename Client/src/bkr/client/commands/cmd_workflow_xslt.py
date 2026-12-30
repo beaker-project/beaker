@@ -478,7 +478,7 @@ class JobConfig:
                             break
                         if self.xslt_name is not None and n.attrib.get("name") is not None:
                             # If looking for a named XSLT template
-                            if n.prop("name") == self.xslt_name:
+                            if n.get("name") == self.xslt_name:
                                 self.xsltfile = get_node_text(n)
                                 break
                 else:

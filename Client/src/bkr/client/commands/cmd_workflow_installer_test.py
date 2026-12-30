@@ -336,7 +336,7 @@ class Workflow_Installer_Test(BeakerWorkflow):
             try:
                 job = self.hub.jobs.upload(jobxml)
             except Exception as ex:
-                sys.stderr.write(ex)
+                sys.stderr.write("%s\n" % ex)
                 sys.exit(1)
             else:
                 print("Submitted: %s" % job)

@@ -3,6 +3,8 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
+import os
+import tempfile
 import unittest
 from datetime import date
 from io import StringIO
@@ -117,6 +119,40 @@ class DescTest(unittest.TestCase):
             """\n            \t@echo "Description:     Test for BZ#1234567 (I ran \\`rm -rf ~\\` and everything's gone suddenly)" >> $(METADATA)""",
             desc.formatMakefileLine(),
         )
+
+
+class MakefileTest(unittest.TestCase):
+    def parse(self, *metadata):
+        lines = ["export TEST=/tools/make/Regression/smoke", "export TESTVERSION=1.2", ""]
+        lines.append("$(METADATA): Makefile")
+        lines.extend('\t@echo "%s" >> $(METADATA)' % line for line in metadata)
+        lines.extend(["", "\trhts-lint $(METADATA)", ""])
+        with tempfile.TemporaryDirectory() as directory:
+            path = os.path.join(directory, "Makefile")
+            with open(path, "w") as makefile:
+                makefile.write("\n".join(lines))
+            return wizard.Options(["beaker-wizard", path], load_user_prefs=False)
+
+    def test_reads_values(self):
+        options = self.parse(
+            "Owner:        Jane Doe <jane@example.com>",
+            "Description:  Smoke test",
+            "Architectures: x86_64",
+            "Architectures: aarch64",
+            "Bug:          123456",
+            "Custom:       kept",
+        )
+        self.assertEqual(options.opt.author, "Jane Doe")
+        self.assertEqual(options.opt.email, "jane@example.com")
+        self.assertEqual(options.opt.desc, "Smoke test")
+        self.assertEqual(options.opt.archs, ["x86_64", "aarch64"])
+        self.assertEqual(options.opt.bug, ["123456"])
+        self.assertEqual(options.opt.version, "1.2")
+        self.assertIn("Custom", options.makefile.unknown)
+
+    def test_owner_is_optional(self):
+        options = self.parse("Description:  Smoke test")
+        self.assertEqual(options.opt.desc, "Smoke test")
 
 
 class ReleasesTest(unittest.TestCase):
