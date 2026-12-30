@@ -6,7 +6,7 @@
 from flask import redirect, render_template, request
 from formencode.variabledecode import variable_decode
 
-from bkr.server.api.distros import can_tag_distros, describe_distro, list_distros
+from bkr.server.api.distros import describe_distro, list_distros
 from bkr.server.app import app
 from bkr.server.flask_util import (
     NotFound404,
@@ -53,12 +53,13 @@ def render_distros_page():
 
 
 def render_distro_page(distro):
+    data = describe_distro(distro)
     return render_template(
         "distro.html",
         value=distro,
-        distro=describe_distro(distro),
+        distro=data,
         distro_url=url("/distros/%s" % distro.id),
-        can_edit=can_tag_distros(),
+        can_edit=data["can_edit"],
     )
 
 
