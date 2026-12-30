@@ -16,7 +16,7 @@ import os
 import sys
 
 from bkr.common import __version__
-from bkr.server import assets, config, identity
+from bkr.server import config, identity
 from bkr.server.app import app
 from bkr.server.database import session
 
@@ -124,26 +124,11 @@ import bkr.server.tasks
 import bkr.server.template_context
 import bkr.server.user
 
+# If rlimit_as is defined in the config file then set the limit here.
+if config.get("rlimit_as"):
+    import resource
 
-@app.before_first_request
-def init():
-    # If rlimit_as is defined in the config file then set the limit here.
-    if config.get("rlimit_as"):
-        import resource
-
-        resource.setrlimit(resource.RLIMIT_AS, (config.get("rlimit_as"), config.get("rlimit_as")))
-
-    # Build assets. If assets.auto_build is True in the config, this will also
-    # happen on page request. Otherwise, it only happens once at startup here.
-    assets.get_asset_urls()
-
-    # Global device class list... a terrible hack, desperately needs deleting
-    from bkr.server import model
-
-    with session.begin():
-        model.device_classes = [c.device_class for c in model.DeviceClass.query]
-
-    log.debug("Application initialised")
+    resource.setrlimit(resource.RLIMIT_AS, (config.get("rlimit_as"), config.get("rlimit_as")))
 
 
 # NOTE: order of before_request/after_request functions is important!

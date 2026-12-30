@@ -199,7 +199,7 @@ class CurrentIdentity:
 
         :rtype: User or None
         """
-        if flask._app_ctx_stack.top is None:
+        if not flask.has_app_context():
             raise RequestRequiredException()
         return getattr(flask.g, "_beaker_validated_user", None)
 
@@ -221,7 +221,7 @@ class CurrentIdentity:
 
     @property
     def proxied_by_user(self):
-        if flask._app_ctx_stack.top is None:
+        if not flask.has_app_context():
             raise RequestRequiredException()
         return getattr(flask.g, "_beaker_proxied_by_user", None)
 

@@ -45,7 +45,7 @@ def page_context():
     return {
         "beaker_version": beaker_version(),
         "css_urls": [url(css_url) for css_url in assets["css"]],
-        "device_classes": model.device_classes,
+        "device_classes": [c.device_class for c in model.DeviceClass.query],
         "flash_message": request.cookies.get("tg_flash"),
         "identity": identity.current,
         "js_urls": [url("/static/javascript/jquery-2.0.2.min.js")]
