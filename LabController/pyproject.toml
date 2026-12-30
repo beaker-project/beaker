@@ -8,7 +8,7 @@ version = "29.3"
 description = "Daemons for controlling a Beaker lab"
 license = {text = "GPL-2.0-or-later"}
 authors = [{name = "Red Hat, Inc.", email = "beaker-devel@lists.fedorahosted.org"}]
-requires-python = ">=3.9"
+requires-python = ">=3.12"
 dependencies = [
     "Flask",
 ]

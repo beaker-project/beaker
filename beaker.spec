@@ -1,4 +1,4 @@
-%if 0%{?rhel} == 9
+%if 0%{?rhel} >= 10
 %bcond_without server
 %else
 %bcond_with server
@@ -11,6 +11,9 @@
 # but that is not usable for the RPM Version because it sorts higher than
 # 0.15.0, so the RPM will have Version 0.15.0 and Release 0.rc1 in that case.
 %global upstream_version 29.3
+
+# Selenium is not packaged in EL10.
+%global __requires_exclude ^python3.*dist\\(selenium\\)$
 
 Name:           beaker
 Version:        29.3
@@ -75,7 +78,7 @@ Requires:       python3-jinja2
 # beaker-wizard was moved from rhts-devel to here in 4.52
 Conflicts:      rhts-devel < 4.52
 
-%if 0%{?rhel} >= 9
+%if 0%{?rhel} >= 10
 BuildRequires:  createrepo_c
 BuildRequires:  ipxe-bootimgs
 BuildRequires:  syslinux
@@ -92,7 +95,6 @@ BuildRequires:  python3-netaddr
 BuildRequires:  python3-itsdangerous
 BuildRequires:  python3-decorator
 BuildRequires:  python3-flask
-BuildRequires:  python3-simplejson
 BuildRequires:  python3-passlib
 BuildRequires:  python3-alembic
 BuildRequires:  python3-daemon
@@ -100,9 +102,6 @@ BuildRequires:  python3-jinja2
 BuildRequires:  python3-gssapi
 BuildRequires:  python3-configobj
 BuildRequires:  python3-formencode
-%endif
-%if %{with server}
-BuildRequires:  python3-sphinxcontrib-httpdomain
 %endif
 
 %if %{with server}
@@ -151,7 +150,6 @@ Requires:       python3-rdflib
 Requires:       python3-requests
 Requires:       python3-requests-kerberos
 Requires:       python3-rpm
-Requires:       python3-simplejson
 Requires:       python3-sqlalchemy
 BuildRequires:  systemd
 BuildRequires:  pkgconfig(systemd)
@@ -167,18 +165,17 @@ Summary:        Integration tests for Beaker
 Group:          Applications/Internet
 Requires:       %{name}-common = %{version}-%{release}
 Requires:       %{name}-server = %{version}-%{release}
-Requires:       /usr/bin/Xvfb
 Requires:       lsof
 Requires:       openldap-servers
 Requires:       nss_wrapper
 Requires:       %{name}-client = %{version}-%{release}
 Requires:       %{name}-lab-controller = %{version}-%{release}
 Requires:       chromedriver
+Requires:       python3-aiosmtpd
 Requires:       python3-gunicorn
 Requires:       python3-pytest
 Requires:       python3-requests
 Requires:       python3-requests-kerberos
-Requires:       python3-selenium
 %endif
 
 %package lab-controller

@@ -1,5 +1,5 @@
 [tool.ruff]
-target-version = "py39"
+target-version = "py312"
 line-length = 100
 extend-exclude = ["Server/assets"]
 
@@ -22,6 +22,6 @@ known-first-party = ["bkr"]
 include = ["Client", "Common", "LabController"]
 
 [tool.ty.environment]
-python-version = "3.9"
+python-version = "3.12"
 python-platform = "linux"
 extra-paths = ["Client/src", "Common", "LabController/src"]

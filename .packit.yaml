@@ -13,13 +13,12 @@ notifications:
     successful_build: false
 
 jobs:
-  - &copr_rhel_9_10
+  - &copr_rhel_10
     job: copr_build
     trigger: pull_request
     targets:
-      - epel-9-x86_64
       - epel-10-x86_64
-    identifier: rhel_9_10
+    identifier: rhel_10
 
   - &copr_fedora
     job: copr_build
@@ -29,7 +28,7 @@ jobs:
     identifier: fedora
     osh_diff_scan_after_copr_build: false
 
-  - <<: *copr_rhel_9_10
+  - <<: *copr_rhel_10
     trigger: commit
     branch: python-3
 

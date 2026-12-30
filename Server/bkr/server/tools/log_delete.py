@@ -139,7 +139,7 @@ def log_delete(print_logs=False, dry=False, limit=None):
         session.begin()
         for job in Job.query.filter(Job.is_expired).limit(limit):
             logger.info("Deleting expired job %s", job.id)
-            job.deleted = datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None)
+            job.deleted = datetime.datetime.now(datetime.UTC).replace(tzinfo=None)
         if not dry:
             session.commit()
         else:

@@ -360,7 +360,7 @@ def retry_request_decorator(transport_class):
                     return result
                 except KeyboardInterrupt:
                     raise
-                except (OSError, socket.herror, socket.gaierror, socket.timeout) as ex:
+                except (TimeoutError, OSError, socket.herror, socket.gaierror) as ex:
                     if hasattr(self, "close"):
                         self.close()
                     if i >= self.retry_count:
