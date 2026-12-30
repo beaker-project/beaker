@@ -1,0 +1,22 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "beaker-integration-tests"
+version = "29.3"
+description = "Integration tests for Beaker"
+license = {text = "GPL-2.0-or-later"}
+authors = [{name = "Red Hat, Inc.", email = "beaker-devel@lists.fedorahosted.org"}]
+requires-python = ">=3.9"
+dependencies = [
+    "beaker-client",
+    "beaker-server",
+    "selenium",
+]
+
+[project.urls]
+Homepage = "https://beaker-project.org/"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/bkr"]

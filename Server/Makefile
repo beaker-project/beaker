@@ -1,19 +1,48 @@
 # License: GPL v2 or later
 # Copyright Red Hat Inc. 2008
 
+UNIT_DIR := $(shell pkg-config --variable systemdsystemunitdir systemd || echo /usr/lib/systemd/system)
+TMPFILES_DIR := $(shell pkg-config --variable tmpfilesdir systemd || echo /usr/lib/tmpfiles.d)
+
 .PHONY: build
 build:
-	env PYTHONPATH=../Common$${PYTHONPATH:+:$$PYTHONPATH} \
-	    python3 setup.py build --install-data=/usr/share/
+	rm -rf build
+	python3 -m pip wheel --no-deps --no-build-isolation --no-cache-dir --wheel-dir build .
 
 .PHONY: install
 install: build
-	python3 setup.py install -O1 --skip-build \
-            --install-data=/usr/share --root $(DESTDIR)
+	python3 -m pip install --no-deps --no-index --no-warn-script-location --ignore-installed \
+	    --root $(DESTDIR) --prefix /usr --find-links build beaker-server
+	install -m0755 -d $(DESTDIR)/etc/beaker \
+	    $(DESTDIR)/run/beaker \
+	    $(DESTDIR)/var/log/beaker \
+	    $(DESTDIR)/var/cache/beaker/assets \
+	    $(DESTDIR)/var/lib/beaker \
+	    $(DESTDIR)/var/www/beaker/logs \
+	    $(DESTDIR)/var/www/beaker/rpms \
+	    $(DESTDIR)/var/www/beaker/repos \
+	    $(DESTDIR)/usr/share/bkr/server/assets
+	install -m0644 server.cfg $(DESTDIR)/etc/beaker
+	install -m0755 -d $(DESTDIR)/etc/httpd/conf.d
+	install -m0644 apache/beaker-server.conf $(DESTDIR)/etc/httpd/conf.d
+	install -m0755 -d $(DESTDIR)/etc/cron.d
+	install -m0644 cron.d/beaker $(DESTDIR)/etc/cron.d
+	install -m0755 -d $(DESTDIR)/etc/rsyslog.d
+	install -m0644 rsyslog.d/beaker-server.conf $(DESTDIR)/etc/rsyslog.d
+	install -m0755 -d $(DESTDIR)/etc/logrotate.d
+	install -m0644 logrotate.d/beaker $(DESTDIR)/etc/logrotate.d
+	install -m0644 apache/*.wsgi $(DESTDIR)/usr/share/bkr
+	cp -r bkr/server/static $(DESTDIR)/usr/share/bkr/server
+	cd assets && env PYTHONPATH=..:../../Common$${PYTHONPATH:+:$$PYTHONPATH} \
+	    python3 -c 'from bkr.server import assets; print("\n".join(assets.list_asset_sources(".")))' \
+	    | xargs -I{} install -D -m0644 {} $(DESTDIR)/usr/share/bkr/server/assets/{}
+	install -m0755 -d $(DESTDIR)$(UNIT_DIR)
+	install -m0644 systemd/beakerd.service $(DESTDIR)$(UNIT_DIR)
+	install -m0755 -d $(DESTDIR)$(TMPFILES_DIR)
+	install -m0644 tmpfiles.d/beaker-server.conf $(DESTDIR)$(TMPFILES_DIR)
 
 .PHONY: clean
 clean:
-	python3 setup.py clean
 	rm -rf build
 
 .PHONY: check

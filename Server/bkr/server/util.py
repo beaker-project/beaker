@@ -51,7 +51,7 @@ def load_config(configfile=None):
         pass
     elif 'BEAKER_CONFIG_FILE' in os.environ:
         configfile = os.environ['BEAKER_CONFIG_FILE']
-    elif os.path.exists(os.path.join(setupdir, 'setup.py')) \
+    elif os.path.exists(os.path.join(setupdir, 'pyproject.toml')) \
             and os.path.exists(os.path.join(setupdir, 'dev.cfg')):
         configfile = os.path.join(setupdir, 'dev.cfg')
     elif os.path.exists(os.path.join(curdir, 'beaker.cfg')):

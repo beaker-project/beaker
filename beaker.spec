@@ -42,7 +42,6 @@ Source15:       https://github.com/jsmreese/moment-duration-format/archive/8d0bf
 
 BuildArch:      noarch
 BuildRequires:  make
-BuildRequires:  python3-setuptools
 BuildRequires:  python3-hatchling
 BuildRequires:  python3-pip
 BuildRequires:  python3-pytest
@@ -362,7 +361,7 @@ chmod go-w %{_localstatedir}/log/%{name}/*.log >/dev/null 2>&1 || :
 %dir %{_sysconfdir}/%{name}
 %doc documentation/_build/text/whats-new/
 %{python3_sitelib}/bkr/server/
-%{python3_sitelib}/beaker_server-*.egg-info/
+%{python3_sitelib}/beaker_server-*.dist-info/
 %{_bindir}/beaker-init
 %{_bindir}/beaker-usage-reminder
 %{_bindir}/beaker-log-delete
@@ -403,7 +402,7 @@ chmod go-w %{_localstatedir}/log/%{name}/*.log >/dev/null 2>&1 || :
 %if %{with server}
 %files integration-tests
 %{python3_sitelib}/bkr/inttest/
-%{python3_sitelib}/beaker_integration_tests-*.egg-info/
+%{python3_sitelib}/beaker_integration_tests-*.dist-info/
 %{_datadir}/beaker-integration-tests
 %endif
 
@@ -453,7 +452,7 @@ chmod go-w %{_localstatedir}/log/%{name}/*.log >/dev/null 2>&1 || :
 %config(noreplace) %{_sysconfdir}/logrotate.d/beaker
 
 %{python3_sitelib}/bkr/labcontroller/
-%{python3_sitelib}/beaker_lab_controller-*.egg-info/
+%{python3_sitelib}/beaker_lab_controller-*.dist-info/
 
 %files lab-controller-addDistro
 %{_var}/lib/%{name}/addDistro.sh
