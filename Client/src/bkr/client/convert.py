@@ -54,7 +54,7 @@ class Convert:
         require = None
         requires_search = re.compile(r"([^\s]+)\s+([^\s]+)\s+([^\s]+)")
         if requires_search.match(requires):
-            (dummy, key, op, value, dummy) = requires_search.split(requires)
+            (_, key, op, value, *_) = requires_search.split(requires)
             if key in ["ARCH", "FAMILY", "NAME", "VARIANT", "METHOD"]:
                 require = self.doc.createElement("distro_%s" % key.lower())
                 require.setAttribute("value", "%s" % value)
@@ -86,7 +86,7 @@ class Convert:
         require = None
         requires_search = re.compile(r"([^\s]+)\s+([^\s]+)\s+([^\s]+)")
         if requires_search.match(requires):
-            (dummy, key, op, value, dummy) = requires_search.split(requires)
+            (_, key, op, value, *_) = requires_search.split(requires)
             if key == "ARCH":
                 require = self.doc.createElement("arch")
             elif key == "LABCONTROLLER":

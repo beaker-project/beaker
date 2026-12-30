@@ -960,7 +960,7 @@ class System(DeclarativeMappedObject, ActivityMixin):
         reservation = self.open_reservation
         return reservation and reservation.type == "manual" and user and self.user == user
 
-    def unreserve_manually_reserved(self, *args, **kw):
+    def unreserve_manually_reserved(self, service):
         open_reservation = self.open_reservation
         if not open_reservation:
             raise BX("System %s is not currently reserved" % self.fqdn)
@@ -968,7 +968,7 @@ class System(DeclarativeMappedObject, ActivityMixin):
         if reservation_type == "recipe":
             recipe_id = open_reservation.recipe.id
             raise BX("Currently running R:%s" % recipe_id)
-        self.unreserve(reservation=open_reservation, *args, **kw)
+        self.unreserve(service=service, reservation=open_reservation)
         return open_reservation
 
     def install_options(self, arch, osmajor, osminor):
