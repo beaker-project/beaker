@@ -29,7 +29,7 @@ log = logging.getLogger(__name__)
 # Taken from rhmsg
 class TimeoutHandler(MessagingHandler):
     def __init__(self, url, conf, msgs, *args, **kws):
-        super(TimeoutHandler, self).__init__(*args, **kws)
+        super().__init__(*args, **kws)
         self.url = url
         self.conf = conf
         self.msgs = msgs

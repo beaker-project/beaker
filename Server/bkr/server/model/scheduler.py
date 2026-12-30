@@ -83,7 +83,7 @@ class RecipeActivity(Activity):
         return "Recipe: %s" % self.object.id
 
     def __json__(self):
-        result = super(RecipeActivity, self).__json__()
+        result = super().__json__()
         result['recipe'] = {
             'id': self.object.id,
             't_id': self.object.t_id,
@@ -109,7 +109,7 @@ class RecipeSetActivity(Activity):
         return "RecipeSet: %s" % self.object.id
 
     def __json__(self):
-        result = super(RecipeSetActivity, self).__json__()
+        result = super().__json__()
         result['recipeset'] = {
             'id': self.object.id,
             't_id': self.object.t_id,
@@ -190,7 +190,7 @@ class JobActivity(Activity):
         return "Job: %s" % self.object.id
 
     def __json__(self):
-        result = super(JobActivity, self).__json__()
+        result = super().__json__()
         result['job'] = {'id': self.object.id, 't_id': self.object.t_id}
         return result
 
@@ -303,11 +303,11 @@ class Log(DeclarativeMappedObject):
 
     @classmethod
     def lazy_create(cls, path=None, **kwargs):
-        return super(Log, cls).lazy_create(path=cls._normalized_path(path), **kwargs)
+        return super().lazy_create(path=cls._normalized_path(path), **kwargs)
 
     def __init__(self, path=None, filename=None,
                  server=None, basepath=None, parent=None):
-        super(Log, self).__init__()
+        super().__init__()
         self.parent = parent
         self.path = self._normalized_path(path)
         self.filename = filename
@@ -631,7 +631,7 @@ class Job(TaskBase, ActivityMixin):
 
     def __init__(self, ttasks=0, owner=None, whiteboard=None,
                  retention_tag=None, product=None, group=None, submitter=None):
-        super(Job, self).__init__()
+        super().__init__()
         self.ttasks = ttasks
         self.owner = owner
         if submitter is None:
@@ -1294,7 +1294,7 @@ class JobCc(DeclarativeMappedObject):
     email_address = Column(Unicode(255), primary_key=True, index=True)
 
     def __init__(self, email_address):
-        super(JobCc, self).__init__()
+        super().__init__()
         self.email_address = email_address
 
 
@@ -1313,7 +1313,7 @@ class Product(DeclarativeMappedObject):
         return value
 
     def __init__(self, name):
-        super(Product, self).__init__()
+        super().__init__()
         self.name = name
 
     def __repr__(self):
@@ -1379,7 +1379,7 @@ class RetentionTag(BeakerTag):
     jobs = relationship(Job, back_populates='retention_tag', cascade_backrefs=False)
 
     def __init__(self, tag, is_default=False, **kwargs):
-        super(RetentionTag, self).__init__(tag=tag, **kwargs)
+        super().__init__(tag=tag, **kwargs)
         self.set_default_val(is_default)
 
     @classmethod
@@ -1494,7 +1494,7 @@ class RecipeSet(TaskBase, ActivityMixin):
     stop_types = ['abort', 'cancel']
 
     def __init__(self, ttasks=0, priority=None):
-        super(RecipeSet, self).__init__()
+        super().__init__()
         self.ttasks = ttasks
         self.priority = priority
 
@@ -1919,7 +1919,7 @@ class Recipe(TaskBase, ActivityMixin):
     activity_type = RecipeActivity
 
     def __init__(self, ttasks=0):
-        super(Recipe, self).__init__()
+        super().__init__()
         self.ttasks = ttasks
 
     def crypt_root_password(self):
@@ -2900,7 +2900,7 @@ class GuestRecipe(Recipe):
     systemtype = 'Virtual'
 
     def to_json(self, include_hostrecipe=True, **kwargs):
-        data = super(GuestRecipe, self).to_json(**kwargs)
+        data = super().to_json(**kwargs)
         data['guestname'] = self.guestname
         data['guestargs'] = self.guestargs
         if include_hostrecipe:
@@ -2910,7 +2910,7 @@ class GuestRecipe(Recipe):
         return data
 
     def to_xml(self, clone=False, **kwargs):
-        node = super(GuestRecipe, self).to_xml(clone=clone, **kwargs)
+        node = super().to_xml(clone=clone, **kwargs)
         # Note that node may be either a job element or a guestrecipe element,
         # depending on the value of include_enclosing_job kwarg.
         if node.tag != self.xml_element_name:
@@ -2954,7 +2954,7 @@ class GuestRecipe(Recipe):
         if self.resource and not clone:
             recipe.set('system', '%s' % self.hostrecipe.resource.fqdn)
         recipe.append(guestrecipe)
-        job = super(GuestRecipe, self)._add_to_job_element(recipe, clone)
+        job = super()._add_to_job_element(recipe, clone)
         return job
 
     def _get_distro_requires(self):
@@ -2992,7 +2992,7 @@ class MachineRecipe(Recipe):
     systemtype = 'Machine'
 
     def to_json(self, include_guests=True, **kwargs):
-        data = super(MachineRecipe, self).to_json(**kwargs)
+        data = super().to_json(**kwargs)
         if include_guests:
             data['guest_recipes'] = [g.to_json(include_hostrecipe=False,
                                                include_recipeset=False,
@@ -3001,7 +3001,7 @@ class MachineRecipe(Recipe):
         return data
 
     def to_xml(self, clone=False, include_enclosing_job=True, **kwargs):
-        recipe = super(MachineRecipe, self).to_xml(clone=clone,
+        recipe = super().to_xml(clone=clone,
                                                    include_enclosing_job=include_enclosing_job,
                                                    **kwargs)
         # insert <guestrecipe>s at the top above other child elements
@@ -3689,7 +3689,7 @@ class RecipeTaskParam(DeclarativeMappedObject):
     value = Column(UnicodeText)
 
     def __init__(self, name, value):
-        super(RecipeTaskParam, self).__init__()
+        super().__init__()
         self.name = name
         self.value = value
 
@@ -3720,7 +3720,7 @@ class RecipeRepo(DeclarativeMappedObject):
     url = Column(Unicode(1024))
 
     def __init__(self, name, url):
-        super(RecipeRepo, self).__init__()
+        super().__init__()
         self.name = name
         self.url = url
 
@@ -3743,7 +3743,7 @@ class RecipeKSAppend(DeclarativeMappedObject):
     ks_append = Column(UnicodeText)
 
     def __init__(self, ks_append):
-        super(RecipeKSAppend, self).__init__()
+        super().__init__()
         self.ks_append = ks_append
 
     def to_xml(self):
@@ -3814,7 +3814,7 @@ class RecipeTaskResult(TaskBase):
 
     def __init__(self, recipetask=None, path=None, result=None,
                  score=None, log=None):
-        super(RecipeTaskResult, self).__init__()
+        super().__init__()
         self.recipetask = recipetask
         self.path = path
         self.result = result
@@ -4022,7 +4022,7 @@ class SystemResource(RecipeResource):
     __mapper_args__ = {'polymorphic_identity': ResourceType.system}
 
     def __init__(self, system):
-        super(SystemResource, self).__init__()
+        super().__init__()
         self.system = system
         self.fqdn = system.fqdn
 
@@ -4032,7 +4032,7 @@ class SystemResource(RecipeResource):
             self.reservation)
 
     def __json__(self):
-        data = super(SystemResource, self).__json__()
+        data = super().__json__()
         data['system'] = self.system
         return data
 
@@ -4097,7 +4097,7 @@ class VirtResource(RecipeResource):
 
     def __init__(self, instance_id, network_id, subnet_id, router_id, floating_ip,
                  lab_controller):
-        super(VirtResource, self).__init__()
+        super().__init__()
         if isinstance(instance_id, str):
             instance_id = uuid.UUID(instance_id)
         self.instance_id = instance_id
@@ -4143,7 +4143,7 @@ class VirtResource(RecipeResource):
             self.lab_controller)
 
     def __json__(self):
-        data = super(VirtResource, self).__json__()
+        data = super().__json__()
         data['instance_id'] = str(self.instance_id)
         data['floating_ip'] = str(self.floating_ip)
         data['instance_created'] = self.instance_created

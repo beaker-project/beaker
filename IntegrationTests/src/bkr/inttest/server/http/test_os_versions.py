@@ -160,7 +160,7 @@ class OSMajorsTest(OSVersionsHTTPTestCase):
 class OSMajorInstallOptionsTest(OSVersionsHTTPTestCase):
 
     def setUp(self):
-        super(OSMajorInstallOptionsTest, self).setUp()
+        super().setUp()
         login(self.s)
 
     def put(self, entries):

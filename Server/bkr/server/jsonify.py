@@ -24,7 +24,7 @@ class GenericJSON(JSONEncoder):
         if hasattr(obj, '_sa_class_manager'):
             return dict((k, v) for k, v in obj.__dict__.items()
                         if not k.startswith('_sa_'))
-        return super(GenericJSON, self).default(obj)
+        return super().default(obj)
 
 
 _instance = GenericJSON()

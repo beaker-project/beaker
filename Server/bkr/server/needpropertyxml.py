@@ -1325,14 +1325,14 @@ class XmlHost(XmlAnd):
     def virtualisable(self):
         if self.force:
             return False
-        return super(XmlHost, self).virtualisable()
+        return super().virtualisable()
 
     # Physical Beaker systems are expected to have at least one disk of a sane
     # size, so recipes will often not bother including a requirement on disk
     # size. But OpenStack flavors can have no disk at all or really small disk,
     # so we filter those out here.
     def filter_openstack_flavors(self, flavors, lab_controller):
-        result = super(XmlHost, self).filter_openstack_flavors(flavors, lab_controller)
+        result = super().filter_openstack_flavors(flavors, lab_controller)
         # 10G is sufficient for most of current distributions supported by Beaker
         return [flavor for flavor in result if flavor.disk >= 10]
 

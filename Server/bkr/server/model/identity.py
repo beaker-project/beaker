@@ -60,7 +60,7 @@ class GroupActivity(Activity):
         return "Group: %s" % self.object.display_name
 
     def __json__(self):
-        result = super(GroupActivity, self).__json__()
+        result = super().__json__()
         result['group'] = self.object
         return result
 
@@ -78,7 +78,7 @@ class UserActivity(Activity):
         return "User: %s" % self.object.display_name
 
     def __json__(self):
-        result = super(UserActivity, self).__json__()
+        result = super().__json__()
         result['object'] = self.object
         return result
 
@@ -974,7 +974,7 @@ class Permission(DeclarativeMappedObject):
         return cls.query.filter(cls.permission_name == permission_name).one()
 
     def __init__(self, permission_name):
-        super(Permission, self).__init__()
+        super().__init__()
         self.permission_name = permission_name
 
     def __unicode__(self):
@@ -993,7 +993,7 @@ class SSHPubKey(DeclarativeMappedObject):
     ident = Column(Unicode(255), nullable=False)
 
     def __init__(self, keytype, pubkey, ident):
-        super(SSHPubKey, self).__init__()
+        super().__init__()
         self.keytype = keytype
         self.pubkey = pubkey
         self.ident = ident

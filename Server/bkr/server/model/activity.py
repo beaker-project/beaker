@@ -40,7 +40,7 @@ class Activity(DeclarativeMappedObject):
         constructor will override it with something more specific (such as the 
         name of an external service) if appropriate.
         """
-        super(Activity, self).__init__(**kw)
+        super().__init__(**kw)
         self.user = user
         self.service = service
         try:

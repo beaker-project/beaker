@@ -26,7 +26,7 @@ class ConfigItem(DeclarativeMappedObject):
 
     @classmethod
     def lazy_create(cls, name, description, numeric):
-        return super(ConfigItem, cls).lazy_create(name=name,
+        return super().lazy_create(name=name,
                 _extra_attrs=dict(description=description, numeric=numeric))
 
     @classmethod
@@ -90,7 +90,7 @@ class ConfigValueString(DeclarativeMappedObject):
     value = Column(TEXT, nullable=True)
 
     def __init__(self, config_item, value, user, valid_from=None):
-        super(ConfigValueString, self).__init__()
+        super().__init__()
         self.config_item = config_item
         self.value = value
         self.user = user
@@ -120,7 +120,7 @@ class ConfigValueInt(DeclarativeMappedObject):
     value = Column(Integer, nullable=True)
 
     def __init__(self, config_item, value, user, valid_from=None):
-        super(ConfigValueInt, self).__init__()
+        super().__init__()
         self.config_item = config_item
         self.value = value
         self.user = user

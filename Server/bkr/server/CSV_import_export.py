@@ -362,7 +362,7 @@ class CSV_System_id(CSV_System):
 
     def __init__(self, system):
         self.id = system.id
-        super(CSV_System_id, self).__init__(system)
+        super().__init__(system)
 
     @classmethod
     def query(cls):

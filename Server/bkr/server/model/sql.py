@@ -29,7 +29,7 @@ class ConditionalInsert(Insert):
         """
         values = dict(unique_values)
         values.update(extra_values)
-        super(ConditionalInsert, self).__init__(table, values)
+        super().__init__(table, values)
         self.unique_condition = and_(*[col == value
                 for col, value in unique_values.items()])
 
