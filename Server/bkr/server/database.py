@@ -5,13 +5,9 @@
 # (at your option) any later version.
 
 from sqlalchemy import MetaData, create_engine
-from sqlalchemy import __version__ as _sqlalchemy_version
 from sqlalchemy.orm import scoped_session, create_session
 
 metadata = MetaData()
-
-_SQLALCHEMY_GE_14 = tuple(
-    int(part) for part in _sqlalchemy_version.split('.')[:2]) >= (1, 4)
 
 
 def bind_metadata():
@@ -40,23 +36,10 @@ session = scoped_session(_make_session)
 
 
 def session_connection(mapper):
-    # SQLAlchemy 1.4 dropped the positional mapper argument to
-    # Session.connection() in favor of bind_arguments.
-    if _SQLALCHEMY_GE_14:
-        return session.connection(bind_arguments={'mapper': mapper})
-    return session.connection(mapper)
-
-
-def relationship_overlaps(names):
-    if _SQLALCHEMY_GE_14:
-        return {'overlaps': names}
-    return {}
+    return session.connection(bind_arguments={'mapper': mapper})
 
 
 def query_with_lockmode(query, mode):
-    # SQLAlchemy 1.4 removed Query.with_lockmode in favor of with_for_update.
-    if not _SQLALCHEMY_GE_14:
-        return query.with_lockmode(mode)
     if not mode:
         return query
     if mode == 'read':

@@ -33,7 +33,7 @@ from sqlalchemy.orm.exc import NoResultFound
 from sqlalchemy.sql import select, union, and_, or_, not_, func, exists, delete
 from bkr.server.util import url
 from bkr.server.config import get
-from bkr.server.database import session, session_connection, relationship_overlaps
+from bkr.server.database import session, session_connection
 
 from bkr.common.helpers import makedirs_ignore
 from bkr.server import identity, metrics, mail
@@ -1895,14 +1895,14 @@ class Recipe(TaskBase, ActivityMixin):
     resource = relationship('RecipeResource', uselist=False, back_populates='recipe')
     watchdog = relationship(Watchdog, uselist=False,
                             cascade='all, delete, delete-orphan',
-                            **relationship_overlaps('recipe'))
+                            overlaps='recipe')
     systems = relationship(System, secondary=system_recipe_map,
                            back_populates='queued_recipes')
     dyn_systems = dynamic_loader(System, secondary=system_recipe_map,
-                                 **relationship_overlaps('systems,queued_recipes,dyn_queued_recipes'))
+                                 overlaps='systems,queued_recipes,dyn_queued_recipes')
     tasks = relationship('RecipeTask', back_populates='recipe')
     dyn_tasks = relationship('RecipeTask', lazy='dynamic',
-                             **relationship_overlaps('tasks,recipe'))
+                             overlaps='tasks,recipe')
     tags = relationship('RecipeTag', secondary=recipe_tag_map,
                         back_populates='recipes')
     repos = relationship('RecipeRepo')
@@ -3272,7 +3272,7 @@ class RecipeTask(TaskBase):
     logs = relationship(LogRecipeTask, back_populates='parent',
                         cascade='all, delete-orphan')
     watchdog = relationship(Watchdog, uselist=False,
-                            **relationship_overlaps('recipetask'))
+                            overlaps='recipetask')
 
     result_types = ['pass_', 'warn', 'fail', 'panic', 'result_none', 'skip']
     stop_types = ['stop', 'abort', 'cancel']

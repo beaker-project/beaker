@@ -15,7 +15,7 @@ import lxml.etree
 from sqlalchemy import (Table, Column, ForeignKey, UniqueConstraint, Index,
         Integer, Unicode, UnicodeText, DateTime, String, Boolean, Numeric, Float,
         BigInteger, VARCHAR, TEXT, event, Date)
-from sqlalchemy.sql import select, and_, or_, not_, case, func, exists
+from sqlalchemy.sql import select, and_, or_, not_, case, func, exists, true
 from sqlalchemy.exc import InvalidRequestError
 from sqlalchemy.orm import (mapper, relationship, synonym,
         column_property, dynamic_loader, contains_eager, validates,
@@ -28,8 +28,7 @@ from bkr.common.helpers import ensure_binary, ensure_text
 from bkr.server.util import url
 from bkr.server import config
 from bkr.server.config import get
-from bkr.server.database import (session, session_connection, query_with_lockmode,
-        relationship_overlaps)
+from bkr.server.database import (session, session_connection, query_with_lockmode)
 from bkr.server import identity, metrics, mail
 from bkr.server.bexceptions import (BX, InsufficientSystemPermissions,
         StaleCommandStatusException, StaleSystemUserException)
@@ -47,14 +46,6 @@ from .distrolibrary import (Arch, KernelType, OSMajor, OSVersion, Distro, Distro
 
 import urllib.parse
 
-
-try:
-    #pylint: disable=E0611
-    from sqlalchemy.sql.expression import true # SQLAlchemy 0.8+
-except ImportError:
-    from sqlalchemy.sql import text
-    def true():
-        return text('TRUE')
 
 log = logging.getLogger(__name__)
 
@@ -333,19 +324,19 @@ class System(DeclarativeMappedObject, ActivityMixin):
             order_by=[SystemActivity.__table__.c.id.desc()])
     dyn_activity = dynamic_loader(SystemActivity,
             order_by=[SystemActivity.__table__.c.id.desc()],
-            **relationship_overlaps('activity,object'))
+            overlaps='activity,object')
     command_queue = relationship(Command, back_populates='system',
             cascade='all, delete, delete-orphan',
             order_by=[Command.queue_time.desc(), Command.id.desc()])
     dyn_command_queue = dynamic_loader(Command,
             order_by=[Command.queue_time.desc(), Command.id.desc()],
-            **relationship_overlaps('command_queue,system'))
+            overlaps='command_queue,system')
     _system_ccs = relationship('SystemCc', back_populates='system',
             cascade='all, delete, delete-orphan')
     reservations = relationship(Reservation, back_populates='system',
             order_by=[Reservation.start_time.desc()])
     dyn_reservations = dynamic_loader(Reservation,
-            **relationship_overlaps('reservations,system'))
+            overlaps='reservations,system')
     open_reservation = relationship(Reservation, uselist=False, viewonly=True,
             primaryjoin=and_(id == Reservation.system_id, Reservation.finish_time == None))
     installations = relationship('Installation', back_populates='system',
@@ -355,13 +346,13 @@ class System(DeclarativeMappedObject, ActivityMixin):
             order_by=[SystemStatusDuration.start_time.desc(),
                       SystemStatusDuration.id.desc()])
     dyn_status_durations = dynamic_loader(SystemStatusDuration,
-            **relationship_overlaps('status_durations,system'))
+            overlaps='status_durations,system')
     notes = relationship('Note', back_populates='system',
             cascade='all, delete, delete-orphan', order_by='Note.created.desc()')
     queued_recipes = relationship('Recipe', back_populates='systems',
             secondary='system_recipe_map')
     dyn_queued_recipes = dynamic_loader('Recipe', secondary='system_recipe_map',
-            **relationship_overlaps('queued_recipes,systems,dyn_systems'))
+            overlaps='queued_recipes,systems,dyn_systems')
 
     custom_access_policy_id = Column(Integer,
                                      ForeignKey('system_access_policy.id',

@@ -8,7 +8,7 @@ from datetime import datetime
 from sqlalchemy import Column, Integer, Unicode
 from sqlalchemy.sql import and_
 from sqlalchemy.orm import class_mapper, relationship, dynamic_loader
-from bkr.server.database import session, relationship_overlaps
+from bkr.server.database import session
 from bkr.server.bexceptions import BeakerException, BX, \
         StaleTaskStatusException, \
         InsufficientSystemPermissions, StaleSystemUserException, \
@@ -57,7 +57,7 @@ class_mapper(Group).add_properties({
                          UserGroup.is_owner == True)),
 })
 class_mapper(LabController).add_property('dyn_systems', dynamic_loader(System,
-    **relationship_overlaps('systems,lab_controller')))
+    overlaps='systems,lab_controller'))
 class_mapper(System).add_properties({
     # The relationship to 'recipe' is complicated
     # by the polymorphism of SystemResource :-(
@@ -69,7 +69,7 @@ class_mapper(System).add_properties({
         secondary=RecipeResource.__table__.join(SystemResource.__table__),
         secondaryjoin=and_(SystemResource.__table__.c.id == RecipeResource.id,
             RecipeResource.recipe_id == Recipe.id),
-        **relationship_overlaps('system,resource,recipe')),
+        overlaps='system,resource,recipe'),
 })
 class_mapper(Reservation).add_properties({
     # The relationship to 'recipe' is complicated

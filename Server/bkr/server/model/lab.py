@@ -9,7 +9,6 @@ from sqlalchemy import (Column, ForeignKey, Integer, Unicode, Boolean,
         DateTime, event)
 from sqlalchemy.orm import relationship, synonym, validates
 from sqlalchemy.orm.exc import NoResultFound
-from bkr.server.database import relationship_overlaps
 from bkr.server.util import is_valid_fqdn
 from .base import DeclarativeMappedObject
 from .types import SystemSchedulerStatus
@@ -52,7 +51,7 @@ class LabController(DeclarativeMappedObject, ActivityMixin):
             nullable=False, unique=True)
     user = relationship(User, back_populates='lab_controller')
     write_activity = relationship(LabControllerActivity, lazy='noload',
-            **relationship_overlaps('activity,object'))
+            overlaps='activity,object')
     activity = relationship(LabControllerActivity, back_populates='object',
             cascade='all, delete',
             order_by=[LabControllerActivity.created.desc(), LabControllerActivity.id.desc()])
