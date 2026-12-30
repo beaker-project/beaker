@@ -22,6 +22,22 @@ class TaskHTTPTest(DatabaseTestCase):
             self.my_task = data_setup.create_task()
             self.normal_user = data_setup.create_user(password="secret")
 
+    def _can_disable(self, req_sess):
+        response = req_sess.get(
+            get_server_base() + "tasks/%s" % self.my_task.id,
+            headers={"Accept": "application/json"},
+        )
+        response.raise_for_status()
+        return response.json()["can_disable"]
+
+    def test_only_admin_can_disable_task(self):
+        req_sess = requests.Session()
+        self.assertIs(self._can_disable(req_sess), False)
+        requests_login(req_sess, self.normal_user.user_name, "secret")
+        self.assertIs(self._can_disable(req_sess), False)
+        requests_login(req_sess, data_setup.ADMIN_USER, data_setup.ADMIN_PASSWORD)
+        self.assertIs(self._can_disable(req_sess), True)
+
     def test_task_update_disable_successful(self):
         req_sess = requests.Session()
         requests_login(req_sess, data_setup.ADMIN_USER, data_setup.ADMIN_PASSWORD)
