@@ -1,4 +1,5 @@
 import os
+from importlib.util import find_spec
 
 extensions = [
     "sphinx.ext.autodoc",
@@ -7,7 +8,8 @@ extensions = [
     "sphinx.ext.extlinks",
 ]
 with_server = os.environ.get("BKR_SERVER") == "1"
-if with_server:
+with_server_api = with_server and find_spec("sphinxcontrib.httpdomain") is not None
+if with_server_api:
     extensions += ["sphinxcontrib.httpdomain", "sphinxcontrib.autohttp.flask"]
 master_doc = "index"
 project = "Beaker"
@@ -120,7 +122,7 @@ extlinks = {
     "issue": ("https://bugzilla.redhat.com/show_bug.cgi?id=%s", "#%s"),
 }
 
-if not with_server:
+if not with_server_api:
     exclude_patterns = ["server-api/*.rst"]
 
 # This config is also a Sphinx extension with some Beaker-specific customisations:
