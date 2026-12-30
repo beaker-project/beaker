@@ -12,14 +12,12 @@ import shutil
 import socket
 import urllib.request
 from io import BytesIO
+from pathlib import Path
 
 from bkr.common.helpers import (
     atomic_link,
     atomic_symlink,
     atomically_replaced_file,
-    makedirs_ignore,
-    siphon,
-    unlink_ignore,
 )
 from bkr.labcontroller.config import get_conf
 
@@ -54,7 +52,7 @@ def copy_ignore(path, source_file):
         raise
     try:
         logger.debug("%s didn't exist, writing it", path)
-        siphon(source_file, f)
+        shutil.copyfileobj(source_file, f)
     finally:
         f.close()
 
@@ -97,7 +95,7 @@ def copy_default_loader_images():
     # We could also copy EFI GRUB, on RHEL6 it's located at /boot/efi/EFI/redhat/grub.efi
     # ... the problem is that is either the ia32 version or the x64 version
     # depending on the architecture of the server, blerg.
-    makedirs_ignore(get_tftp_root(), mode=0o755)
+    os.makedirs(get_tftp_root(), mode=0o755, exist_ok=True)
     copy_path_ignore(os.path.join(get_tftp_root(), "pxelinux.0"), "/usr/share/syslinux/pxelinux.0")
     copy_path_ignore(os.path.join(get_tftp_root(), "menu.c32"), "/usr/share/syslinux/menu.c32")
 
@@ -107,7 +105,7 @@ def fetch_bootloader_image(fqdn, fqdn_dir, distro_tree_id, image_url):
     logger.debug("Fetching bootloader image %s for %s", image_url, fqdn)
     with atomically_replaced_file(os.path.join(fqdn_dir, "image"), binary=True) as dest:
         try:
-            siphon(urllib.request.urlopen(image_url, timeout=timeout), dest)
+            shutil.copyfileobj(urllib.request.urlopen(image_url, timeout=timeout), dest)
         except Exception as e:
             raise ImageFetchingError(image_url, distro_tree_id, e)
 
@@ -120,7 +118,7 @@ def fetch_images(distro_tree_id, kernel_url, initrd_url, fqdn):
     <get_tftp_root()>/images/<fqdn>/initrd
     """
     images_dir = os.path.join(get_tftp_root(), "images", fqdn)
-    makedirs_ignore(images_dir, 0o755)
+    os.makedirs(images_dir, 0o755, exist_ok=True)
     # Only look for fetched images if distro_tree is registered
     if distro_tree_id is not None:
         distrotree_dir = os.path.join(get_tftp_root(), "distrotrees", str(distro_tree_id))
@@ -141,13 +139,13 @@ def fetch_images(distro_tree_id, kernel_url, initrd_url, fqdn):
     logger.debug("Fetching kernel %s for %s", kernel_url, fqdn)
     with atomically_replaced_file(os.path.join(images_dir, "kernel"), binary=True) as dest:
         try:
-            siphon(urllib.request.urlopen(kernel_url, timeout=timeout), dest)
+            shutil.copyfileobj(urllib.request.urlopen(kernel_url, timeout=timeout), dest)
         except Exception as e:
             raise ImageFetchingError(kernel_url, distro_tree_id, e)
     logger.debug("Fetching initrd %s for %s", initrd_url, fqdn)
     with atomically_replaced_file(os.path.join(images_dir, "initrd"), binary=True) as dest:
         try:
-            siphon(urllib.request.urlopen(initrd_url, timeout=timeout), dest)
+            shutil.copyfileobj(urllib.request.urlopen(initrd_url, timeout=timeout), dest)
         except Exception as e:
             raise ImageFetchingError(initrd_url, distro_tree_id, e)
 
@@ -201,7 +199,7 @@ boot
 
 
 def clear_grub2(config):
-    unlink_ignore(config)
+    Path(config).unlink(missing_ok=True)
 
 
 # Bootloader config: PXE Linux for aarch64
@@ -215,10 +213,10 @@ def configure_aarch64(fqdn, kernel_options, basedir):
     """
     grub2_conf = "grub.cfg-%s" % pxe_basename(fqdn)
     pxe_base = os.path.join(basedir, "aarch64")
-    makedirs_ignore(pxe_base, mode=0o755)
+    os.makedirs(pxe_base, mode=0o755, exist_ok=True)
 
     efi_conf_dir = os.path.join(basedir, "EFI", "BOOT")
-    makedirs_ignore(efi_conf_dir, mode=0o755)
+    os.makedirs(efi_conf_dir, mode=0o755, exist_ok=True)
 
     devicetree, kernel_options = extract_arg("devicetree=", kernel_options)
     if devicetree:
@@ -261,10 +259,10 @@ def configure_armlinux(fqdn, kernel_options, basedir):
     conflict with x86 pxelinux.cfg files.
     """
     pxe_base = os.path.join(basedir, "arm")
-    makedirs_ignore(pxe_base, mode=0o755)
+    os.makedirs(pxe_base, mode=0o755, exist_ok=True)
     write_ignore(os.path.join(pxe_base, "empty"), "")
     pxe_dir = os.path.join(pxe_base, "pxelinux.cfg")
-    makedirs_ignore(pxe_dir, mode=0o755)
+    os.makedirs(pxe_dir, mode=0o755, exist_ok=True)
 
     basename = pxe_basename(fqdn)
     config = """default linux
@@ -287,7 +285,7 @@ def clear_armlinux(fqdn, basedir):
     pxe_dir = os.path.join(basedir, "arm", "pxelinux.cfg")
     basename = pxe_basename(fqdn)
     logger.debug("Removing armlinux config for %s as %s", fqdn, basename)
-    unlink_ignore(os.path.join(pxe_dir, basename))
+    Path(pxe_dir, basename).unlink(missing_ok=True)
     # XXX Should we save a default config, the way we do for non-ARM PXE?
 
 
@@ -332,7 +330,7 @@ def configure_pxelinux(fqdn, kernel_options, basedir, symlink=False):
     <get_tftp_root()>/pxelinux.cfg/default
     """
     pxe_dir = os.path.join(basedir, "pxelinux.cfg")
-    makedirs_ignore(pxe_dir, mode=0o755)
+    os.makedirs(pxe_dir, mode=0o755, exist_ok=True)
 
     basename = pxe_basename(fqdn)
     initrd, kernel_options = extract_arg("initrd=", kernel_options)
@@ -362,7 +360,7 @@ def clear_pxelinux(fqdn, basedir):
     basename = pxe_basename(fqdn)
     configname = os.path.join(pxe_dir, basename)
     logger.debug("Removing pxelinux config for %s as %s", fqdn, basename)
-    unlink_ignore(configname)
+    Path(configname).unlink(missing_ok=True)
 
 
 ### Bootloader config: iPXE
@@ -377,7 +375,7 @@ def configure_ipxe(fqdn, kernel_options, basedir):
     <get_tftp_root()>/ipxe/default
     """
     ipxe_dir = os.path.join(basedir, "ipxe")
-    makedirs_ignore(ipxe_dir, mode=0o755)
+    os.makedirs(ipxe_dir, mode=0o755, exist_ok=True)
 
     basename = pxe_basename(fqdn).lower()
     # Unfortunately the initrd kernel arg needs some special handling. It can be
@@ -415,7 +413,7 @@ def clear_ipxe(fqdn, basedir):
     basename = pxe_basename(fqdn).lower()
     configname = os.path.join(ipxe_dir, basename)
     logger.debug("Removing iPXE config for %s as %s", fqdn, basename)
-    unlink_ignore(configname)
+    Path(configname).unlink(missing_ok=True)
 
 
 ### Bootloader config: EFI GRUB
@@ -430,7 +428,7 @@ def configure_efigrub(fqdn, kernel_options, basedir):
     <get_tftp_root()>/grub/images -> <get_tftp_root()>/images
     """
     grub_dir = os.path.join(basedir, "grub")
-    makedirs_ignore(grub_dir, mode=0o755)
+    os.makedirs(grub_dir, mode=0o755, exist_ok=True)
     atomic_symlink("../images", os.path.join(grub_dir, "images"))
 
     basename = pxe_basename(fqdn)
@@ -461,7 +459,7 @@ def clear_efigrub(fqdn, basedir):
     grub_dir = os.path.join(basedir, "grub")
     basename = pxe_basename(fqdn)
     logger.debug("Removing grub config for %s as %s", fqdn, basename)
-    unlink_ignore(os.path.join(grub_dir, basename))
+    Path(grub_dir, basename).unlink(missing_ok=True)
 
 
 # Bootloader config: ZPXE (IBM zSeries)
@@ -474,7 +472,7 @@ def configure_zpxe(fqdn, kernel_url, initrd_url, kernel_options, basedir):
     <get_tftp_root()>/s390x/s_<fqdn>_conf
     """
     zpxe_dir = os.path.join(basedir, "s390x")
-    makedirs_ignore(zpxe_dir, mode=0o755)
+    os.makedirs(zpxe_dir, mode=0o755, exist_ok=True)
 
     kernel_options = "%s netboot_method=zpxe" % kernel_options
     # The structure of these files is dictated by zpxe.rexx,
@@ -519,9 +517,9 @@ def clear_zpxe(fqdn, basedir):
     with atomically_replaced_file(configname) as f:
         f.write("local\n")  # XXX or should we just delete it??
     logger.debug("Removing zpxe parm file for %s", fqdn)
-    unlink_ignore(os.path.join(zpxe_dir, "s_%s_parm" % fqdn))
+    Path(zpxe_dir, "s_%s_parm" % fqdn).unlink(missing_ok=True)
     logger.debug("Removing zpxe conf file for %s", fqdn)
-    unlink_ignore(os.path.join(zpxe_dir, "s_%s_conf" % fqdn))
+    Path(zpxe_dir, "s_%s_conf" % fqdn).unlink(missing_ok=True)
 
 
 # Bootloader config: EFI Linux (ELILO)
@@ -552,7 +550,7 @@ def clear_elilo(fqdn, basedir):
     Removes bootloader file created by configure_elilo
     """
     basename = "%s.conf" % pxe_basename(fqdn)
-    unlink_ignore(os.path.join(basedir, basename))
+    Path(basedir, basename).unlink(missing_ok=True)
 
 
 # Bootloader config: PowerPC Open Firmware bootloader (Yaboot)
@@ -564,7 +562,7 @@ def configure_yaboot(fqdn, kernel_options, basedir, yaboot_symlink=True):
     <get_tftp_root()>/ppc/<pxe_basename(fqdn).lower()> -> ../yaboot
     """
     yaboot_conf_dir = os.path.join(basedir, "etc")
-    makedirs_ignore(yaboot_conf_dir, mode=0o755)
+    os.makedirs(yaboot_conf_dir, mode=0o755, exist_ok=True)
 
     basename = pxe_basename(fqdn).lower()
     # XXX I don't think multiple initrds are supported?
@@ -583,7 +581,7 @@ image=/images/%s/kernel
         f.write(config)
     if yaboot_symlink:
         ppc_dir = os.path.join(basedir, "ppc")
-        makedirs_ignore(ppc_dir, mode=0o755)
+        os.makedirs(ppc_dir, mode=0o755, exist_ok=True)
         logger.debug("Creating yaboot symlink for %s as %s", fqdn, basename)
         atomic_symlink("../yaboot", os.path.join(ppc_dir, basename))
 
@@ -594,10 +592,10 @@ def clear_yaboot(fqdn, basedir, yaboot_symlink=True):
     """
     basename = pxe_basename(fqdn).lower()
     logger.debug("Removing yaboot config for %s as %s", fqdn, basename)
-    unlink_ignore(os.path.join(basedir, "etc", basename))
+    Path(basedir, "etc", basename).unlink(missing_ok=True)
     if yaboot_symlink:
         logger.debug("Removing yaboot symlink for %s as %s", fqdn, basename)
-        unlink_ignore(os.path.join(basedir, "ppc", basename))
+        Path(basedir, "ppc", basename).unlink(missing_ok=True)
 
 
 # Bootloader config for X86_64
@@ -617,13 +615,13 @@ def configure_x86_64(fqdn, kernel_options, basedir):
     grub2_conf = "grub.cfg-%s" % pxe_basename(fqdn)
 
     efi_conf_dir = os.path.join(basedir, "EFI", "BOOT")
-    makedirs_ignore(efi_conf_dir, mode=0o755)
+    os.makedirs(efi_conf_dir, mode=0o755, exist_ok=True)
     grub_cfg_file = os.path.join(efi_conf_dir, grub2_conf)
     logger.debug("Writing grub2/x86_64 config for %s as %s", fqdn, grub_cfg_file)
     configure_grub2(fqdn, efi_conf_dir, grub_cfg_file, kernel_options)
 
     x86_64_dir = os.path.join(basedir, "x86_64")
-    makedirs_ignore(x86_64_dir, mode=0o755)
+    os.makedirs(x86_64_dir, mode=0o755, exist_ok=True)
     grub_cfg_file = os.path.join(x86_64_dir, grub2_conf)
     logger.debug("Writing grub2/x86_64 config for %s as %s", fqdn, grub_cfg_file)
     configure_grub2(fqdn, x86_64_dir, grub_cfg_file, kernel_options)
@@ -631,7 +629,7 @@ def configure_x86_64(fqdn, kernel_options, basedir):
     # Location can be used as fallback
     # Mostly old GRUB2 relying on this location
     grub2_conf_dir = os.path.join(basedir, "boot", "grub2")
-    makedirs_ignore(grub2_conf_dir, mode=0o755)
+    os.makedirs(grub2_conf_dir, mode=0o755, exist_ok=True)
     grub_cfg_file = os.path.join(grub2_conf_dir, grub2_conf)
     logger.debug("Writing grub2/x86_64 config for %s as %s", fqdn, grub_cfg_file)
     configure_grub2(fqdn, grub2_conf_dir, grub_cfg_file, kernel_options)
@@ -671,7 +669,7 @@ def configure_ppc64(fqdn, kernel_options, basedir):
 
     """
     ppc_dir = os.path.join(basedir, "ppc")
-    makedirs_ignore(ppc_dir, mode=0o755)
+    os.makedirs(ppc_dir, mode=0o755, exist_ok=True)
 
     grub_cfg_file = os.path.join(ppc_dir, "grub.cfg-%s" % pxe_basename(fqdn))
     logger.debug("Writing grub2/ppc64 config for %s as %s", fqdn, grub_cfg_file)
@@ -685,7 +683,7 @@ def configure_ppc64(fqdn, kernel_options, basedir):
 
     # hack for older grub
     grub2_conf_dir = os.path.join(basedir, "boot", "grub2")
-    makedirs_ignore(grub2_conf_dir, mode=0o755)
+    os.makedirs(grub2_conf_dir, mode=0o755, exist_ok=True)
     grub_cfg_file = os.path.join(grub2_conf_dir, "grub.cfg-%s" % pxe_basename(fqdn))
     logger.debug("Writing grub2/ppc64 config for %s as %s", fqdn, grub_cfg_file)
     configure_grub2(fqdn, grub2_conf_dir, grub_cfg_file, kernel_options)
@@ -740,7 +738,7 @@ append %s netboot_method=petitboot
     if not basedir:
         basedir = get_tftp_root()
     petitboot_conf_dir = os.path.join(basedir, "bootloader", fqdn)
-    makedirs_ignore(petitboot_conf_dir, mode=0o755)
+    os.makedirs(petitboot_conf_dir, mode=0o755, exist_ok=True)
     logger.debug(
         "Writing petitboot config for %s as %s",
         fqdn,
@@ -757,7 +755,7 @@ def clear_petitboot(fqdn, basedir):
     if not basedir:
         basedir = get_tftp_root()
     petitboot_conf_dir = os.path.join(basedir, "bootloader", fqdn)
-    unlink_ignore(os.path.join(petitboot_conf_dir, "petitboot.cfg"))
+    Path(petitboot_conf_dir, "petitboot.cfg").unlink(missing_ok=True)
 
 
 # Mass configuration
@@ -804,7 +802,7 @@ add_bootloader("petitboot", configure_petitboot, clear_petitboot)
 # Custom bootloader stuff
 def configure_netbootloader_directory(fqdn, fqdn_dir, kernel_options):
     logger.debug("Creating custom netbootloader tree for %s in %s", fqdn, fqdn_dir)
-    makedirs_ignore(fqdn_dir, mode=0o755)
+    os.makedirs(fqdn_dir, mode=0o755, exist_ok=True)
     grub2_cfg_file = os.path.join(fqdn_dir, "grub.cfg-%s" % pxe_basename(fqdn))
     configure_grub2(fqdn, fqdn_dir, grub2_cfg_file, kernel_options)
     configure_pxelinux(fqdn, kernel_options, fqdn_dir, symlink=True)
@@ -815,7 +813,7 @@ def configure_netbootloader_directory(fqdn, fqdn_dir, kernel_options):
 def clear_netbootloader_directory(fqdn):
     fqdn_dir = os.path.join(get_tftp_root(), "bootloader", fqdn)
     logger.debug("Removing custom netbootloader config for %s from %s", fqdn, fqdn_dir)
-    unlink_ignore(os.path.join(fqdn_dir, "image"))
+    Path(fqdn_dir, "image").unlink(missing_ok=True)
     grub2_cfg_file = os.path.join(fqdn_dir, "grub.cfg-%s" % pxe_basename(fqdn))
     clear_grub2(grub2_cfg_file)
     clear_pxelinux(fqdn, fqdn_dir)

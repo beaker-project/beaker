@@ -6,7 +6,7 @@
 import decimal
 import logging
 import numbers
-import os.path
+import os
 import random
 import re
 import shutil
@@ -53,7 +53,6 @@ from sqlalchemy.orm.attributes import flag_modified
 from sqlalchemy.orm.exc import NoResultFound
 from sqlalchemy.sql import and_, delete, func, literal, not_, or_, select, union
 
-from bkr.common.helpers import makedirs_ignore
 from bkr.server import identity, mail, metrics
 from bkr.server.bexceptions import BX, BeakerException, StaleTaskStatusException
 from bkr.server.config import get
@@ -2395,7 +2394,7 @@ class Recipe(TaskBase, ActivityMixin):
         # The repo may already exist if beakerd.virt_recipes() creates a
         # repo but the subsequent virt provisioning fails and the recipe
         # falls back to being queued on a regular system
-        makedirs_ignore(snapshot_repo, 0o755)
+        os.makedirs(snapshot_repo, 0o755, exist_ok=True)
         Task.make_snapshot_repo(snapshot_repo)
         # Record task versions as they existed at this point in time, since we
         # just created the task library snapshot for this recipe.

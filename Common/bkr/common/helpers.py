@@ -3,7 +3,6 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-import errno
 import fcntl
 import os
 import tempfile
@@ -147,38 +146,6 @@ def atomic_symlink(source, dest):
         temp_path = os.path.join(temp_dir, os.path.basename(dest))
         os.symlink(source, temp_path)
         os.rename(temp_path, dest)
-
-
-def makedirs_ignore(path, mode):
-    """
-    Creates the given directory (and any parents), but succeeds if it already
-    exists.
-    """
-    try:
-        os.makedirs(path, mode)
-    except OSError as e:
-        if e.errno != errno.EEXIST:
-            raise
-
-
-def siphon(src, dest):
-    while True:
-        chunk = src.read(4096)
-        if not chunk:
-            break
-
-        dest.write(chunk)
-
-
-def unlink_ignore(path):
-    """
-    Unlinks the given path, but succeeds if it doesn't exist.
-    """
-    try:
-        os.unlink(path)
-    except OSError as e:
-        if e.errno != errno.ENOENT:
-            raise
 
 
 class Flock:

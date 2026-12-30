@@ -5,12 +5,12 @@
 
 import logging
 import os
+import shutil
 
 import rpm
 from flask import jsonify, redirect, request
 
 from bkr.common.bexceptions import BX
-from bkr.common.helpers import siphon
 from bkr.server.api.executed_tasks import list_executed_tasks
 from bkr.server.app import app
 from bkr.server.bexceptions import DatabaseLookupError
@@ -96,7 +96,7 @@ def upload_task():
     if os.path.exists(Task.get_rpm_path(filename)):
         raise Conflict409("Failed to import because we already have %s" % filename)
     try:
-        task = Task.update_task(filename, lambda f: siphon(upload.stream, f))
+        task = Task.update_task(filename, lambda f: shutil.copyfileobj(upload.stream, f))
     except (BX, ValueError, rpm.error, ParserError, ParserWarning) as e:
         log.exception("Failed to import %s", filename)
         raise BadRequest400("Failed to import task: %s" % e)

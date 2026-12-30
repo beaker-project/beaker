@@ -9,8 +9,6 @@ import errno
 import os
 import os.path
 
-from bkr.common.helpers import makedirs_ignore
-
 
 class LogFile:
     def __init__(self, path, register_func, create=True):
@@ -28,7 +26,7 @@ class LogFile:
         return open(self.path, "rb")
 
     def __enter__(self):
-        makedirs_ignore(os.path.dirname(self.path), 0o755)
+        os.makedirs(os.path.dirname(self.path), 0o755, exist_ok=True)
         created = False
         if self.create:
             try:

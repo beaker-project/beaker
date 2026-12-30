@@ -6,6 +6,7 @@
 import logging
 import os
 import pwd
+import shutil
 import sys
 import urllib.request
 import xmlrpc.client
@@ -14,7 +15,6 @@ from optparse import OptionParser
 import lxml.etree as ET
 
 from bkr.common import __version__
-from bkr.common.helpers import siphon
 from bkr.server import config
 from bkr.server.database import session
 from bkr.server.model import Task, TaskLibrary
@@ -117,7 +117,7 @@ class TaskLibrarySync:
         def write_data_from_url(task_url):
 
             def _write_data_from_url(f):
-                siphon(urllib.request.urlopen(task_url), f)
+                shutil.copyfileobj(urllib.request.urlopen(task_url), f)
                 f.flush()
 
             return _write_data_from_url
