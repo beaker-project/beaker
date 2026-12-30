@@ -66,7 +66,6 @@ BuildRequires:  python3-gssapi
 BuildRequires:  python3-lxml
 BuildRequires:  python3-prettytable
 BuildRequires:  python3-libxml2
-Requires:       python3-setuptools
 Requires:       python3-gssapi
 Requires:       python3-lxml
 Requires:       python3-requests
@@ -152,7 +151,6 @@ Requires:       python3-rdflib
 Requires:       python3-requests
 Requires:       python3-requests-kerberos
 Requires:       python3-rpm
-Requires:       python3-setuptools
 Requires:       python3-simplejson
 Requires:       python3-sqlalchemy
 BuildRequires:  systemd
@@ -220,7 +218,6 @@ Requires:          python3-daemon
 Requires:          python3-flask
 Requires:          python3-gssapi
 Requires:          python3-lxml
-Requires:          python3-setuptools
 Requires:          python3-werkzeug
 Requires:          python3-gevent
 
