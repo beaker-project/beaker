@@ -52,6 +52,7 @@ application = app
 
 # Register all routes.
 import bkr.server.activity
+import bkr.server.api.cpu_architectures
 import bkr.server.api.csv_exports
 import bkr.server.api.csv_imports
 import bkr.server.api.devices
