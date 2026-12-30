@@ -27,7 +27,7 @@ log = logging.getLogger(__name__)
 
 
 @register('labcontrollers')
-class LabControllers(object):
+class LabControllers:
     # For XMLRPC methods in this class.
     exposed = True
 

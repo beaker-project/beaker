@@ -16,7 +16,7 @@ from bkr.server import config
 
 log = logging.getLogger(__name__)
 
-class CarbonSender(object):
+class CarbonSender:
 
     def __init__(self, address, prefix):
         self.sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)

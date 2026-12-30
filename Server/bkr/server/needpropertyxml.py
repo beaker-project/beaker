@@ -75,7 +75,7 @@ def date_filter(col, op, value):
     return clause
 
 
-class ElementWrapper(object):
+class ElementWrapper:
     # Operator translation table
     op_table = {'=': '__eq__',
                 '==': '__eq__',

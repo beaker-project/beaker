@@ -55,7 +55,7 @@ def _lucene_coerce_for_column(column, term):
     else: # treat everything else as a string
         return term
 
-class _LuceneTermQuery(object):
+class _LuceneTermQuery:
 
     def __init__(self, text):
         self.text = text
@@ -75,7 +75,7 @@ class _LuceneTermQuery(object):
             return column.like(value.replace('*', '%'))
         return column == value
 
-class _LuceneRangeQuery(object):
+class _LuceneRangeQuery:
 
     def __init__(self, start, end, start_inclusive, end_inclusive):
         self.start = start
@@ -201,7 +201,7 @@ def lucene_to_sqlalchemy(querystring, search_columns, default_columns):
         clauses.append(clause)
     return and_(*clauses)
 
-class MyColumn(object):
+class MyColumn:
     """
     MyColumn is a class to hold information about a mapped column, 
     such as the actual mapped column, the type, and a relation it may
@@ -393,7 +393,7 @@ class KeyIntColumn(KeyColumn):
             (key_, key_.id==key_int.key_id))
 
 
-class KeyCreator(object):
+class KeyCreator:
     """
     KeyCreator takes care of determining what key column needs
     to be created.
@@ -413,7 +413,7 @@ class KeyCreator(object):
         return obj
 
 
-class Modeller(object):
+class Modeller:
     """ 
     Modeller class provides methods relating to different datatypes and 
     operations available to those datatypes
@@ -511,7 +511,7 @@ class Modeller(object):
             operators = self.structure['boolean']
         return operators
         
-class Search(object):
+class Search:
 
     def __init__(self, query):
         self.queri = query
@@ -739,7 +739,7 @@ class SystemSearch(Search):
         return self.queri        
 
 
-class SystemObject(object):
+class SystemObject:
 
     # Defined on subclasses
     searchable_columns = {}

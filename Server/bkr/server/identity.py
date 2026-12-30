@@ -173,7 +173,7 @@ class RequestRequiredException(RuntimeError):
         super(RequestRequiredException, self).__init__(
                 'identity.current is not available outside a request')
 
-class CurrentIdentity(object):
+class CurrentIdentity:
 
     @property
     def user(self):
@@ -217,7 +217,7 @@ class IdentityFailure(Exception):
     def __init__(self, message=None):
         super(IdentityFailure, self).__init__(message or 'Please log in')
 
-class IdentityPredicate(object):
+class IdentityPredicate:
 
     def __bool__(self):
         raise AssertionError('Do not use outside of @identity.require')

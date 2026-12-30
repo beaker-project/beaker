@@ -19,7 +19,7 @@ from .sql import ConditionalInsert
 
 log = logging.getLogger(__name__)
 
-class MappedObject(object):
+class MappedObject:
 
     query = session.query_property()
 

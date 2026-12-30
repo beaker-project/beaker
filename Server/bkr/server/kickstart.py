@@ -84,7 +84,7 @@ def add_to_template_searchpath(dir):
     _add_template([template_env.loader], dir)
 
 
-class TemplateRenderingEnvironment(object):
+class TemplateRenderingEnvironment:
     """
     This is a context manager which sets up a few things to make evaluating
     kickstart templates more secure.
@@ -110,7 +110,7 @@ class TemplateRenderingEnvironment(object):
 # users could invoke arbitrary methods on the model objects which we don't
 # want. Server templates (controlled by the admin) on the other hand have
 # access to the real model objects because it is more powerful.
-class RestrictedOSMajor(object):
+class RestrictedOSMajor:
     def __init__(self, osmajor, name=None, number=None):
         self.osmajor = str(osmajor)
         name, number = split_osmajor_name_version(osmajor)
@@ -118,7 +118,7 @@ class RestrictedOSMajor(object):
         self.number = str(number)
 
 
-class RestrictedOSVersion(object):
+class RestrictedOSVersion:
     def __init__(self, osmajor, osminor):
         self.osmajor = RestrictedOSMajor(osmajor)
         if osminor is None:
@@ -127,18 +127,18 @@ class RestrictedOSVersion(object):
             self.osminor = str(osminor)
 
 
-class RestrictedDistro(object):
+class RestrictedDistro:
     def __init__(self, osmajor, osminor, name):
         self.osversion = RestrictedOSVersion(osmajor, osminor)
         self.name = str(name)
 
 
-class RestrictedArch(object):
+class RestrictedArch:
     def __init__(self, arch):
         self.arch = str(arch)
 
 
-class RestrictedDistroTree(object):
+class RestrictedDistroTree:
     def __init__(self, osmajor, osminor, name, variant, arch, tree_url, distro_tree=None):
         self.distro = RestrictedDistro(osmajor, osminor, name)
         if variant is None:
@@ -158,12 +158,12 @@ class RestrictedDistroTree(object):
             return self.tree_url
 
 
-class RestrictedLabController(object):
+class RestrictedLabController:
     def __init__(self, lab_controller):
         self.fqdn = str(lab_controller.fqdn)
 
 
-class RestrictedRecipe(object):
+class RestrictedRecipe:
     def __init__(self, recipe):
         self.id = recipe.id
         self.whiteboard = recipe.whiteboard

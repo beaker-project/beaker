@@ -62,7 +62,7 @@ def _consolidate(base, other): # based on Cobbler's consolidate
             result[key] = value
     return result
 
-class InstallOptions(object):
+class InstallOptions:
 
     """
     Convenience class for representing the set of (ks_meta, kernel_options,

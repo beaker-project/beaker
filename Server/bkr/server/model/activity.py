@@ -94,7 +94,7 @@ class Activity(DeclarativeMappedObject):
     def object_name(self):
         return None
 
-class ActivityMixin(object):
+class ActivityMixin:
     """Helper to create activity records and append them to an activity log
 
     Subclasses must have an "activity" attribute that references the relevant

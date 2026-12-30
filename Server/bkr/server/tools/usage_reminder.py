@@ -41,7 +41,7 @@ def get_parser():
     return parser
 
 
-class BeakerUsage(object):
+class BeakerUsage:
 
     def __init__(self, user, reservation_expiry, reservation_length,
                  waiting_recipe_age, delayed_job_age):

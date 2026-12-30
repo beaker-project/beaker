@@ -123,7 +123,7 @@ def export_csv(csv_type):
     return file.getvalue()
 
 
-class CSV(object):
+class CSV:
 
     # Defined on subclasses
     csv_type = None

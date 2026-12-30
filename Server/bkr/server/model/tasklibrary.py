@@ -80,7 +80,7 @@ task_type_map = Table('task_type_map', DeclarativeMappedObject.metadata,
 
 # Helper for manipulating the task library
 
-class TaskLibrary(object):
+class TaskLibrary:
 
     @property
     def rpmspath(self):

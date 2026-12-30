@@ -59,7 +59,7 @@ _SCOPES = ('all', 'available', 'free', 'mine', 'removed')
 _key_field_pattern = re.compile(r'key\.([^\'"\s:]+):')
 
 
-class Related(object):
+class Related:
     """A step in a search column which matches related rows using the given function."""
 
     def __init__(self, exists, *conditions):

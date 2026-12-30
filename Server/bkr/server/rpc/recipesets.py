@@ -12,7 +12,7 @@ from bkr.server.rpc import expose, register
 
 
 @register('recipesets')
-class RecipeSets(object):
+class RecipeSets:
     # For XMLRPC methods in this class.
     exposed = True
 

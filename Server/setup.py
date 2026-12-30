@@ -30,7 +30,7 @@ def systemd_tmpfiles_dir():
         return None # systemd not found
     return output.strip() + '/lib/tmpfiles.d'
 
-class Build(_build, object):
+class Build(_build):
     '''
     Build the package, changing the directories that data files are installed.
     '''

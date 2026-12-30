@@ -17,7 +17,7 @@ from bkr.server.rpc import expose, register
 
 
 @register('distrotrees')
-class DistroTrees(object):
+class DistroTrees:
     # For XMLRPC methods in this class.
     exposed = True
 

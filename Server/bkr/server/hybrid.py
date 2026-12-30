@@ -9,7 +9,7 @@ A very simple, cut-down backport of the SQLAlchemy hybrid extension. Delete
 this when Beaker is on SQLAlchemy 0.7 or newer.
 """
 
-class hybrid_method(object):
+class hybrid_method:
 
     def __init__(self, func):
         self.func = func
@@ -25,7 +25,7 @@ class hybrid_method(object):
         else:
             return self.func.__get__(instance, owner)
 
-class hybrid_property(object):
+class hybrid_property:
 
     def __init__(self, fget):
         self.fget = fget

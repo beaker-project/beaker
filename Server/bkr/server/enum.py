@@ -20,7 +20,7 @@ import re
 from bkr.server.util import ensure_str
 
 
-class EnumSymbol(object):
+class EnumSymbol:
     """Define a fixed symbol tied to a parent class."""
 
     def __init__(self, cls_, name, value, **kwargs):

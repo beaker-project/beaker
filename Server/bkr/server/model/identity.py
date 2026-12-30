@@ -898,7 +898,7 @@ class Group(DeclarativeMappedObject, ActivityMixin):
         # To satisfy the groups grid which supports filtering by group members, we
         # need to create a customized any() method to handle the dynamic relationship
         # with UserGroup and ExcludedUserGroup tables.
-        class GroupDynamicUsers(object):
+        class GroupDynamicUsers:
             def any(self, clause):
                 return or_(
                     and_(Group.membership_type != GroupMembershipType.inverted,

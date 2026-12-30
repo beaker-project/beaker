@@ -148,7 +148,7 @@ def check_listen(port):
     return False
 
 
-class Process(object):
+class Process:
     """
     Thin wrapper around subprocess.Popen which supports starting and killing
     the process in setup/teardown.

@@ -36,7 +36,7 @@ from bkr.server.model import ConfigItem, VirtResource, OpenStackRegion
 log = logging.getLogger(__name__)
 
 
-class VirtManager(object):
+class VirtManager:
 
     def __init__(self, user):
         self.user = user
@@ -331,7 +331,7 @@ def create_keystone_trust(trustor_username,
         raise ValueError(exc.message)
 
 
-class FixedNetwork(object):  # pylint: disable=too-few-public-methods
+class FixedNetwork:  # pylint: disable=too-few-public-methods
     """
     This is a class which defines a VM's network (neutron) when the
     VM uses a predefined OpenStack virtual network.
@@ -392,7 +392,7 @@ class FixedNetwork(object):  # pylint: disable=too-few-public-methods
                self.name, self.network_id, self.subnet_id)
 
 
-class VirtNetwork(object):
+class VirtNetwork:
     """
     This is a context manager which sets up an OpenStack virtual network
     (neutron). That is, it creates a virtual network and assigns a floating

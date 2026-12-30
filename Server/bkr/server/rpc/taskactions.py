@@ -32,7 +32,7 @@ from bkr.server.util import ensure_str
 
 
 @register('taskactions')
-class TaskActions(object):
+class TaskActions:
     # For XMLRPC methods in this class.
     exposed = True
     unstoppable_task_types = [Recipe, RecipeTaskResult]
