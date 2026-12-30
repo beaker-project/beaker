@@ -28,9 +28,8 @@ if [ -n "$prerelease" ] ; then
 else
     sed -i -e "/^Release:/c\Release:        1%{?dist}" beaker.spec
 fi
-sed -i -e "/version=/c\    version='$version$prerelease'," */setup.py
 sed -i -e "/^version = /c\version = \"$version$prerelease\"" */pyproject.toml
 sed -i -e "/__version__/c\__version__ = '$version$prerelease'" Common/bkr/common/__init__.py
-git add beaker.spec */setup.py */pyproject.toml Common/bkr/common/__init__.py
+git add beaker.spec */pyproject.toml Common/bkr/common/__init__.py
 git commit -m "Automatic commit of release $version$prerelease"
 git tag -s -a "beaker-$version$prerelease" -m "Tagging release $version$prerelease"

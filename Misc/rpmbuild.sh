@@ -71,7 +71,6 @@ if [ -n "$rpmrel" ] ; then
     # inject %prep commands to also hack the Python module versions
     # (beware the precarious quoting here...)
     commands=$(cat <<EOF
-sed -i -e "/version=/c\\\\    version='$version$prerelease'," */setup.py
 sed -i -e 's/^version = .*/version = "${version/.git./+git.}$prerelease"/' */pyproject.toml
 sed -i -e "/__version__/c\\\\__version__ = '$version$prerelease'" Common/bkr/common/__init__.py
 EOF
