@@ -50,11 +50,10 @@ See also
 :manpage:`bkr(1)`
 """
 
-from __future__ import print_function
 
 import sys
 
-from bkr.client import BeakerWorkflow, BeakerJob, BeakerRecipeSet, BeakerRecipe
+from bkr.client import BeakerJob, BeakerRecipe, BeakerRecipeSet, BeakerWorkflow
 from bkr.client.task_watcher import watch_tasks
 
 
@@ -65,7 +64,7 @@ class Harness_Test(BeakerWorkflow):
     enabled = True
 
     def options(self):
-        super(Harness_Test, self).options()
+        super().options()
         self.parser.remove_option("--family")
         self.parser.remove_option("--clients")
         self.parser.remove_option("--servers")

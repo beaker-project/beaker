@@ -3,17 +3,12 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-from six import assertRegex
 import unittest
 from datetime import date
-from six.moves import StringIO
+from io import StringIO
+from unittest.mock import Mock, patch
 
 from bkr.client import wizard
-
-try:
-    from unittest.mock import Mock, patch
-except ImportError:
-    from mock import Mock, patch
 
 EXPECTED_GPL_HEADER = ("Copyright (c) %s %s.\n" %
                        (date.today().year, wizard.LICENSE_ORGANISATION))
@@ -164,6 +159,6 @@ class TypeTest(unittest.TestCase):
         type.heading()
         cpt_stdout.seek(0)
         printout = cpt_stdout.read()
-        assertRegex(self, printout, r'\bWhat is the type of test?\b')
-        assertRegex(self, printout, r'\bRecommended values\b')
-        assertRegex(self, printout, r'\bPossible values\b')
+        self.assertRegex(printout, r'\bWhat is the type of test?\b')
+        self.assertRegex(printout, r'\bRecommended values\b')
+        self.assertRegex(printout, r'\bPossible values\b')

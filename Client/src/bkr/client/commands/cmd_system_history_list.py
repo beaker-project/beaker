@@ -67,12 +67,10 @@ See also
 :manpage:`bkr(1)`
 """
 
-from __future__ import print_function
 
 import json
-
 from datetime import datetime
-from six.moves import xmlrpc_client
+from xmlrpc import client as xmlrpc_client
 
 from bkr.client import BeakerCommand
 

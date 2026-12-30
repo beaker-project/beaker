@@ -74,10 +74,8 @@ See also
 :manpage:`bkr(1)`
 """
 
-from __future__ import print_function
 
 import lxml.etree
-import six
 
 from bkr.client import BeakerCommand
 
@@ -129,18 +127,13 @@ class Job_Results(BeakerCommand):
                                               pretty_print=prettyxml,
                                               xml_declaration=prettyxml,
                                               encoding='utf-8')
-                if six.PY3:  # Decode bytes to string (otherwise print will be broken)
-                    str_xml = str_xml.decode('utf-8')
-                print(str_xml)
+                print(str_xml.decode('utf-8'))
             elif format == 'junit-xml':
                 type, colon, id = task.partition(':')
                 if type != 'J':
                     self.parser.error('JUnit XML format is only available for jobs')
                 response = requests_session.get('jobs/%s.junit.xml' % id)
                 response.raise_for_status()
-                str_xml = response.content
-                if six.PY3:
-                    str_xml = str_xml.decode('utf-8')
-                print(str_xml)
+                print(response.content.decode('utf-8'))
             else:
                 raise RuntimeError('Format %s not implemented' % format)

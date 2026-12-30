@@ -65,21 +65,16 @@ See also
 :manpage:`bkr(1)`
 """
 
-from __future__ import print_function
 
 import os
 import string
 import sys
 import xml.dom.minidom
 
-from jinja2 import Environment
-from jinja2 import FileSystemLoader
+from jinja2 import Environment, FileSystemLoader
 from jinja2.ext import Extension
 
-from bkr.client import BeakerJob
-from bkr.client import BeakerRecipe
-from bkr.client import BeakerRecipeSet
-from bkr.client import BeakerWorkflow
+from bkr.client import BeakerJob, BeakerRecipe, BeakerRecipeSet, BeakerWorkflow
 
 
 class SkipBlockExtension(Extension):
@@ -90,7 +85,7 @@ class SkipBlockExtension(Extension):
     """
 
     def __init__(self, environment):
-        super(SkipBlockExtension, self).__init__(environment)
+        super().__init__(environment)
         environment.extend(skip_blocks=[])
 
     def filter_stream(self, stream):
@@ -187,7 +182,7 @@ class Workflow_Installer_Test(BeakerWorkflow):
     doc = xml.dom.minidom.Document()
 
     def options(self):
-        super(Workflow_Installer_Test, self).options()
+        super().options()
 
         self.parser.add_option(
             "--template",

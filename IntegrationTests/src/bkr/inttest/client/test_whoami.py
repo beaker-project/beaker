@@ -5,9 +5,9 @@
 
 import os
 import tempfile
-from unittest import SkipTest
+from unittest import SkipTest, skipUnless
 from bkr.server.model import session, Permission
-from bkr.inttest import data_setup, get_server_base
+from bkr.inttest import data_setup, get_server_base, kdc
 from bkr.inttest.client import run_client, create_client_config, ClientError, ClientTestCase
 
 
@@ -83,3 +83,18 @@ class WhoAmITest(ClientTestCase):
         config.flush()
         out = run_client(['bkr', 'whoami'], config=config)
         self.assertIn(user.user_name, out)
+
+    @skipUnless(kdc.is_installed(), 'krb5-server is not installed')
+    def test_kerberos_login(self):
+        with session.begin():
+            user_name = data_setup.create_user().user_name
+        with tempfile.NamedTemporaryFile(mode='w') as config:
+            config.write('\n'.join([
+                'HUB_URL = "%s"' % get_server_base().rstrip('/'),
+                'AUTH_METHOD = "krbv"',
+                'KRB_REALM = "%s"' % kdc.REALM,
+                'KRB_PRINCIPAL = "%s"' % user_name,
+                'KRB_KEYTAB = "%s"' % kdc.add_principal(user_name)]))
+            config.flush()
+            out = run_client(['bkr', 'whoami'], config=config)
+        self.assertIn(user_name, out)

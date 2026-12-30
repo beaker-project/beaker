@@ -100,19 +100,16 @@ See also
 :manpage:`bkr(1)`
 """
 
-from __future__ import print_function
 
 import sys
 import xml.dom.minidom
 
 import lxml.etree
-import six
-
-from bkr.common.resources import resource_stream
 
 from bkr.client import BeakerCommand
 from bkr.client.convert import Convert
 from bkr.client.task_watcher import *
+from bkr.common.resources import resource_stream
 
 
 def combine_tag(olddoc, newdoc, tag_name):
@@ -220,11 +217,9 @@ stdin."""
         jobxmls = []
         for job in jobs:
             if job == '-':
-                if six.PY3:  # Handle piped non UTF-8 data
-                    with open(0, 'rb') as f:
-                        mystring = f.read()
-                else:
-                    mystring = sys.stdin.read()
+                # Handle piped non UTF-8 data
+                with open(0, 'rb') as f:
+                    mystring = f.read()
             else:
                 mystring = open(job, "r").read()
             try:

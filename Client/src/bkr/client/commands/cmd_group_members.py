@@ -42,11 +42,9 @@ Non-zero on error, otherwise zero.
 
 """
 
-from __future__ import print_function
 
 import json
-
-from six.moves.urllib import parse
+from urllib import parse
 
 from bkr.client import BeakerCommand
 

@@ -5,13 +5,13 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
+import configparser
 import os
 import re
 import sys
-from optparse import OptionValueError, OptionGroup
+from optparse import OptionGroup, OptionValueError
 
 from lxml import etree
-from six.moves import configparser
 
 from bkr.client import BeakerCommand
 from bkr.client.task_watcher import *
@@ -26,7 +26,7 @@ def get_node_text(node):
     return node.text
 
 
-class JobArguments(object):
+class JobArguments:
     """
     Internal object for the JobConfiguration class - A simple argument container
     """
@@ -140,7 +140,7 @@ class JobArguments(object):
                 print('     - %s: %s' % (key, self.arguments[key]['value']))
 
 
-class JobConfig(object):
+class JobConfig:
     """
     Class which parses the job configuration XML and validates the script arguments parameters
     """
@@ -705,7 +705,7 @@ class Workflow_XSLT(BeakerCommand):
         self.parser = parser
 
     def options(self):
-        super(Workflow_XSLT, self).options()
+        super().options()
 
         # HACK: Check if --job-xml or --profile is used on the command line
         # If we find --profile - steal the argument to prepare

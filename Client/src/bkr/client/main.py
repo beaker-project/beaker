@@ -9,20 +9,19 @@ import errno
 import logging
 import signal
 import sys
-from optparse import IndentedHelpFormatter
-from optparse import Option
-from optparse import SUPPRESS_HELP
+from optparse import SUPPRESS_HELP, IndentedHelpFormatter, Option
+from xmlrpc.client import Fault
 
 import gssapi
-from six.moves.xmlrpc_client import Fault
 
-from bkr.common.resources import iter_entry_points
-
-from bkr.client.command import BeakerClientConfigurationError
-from bkr.client.command import ClientCommandContainer
-from bkr.client.command import CommandOptionParser
+from bkr.client.command import (
+    BeakerClientConfigurationError,
+    ClientCommandContainer,
+    CommandOptionParser,
+)
 from bkr.common import __version__
 from bkr.common.helpers_six import parse_content_type
+from bkr.common.resources import iter_entry_points
 from bkr.log import log_to_stream
 
 __all__ = (
@@ -62,8 +61,7 @@ class BeakerOptionParser(CommandOptionParser):
 
 
 BeakerCommandContainer.register_all()
-from bkr.client import BeakerJobTemplateError
-from bkr.client import conf
+from bkr.client import BeakerJobTemplateError, conf
 
 
 def warn_on_version_mismatch(response):
@@ -99,12 +97,7 @@ def main():
                          "or ~/.beaker_client/config configuration file.\n")
         return 1
 
-    # Need to deal with the possibility that requests is not importable...
-    try:
-        import requests
-        maybe_http_error = (requests.HTTPError,)
-    except ImportError:
-        maybe_http_error = ()
+    import requests
 
     krb5_fcc_nofile = 2529639107  # No credentials cache found
     krb5krb_ap_err_tkt_expired = 2529638944  # Ticket expired
@@ -127,7 +120,7 @@ def main():
     except Fault as e:
         sys.stderr.write('XML-RPC fault: %s\n' % e.faultString)
         return 1
-    except maybe_http_error as e:
+    except requests.HTTPError as e:
         warn_on_version_mismatch(e.response)
         sys.stderr.write('HTTP error: %s\n' % e)
         content_type = parse_content_type(e.response.headers.get('Content-Type', ''))

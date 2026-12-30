@@ -54,17 +54,12 @@ See also
 :manpage:`bkr(1)`
 """
 
-from __future__ import print_function
 
 import sys
 import xml.dom.minidom
+from xmlrpc.client import Fault
 
-from six.moves.xmlrpc_client import Fault
-
-from bkr.client import BeakerJob
-from bkr.client import BeakerRecipe
-from bkr.client import BeakerRecipeSet
-from bkr.client import BeakerWorkflow
+from bkr.client import BeakerJob, BeakerRecipe, BeakerRecipeSet, BeakerWorkflow
 from bkr.client.task_watcher import *
 
 
@@ -76,7 +71,7 @@ class Workflow_Simple(BeakerWorkflow):
     doc = xml.dom.minidom.Document()
 
     def options(self):
-        super(Workflow_Simple, self).options()
+        super().options()
         self.parser.usage = "%%prog %s [options]" % self.normalized_name
 
     def run(self, *args, **kwargs):

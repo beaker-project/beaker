@@ -103,7 +103,6 @@ See also
 :manpage:`bkr(1)`, :manpage:`bkr-distros-list(1)`
 """
 
-from __future__ import print_function
 
 import json
 import sys

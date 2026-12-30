@@ -13,9 +13,6 @@
 # Most modern Linux systems do this by default though
 # but some users still can have different LANG
 
-from __future__ import division
-from __future__ import print_function
-from __future__ import unicode_literals
 
 import math
 
@@ -342,23 +339,16 @@ See also
 * `BeakerLib <https://github.com/beakerlib/beakerlib>`_
 """ % globals()
 
-from optparse import OptionParser, OptionGroup, IndentedHelpFormatter, SUPPRESS_HELP
-from xml.dom.minidom import parse, parseString
-from datetime import date
-from time import sleep
-import subprocess
-import textwrap
-import pwd
-import sys
-import re
 import os
-
-# Python 2 Unicode compatibility
-# wrap stdout in utf-8 writer so we don't have to encode
-# everything that goes to print or stdout
-if sys.version_info.major == 2:
-    import codecs
-    sys.stdout = codecs.getwriter('utf-8')(sys.stdout)
+import pwd
+import re
+import subprocess
+import sys
+import textwrap
+from datetime import date
+from optparse import SUPPRESS_HELP, IndentedHelpFormatter, OptionGroup, OptionParser
+from time import sleep
+from xml.dom.minidom import parse, parseString
 
 # Version
 WizardVersion = "2.3.2"
@@ -394,12 +384,8 @@ SuggestedTestTypes = """Regression Performance Stress Certification
 # Guesses
 pwd_uinfo = pwd.getpwuid(os.getuid())
 
-# pw_name and pw_gecos are in ASCII encoding
 GuessAuthorLogin = pwd_uinfo.pw_name
-try:
-    GuessAuthorName = u'{}'.format(pwd_uinfo.pw_gecos.decode("utf-8"))
-except AttributeError:
-    GuessAuthorName = pwd_uinfo.pw_gecos
+GuessAuthorName = pwd_uinfo.pw_gecos
 
 GuessAuthorDomain = re.sub(r"^.*\.([^.]+\.[^.]+)$", "\\1", os.uname()[1])
 GuessAuthorEmail = "%s@%s" % (GuessAuthorLogin, GuessAuthorDomain)
@@ -794,17 +780,7 @@ class Makefile:
             # open and read the whole content into self.text
             print("Reading the Makefile...")
             with open(self.path) as fd:
-                # readlines behavior in Python 2 returns list with strings not unicode,
-                # convert them manually
-                text = []
-                for line in fd.readlines():
-                    try:
-                        line = line.decode("utf-8")
-                    except AttributeError:
-                        pass
-                    text.append(line)
-
-                self.text = ''.join(text)
+                self.text = fd.read()
 
             # substitute the old style $TEST sub-variables if present
             for var in "TOPLEVEL_NAMESPACE PACKAGE_NAME RELATIVE_PATH".split():
@@ -1072,17 +1048,8 @@ class Options:
         parser.add_option_group(groupCreate)
         parser.add_option_group(groupConfirm)
 
-        # convert all args to unicode
-        uniarg = []
-        for arg in argv[1:]:
-            try:
-                uarg = unicode(arg, 'utf-8')
-            except NameError:
-                uarg = arg
-            uniarg.append(uarg)
-
         # and parse it!
-        (self.opt, self.arg) = parser.parse_args(uniarg)
+        (self.opt, self.arg) = parser.parse_args(argv[1:])
 
         # parse namespace/package/type/path/test
         self.opt.namespace = None
@@ -1246,12 +1213,7 @@ class Inquisitor:
         Read an answer from user
         """
         try:
-            # Even though unicode_literals are imported, stdin still produces ascii
             answer = sys.stdin.readline().strip()
-            answer = answer.decode("utf-8")
-        # Python 3 doesn't have decode
-        except AttributeError:
-            pass
         except KeyboardInterrupt:
             print("\nOk, finishing for now. See you later ;-)")
             sys.exit(4)
@@ -2147,13 +2109,7 @@ class Reproducers(MultipleChoice):
                         new_name = ""
                         while new_name == "":
                             print("Choose a new filename for the attachment: ",)
-                            try:
-                                # Even though unicode_literals are imported, stdin still produces ascii
-                                new_name = sys.stdin.readline().strip()
-                                new_name = new_name.decode("utf-8")
-                            # Python 3 doesn't have decode
-                            except AttributeError:
-                                pass
+                            new_name = sys.stdin.readline().strip()
                         filename = path + "/" + new_name
 
                     local = open(filename, 'wb')
@@ -3064,13 +3020,7 @@ class Test(SingleChoice):
             else:
                 sys.stdout.write("overwrite? [y/n] ")
                 sys.stdout.flush()
-                try:
-                    # Even though unicode_literals are imported, stdin still produces ascii
-                    answer = sys.stdin.readline().strip()
-                    answer = answer.decode("utf-8")
-                # Python 3 doesn't have decode
-                except AttributeError:
-                    pass
+                answer = sys.stdin.readline().strip()
                 if not re.match("y", answer, re.I):
                     print("Ok skipping. Next time use -f if you want to overwrite files.")
                     return

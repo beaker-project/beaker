@@ -16,7 +16,6 @@ from six.moves import xmlrpc_client
 
 from bkr.common.hub import HubProxy
 from bkr.inttest import data_setup, get_server_base, kdc
-from bkr.inttest.client import run_client
 from bkr.inttest.server.requests_utils import post_json
 from bkr.inttest.server.rpc import XmlRpcTestCase
 from bkr.server import config
@@ -78,18 +77,6 @@ class KerberosLoginTest(XmlRpcTestCase):
             data_setup.create_user(user_name=name)
         hub = self.hub(principal=name, keytab=kdc.add_principal(name))
         self.assertEqual(name, hub.auth.who_am_i()['username'])
-
-    def test_bkr_command_can_log_in(self):
-        with tempfile.NamedTemporaryFile(mode='w') as client_config:
-            client_config.write('\n'.join([
-                'HUB_URL = "%s"' % get_server_base().rstrip('/'),
-                'AUTH_METHOD = "krbv"',
-                'KRB_REALM = "%s"' % kdc.REALM,
-                'KRB_PRINCIPAL = "%s"' % self.user_name,
-                'KRB_KEYTAB = "%s"' % self.keytab]))
-            client_config.flush()
-            out = run_client(['bkr', 'whoami'], config=client_config)
-        self.assertIn(self.user_name, out)
 
     def test_client_can_log_in_as_proxy_user(self):
         with session.begin():
