@@ -578,7 +578,7 @@ class TaskBase(DeclarativeMappedObject):
         if current_status != new_status:
             # Sanity check to make sure the status never goes backwards.
             if isinstance(self, (Recipe, RecipeTask)) and (
-                (new_status.queued and not current_status.queued)
+                (new_status.is_queued and not current_status.is_queued)
                 or (not new_status.finished and current_status.finished)
             ):
                 raise ValueError(
@@ -618,7 +618,7 @@ class TaskBase(DeclarativeMappedObject):
         """
         State if the task is queued
         """
-        return self.status.queued
+        return self.status.is_queued
 
     @hybrid_method
     def is_failed(self):

@@ -16,23 +16,33 @@ from bkr.server.enum import DeclEnum
 
 
 class TaskStatus(DeclEnum):
-    symbols = [
-        ("new", "New", dict(severity=10, finished=False, queued=True)),
-        ("processed", "Processed", dict(severity=20, finished=False, queued=True)),
-        ("queued", "Queued", dict(severity=30, finished=False, queued=True)),
-        ("scheduled", "Scheduled", dict(severity=40, finished=False, queued=True)),
-        # Waiting, Running, and Installing are transient states.  It will never be final.
-        #  But having it the lowest Severity will show a job as
-        #  Running until it finishes with either Completed, Cancelled or
-        #  Aborted.
-        ("waiting", "Waiting", dict(severity=7, finished=False, queued=False)),
-        ("installing", "Installing", dict(severity=6, finished=False, queued=False)),
-        ("running", "Running", dict(severity=5, finished=False, queued=False)),
-        ("reserved", "Reserved", dict(severity=45, finished=False, queued=False)),
-        ("completed", "Completed", dict(severity=70, finished=True, queued=False)),
-        ("cancelled", "Cancelled", dict(severity=60, finished=True, queued=False)),
-        ("aborted", "Aborted", dict(severity=50, finished=True, queued=False)),
-    ]
+    new = "New", 10, False, True
+    processed = "Processed", 20, False, True
+    queued = "Queued", 30, False, True
+    scheduled = "Scheduled", 40, False, True
+    # Waiting, Running, and Installing are transient states.  It will never be final.
+    #  But having it the lowest Severity will show a job as
+    #  Running until it finishes with either Completed, Cancelled or
+    #  Aborted.
+    waiting = "Waiting", 7, False, False
+    installing = "Installing", 6, False, False
+    running = "Running", 5, False, False
+    reserved = "Reserved", 45, False, False
+    completed = "Completed", 70, True, False
+    cancelled = "Cancelled", 60, True, False
+    aborted = "Aborted", 50, True, False
+
+    severity: int
+    finished: bool
+    is_queued: bool
+
+    def __new__(cls, value, severity, finished, is_queued):
+        member = object.__new__(cls)
+        member._value_ = value
+        member.severity = severity
+        member.finished = finished
+        member.is_queued = is_queued
+        return member
 
     @classmethod
     def max(cls):
@@ -40,25 +50,37 @@ class TaskStatus(DeclEnum):
 
 
 class CommandStatus(DeclEnum):
-    symbols = [
-        ("queued", "Queued", dict(finished=False)),
-        ("running", "Running", dict(finished=False)),
-        ("completed", "Completed", dict(finished=True)),
-        ("failed", "Failed", dict(finished=True)),
-        ("aborted", "Aborted", dict(finished=True)),
-    ]
+    queued = "Queued", False
+    running = "Running", False
+    completed = "Completed", True
+    failed = "Failed", True
+    aborted = "Aborted", True
+
+    finished: bool
+
+    def __new__(cls, value, finished):
+        member = object.__new__(cls)
+        member._value_ = value
+        member.finished = finished
+        return member
 
 
 class TaskResult(DeclEnum):
-    symbols = [
-        ("new", "New", dict(severity=10)),
-        ("pass_", "Pass", dict(severity=20)),
-        ("warn", "Warn", dict(severity=30)),
-        ("fail", "Fail", dict(severity=40)),
-        ("panic", "Panic", dict(severity=50)),
-        ("none", "None", dict(severity=15)),
-        ("skip", "Skip", dict(severity=16)),
-    ]
+    new = "New", 10
+    pass_ = "Pass", 20
+    warn = "Warn", 30
+    fail = "Fail", 40
+    panic = "Panic", 50
+    none = "None", 15
+    skip = "Skip", 16
+
+    severity: int
+
+    def __new__(cls, value, severity):
+        member = object.__new__(cls)
+        member._value_ = value
+        member.severity = severity
+        return member
 
     @classmethod
     def min(cls):
@@ -66,13 +88,11 @@ class TaskResult(DeclEnum):
 
 
 class TaskPriority(DeclEnum):
-    symbols = [
-        ("low", "Low", dict()),
-        ("medium", "Medium", dict()),
-        ("normal", "Normal", dict()),
-        ("high", "High", dict()),
-        ("urgent", "Urgent", dict()),
-    ]
+    low = "Low"
+    medium = "Medium"
+    normal = "Normal"
+    high = "High"
+    urgent = "Urgent"
 
     @classmethod
     def default_priority(cls):
@@ -84,97 +104,101 @@ class SystemStatus(DeclEnum):
     # status_reason to be cleared, see
     # bkr.server.controller_utilities._SystemSaveFormHandler
 
-    symbols = [
-        ("automated", "Automated", dict(bad=False)),
-        ("broken", "Broken", dict(bad=True)),
-        ("manual", "Manual", dict(bad=False)),
-        ("removed", "Removed", dict(bad=True)),
-    ]
+    automated = "Automated", False
+    broken = "Broken", True
+    manual = "Manual", False
+    removed = "Removed", True
+
+    bad: bool
+
+    def __new__(cls, value, bad):
+        member = object.__new__(cls)
+        member._value_ = value
+        member.bad = bad
+        return member
 
 
 class SystemSchedulerStatus(DeclEnum):
-    symbols = [
-        ("idle", "Idle", dict()),
-        ("pending", "Pending", dict()),
-        ("reserved", "Reserved", dict()),
-    ]
+    idle = "Idle"
+    pending = "Pending"
+    reserved = "Reserved"
 
 
 class SystemType(DeclEnum):
-    symbols = [
-        ("laptop", "Laptop", dict()),
-        ("machine", "Machine", dict()),
-        ("prototype", "Prototype", dict()),
-        ("resource", "Resource", dict()),
-    ]
+    laptop = "Laptop"
+    machine = "Machine"
+    prototype = "Prototype"
+    resource = "Resource"
 
 
 class ReleaseAction(DeclEnum):
-    symbols = [
-        ("power_off", "PowerOff", dict()),
-        ("leave_on", "LeaveOn", dict()),
-        ("reprovision", "ReProvision", dict()),
-    ]
+    power_off = "PowerOff"
+    leave_on = "LeaveOn"
+    reprovision = "ReProvision"
 
 
 class ImageType(DeclEnum):
-    symbols = [
-        ("kernel", "kernel", dict()),
-        ("initrd", "initrd", dict()),
-        ("live", "live", dict()),
-        ("uimage", "uimage", dict()),
-        ("uinitrd", "uinitrd", dict()),
-    ]
+    kernel = "kernel"
+    initrd = "initrd"
+    live = "live"
+    uimage = "uimage"
+    uinitrd = "uinitrd"
 
 
 class ResourceType(DeclEnum):
     """Type discriminator for RecipeResource classes."""
 
-    symbols = [
-        ("system", "system", dict()),
-        ("virt", "virt", dict()),
-        ("guest", "guest", dict()),
-    ]
+    system = "system"
+    virt = "virt"
+    guest = "guest"
 
 
 class RecipeVirtStatus(DeclEnum):
-    symbols = [
-        ("possible", "Possible", dict()),
-        ("precluded", "Precluded", dict()),
-        ("succeeded", "Succeeded", dict()),
-        ("skipped", "Skipped", dict()),
-        ("failed", "Failed", dict()),
-    ]
+    possible = "Possible"
+    precluded = "Precluded"
+    succeeded = "Succeeded"
+    skipped = "Skipped"
+    failed = "Failed"
 
 
 class SystemPermission(DeclEnum):
-    symbols = [
-        ("view", "view", dict(label="View")),
-        ("view_power", "view_power", dict(label="View power settings")),
-        ("edit_policy", "edit_policy", dict(label="Edit this policy")),
-        ("edit_system", "edit_system", dict(label="Edit system details")),
-        ("loan_any", "loan_any", dict(label="Loan to anyone")),
-        ("loan_self", "loan_self", dict(label="Loan to self")),
-        ("control_system", "control_system", dict(label="Control power")),
-        ("reserve", "reserve", dict(label="Reserve")),
-    ]
+    view = "view", "View"
+    view_power = "view_power", "View power settings"
+    edit_policy = "edit_policy", "Edit this policy"
+    edit_system = "edit_system", "Edit system details"
+    loan_any = "loan_any", "Loan to anyone"
+    loan_self = "loan_self", "Loan to self"
+    control_system = "control_system", "Control power"
+    reserve = "reserve", "Reserve"
+
+    label: str
+
+    def __new__(cls, value, label):
+        member = object.__new__(cls)
+        member._value_ = value
+        member.label = label
+        return member
 
 
 class GroupMembershipType(DeclEnum):
-    symbols = [
-        ("normal", "normal", dict(label="Normal")),
-        ("ldap", "ldap", dict(label="LDAP")),
-        ("inverted", "inverted", dict(label="Inverted")),
-    ]
+    normal = "normal", "Normal"
+    ldap = "ldap", "LDAP"
+    inverted = "inverted", "Inverted"
+
+    label: str
+
+    def __new__(cls, value, label):
+        member = object.__new__(cls)
+        member._value_ = value
+        member.label = label
+        return member
 
 
 class RecipeReservationCondition(DeclEnum):
-    symbols = [
-        ("onabort", "onabort", dict()),
-        ("onfail", "onfail", dict()),
-        ("onwarn", "onwarn", dict()),
-        ("always", "always", dict()),
-    ]
+    onabort = "onabort"
+    onfail = "onfail"
+    onwarn = "onwarn"
+    always = "always"
 
 
 class UUID(TypeDecorator):
