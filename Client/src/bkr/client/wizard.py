@@ -1582,8 +1582,8 @@ class YesNo(SingleChoice):
         """Recognize yes/no abbreviations"""
         if not self.data:
             return
-        self.data = re.sub("^y.*$", "Yes", self.data, re.I)
-        self.data = re.sub("^n.*$", "No", self.data, re.I)
+        self.data = re.sub("^y.*$", "Yes", self.data, flags=re.I)
+        self.data = re.sub("^n.*$", "No", self.data, flags=re.I)
 
     def formatMakefileLine(self, name=None, value=None):
         """Format testinfo line for Makefile inclusion"""
