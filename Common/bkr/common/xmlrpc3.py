@@ -16,12 +16,6 @@ import xmlrpc.client as xmlrpclib
 from urllib import request
 from urllib.parse import urlparse
 
-try:
-    import kerberos
-
-    USE_KERBEROS = True
-except ImportError:
-    USE_KERBEROS = False
 CONNECTION_LOCK = threading.Lock()
 
 logger = logging.getLogger(__name__)
@@ -267,70 +261,6 @@ class CookieTransport(xmlrpclib.Transport):
 
         self.send_cookies(connection)
 
-    @staticmethod
-    def _kerberos_client_request(host, handler, errcode, errmsg, headers):
-        """Kerberos auth - create a client request string"""
-
-        # check if "Negotiate" challenge is present in headers
-        negotiate = [i.lower() for i in headers.get("WWW-Authenticate", "").split(", ")]
-        if "negotiate" not in negotiate:
-            # negotiate not supported, raise 401 error
-            raise xmlrpclib.ProtocolError(host + handler, errcode, errmsg, headers)
-
-        # initialize GSSAPI
-        service = "HTTP@%s" % host
-        rc, vc = kerberos.authGSSClientInit(service)
-        if rc != 1:
-            errmsg = "KERBEROS: Could not initialize GSSAPI"
-            raise xmlrpclib.ProtocolError(host + handler, errcode, errmsg, headers)
-
-        # do a client step
-        rc = kerberos.authGSSClientStep(vc, "")
-        if rc != 0:
-            errmsg = "KERBEROS: Client step failed"
-            raise xmlrpclib.ProtocolError(host + handler, errcode, errmsg, headers)
-
-        return vc, kerberos.authGSSClientResponse(vc)
-
-    @staticmethod
-    def _kerberos_verify_response(vc, host, handler, headers):
-        """Kerberos auth - verify client identity"""
-        # verify that headers contain WWW-Authenticate header
-        auth_header = headers.get("WWW-Authenticate", None)
-        if auth_header is None:
-            errcode = 401
-            errmsg = "KERBEROS: No WWW-Authenticate header in second HTTP response"
-            raise xmlrpclib.ProtocolError(host + handler, errcode, errmsg, headers)
-
-        # verify that WWW-Authenticate contains Negotiate
-        splits = auth_header.split(" ", 1)
-        if (len(splits) != 2) or (splits[0].lower() != "negotiate"):
-            errcode = 401
-            errmsg = (
-                "KERBEROS: Incorrect WWW-Authenticate header in second HTTP response: %s"
-                % auth_header
-            )
-            raise xmlrpclib.ProtocolError(host + handler, errcode, errmsg, headers)
-
-        # do another client step to verify response from server
-        errmsg = "KERBEROS: Could not verify server WWW-Authenticate header in second HTTP response"
-        try:
-            rc = kerberos.authGSSClientStep(vc, splits[1])
-            if rc == -1:
-                errcode = 401
-                raise xmlrpclib.ProtocolError(host + handler, errcode, errmsg, headers)
-        except kerberos.GSSError as ex:
-            errcode = 401
-            errmsg += ": %s/%s" % (ex[0][0], ex[1][0])
-            raise xmlrpclib.ProtocolError(host + handler, errcode, errmsg, headers)
-
-        # cleanup
-        rc = kerberos.authGSSClientClean(vc)
-        if rc != 1:
-            errcode = 401
-            errmsg = "KERBEROS: Could not clean-up GSSAPI"
-            raise xmlrpclib.ProtocolError(host + handler, errcode, errmsg, headers)
-
     def single_request(self, host, handler, request_body, verbose=False):
         # issue XML-RPC request
 
@@ -342,23 +272,6 @@ class CookieTransport(xmlrpclib.Transport):
             http_con = self.send_request(host, handler, request_body, False)
             self._extra_headers = []
             response = http_con.getresponse()
-
-            if response.status == 401 and USE_KERBEROS:
-                vc, challenge = self._kerberos_client_request(
-                    host, handler, response.status, response.reason, response.msg
-                )
-
-                # discard any response data
-                if response.getheader("content-length", 0):
-                    response.read()
-
-                # retry the original request & add the Authorization header:
-                self._extra_headers = [("Authorization", "Negotiate %s" % challenge)]
-                http_con = self.send_request(host, handler, request_body, verbose)
-                self._extra_headers = []
-
-                response = http_con.getresponse()
-                self._kerberos_verify_response(vc, host, handler, response.msg)
 
             if response.status == 200:
                 self.verbose = verbose
