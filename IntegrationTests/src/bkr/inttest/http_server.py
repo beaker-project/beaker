@@ -33,7 +33,7 @@ from bkr.common.helpers import ensure_binary
 
 
 class Application:
-    def __init__(self, basepath, writable=False, response_headers=[]):
+    def __init__(self, basepath, writable=False, response_headers=()):
         assert basepath not in (None, "", "/")
         self.basepath = basepath
         self.writable = writable

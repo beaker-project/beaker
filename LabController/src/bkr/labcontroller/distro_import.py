@@ -110,7 +110,7 @@ class SchedulerProxy:
     def add_distro(self, profile):
         return self.proxy.add_distro_tree(profile)
 
-    def run_distro_test_job(self, name=None, tags=[], osversion=None, arches=[], variants=[]):
+    def run_distro_test_job(self, name=None, tags=(), osversion=None, arches=(), variants=()):
         if self.is_add_distro_cmd:
             cmd = self._make_add_distro_cmd(
                 name=name, tags=tags, osversion=osversion, arches=arches, variants=variants
@@ -120,7 +120,7 @@ class SchedulerProxy:
         else:
             raise BX("%s is missing" % self.add_distro_cmd)
 
-    def _make_add_distro_cmd(self, name=None, tags=[], osversion=None, arches=[], variants=[]):
+    def _make_add_distro_cmd(self, name=None, tags=(), osversion=None, arches=(), variants=()):
         # addDistro.sh "rel-eng" RHEL6.0-20090626.2 RedHatEnterpriseLinux6.0 x86_64,i386 "Server,Workstation,Client"
         cmd = '%s "%s" "%s" "%s" "%s" "%s"' % (
             self.add_distro_cmd,
@@ -1945,7 +1945,7 @@ class NakedTree(Importer):
         self.check_variants(options.variant, multiple=False)
         self.check_arches(options.arch, multiple=False)
 
-    def process(self, urls, options, repos=[]):
+    def process(self, urls, options, repos=None):
         self.scheduler = SchedulerProxy(options)
         self.tree = {}
 
@@ -1975,7 +1975,7 @@ class NakedTree(Importer):
             self.tree["osminor"] = "0"
 
         self.tree["arches"] = options.arch
-        self.tree["repos"] = repos
+        self.tree["repos"] = repos or []
 
         # Add install images
         self.tree["images"] = []
