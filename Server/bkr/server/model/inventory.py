@@ -45,7 +45,7 @@ from sqlalchemy.orm.collections import attribute_mapped_collection
 from sqlalchemy.orm.exc import NoResultFound
 from sqlalchemy.sql import and_, case, func, not_, or_, select, true, update
 
-from bkr.common.helpers import ensure_binary, ensure_str, ensure_text
+from bkr.common.helpers import ensure_binary, ensure_text
 from bkr.server import config, identity, mail, metrics
 from bkr.server.bexceptions import (
     BX,
@@ -2349,11 +2349,8 @@ class SystemPool(DeclarativeMappedObject, ActivityMixin):
         "SystemAccessPolicy", cascade="all, delete", back_populates="system_pool", uselist=False
     )
 
-    def __unicode__(self):
-        return self.name
-
     def __str__(self):
-        return ensure_str(self.__unicode__())
+        return self.name
 
     def __repr__(self):
         return "SystemPool(name=%r, owning_user=%r, owning_group=%r)" % (
@@ -2480,11 +2477,8 @@ class Hypervisor(DeclarativeMappedObject):
     def __repr__(self):
         return "%s(%r)" % (self.__class__.__name__, self.hypervisor)
 
-    def __unicode__(self):
-        return self.hypervisor
-
     def __str__(self):
-        return ensure_str(self.__unicode__())
+        return self.hypervisor
 
     def __json__(self):
         return str(self)
@@ -2545,9 +2539,6 @@ class SystemAccessPolicy(DeclarativeMappedObject):
         }
 
     def __str__(self):
-        return ensure_str(self.__unicode__())
-
-    def __unicode__(self):
         if self.system:
             return "Custom access policy"
         if self.system_pool:

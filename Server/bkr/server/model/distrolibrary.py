@@ -28,7 +28,6 @@ from sqlalchemy.orm.collections import mapped_collection
 from sqlalchemy.orm.exc import NoResultFound
 from sqlalchemy.sql import or_, select
 
-from bkr.common.helpers import ensure_str
 from bkr.server import identity
 from bkr.server.database import session
 from bkr.server.installopts import InstallOptions, global_install_options
@@ -308,11 +307,8 @@ class KernelType(DeclarativeMappedObject):
     def __repr__(self):
         return "%s(%r)" % (self.__class__.__name__, self.kernel_type)
 
-    def __unicode__(self):
-        return self.kernel_type
-
     def __str__(self):
-        return ensure_str(self.__unicode__())
+        return self.kernel_type
 
     def __json__(self):
         return str(self)
@@ -351,11 +347,8 @@ class Arch(DeclarativeMappedObject):
     def __repr__(self):
         return "%s(%r)" % (self.__class__.__name__, self.arch)
 
-    def __unicode__(self):
-        return self.arch
-
     def __str__(self):
-        return ensure_str(self.__unicode__())
+        return self.arch
 
     def __json__(self):
         return str(self)
@@ -652,11 +645,8 @@ class Distro(DeclarativeMappedObject, ActivityMixin):
     def by_id(cls, id):
         return cls.query.filter_by(id=id).one()
 
-    def __unicode__(self):
-        return self.name
-
     def __str__(self):
-        return ensure_str(self.__unicode__())
+        return self.name
 
     def __repr__(self):
         return "%s(name=%r)" % (self.__class__.__name__, self.name)
@@ -786,13 +776,10 @@ class DistroTree(DeclarativeMappedObject, ActivityMixin):
         distro_requires.append(xmland)
         return distro_requires
 
-    def __unicode__(self):
+    def __str__(self):
         if self.variant:
             return "%s %s %s" % (self.distro, self.variant, self.arch)
         return "%s %s" % (self.distro, self.arch)
-
-    def __str__(self):
-        return str(self.__unicode__())
 
     def __repr__(self):
         return "%s(distro=%r, variant=%r, arch=%r)" % (

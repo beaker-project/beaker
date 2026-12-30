@@ -53,7 +53,7 @@ from sqlalchemy.orm.attributes import flag_modified
 from sqlalchemy.orm.exc import NoResultFound
 from sqlalchemy.sql import and_, delete, func, literal, not_, or_, select, union
 
-from bkr.common.helpers import ensure_str, makedirs_ignore
+from bkr.common.helpers import makedirs_ignore
 from bkr.server import identity, mail, metrics
 from bkr.server.bexceptions import BX, BeakerException, StaleTaskStatusException
 from bkr.server.config import get
@@ -1420,11 +1420,8 @@ class Product(DeclarativeMappedObject):
     def __repr__(self):
         return "%s(%r)" % (self.__class__.__name__, self.name)
 
-    def __unicode__(self):
-        return self.name
-
     def __str__(self):
-        return ensure_str(self.__unicode__())
+        return self.name
 
     def __json__(self):
         return {"name": self.name}
@@ -1542,11 +1539,8 @@ class RetentionTag(BeakerTag):
             self.expire_in_days,
         )
 
-    def __unicode__(self):
-        return self.tag
-
     def __str__(self):
-        return ensure_str(self.__unicode__())
+        return self.tag
 
     def __json__(self):
         return {
@@ -4173,9 +4167,6 @@ class RecipeResource(DeclarativeMappedObject):
     __mapper_args__ = {"polymorphic_on": type, "polymorphic_identity": None}
 
     def __str__(self):
-        return ensure_str(self.__unicode__())
-
-    def __unicode__(self):
         return str(self.fqdn)
 
     def __json__(self):
