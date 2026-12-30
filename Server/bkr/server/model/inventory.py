@@ -35,7 +35,7 @@ from bkr.server.bexceptions import (BX, InsufficientSystemPermissions,
         StaleCommandStatusException, StaleSystemUserException)
 from bkr.server.hybrid import hybrid_property, hybrid_method
 from bkr.server.installopts import InstallOptions
-from bkr.server.util import is_valid_fqdn, convert_db_lookup_error, ensure_str, ensure_text
+from bkr.server.util import is_valid_fqdn, convert_db_lookup_error, ensure_str
 from .base import DeclarativeMappedObject
 from .types import (SystemType, SystemStatus, ReleaseAction, CommandStatus,
         SystemPermission, TaskStatus, SystemSchedulerStatus, ImageType)
@@ -548,7 +548,6 @@ class System(DeclarativeMappedObject, ActivityMixin):
                 'cpu_model_name': self.cpu.model_name,
                 'cpu_vendor': self.cpu.vendor,
                 'cpu_model': self.cpu.model,
-                'cpu_model_name': self.cpu.model_name,
                 'cpu_family': self.cpu.family,
                 'cpu_flags': [f.flag for f in self.cpu.flags],
                 'cpu_stepping': self.cpu.stepping,
