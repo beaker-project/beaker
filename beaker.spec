@@ -47,7 +47,6 @@ BuildRequires:  python3-pytest
 BuildRequires:  python3-devel
 BuildRequires:  python3-docutils
 BuildRequires:  python3-sphinx
-BuildRequires:  python3-six
 
 %package common
 Summary:        Common components for Beaker packages
@@ -66,8 +65,6 @@ BuildRequires:  python3-gssapi
 BuildRequires:  python3-lxml
 BuildRequires:  python3-prettytable
 BuildRequires:  python3-libxml2
-BuildRequires:  python3-six
-Requires:       python3-six
 Requires:       python3-setuptools
 Requires:       python3-gssapi
 Requires:       python3-lxml
@@ -156,7 +153,6 @@ Requires:       python3-requests-kerberos
 Requires:       python3-rpm
 Requires:       python3-setuptools
 Requires:       python3-simplejson
-Requires:       python3-six
 Requires:       python3-sqlalchemy
 BuildRequires:  systemd
 BuildRequires:  pkgconfig(systemd)

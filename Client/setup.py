@@ -32,7 +32,6 @@ setup(
     install_requires=[
         'beaker-common',
         'lxml',
-        'six',
         'requests',
         'PrettyTable',
         'Jinja2',
