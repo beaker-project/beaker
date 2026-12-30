@@ -36,7 +36,7 @@ jobs:
   validate-docs:
     runs-on: ubuntu-latest
     container:
-      image: quay.io/centos/centos:stream9
+      image: quay.io/centos/centos:stream10
     env:
       BKR_SERVER: 1
     steps:
@@ -49,6 +49,7 @@ jobs:
     - name: Install Beaker dependency from specfile
       run: |
         dnf builddep -y *.spec
+    - run: python3 -m pip install sphinxcontrib-httpdomain==2.0.0
     - name: Build documentation
       run: |
         make -C documentation html SPHINXOPTS="-W"
@@ -68,7 +69,6 @@ jobs:
       fail-fast: false
       matrix:
         test-target: ["bkr.inttest.server", "bkr.inttest.client", "bkr.inttest.labcontroller"]
-        sqlalchemy: ["1.4", "2.0"]
     container:
       image: ghcr.io/beaker-project/beaker/test-py3:latest
       options: --init
@@ -110,14 +110,6 @@ jobs:
           current_version=$(grep -oE "__version__ = '[^']+'" Common/bkr/common/__init__.py | cut -d "'" -f 2)
           new_version="$current_version.git.${GITHUB_SHA::7}"
           sed -i "s/__version__ = '$current_version'/__version__ = '$new_version'/" Common/bkr/common/__init__.py
-      - uses: astral-sh/setup-uv@v10.4.2
-        if: matrix.sqlalchemy == '2.0'
-      - name: Install SQLAlchemy 2.0
-        if: matrix.sqlalchemy == '2.0'
-        run: |
-          uv pip install --target /tmp/sqlalchemy --no-deps sqlalchemy==2.0.26 typing-extensions==4.16.0
-          echo "PYTHONPATH=/tmp/sqlalchemy" >> "$GITHUB_ENV"
-          PYTHONPATH=/tmp/sqlalchemy python3 -c 'import sqlalchemy; assert sqlalchemy.__version__ == "2.0.26"'
       - name: Run integration tests for ${{ matrix.test-target }}
         run: |
           pushd IntegrationTests
@@ -135,9 +127,6 @@ jobs:
         os-target:
           - name: quay.io/fedora/fedora:rawhide
           - name: quay.io/fedora/fedora:44
-          - name: quay.io/centos/centos:stream9
-            additional_repos: "crb"
-            additional_packages: "epel-release"
           - name: quay.io/centos/centos:stream10
             additional_repos: "crb"
             additional_packages: "epel-release"
@@ -176,7 +165,7 @@ jobs:
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
         run: make -C LabController check
       - name: Run Server unit tests
-        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' && matrix.os-target.name == 'quay.io/centos/centos:stream9' }}
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' && matrix.os-target.name == 'quay.io/centos/centos:stream10' }}
         run: make -C Server check
 
   selenium-integration-tests:
