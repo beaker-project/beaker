@@ -6,7 +6,7 @@
 
 
 import json
-from selenium.common.exceptions import NoSuchElementException
+from selenium.common.exceptions import NoSuchElementException, WebDriverException
 from selenium.webdriver.support.expected_conditions import staleness_of
 from selenium.webdriver.support.ui import Select, WebDriverWait
 from bkr.inttest import data_setup, get_server_base
@@ -28,7 +28,8 @@ def login(browser, user=None, password=None):
     login_button = browser.find_element_by_name('login')
     login_button.click()
     browser.implicitly_wait(0)
-    WebDriverWait(browser, 30).until(staleness_of(login_button))
+    wait = WebDriverWait(browser, 30, ignored_exceptions=[WebDriverException])
+    wait.until(staleness_of(login_button))
     browser.implicitly_wait(IMPLICIT_WAIT)
 
 def logout(browser):
