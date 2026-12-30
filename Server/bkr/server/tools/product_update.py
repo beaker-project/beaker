@@ -89,6 +89,7 @@ def main():
         response = requests.get(
             opts.producturl,
             stream=True,
+            timeout=60,
             headers=dict(Accept="application/%s" % opts.producturl_header),
         )
         response.raise_for_status()
