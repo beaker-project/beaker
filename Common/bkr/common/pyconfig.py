@@ -106,7 +106,7 @@ class PyConfigParser(dict):
         """
         Load data data from a file.
         """
-        fo = open(file_name, "r")
+        fo = open(file_name)
         data = fo.read()
         fo.close()
         self._open_file = file_name

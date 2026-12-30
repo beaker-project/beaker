@@ -157,7 +157,7 @@ class System_Provision(BeakerCommand):
         if kwargs['kickstart'] == '-':
             kickstart = sys.stdin.read()
         elif kwargs['kickstart']:
-            kickstart = open(kwargs['kickstart'], 'r').read()
+            kickstart = open(kwargs['kickstart']).read()
         else:
             kickstart = None
 

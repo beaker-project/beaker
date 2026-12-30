@@ -403,7 +403,7 @@ class InstallFailureDetector:
         patterns = []
         for p in site_patterns:
             try:
-                patterns.append(open(os.path.join(site_dir, p), 'r').read().strip())
+                patterns.append(open(os.path.join(site_dir, p)).read().strip())
             except OSError as e:
                 if e.errno == errno.ENOENT:
                     pass # readdir race

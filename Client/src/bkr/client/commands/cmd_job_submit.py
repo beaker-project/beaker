@@ -220,7 +220,7 @@ stdin."""
                 with open(0, 'rb') as f:
                     mystring = f.read()
             else:
-                mystring = open(job, "r").read()
+                mystring = open(job).read()
             try:
                 doc = xml.dom.minidom.parseString(mystring)
             except xml.parsers.expat.ExpatError:

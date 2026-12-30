@@ -117,7 +117,7 @@ class TestWizard(BaseWizardTestCase):
         self.assertIn('Required RHTS tests/libraries : library(perl/lib1)', out)
         # assert if it's set properly in the Makefile
         makefile_contents = open(os.path.join(self.tempdir,
-                'http', 'test-rhtsrequired', 'Makefile'), 'r').readlines()
+                'http', 'test-rhtsrequired', 'Makefile')).readlines()
         self.assertIn('\t@echo "RhtsRequires:    library(perl/lib1)" >> $(METADATA)\n',
                  makefile_contents)
 
@@ -129,7 +129,7 @@ class TestWizard(BaseWizardTestCase):
             'library(perl/lib1), library(scl/lib2)', out)
         # assert if it's set properly in the Makefile
         makefile_contents = open(os.path.join(self.tempdir,
-                'http', 'test-rhtsrequired', 'Makefile'), 'r').readlines()
+                'http', 'test-rhtsrequired', 'Makefile')).readlines()
         self.assertIn('\t@echo "RhtsRequires:    '
                  'library(perl/lib1) library(scl/lib2)" >> $(METADATA)\n',
                  makefile_contents)
@@ -143,7 +143,7 @@ class TestWizard(BaseWizardTestCase):
                           'wget/Sanity/test-it-works'], cwd=self.tempdir)
 
         runtest_contents = open(
-            os.path.join(self.tempdir, 'Sanity', 'test-it-works', 'runtest.sh'), 'r').readlines()
+            os.path.join(self.tempdir, 'Sanity', 'test-it-works', 'runtest.sh')).readlines()
         self.assertIn('PACKAGES=${PACKAGES:-curl wget}\n', runtest_contents)
         self.assertIn('REQUIRES=${REQUIRES:-httpd nginx wget}\n', runtest_contents)
 
@@ -161,7 +161,7 @@ class TestWizard(BaseWizardTestCase):
         self.assertIn('Test name : test-it-works', out)
 
         runtest_contents = open(
-            os.path.join(self.tempdir, 'runtest.sh'), 'r').readlines()
+            os.path.join(self.tempdir, 'runtest.sh')).readlines()
         self.assertIn('PACKAGE="wget"\n', runtest_contents)
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1491658

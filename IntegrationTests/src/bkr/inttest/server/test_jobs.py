@@ -242,7 +242,7 @@ class TestJobsController(DatabaseTestCase):
     # https://bugzilla.redhat.com/show_bug.cgi?id=1112131
     def test_preserves_arbitrary_XML_elements_in_namespace(self):
         complete_job_xml = pkg_resources.resource_filename('bkr.inttest', 'complete-job.xml')
-        with open(complete_job_xml, 'r') as f:
+        with open(complete_job_xml) as f:
             contents = f.read()
             xmljob = lxml.etree.fromstring(contents)
         job = self.controller.process_xmljob(xmljob, self.user)

@@ -164,7 +164,7 @@ def generateKernelOptions(template_file, args):
         # b/c Jinja strips down all comments before processing the template
         # thus there's no way (nor API) to render them like template.blocks
         kernel_options_line_prefix = '## kernel_options:'
-        for line in open(abs_path, 'r').read().split("\n"):
+        for line in open(abs_path).read().split("\n"):
             if line.startswith(kernel_options_line_prefix):
                 line = line.split(kernel_options_line_prefix)[-1]
                 lines.append(line.strip())
