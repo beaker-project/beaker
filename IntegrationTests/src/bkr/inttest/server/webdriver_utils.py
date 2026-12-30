@@ -89,7 +89,7 @@ def _activity_row_xpath(activity):
     )
 
 
-def check_activity_search_results(browser, present=[], absent=[]):
+def check_activity_search_results(browser, present=(), absent=()):
     for activity in absent:
         try:
             browser.find_element(
@@ -111,7 +111,7 @@ def check_activity_search_results(browser, present=[], absent=[]):
             )
 
 
-def check_pool_search_results(browser, present=[], absent=[]):
+def check_pool_search_results(browser, present=(), absent=()):
     for pool in absent:
         try:
             browser.find_element(
@@ -137,7 +137,7 @@ def search_systems_grid(browser, query):
     browser.find_element(By.CLASS_NAME, "grid-filter").submit()
 
 
-def check_systems_grid(browser, present=[], absent=[]):
+def check_systems_grid(browser, present=(), absent=()):
     for system in present:
         browser.find_element(
             By.XPATH, '//div[@id="grid"]/table/tbody[tr/td[1]/a/text()="%s"]' % system.fqdn
@@ -148,7 +148,7 @@ def check_systems_grid(browser, present=[], absent=[]):
         )
 
 
-def check_job_search_results(browser, present=[], absent=[]):
+def check_job_search_results(browser, present=(), absent=()):
     for job in absent:
         browser.find_element(
             By.XPATH, '//div[@id="grid"]/table/tbody[not(tr/td[1]/a/text()="%s")]' % job.t_id
@@ -159,7 +159,7 @@ def check_job_search_results(browser, present=[], absent=[]):
         )
 
 
-def check_recipe_search_results(browser, present=[], absent=[]):
+def check_recipe_search_results(browser, present=(), absent=()):
     for recipe in absent:
         browser.find_element(
             By.XPATH, '//div[@id="grid"]/table/tbody[not(tr/td[1]/a/text()="%s")]' % recipe.t_id
@@ -170,7 +170,7 @@ def check_recipe_search_results(browser, present=[], absent=[]):
         )
 
 
-def check_task_search_results(browser, present=[], absent=[]):
+def check_task_search_results(browser, present=(), absent=()):
     for task in absent:
         browser.find_element(
             By.XPATH,
@@ -182,7 +182,7 @@ def check_task_search_results(browser, present=[], absent=[]):
         )
 
 
-def check_user_search_results(browser, present=[], absent=[]):
+def check_user_search_results(browser, present=(), absent=()):
     for user in absent:
         browser.find_element(
             By.XPATH,
@@ -196,7 +196,7 @@ def check_user_search_results(browser, present=[], absent=[]):
         )
 
 
-def check_group_search_results(browser, present=[], absent=[]):
+def check_group_search_results(browser, present=(), absent=()):
     for group in absent:
         browser.find_element(
             By.XPATH,

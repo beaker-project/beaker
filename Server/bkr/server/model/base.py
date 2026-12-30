@@ -23,7 +23,7 @@ class MappedObject:
     query = session.query_property()
 
     @classmethod
-    def lazy_create(cls, _extra_attrs={}, **kwargs):
+    def lazy_create(cls, _extra_attrs=None, **kwargs):
         """
         Returns the instance identified by the given uniquely-identifying
         attributes. If it doesn't exist yet, it is inserted first.
@@ -55,7 +55,7 @@ class MappedObject:
         table = class_mapper(cls).tables[0]
         for k, v in kwargs.items():
             unique_params[table.c[k]] = v
-        for k, v in _extra_attrs.items():
+        for k, v in (_extra_attrs or {}).items():
             extra_params[table.c[k]] = v
         succeeded = False
         for attempt in range(1, 7):

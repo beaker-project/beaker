@@ -30,7 +30,7 @@ class SystemFilteringTest(DatabaseTestCase):
     def tearDown(self):
         session.commit()
 
-    def check_filter(self, filterxml, present=[], absent=[]):
+    def check_filter(self, filterxml, present=(), absent=()):
         session.flush()
         query = XmlHost.from_string(filterxml).apply_filter(System.query)
         if present:
@@ -1495,7 +1495,7 @@ class OpenstackFlavorFilteringTest(DatabaseTestCase):
     def tearDown(self):
         session.commit()
 
-    def check_filter(self, filterxml, lab_controller=None, present=[], absent=[]):
+    def check_filter(self, filterxml, lab_controller=None, present=(), absent=()):
         if lab_controller is None:
             lab_controller = self.lc
         matched_flavors = XmlHost.from_string(filterxml).filter_openstack_flavors(

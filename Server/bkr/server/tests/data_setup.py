@@ -414,8 +414,8 @@ def create_system(
     owner=None,
     fqdn=None,
     shared=True,
-    exclude_osmajor=[],
-    exclude_osversion=[],
+    exclude_osmajor=(),
+    exclude_osversion=(),
     hypervisor=None,
     kernel_type=None,
     date_added=None,
@@ -493,7 +493,7 @@ def create_system(
 
 
 def create_system_pool(
-    name=None, description="A system Pool", owning_group=None, owning_user=None, systems=[]
+    name=None, description="A system Pool", owning_group=None, owning_user=None, systems=None
 ):
     if owning_group and owning_user:
         raise ValueError("Must supply either an owning user or an owning group")
@@ -506,7 +506,7 @@ def create_system_pool(
         description=description,
         owning_group=owning_group,
         owning_user=owning_user,
-        systems=systems,
+        systems=systems or [],
     )
     session.add(pool)
     pool.access_policy = SystemAccessPolicy()
