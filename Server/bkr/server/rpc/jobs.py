@@ -5,9 +5,9 @@
 
 import datetime
 import logging
+from importlib.resources import files
 
 import lxml.etree
-import pkg_resources
 from formencode import validators
 from formencode.api import Invalid
 from sqlalchemy import and_, not_
@@ -56,7 +56,7 @@ class Jobs:
     exposed = True
 
     job_schema_doc = lxml.etree.parse(
-        pkg_resources.resource_stream("bkr.common", "schema/beaker-job.rng")
+        files("bkr.common").joinpath("schema/beaker-job.rng").open("rb")
     )
 
     @expose

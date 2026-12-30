@@ -3,7 +3,7 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-import pkg_resources
+from importlib.resources import files
 
 from bkr.inttest import data_setup, with_transaction
 from bkr.inttest.client import ClientError, ClientTestCase, create_client_config, run_client
@@ -34,7 +34,7 @@ class JobSubmitTest(ClientTestCase):
             [
                 "bkr",
                 "job-submit",
-                pkg_resources.resource_filename("bkr.inttest", "complete-job.xml"),
+                str(files("bkr.inttest").joinpath("complete-job.xml")),
             ],
             config=config,
         )

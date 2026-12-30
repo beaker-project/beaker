@@ -5,8 +5,7 @@
 
 import unittest as unittest
 import xmlrpc.client
-
-import pkg_resources
+from importlib.resources import files
 
 from bkr.inttest import data_setup
 from bkr.inttest.server.rpc import XmlRpcTestCase
@@ -63,7 +62,7 @@ class TaskUploadTest(XmlRpcTestCase):
         self.server.auth.login_password(self.uploader.user_name, "upload")
 
     def upload(self, rpm_name):
-        rpm = pkg_resources.resource_string("bkr.inttest.server", "task-rpms/" + rpm_name)
+        rpm = files("bkr.inttest.server").joinpath("task-rpms/" + rpm_name).read_bytes()
         self.server.tasks.upload(rpm_name, xmlrpc.client.Binary(rpm))
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=681143

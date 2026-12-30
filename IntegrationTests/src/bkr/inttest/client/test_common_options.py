@@ -5,8 +5,7 @@
 
 import re
 import sys
-
-import pkg_resources
+from importlib.resources import files
 
 from bkr.common import __version__
 from bkr.inttest import Process, get_server_base
@@ -38,7 +37,7 @@ class CommonOptionsTest(ClientTestCase):
             "http_server.py",
             args=[
                 sys.executable,
-                pkg_resources.resource_filename("bkr.inttest", "http_server.py"),
+                str(files("bkr.inttest").joinpath("http_server.py")),
                 "--base",
                 "/notexist",
                 "--add-response-header",

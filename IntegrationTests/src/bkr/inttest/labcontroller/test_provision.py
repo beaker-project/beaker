@@ -6,10 +6,9 @@
 import logging
 import sys
 import time
+from importlib.resources import files
 from unittest import SkipTest, TestCase
 from xmlrpc.client import _Method
-
-import pkg_resources
 
 from bkr.inttest import Process, data_setup
 from bkr.inttest.assertions import wait_for_condition
@@ -304,7 +303,7 @@ class ConfigureNetbootTest(LabControllerTestCase):
             "http_server.py",
             args=[
                 sys.executable,
-                pkg_resources.resource_filename("bkr.inttest", "http_server.py"),
+                str(files("bkr.inttest").joinpath("http_server.py")),
                 "--base",
                 "/notexist",
             ],

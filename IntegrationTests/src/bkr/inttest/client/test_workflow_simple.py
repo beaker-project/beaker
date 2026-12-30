@@ -6,9 +6,8 @@
 import datetime
 import re
 import textwrap
+from importlib.resources import files
 from tempfile import NamedTemporaryFile
-
-import pkg_resources
 
 from bkr.inttest import data_setup, with_transaction
 from bkr.inttest.client import (
@@ -292,7 +291,7 @@ class WorkflowSimpleTest(ClientTestCase):
         self.assertIn('<hostlabcontroller op="=" value="lab.example.com"/>', out)
 
         # Override $HOME and check if the updated defintion is read
-        test_home = pkg_resources.resource_filename("bkr.inttest.client", ".")
+        test_home = str(files("bkr.inttest.client"))
         out = run_client(
             [
                 "bkr",

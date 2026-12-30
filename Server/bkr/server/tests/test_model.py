@@ -10,10 +10,10 @@ import errno
 import gzip
 import os
 import unittest
+from importlib.resources import files
 from shutil import copy, rmtree
 from tempfile import mkdtemp
 
-import pkg_resources
 from lxml import etree
 from sqlalchemy.dialects.mysql.base import MySQLDialect
 from sqlalchemy.dialects.sqlite.base import SQLiteDialect
@@ -151,8 +151,8 @@ class TaskLibraryTest(unittest.TestCase):
 
     def test_createrepo_c_command(self):
         update({"beaker.createrepo_command": "createrepo_c"})
-        rpm_file = pkg_resources.resource_filename(
-            "bkr.server.tests", "tmp-distribution-beaker-task_test-2.0-5.noarch.rpm"
+        rpm_file = str(
+            files("bkr.server.tests").joinpath("tmp-distribution-beaker-task_test-2.0-5.noarch.rpm")
         )
         copy(rpm_file, self.tasklibrary.rpmspath)
         try:
@@ -163,16 +163,16 @@ class TaskLibraryTest(unittest.TestCase):
 
     def test_invalid_createrepo_command_fail(self):
         update({"beaker.createrepo_command": "iamnotarealcommand"})
-        rpm_file = pkg_resources.resource_filename(
-            "bkr.server.tests", "tmp-distribution-beaker-task_test-2.0-5.noarch.rpm"
+        rpm_file = str(
+            files("bkr.server.tests").joinpath("tmp-distribution-beaker-task_test-2.0-5.noarch.rpm")
         )
         copy(rpm_file, self.tasklibrary.rpmspath)
         with self.assertRaises(OSError):
             self.tasklibrary.update_repo()
 
     def test_update_repo(self):
-        rpm_file = pkg_resources.resource_filename(
-            "bkr.server.tests", "tmp-distribution-beaker-task_test-2.0-5.noarch.rpm"
+        rpm_file = str(
+            files("bkr.server.tests").joinpath("tmp-distribution-beaker-task_test-2.0-5.noarch.rpm")
         )
         copy(rpm_file, self.tasklibrary.rpmspath)
         self.tasklibrary.update_repo()
@@ -185,8 +185,8 @@ class TaskLibraryTest(unittest.TestCase):
         self.tasklibrary.update_repo()
 
     def test_unlink_rpm(self):
-        rpm_file = pkg_resources.resource_filename(
-            "bkr.server.tests", "tmp-distribution-beaker-task_test-2.0-5.noarch.rpm"
+        rpm_file = str(
+            files("bkr.server.tests").joinpath("tmp-distribution-beaker-task_test-2.0-5.noarch.rpm")
         )
         copy(rpm_file, self.tasklibrary.rpmspath)
         self.tasklibrary.unlink_rpm("tmp-distribution-beaker-task_test-2.0-5.noarch.rpm")
@@ -204,8 +204,8 @@ class TaskLibraryTest(unittest.TestCase):
     def test_make_snapshot_repo(self):
         recipe_repo_parent = mkdtemp(prefix="beaker-test_make_snapshot_repo")
         self.addCleanup(rmtree, recipe_repo_parent)
-        rpm_file = pkg_resources.resource_filename(
-            "bkr.server.tests", "tmp-distribution-beaker-task_test-2.0-5.noarch.rpm"
+        rpm_file = str(
+            files("bkr.server.tests").joinpath("tmp-distribution-beaker-task_test-2.0-5.noarch.rpm")
         )
         copy(rpm_file, self.tasklibrary.rpmspath)
         repo_dir = os.path.join(self.tasklibrary.rpmspath, "repodata")

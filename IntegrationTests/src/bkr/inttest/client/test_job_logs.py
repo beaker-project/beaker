@@ -7,8 +7,7 @@ import os
 import shutil
 import sys
 import tempfile
-
-import pkg_resources
+from importlib.resources import files
 
 from bkr.inttest import Process, data_setup, get_server_base
 from bkr.inttest.client import ClientError, ClientTestCase, run_client
@@ -24,7 +23,7 @@ class JobLogsTest(ClientTestCase):
             "http_server.py",
             args=[
                 sys.executable,
-                pkg_resources.resource_filename("bkr.inttest", "http_server.py"),
+                str(files("bkr.inttest").joinpath("http_server.py")),
                 "--base",
                 self.logs_dir,
             ],

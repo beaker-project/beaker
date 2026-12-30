@@ -3,12 +3,6 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-import sys
-
-import pkg_resources
-
-pkg_resources.require("SQLAlchemy >= 0.6")
-
 import datetime
 import logging
 import logging.config
@@ -18,10 +12,12 @@ import shutil
 import signal
 import socket
 import subprocess
+import sys
 import tempfile
 import threading
 import time
 import unittest
+from importlib.resources import files
 
 try:
     import glanceclient.v2.client
@@ -323,7 +319,7 @@ olcAccess: to * by * read
             slapd_config_dir,
             "-n1",
             "-l",
-            pkg_resources.resource_filename("bkr.inttest", "ldap-data.ldif"),
+            str(files("bkr.inttest").joinpath("ldap-data.ldif")),
         ],
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,

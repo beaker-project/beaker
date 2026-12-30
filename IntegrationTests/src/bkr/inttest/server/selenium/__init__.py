@@ -6,13 +6,10 @@
 import logging
 import os
 
-import pkg_resources
 from selenium import webdriver
 
 from bkr.inttest import DatabaseTestCase, Process
 from bkr.inttest.server.webdriver_utils import IMPLICIT_WAIT
-
-pkg_resources.require("selenium >= 2.0b2")
 
 log = logging.getLogger(__name__)
 

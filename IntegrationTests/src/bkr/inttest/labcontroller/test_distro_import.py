@@ -9,8 +9,7 @@ import subprocess
 import sys
 import urllib.parse
 from copy import deepcopy
-
-import pkg_resources
+from importlib.resources import files
 
 from bkr.common.helpers import ensure_text
 from bkr.inttest import Process
@@ -19,7 +18,7 @@ from bkr.server.database import session
 from bkr.server.model import OSMajor
 
 _current_dir = os.path.dirname(__file__)
-_compose_test_dir = pkg_resources.resource_filename("bkr.inttest.labcontroller", "compose_layout")
+_compose_test_dir = str(files("bkr.inttest.labcontroller").joinpath("compose_layout"))
 _git_root_dir = os.path.join(_current_dir, "..", "..", "..", "..", "..")
 
 _source_command = os.path.join(
@@ -52,7 +51,7 @@ class DistroImportTest(LabControllerTestCase):
             "http_server.py",
             [
                 sys.executable,
-                pkg_resources.resource_filename("bkr.inttest", "http_server.py"),
+                str(files("bkr.inttest").joinpath("http_server.py")),
                 "--base",
                 _compose_test_dir,
             ],
