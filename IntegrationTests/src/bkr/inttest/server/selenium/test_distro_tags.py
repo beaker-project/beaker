@@ -3,6 +3,8 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
+from selenium.webdriver.common.by import By
+
 from bkr.inttest import data_setup, get_server_base
 from bkr.inttest.server.selenium import WebDriverTestCase
 from bkr.server.model import session
@@ -21,9 +23,9 @@ class DistroTagsTest(WebDriverTestCase):
     def test_tag_links_to_the_distros_which_have_it(self):
         b = self.browser
         b.get(get_server_base() + "tags/?q=tag:%s" % self.tag)
-        b.find_element_by_xpath('//title[text()="Tags"]')
-        b.find_element_by_xpath('//div[@id="grid"]/table/tbody[count(tr)=1]')
-        b.find_element_by_link_text(self.tag).click()
-        b.find_element_by_xpath('//title[text()="Distros"]')
-        b.find_element_by_xpath('//table//a[text()="%s"]' % self.tagged.name)
-        b.find_element_by_xpath('//body[not(.//a[text()="%s"])]' % self.untagged.name)
+        b.find_element(By.XPATH, '//title[text()="Tags"]')
+        b.find_element(By.XPATH, '//div[@id="grid"]/table/tbody[count(tr)=1]')
+        b.find_element(By.LINK_TEXT, self.tag).click()
+        b.find_element(By.XPATH, '//title[text()="Distros"]')
+        b.find_element(By.XPATH, '//table//a[text()="%s"]' % self.tagged.name)
+        b.find_element(By.XPATH, '//body[not(.//a[text()="%s"])]' % self.untagged.name)

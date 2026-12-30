@@ -6,6 +6,7 @@
 import datetime
 import time
 
+from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import Select
 
 from bkr.inttest import data_setup, get_server_base, with_transaction
@@ -38,10 +39,10 @@ class TestJobMatrixWebDriver(WebDriverTestCase):
                 c += 1
         b = self.browser
         b.get(get_server_base() + "matrix")
-        b.find_element_by_xpath(
-            "//select[@name='whiteboard']/option[@value='%s']" % whiteboard
+        b.find_element(
+            By.XPATH, "//select[@name='whiteboard']/option[@value='%s']" % whiteboard
         ).click()
-        b.find_element_by_xpath('//button[@type="submit" and text()="Generate"]').click()
+        b.find_element(By.XPATH, '//button[@type="submit" and text()="Generate"]').click()
         self.assertTrue(
             is_text_present(
                 b,
@@ -56,19 +57,19 @@ class TestJobMatrixWebDriver(WebDriverTestCase):
             data_setup.create_completed_job(whiteboard=whiteboard)
         b = self.browser
         b.get(get_server_base() + "matrix")
-        b.find_element_by_id("remote_form_whiteboard_filter").send_keys(
+        b.find_element(By.ID, "remote_form_whiteboard_filter").send_keys(
             "this will not find anything"
         )
-        b.find_element_by_id("remote_form_do_filter").click()
+        b.find_element(By.ID, "remote_form_do_filter").click()
         # Wait for our empty list of whiteboards to come back
-        b.find_element_by_xpath('//select[@name="whiteboard" and not(./option)]')
+        b.find_element(By.XPATH, '//select[@name="whiteboard" and not(./option)]')
         # Now filter for a real whiteboard
-        b.find_element_by_id("remote_form_whiteboard_filter").clear()
-        b.find_element_by_id("remote_form_whiteboard_filter").send_keys(
+        b.find_element(By.ID, "remote_form_whiteboard_filter").clear()
+        b.find_element(By.ID, "remote_form_whiteboard_filter").send_keys(
             whiteboard[: len(whiteboard) // 2]
         )
-        b.find_element_by_id("remote_form_do_filter").click()
-        b.find_element_by_xpath("//select[@name='whiteboard']/option[@value='%s']" % whiteboard)
+        b.find_element(By.ID, "remote_form_do_filter").click()
+        b.find_element(By.XPATH, "//select[@name='whiteboard']/option[@value='%s']" % whiteboard)
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1302857
     def test_whiteboard_filtering_handles_whiteboards_with_embedded_newlines(self):
@@ -77,11 +78,11 @@ class TestJobMatrixWebDriver(WebDriverTestCase):
             data_setup.create_completed_job(whiteboard=whiteboard)
         b = self.browser
         b.get(get_server_base() + "matrix")
-        b.find_element_by_xpath(
-            "//select[@name='whiteboard']/option[@value='%s']" % whiteboard
+        b.find_element(
+            By.XPATH, "//select[@name='whiteboard']/option[@value='%s']" % whiteboard
         ).click()
-        b.find_element_by_xpath('//button[@type="submit" and text()="Generate"]').click()
-        b.find_element_by_link_text("Pass: 1")
+        b.find_element(By.XPATH, '//button[@type="submit" and text()="Generate"]').click()
+        b.find_element(By.LINK_TEXT, "Pass: 1")
 
     def test_deleted_whiteboard_not_shown(self):
         b = self.browser
@@ -92,7 +93,7 @@ class TestJobMatrixWebDriver(WebDriverTestCase):
             self.passed_job.whiteboard = whiteboard
         login(b, user=owner.user_name, password="password")
         b.get(get_server_base() + "matrix")
-        whiteboard_options = b.find_element_by_xpath("//select[@name='whiteboard']").text
+        whiteboard_options = b.find_element(By.XPATH, "//select[@name='whiteboard']").text
 
         # Confirm the whitebaoard is there before we delete it
         self.assertTrue(self.passed_job.whiteboard in whiteboard_options)
@@ -103,7 +104,7 @@ class TestJobMatrixWebDriver(WebDriverTestCase):
 
         # Confirm it is no longer there
         b.get(get_server_base() + "matrix")
-        whiteboard_options = b.find_element_by_xpath("//select[@name='whiteboard']").text
+        whiteboard_options = b.find_element(By.XPATH, "//select[@name='whiteboard']").text
         self.assertTrue(self.passed_job.whiteboard not in whiteboard_options)
 
     def test_deleted_job_results_not_shown(self):
@@ -123,11 +124,11 @@ class TestJobMatrixWebDriver(WebDriverTestCase):
         b = self.browser
         login(b, user=owner.user_name, password="password")
         b.get(get_server_base() + "matrix")
-        b.find_element_by_xpath(
-            "//select[@name='whiteboard']/option[@value='%s']" % self.job_whiteboard
+        b.find_element(
+            By.XPATH, "//select[@name='whiteboard']/option[@value='%s']" % self.job_whiteboard
         ).click()
-        b.find_element_by_xpath('//button[@type="submit" and text()="Generate"]').click()
-        report_text = b.find_element_by_xpath("//div[@id='matrix-report']").text
+        b.find_element(By.XPATH, '//button[@type="submit" and text()="Generate"]').click()
+        report_text = b.find_element(By.XPATH, "//div[@id='matrix-report']").text
         self.assertTrue("Pass: 1" in report_text)
 
         # Delete Job
@@ -136,11 +137,11 @@ class TestJobMatrixWebDriver(WebDriverTestCase):
 
         # Assert it is no longer there
         b.get(get_server_base() + "matrix")
-        b.find_element_by_xpath(
-            "//select[@name='whiteboard']/option[@value='%s']" % self.job_whiteboard
+        b.find_element(
+            By.XPATH, "//select[@name='whiteboard']/option[@value='%s']" % self.job_whiteboard
         ).click()
-        b.find_element_by_xpath('//button[@type="submit" and text()="Generate"]').click()
-        report_text = b.find_element_by_xpath("//div[@id='matrix-report']").text
+        b.find_element(By.XPATH, '//button[@type="submit" and text()="Generate"]').click()
+        report_text = b.find_element(By.XPATH, "//div[@id='matrix-report']").text
         self.assertTrue("Pass: 1" not in report_text)
 
     def test_nacked_recipe_results_not_shown(self):
@@ -160,12 +161,12 @@ class TestJobMatrixWebDriver(WebDriverTestCase):
         b = self.browser
         login(b, user=owner.user_name, password="password")
         b.get(get_server_base() + "matrix")
-        b.find_element_by_xpath(
-            "//select[@name='whiteboard']/option[@value='%s']" % self.job_whiteboard
+        b.find_element(
+            By.XPATH, "//select[@name='whiteboard']/option[@value='%s']" % self.job_whiteboard
         ).click()
-        b.find_element_by_xpath("//input[@name='toggle_nacks_on']").click()
-        b.find_element_by_xpath('//button[@type="submit" and text()="Generate"]').click()
-        report_text = b.find_element_by_xpath("//div[@id='matrix-report']").text
+        b.find_element(By.XPATH, "//input[@name='toggle_nacks_on']").click()
+        b.find_element(By.XPATH, '//button[@type="submit" and text()="Generate"]').click()
+        report_text = b.find_element(By.XPATH, "//div[@id='matrix-report']").text
         self.assertTrue("Pass: 1" in report_text)
 
         # Nack Recipe
@@ -174,12 +175,12 @@ class TestJobMatrixWebDriver(WebDriverTestCase):
 
         # Assert it is no longer there
         b.get(get_server_base() + "matrix")
-        b.find_element_by_xpath(
-            "//select[@name='whiteboard']/option[@value='%s']" % self.job_whiteboard
+        b.find_element(
+            By.XPATH, "//select[@name='whiteboard']/option[@value='%s']" % self.job_whiteboard
         ).click()
-        b.find_element_by_xpath("//input[@name='toggle_nacks_on']").click()
-        b.find_element_by_xpath('//button[@type="submit" and text()="Generate"]').click()
-        report_text = b.find_element_by_xpath("//div[@id='matrix-report']").text
+        b.find_element(By.XPATH, "//input[@name='toggle_nacks_on']").click()
+        b.find_element(By.XPATH, '//button[@type="submit" and text()="Generate"]').click()
+        report_text = b.find_element(By.XPATH, "//div[@id='matrix-report']").text
         self.assertTrue("Pass: 1" not in report_text)
 
     def test_single_job(self):
@@ -207,14 +208,15 @@ class TestJobMatrixWebDriver(WebDriverTestCase):
         b.get(get_server_base() + "matrix")
         # No need to filter the whiteboard, we just created the jobs so they
         # will be at the top of the list of whiteboards.
-        b.find_element_by_xpath("//select/option[@value='%s']" % unique_whiteboard).click()
-        b.find_element_by_xpath('//button[@type="submit" and text()="Generate"]').click()
-        b.find_element_by_link_text("Pass: 1").click()
+        b.find_element(By.XPATH, "//select/option[@value='%s']" % unique_whiteboard).click()
+        b.find_element(By.XPATH, '//button[@type="submit" and text()="Generate"]').click()
+        b.find_element(By.LINK_TEXT, "Pass: 1").click()
         # Should take us to Executed Tasks filtered by whiteboard.
         # There should only be one task in the results.
-        b.find_element_by_xpath(
+        b.find_element(
+            By.XPATH,
             '//div[@id="grid"]//tbody[count(tr)=1]/tr/td[1]/a[text()="%s"]'
-            % single_job.recipesets[0].recipes[0].tasks[0].t_id
+            % single_job.recipesets[0].recipes[0].tasks[0].t_id,
         )
 
         # Test by job id
@@ -228,14 +230,15 @@ class TestJobMatrixWebDriver(WebDriverTestCase):
             )
         b = self.browser
         b.get(get_server_base() + "matrix")
-        b.find_element_by_id("remote_form_job_ids").send_keys(str(single_job_2.id))
-        b.find_element_by_xpath('//button[@type="submit" and text()="Generate"]').click()
-        b.find_element_by_link_text("Pass: 1").click()
+        b.find_element(By.ID, "remote_form_job_ids").send_keys(str(single_job_2.id))
+        b.find_element(By.XPATH, '//button[@type="submit" and text()="Generate"]').click()
+        b.find_element(By.LINK_TEXT, "Pass: 1").click()
         # Should take us to Executed Tasks filtered by whiteboard and job ID.
         # There should only be one task in the results.
-        b.find_element_by_xpath(
+        b.find_element(
+            By.XPATH,
             '//div[@id="grid"]//tbody[count(tr)=1]/tr/td[1]/a[text()="%s"]'
-            % single_job_2.recipesets[0].recipes[0].tasks[0].t_id
+            % single_job_2.recipesets[0].recipes[0].tasks[0].t_id,
         )
 
 
@@ -268,10 +271,10 @@ class TestJobMatrix(WebDriverTestCase):
     def test_generate_by_whiteboard(self):
         b = self.browser
         b.get(get_server_base() + "matrix/")
-        Select(b.find_element_by_name("whiteboard")).select_by_visible_text(self.job_whiteboard)
-        b.find_element_by_xpath('//button[text()="Generate"]').click()
-        b.find_element_by_xpath(
-            '//table[@id="matrix_datagrid"]//td[normalize-space(string(.))="Pass: 1"]'
+        Select(b.find_element(By.NAME, "whiteboard")).select_by_visible_text(self.job_whiteboard)
+        b.find_element(By.XPATH, '//button[text()="Generate"]').click()
+        b.find_element(
+            By.XPATH, '//table[@id="matrix_datagrid"]//td[normalize-space(string(.))="Pass: 1"]'
         )
         with session.begin():
             new_job = data_setup.create_completed_job(
@@ -279,9 +282,9 @@ class TestJobMatrix(WebDriverTestCase):
                 result=TaskResult.pass_,
                 recipe_whiteboard=self.recipe_whiteboard,
             )
-        b.find_element_by_xpath('//button[text()="Generate"]').click()
-        b.find_element_by_xpath(
-            '//table[@id="matrix_datagrid"]//td[normalize-space(string(.))="Pass: 2"]'
+        b.find_element(By.XPATH, '//button[text()="Generate"]').click()
+        b.find_element(
+            By.XPATH, '//table[@id="matrix_datagrid"]//td[normalize-space(string(.))="Pass: 2"]'
         )
 
         # Try with multiple whiteboards
@@ -292,10 +295,10 @@ class TestJobMatrix(WebDriverTestCase):
                 recipe_whiteboard=self.recipe_whiteboard,
             )
         b.get(get_server_base() + "matrix/")
-        whiteboard = Select(b.find_element_by_name("whiteboard"))
+        whiteboard = Select(b.find_element(By.NAME, "whiteboard"))
         whiteboard.select_by_visible_text(self.job_whiteboard)
         whiteboard.select_by_visible_text(self.job_whiteboard_2)
-        b.find_element_by_xpath('//button[text()="Generate"]').click()
-        b.find_element_by_xpath(
-            '//table[@id="matrix_datagrid"]//td[normalize-space(string(.))="Pass: 3"]'
+        b.find_element(By.XPATH, '//button[text()="Generate"]').click()
+        b.find_element(
+            By.XPATH, '//table[@id="matrix_datagrid"]//td[normalize-space(string(.))="Pass: 3"]'
         )

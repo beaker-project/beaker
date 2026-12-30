@@ -6,6 +6,8 @@
 import datetime
 import urllib.parse
 
+from selenium.webdriver.common.by import By
+
 from bkr.inttest import data_setup, get_server_base
 from bkr.inttest.server.selenium import WebDriverTestCase
 from bkr.inttest.server.webdriver_utils import check_task_search_results, search_systems_grid
@@ -20,9 +22,9 @@ class ExecutedTasksTest(WebDriverTestCase):
     def assert_grid_shows(self, *recipetasks, **kwargs):
         b = self.browser
         grid = '//div[@id="%s"]//tbody' % kwargs.get("grid", "executed-tasks")
-        b.find_element_by_xpath("%s[count(tr)=%s]" % (grid, len(recipetasks)))
+        b.find_element(By.XPATH, "%s[count(tr)=%s]" % (grid, len(recipetasks)))
         for recipetask in recipetasks:
-            b.find_element_by_xpath('%s/tr/td[1]/a[text()="%s"]' % (grid, recipetask.t_id))
+            b.find_element(By.XPATH, '%s/tr/td[1]/a[text()="%s"]' % (grid, recipetask.t_id))
 
     def go_to_task(self, task):
         self.browser.get(get_server_base() + "tasks/%s" % task.id)
@@ -35,7 +37,7 @@ class ExecutedTasksTest(WebDriverTestCase):
         recipe = job.recipesets[0].recipes[0]
         self.go_to_task(tasks[0])
         self.assert_grid_shows(recipe.tasks[0])
-        link = b.find_element_by_link_text(str(recipe.distro_tree))
+        link = b.find_element(By.LINK_TEXT, str(recipe.distro_tree))
         self.assertEqual(
             get_server_base() + "distrotrees/%s" % recipe.distro_tree.id, link.get_attribute("href")
         )
@@ -65,16 +67,17 @@ class ExecutedTasksTest(WebDriverTestCase):
         self.assert_grid_shows(done, long_ago, day_long, running)
 
         def cell(recipetask, class_name):
-            return b.find_element_by_xpath(
+            return b.find_element(
+                By.XPATH,
                 '//tr[td[1]/a/text()="%s"]/td[contains(@class, "%s")]'
-                % (recipetask.t_id, class_name)
+                % (recipetask.t_id, class_name),
             )
 
         self.assertEqual("1:02:03", cell(done, "duration-cell").text)
         self.assertEqual("2 days, 0:00:05", cell(long_ago, "duration-cell").text)
         self.assertEqual("1 day, 0:00:05", cell(day_long, "duration-cell").text)
         self.assertIn("Time Remaining ", cell(running, "duration-cell").text)
-        log = cell(done, "logs-cell").find_element_by_link_text("tasks/dummy.txt")
+        log = cell(done, "logs-cell").find_element(By.LINK_TEXT, "tasks/dummy.txt")
         self.assertEqual(
             get_server_base().rstrip("/") + done.logs[0].href, log.get_attribute("href")
         )
@@ -88,7 +91,7 @@ class ExecutedTasksTest(WebDriverTestCase):
             data_setup.mark_recipe_running(recipe, virt=True)
         self.go_to_task(task)
         self.assert_grid_shows(recipe.tasks[0])
-        cell = self.browser.find_element_by_css_selector("#executed-tasks td.system-cell")
+        cell = self.browser.find_element(By.CSS_SELECTOR, "#executed-tasks td.system-cell")
         self.assertIn("(OpenStack instance %s)" % recipe.resource.instance_id, cell.text)
 
     def test_results_open_and_close(self):
@@ -111,23 +114,24 @@ class ExecutedTasksTest(WebDriverTestCase):
         self.assert_grid_shows(running, done)
 
         def toggle(recipetask):
-            b.find_element_by_xpath(
-                '//tr[td[1]/a/text()="%s"]//button[@aria-label="Results"]' % recipetask.t_id
+            b.find_element(
+                By.XPATH,
+                '//tr[td[1]/a/text()="%s"]//button[@aria-label="Results"]' % recipetask.t_id,
             ).click()
 
         toggle(done)
         rows = '//tr[td[1]/a/text()="%s"]/following-sibling::tr' % done.t_id
-        first = b.find_element_by_xpath(rows + '[1][td[2]="./"]')
+        first = b.find_element(By.XPATH, rows + '[1][td[2]="./"]')
         self.assertEqual(
             get_server_base().rstrip("/") + done.results[0].logs[0].href,
-            first.find_element_by_link_text("result.txt").get_attribute("href"),
+            first.find_element(By.LINK_TEXT, "result.txt").get_attribute("href"),
         )
         self.assertIn("Pass 0", first.text)
-        self.assertIn("Fail 42", b.find_element_by_xpath(rows + '[2][td[2]="second"]').text)
+        self.assertIn("Fail 42", b.find_element(By.XPATH, rows + '[2][td[2]="second"]').text)
         toggle(done)
         self.assert_grid_shows(running, done)
         toggle(running)
-        b.find_element_by_xpath('//tr[@class="task-result"]/td[text()="No results"]')
+        b.find_element(By.XPATH, '//tr[@class="task-result"]/td[text()="No results"]')
 
     def go_to_executed_tasks(self, **params):
         self.browser.get(
@@ -137,8 +141,8 @@ class ExecutedTasksTest(WebDriverTestCase):
     def assert_search_box(self, value):
         self.assertEqual(
             value,
-            self.browser.find_element_by_css_selector(
-                ".grid-filter input[type=search]"
+            self.browser.find_element(
+                By.CSS_SELECTOR, ".grid-filter input[type=search]"
             ).get_attribute("value"),
         )
 
@@ -155,7 +159,7 @@ class ExecutedTasksTest(WebDriverTestCase):
             ]
         b = self.browser
         b.get(get_server_base() + "tasks/executed")
-        b.find_element_by_xpath('//h1[text()="Executed Tasks"]')
+        b.find_element(By.XPATH, '//h1[text()="Executed Tasks"]')
         search_systems_grid(b, "name:%s" % task.name)
         self.assert_grid_shows(new.tasks[0], old.tasks[0], grid="grid")
         search_systems_grid(b, "name:%s osmajor:BlueShoe9" % task.name)
@@ -284,8 +288,8 @@ class Search(WebDriverTestCase):
     def test_excluded_arch_is(self):
         b = self.browser
         b.get(get_server_base() + "tasks")
-        b.find_element_by_class_name("search-query").send_keys("excluded_arch:%s" % self.arch_one)
-        b.find_element_by_class_name("grid-filter").submit()
+        b.find_element(By.CLASS_NAME, "search-query").send_keys("excluded_arch:%s" % self.arch_one)
+        b.find_element(By.CLASS_NAME, "grid-filter").submit()
         check_task_search_results(
             b, absent=[self.task_three], present=[self.task_one, self.task_two]
         )
@@ -293,8 +297,8 @@ class Search(WebDriverTestCase):
     def test_excluded_arch_is_not(self):
         b = self.browser
         b.get(get_server_base() + "tasks")
-        b.find_element_by_class_name("search-query").send_keys("-excluded_arch:%s" % self.arch_one)
-        b.find_element_by_class_name("grid-filter").submit()
+        b.find_element(By.CLASS_NAME, "search-query").send_keys("-excluded_arch:%s" % self.arch_one)
+        b.find_element(By.CLASS_NAME, "grid-filter").submit()
         check_task_search_results(
             b, absent=[self.task_one, self.task_two], present=[self.task_three]
         )
@@ -302,10 +306,10 @@ class Search(WebDriverTestCase):
     def test_osmajor_excluded_is(self):
         b = self.browser
         b.get(get_server_base() + "tasks")
-        b.find_element_by_class_name("search-query").send_keys(
+        b.find_element(By.CLASS_NAME, "search-query").send_keys(
             "excluded_osmajor:%s" % self.osmajor_one
         )
-        b.find_element_by_class_name("grid-filter").submit()
+        b.find_element(By.CLASS_NAME, "grid-filter").submit()
         check_task_search_results(
             b, absent=[self.task_one, self.task_two], present=[self.task_three]
         )
@@ -313,10 +317,10 @@ class Search(WebDriverTestCase):
     def test_osmajor_excluded_is_not(self):
         b = self.browser
         b.get(get_server_base() + "tasks")
-        b.find_element_by_class_name("search-query").send_keys(
+        b.find_element(By.CLASS_NAME, "search-query").send_keys(
             "-excluded_osmajor:%s" % self.osmajor_one
         )
-        b.find_element_by_class_name("grid-filter").submit()
+        b.find_element(By.CLASS_NAME, "grid-filter").submit()
         check_task_search_results(
             b, absent=[self.task_three], present=[self.task_one, self.task_two]
         )

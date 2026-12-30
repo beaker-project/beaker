@@ -3,6 +3,8 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
+from selenium.webdriver.common.by import By
+
 from bkr.inttest import data_setup, get_server_base
 from bkr.inttest.server.selenium import WebDriverTestCase
 from bkr.inttest.server.webdriver_utils import check_systems_grid, login, search_systems_grid
@@ -69,13 +71,13 @@ class SystemAvailabilityTest(WebDriverTestCase):
     def check_take(self, system):
         self.go_to_system_view(system)
         b = self.browser
-        b.find_element_by_link_text("Take").click()
-        b.find_element_by_xpath('//span[@class="label" and text()="Reserved"]')
+        b.find_element(By.LINK_TEXT, "Take").click()
+        b.find_element(By.XPATH, '//span[@class="label" and text()="Reserved"]')
 
     def check_cannot_take(self, system):
         self.go_to_system_view(system)
         b = self.browser
         # "Take" link should be absent
-        b.find_element_by_xpath(
-            '//div[contains(@class, "system-quick-info") and not(.//a/text()="Take")]'
+        b.find_element(
+            By.XPATH, '//div[contains(@class, "system-quick-info") and not(.//a/text()="Take")]'
         )

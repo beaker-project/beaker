@@ -6,6 +6,7 @@
 from tempfile import NamedTemporaryFile
 
 import requests
+from selenium.webdriver.common.by import By
 
 from bkr.inttest import data_setup, get_server_base, with_transaction
 from bkr.inttest.server.selenium import WebDriverTestCase
@@ -25,13 +26,13 @@ class CSVRoundtripTest(WebDriverTestCase):
         csv_file = NamedTemporaryFile(prefix=self.__module__)
         csv_file.write(contents)
         csv_file.flush()
-        b.find_element_by_name("csv_file").send_keys(csv_file.name)
-        b.find_element_by_name("csv_file").submit()
+        b.find_element(By.NAME, "csv_file").send_keys(csv_file.name)
+        b.find_element(By.NAME, "csv_file").submit()
 
     def get_csv(self, csv_type):
         b = self.browser
         b.get(get_server_base() + "csv/")
-        b.find_element_by_xpath('//input[@name="csv_type" and @value="%s"]' % csv_type).click()
+        b.find_element(By.XPATH, '//input[@name="csv_type" and @value="%s"]' % csv_type).click()
         url = get_server_base() + ("csv/action_export?csv_type=%s" % csv_type)
         cookies = dict((cookie["name"], cookie["value"]) for cookie in b.get_cookies())
         request = requests.get(url, cookies=cookies, stream=True)
@@ -43,7 +44,7 @@ class CSVRoundtripTest(WebDriverTestCase):
         orig_date_modified = self.system.date_modified
         self.import_csv(b"\n".join([row for row in self.get_csv("system")]))
         self.assertEqual(
-            self.browser.find_element_by_xpath('//table[@id="csv-import-log"]//td').text,
+            self.browser.find_element(By.XPATH, '//table[@id="csv-import-log"]//td').text,
             "No Errors",
         )
         session.refresh(self.system)

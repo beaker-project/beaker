@@ -3,6 +3,8 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
+from selenium.webdriver.common.by import By
+
 from bkr.inttest import data_setup
 from bkr.inttest.server.selenium import WebDriverTestCase
 from bkr.inttest.server.webdriver_utils import get_server_base, login
@@ -37,16 +39,17 @@ class JobDeleteWD(WebDriverTestCase):
         b.get(get_server_base() + "jobs/?q=id:%s" % job.id)
         # We are only a submission delegate, not the submitter,
         # check we cannot delete
-        action_text = b.find_element_by_xpath(
+        action_text = b.find_element(
+            By.XPATH,
             "//td[preceding-sibling::td/"
             "a[normalize-space(text())='%s']]/"
-            "div[contains(@class, 'job-action-container')]" % job.t_id
+            "div[contains(@class, 'job-action-container')]" % job.t_id,
         ).text
         self.assertTrue("Delete" not in action_text)
         # Now go to the individual job page to test for the lack
         # of a 'Delete' link
         b.get(get_server_base() + "jobs/%d" % job.id)
-        b.find_element_by_xpath('//body[not(.//button[normalize-space(string(.))="Delete"])]')
+        b.find_element(By.XPATH, '//body[not(.//button[normalize-space(string(.))="Delete"])]')
 
         # Ok add our delegates as the submitters
         with session.begin():
@@ -83,38 +86,38 @@ class JobDeleteWD(WebDriverTestCase):
         b = self.browser
         job = self.job_to_delete
         b.get(get_server_base() + "jobs/%d" % job.id)
-        b.find_element_by_xpath('//button[normalize-space(string(.))="Delete"]').click()
-        modal = b.find_element_by_class_name("modal")
-        modal.find_element_by_xpath('.//p[text()="Are you sure you want to delete this job?"]')
-        modal.find_element_by_xpath('.//button[text()="Cancel"]').click()
+        b.find_element(By.XPATH, '//button[normalize-space(string(.))="Delete"]').click()
+        modal = b.find_element(By.CLASS_NAME, "modal")
+        modal.find_element(By.XPATH, './/p[text()="Are you sure you want to delete this job?"]')
+        modal.find_element(By.XPATH, './/button[text()="Cancel"]').click()
         # if delete action is cancelled, the modal is dismissed
-        b.find_element_by_xpath('//body[not(.//div[contains(@class, "modal")])]')
+        b.find_element(By.XPATH, '//body[not(.//div[contains(@class, "modal")])]')
 
     def job_delete_jobpage(self, job):
         b = self.browser
         b.get(get_server_base() + "jobs/%d" % job.id)
-        b.find_element_by_xpath('//button[normalize-space(string(.))="Delete"]').click()
+        b.find_element(By.XPATH, '//button[normalize-space(string(.))="Delete"]').click()
         self.confirm_delete()
         # once it's deleted we are returned to My Jobs grid
-        b.find_element_by_xpath('.//title[text()="My Jobs"]')
+        b.find_element(By.XPATH, './/title[text()="My Jobs"]')
 
     def confirm_delete(self):
-        modal = self.browser.find_element_by_class_name("modal")
-        modal.find_element_by_xpath('.//p[text()="Are you sure you want to delete this job?"]')
-        modal.find_element_by_xpath('.//button[text()="OK"]').click()
+        modal = self.browser.find_element(By.CLASS_NAME, "modal")
+        modal.find_element(By.XPATH, './/p[text()="Are you sure you want to delete this job?"]')
+        modal.find_element(By.XPATH, './/button[text()="OK"]').click()
 
     def check_deleted(self, job):
         b = self.browser
         b.get(get_server_base() + "jobs/%d" % job.id)
         self.assertIn(
-            "This job has been deleted.", b.find_element_by_class_name("alert-warning").text
+            "This job has been deleted.", b.find_element(By.CLASS_NAME, "alert-warning").text
         )
 
     def job_delete(self, job):
         b = self.browser
         b.get(get_server_base() + "jobs/?q=id:%s" % job.id)
-        b.find_element_by_xpath('//tr[td/a[text()="%s"]]//a[text()="Delete"]' % job.t_id).click()
+        b.find_element(By.XPATH, '//tr[td/a[text()="%s"]]//a[text()="Delete"]' % job.t_id).click()
         self.confirm_delete()
         # table should have no remaining jobs, since we searched by id
-        b.find_element_by_xpath('//div[@id="grid"]/table/tbody[not(.//a)]')
+        b.find_element(By.XPATH, '//div[@id="grid"]/table/tbody[not(.//a)]')
         self.check_deleted(job)

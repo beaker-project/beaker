@@ -5,6 +5,8 @@
 
 from datetime import datetime, timedelta
 
+from selenium.webdriver.common.by import By
+
 from bkr.inttest import data_setup, get_server_base
 from bkr.inttest.server.selenium import WebDriverTestCase
 from bkr.inttest.server.webdriver_utils import click_menu_item, login
@@ -46,25 +48,25 @@ class ConfigurationTest(WebDriverTestCase):
     def open_page(self, name):
         b = self.browser
         b.get(get_server_base() + "configuration/?q=name:%s" % name)
-        b.find_element_by_xpath('//h1[text()="Configuration"]')
-        return b.find_element_by_xpath('//tr[td[1]/a/text()="%s"]' % name)
+        b.find_element(By.XPATH, '//h1[text()="Configuration"]')
+        return b.find_element(By.XPATH, '//tr[td[1]/a/text()="%s"]' % name)
 
     def open_modal(self, name):
-        self.open_page(name).find_element_by_link_text(name).click()
-        modal = self.browser.find_element_by_class_name("modal")
-        modal.find_element_by_xpath('.//h3[contains(., "%s")]' % name)
-        modal.find_element_by_xpath('.//div[@class="setting-values"]//tbody/tr')
+        self.open_page(name).find_element(By.LINK_TEXT, name).click()
+        modal = self.browser.find_element(By.CLASS_NAME, "modal")
+        modal.find_element(By.XPATH, './/h3[contains(., "%s")]' % name)
+        modal.find_element(By.XPATH, './/div[@class="setting-values"]//tbody/tr')
         return modal
 
     def set_field(self, modal, field, value):
-        modal.find_element_by_name(field).clear()
-        modal.find_element_by_name(field).send_keys(value)
+        modal.find_element(By.NAME, field).clear()
+        modal.find_element(By.NAME, field).send_keys(value)
 
     def submit(self, modal):
-        modal.find_element_by_tag_name("form").submit()
+        modal.find_element(By.TAG_NAME, "form").submit()
 
     def wait_for_modal_to_close(self):
-        self.browser.find_element_by_xpath('//body[not(.//div[contains(@class, "modal")])]')
+        self.browser.find_element(By.XPATH, '//body[not(.//div[contains(@class, "modal")])]')
 
     def assert_values(self, name, expected):
         with session.begin():
@@ -78,23 +80,23 @@ class ConfigurationTest(WebDriverTestCase):
         b = self.browser
         login(b)
         click_menu_item(b, "Admin", "Configuration")
-        b.find_element_by_xpath('//title[text()="Configuration"]')
-        b.find_element_by_link_text("root_password")
+        b.find_element(By.XPATH, '//title[text()="Configuration"]')
+        b.find_element(By.LINK_TEXT, "root_password")
 
     def test_anonymous_must_log_in(self):
         b = self.browser
         b.get(get_server_base() + "configuration/")
-        self.assertEqual("Please log in.", b.find_element_by_css_selector("#message").text)
+        self.assertEqual("Please log in.", b.find_element(By.CSS_SELECTOR, "#message").text)
 
     def test_changes_value_immediately(self):
         login(self.browser)
         modal = self.open_modal(self.name)
-        self.assertEqual("old", modal.find_element_by_name("value").get_attribute("value"))
+        self.assertEqual("old", modal.find_element(By.NAME, "value").get_attribute("value"))
         self.set_field(modal, "value", "new")
         self.submit(modal)
         self.wait_for_modal_to_close()
-        self.browser.find_element_by_xpath(
-            '//tr[td[1]/a/text()="%s" and td[3]/text()="new"]' % self.name
+        self.browser.find_element(
+            By.XPATH, '//tr[td[1]/a/text()="%s" and td[3]/text()="new"]' % self.name
         )
         self.assert_values(self.name, ["old", "new"])
 
@@ -104,8 +106,8 @@ class ConfigurationTest(WebDriverTestCase):
         self.set_field(modal, "value", "30")
         self.submit(modal)
         self.wait_for_modal_to_close()
-        self.browser.find_element_by_xpath(
-            '//tr[td[1]/a/text()="%s" and td[3]/text()="30"]' % self.number
+        self.browser.find_element(
+            By.XPATH, '//tr[td[1]/a/text()="%s" and td[3]/text()="30"]' % self.number
         )
         self.assert_values(self.number, [1, 30])
 
@@ -116,9 +118,10 @@ class ConfigurationTest(WebDriverTestCase):
         self.set_field(modal, "valid_from", "2099-01-31 12:30")
         self.submit(modal)
         self.wait_for_modal_to_close()
-        self.browser.find_element_by_xpath(
+        self.browser.find_element(
+            By.XPATH,
             '//tr[td[1]/a/text()="%s" and td[3]/text()="old" and '
-            'contains(td[4]/text(), "2099-01-31 12:30:00")]' % self.name
+            'contains(td[4]/text(), "2099-01-31 12:30:00")]' % self.name,
         )
         self.assert_values(self.name, ["old", "later"])
 
@@ -127,7 +130,9 @@ class ConfigurationTest(WebDriverTestCase):
         modal = self.open_modal(self.name)
         self.set_field(modal, "valid_from", "tomorrow")
         self.submit(modal)
-        self.assertIn("Invalid date and time", modal.find_element_by_class_name("alert-error").text)
+        self.assertIn(
+            "Invalid date and time", modal.find_element(By.CLASS_NAME, "alert-error").text
+        )
         self.assert_values(self.name, ["old"])
 
     def test_rejects_past_date(self):
@@ -136,7 +141,7 @@ class ConfigurationTest(WebDriverTestCase):
         self.set_field(modal, "valid_from", "2001-01-31 12:30")
         self.submit(modal)
         self.assertIn(
-            "valid_from_at is in the past", modal.find_element_by_class_name("alert-error").text
+            "valid_from_at is in the past", modal.find_element(By.CLASS_NAME, "alert-error").text
         )
         self.assert_values(self.name, ["old"])
 
@@ -144,34 +149,36 @@ class ConfigurationTest(WebDriverTestCase):
         self.schedule(self.name, "soon")
         login(self.browser)
         modal = self.open_modal(self.name)
-        modal.find_element_by_xpath('.//tr[td[1]/text()="old" and not(.//button)]')
-        modal.find_element_by_xpath('.//tr[td[1]/text()="soon"]//button').click()
-        modal.find_element_by_xpath(
-            './/tbody[tr/td[1]/text()="old" and not(tr/td[1]/text()="soon")]'
+        modal.find_element(By.XPATH, './/tr[td[1]/text()="old" and not(.//button)]')
+        modal.find_element(By.XPATH, './/tr[td[1]/text()="soon"]//button').click()
+        modal.find_element(
+            By.XPATH, './/tbody[tr/td[1]/text()="old" and not(tr/td[1]/text()="soon")]'
         )
         self.assert_values(self.name, ["old"])
 
     def test_clears_current_value(self):
         login(self.browser)
-        self.open_page(self.name).find_element_by_xpath(
-            './/button[text()="Clear current value"]'
+        self.open_page(self.name).find_element(
+            By.XPATH, './/button[text()="Clear current value"]'
         ).click()
-        self.browser.find_element_by_xpath(
-            '//div[contains(@class, "modal")]//button[text()="OK"]'
+        self.browser.find_element(
+            By.XPATH, '//div[contains(@class, "modal")]//button[text()="OK"]'
         ).click()
-        self.browser.find_element_by_xpath(
-            '//tr[td[1]/a/text()="%s" and string(td[3])="" and not(.//button)]' % self.name
+        self.browser.find_element(
+            By.XPATH,
+            '//tr[td[1]/a/text()="%s" and string(td[3])="" and not(.//button)]' % self.name,
         )
         self.assert_values(self.name, ["old", None])
 
     def test_readonly_setting_cannot_be_changed(self):
         self.schedule(self.readonly, "soon")
         login(self.browser)
-        self.open_page(self.readonly).find_element_by_xpath("self::*[not(.//button)]")
+        self.open_page(self.readonly).find_element(By.XPATH, "self::*[not(.//button)]")
         modal = self.open_modal(self.readonly)
-        modal.find_element_by_xpath('.//div[text()="This item is read-only"]')
-        modal.find_element_by_xpath(
+        modal.find_element(By.XPATH, './/div[text()="This item is read-only"]')
+        modal.find_element(
+            By.XPATH,
             './/form[not(.//*[@name="value"]) and '
             'not(.//button[@type="submit"]) and '
-            'not(.//button[text()="Delete"])]'
+            'not(.//button[text()="Delete"])]',
         )

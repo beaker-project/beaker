@@ -5,6 +5,7 @@
 
 
 import lxml.etree
+from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import Select
 
 from bkr.inttest import data_setup, get_server_base, with_transaction
@@ -50,7 +51,7 @@ class ReserveWorkflow(WebDriverTestCase):
         b = self.browser
         login(b)
         b.get(get_server_base() + "reserveworkflow/")
-        selected_options = Select(b.find_element_by_name("tag")).all_selected_options
+        selected_options = Select(b.find_element(By.NAME, "tag")).all_selected_options
         # There should only be one selected option
         self.assertTrue(len(selected_options), 1)
         self.assertEqual(selected_options[0].text, "None selected")
@@ -58,9 +59,9 @@ class ReserveWorkflow(WebDriverTestCase):
     def test_login_is_required(self):
         b = self.browser
         b.get(get_server_base() + "reserveworkflow/?distro_tree_id=%s" % self.distro_tree_i386.id)
-        b.find_element_by_name("user_name").send_keys(data_setup.ADMIN_USER)
-        b.find_element_by_name("password").send_keys(data_setup.ADMIN_PASSWORD)
-        b.find_element_by_name("login").click()
+        b.find_element(By.NAME, "user_name").send_keys(data_setup.ADMIN_USER)
+        b.find_element(By.NAME, "password").send_keys(data_setup.ADMIN_PASSWORD)
+        b.find_element(By.NAME, "login").click()
         self.check_selected_distro_trees([self.distro_tree_i386])
 
     def test_selection_is_filled_in_from_distro_trees(self):
@@ -80,30 +81,30 @@ class ReserveWorkflow(WebDriverTestCase):
             ("distro", [self.distro.name]),
             ("distro_tree_id", [str(tree) for tree in trees]),
         ]:
-            selected = Select(self.browser.find_element_by_name(name)).all_selected_options
+            selected = Select(self.browser.find_element(By.NAME, name)).all_selected_options
             self.assertEqual([option.text for option in selected], expected)
 
     def test_reserve_multiple_arch_got_distro(self):
         login(self.browser)
         b = self.browser
         b.get(get_server_base() + "reserveworkflow/")
-        Select(b.find_element_by_name("osmajor")).select_by_visible_text(
+        Select(b.find_element(By.NAME, "osmajor")).select_by_visible_text(
             self.distro.osversion.osmajor.osmajor
         )
-        Select(b.find_element_by_name("distro")).select_by_visible_text(self.distro.name)
-        s = Select(b.find_element_by_name("distro_tree_id"))
+        Select(b.find_element(By.NAME, "distro")).select_by_visible_text(self.distro.name)
+        s = Select(b.find_element(By.NAME, "distro_tree_id"))
         s.select_by_visible_text("%s Server i386" % self.distro.name)
         s.select_by_visible_text("%s Server x86_64" % self.distro.name)
-        b.find_element_by_xpath('//button[normalize-space(text())="Submit job"]').click()
+        b.find_element(By.XPATH, '//button[normalize-space(text())="Submit job"]').click()
         # should end up on the job page
-        b.find_element_by_xpath('//h1[contains(string(.), "J:")]')
+        b.find_element(By.XPATH, '//h1[contains(string(.), "J:")]')
         # two recipe sets, one for each distro tree
-        self.assertEqual(len(b.find_elements_by_class_name("recipeset")), 2)
-        b.find_element_by_xpath(
-            '//td[normalize-space(string(.))="%s Server i386"]' % self.distro.name
+        self.assertEqual(len(b.find_elements(By.CLASS_NAME, "recipeset")), 2)
+        b.find_element(
+            By.XPATH, '//td[normalize-space(string(.))="%s Server i386"]' % self.distro.name
         )
-        b.find_element_by_xpath(
-            '//td[normalize-space(string(.))="%s Server x86_64"]' % self.distro.name
+        b.find_element(
+            By.XPATH, '//td[normalize-space(string(.))="%s Server x86_64"]' % self.distro.name
         )
 
     def test_no_lab_controller_distro(self):
@@ -113,16 +114,17 @@ class ReserveWorkflow(WebDriverTestCase):
         login(self.browser)
         b = self.browser
         b.get(get_server_base() + "reserveworkflow/")
-        Select(b.find_element_by_name("osmajor")).select_by_visible_text(
+        Select(b.find_element(By.NAME, "osmajor")).select_by_visible_text(
             self.distro.osversion.osmajor.osmajor
         )
-        Select(b.find_element_by_name("distro")).select_by_visible_text(self.distro.name)
+        Select(b.find_element(By.NAME, "distro")).select_by_visible_text(self.distro.name)
         # wait for the distro_tree_id select to be populated
-        b.find_element_by_xpath(
+        b.find_element(
+            By.XPATH,
             '//select[@name="distro_tree_id"]'
-            '/option[normalize-space(.)="%s Server x86_64"]' % self.distro.name
+            '/option[normalize-space(.)="%s Server x86_64"]' % self.distro.name,
         )
-        options = b.find_elements_by_xpath('//select[@name="distro_tree_id"]/option')
+        options = b.find_elements(By.XPATH, '//select[@name="distro_tree_id"]/option')
         self.assertTrue(not any("i386" in option.text for option in options), options)
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=630902
@@ -141,21 +143,21 @@ class ReserveWorkflow(WebDriverTestCase):
         login(self.browser)
         b = self.browser
         b.get(get_server_base() + "reserveworkflow/")
-        Select(b.find_element_by_name("osmajor")).select_by_visible_text(
+        Select(b.find_element(By.NAME, "osmajor")).select_by_visible_text(
             self.distro.osversion.osmajor.osmajor
         )
-        Select(b.find_element_by_name("distro")).select_by_visible_text(self.distro.name)
-        Select(b.find_element_by_name("distro_tree_id")).select_by_visible_text(
+        Select(b.find_element(By.NAME, "distro")).select_by_visible_text(self.distro.name)
+        Select(b.find_element(By.NAME, "distro_tree_id")).select_by_visible_text(
             "%s Server i386" % self.distro.name
         )
-        b.find_element_by_xpath(
-            '//label[contains(string(.), "Any system from lab:")]/input[@type="radio"]'
+        b.find_element(
+            By.XPATH, '//label[contains(string(.), "Any system from lab:")]/input[@type="radio"]'
         ).click()
-        Select(b.find_element_by_name("lab")).select_by_visible_text(self.lc.fqdn)
-        b.find_element_by_xpath('//button[text()="Submit job"]').click()
+        Select(b.find_element(By.NAME, "lab")).select_by_visible_text(self.lc.fqdn)
+        b.find_element(By.XPATH, '//button[text()="Submit job"]').click()
         self.assertIn(
             "%s Server i386 is not available on %s" % (self.distro.name, self.lc.fqdn),
-            b.find_element_by_class_name("alert-error").text,
+            b.find_element(By.CLASS_NAME, "alert-error").text,
         )
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1062086
@@ -171,22 +173,22 @@ class ReserveWorkflow(WebDriverTestCase):
         login(self.browser)
         b = self.browser
         b.get(get_server_base() + "reserveworkflow/")
-        Select(b.find_element_by_name("osmajor")).select_by_visible_text("Fedora21")
-        Select(b.find_element_by_name("distro")).select_by_visible_text("Fedora-21")
-        Select(b.find_element_by_name("distro_tree_id")).select_by_visible_text(
+        Select(b.find_element(By.NAME, "osmajor")).select_by_visible_text("Fedora21")
+        Select(b.find_element(By.NAME, "distro")).select_by_visible_text("Fedora-21")
+        Select(b.find_element(By.NAME, "distro_tree_id")).select_by_visible_text(
             "Fedora-21 Server aarch64"
         )
-        b.find_element_by_xpath(
-            '//label[contains(string(.), "Any system from lab:")]/input[@type="radio"]'
+        b.find_element(
+            By.XPATH, '//label[contains(string(.), "Any system from lab:")]/input[@type="radio"]'
         ).click()
-        Select(b.find_element_by_name("lab")).select_by_visible_text(self.lc.fqdn)
-        b.find_element_by_xpath('//button[text()="Submit job"]').click()
-        self.assertIn("No available systems", b.find_element_by_class_name("alert-error").text)
-        b.find_element_by_xpath(
-            '//label[normalize-space(string(.))="Any system"]/input[@type="radio"]'
+        Select(b.find_element(By.NAME, "lab")).select_by_visible_text(self.lc.fqdn)
+        b.find_element(By.XPATH, '//button[text()="Submit job"]').click()
+        self.assertIn("No available systems", b.find_element(By.CLASS_NAME, "alert-error").text)
+        b.find_element(
+            By.XPATH, '//label[normalize-space(string(.))="Any system"]/input[@type="radio"]'
         ).click()
-        b.find_element_by_xpath('//button[text()="Submit job"]').click()
-        self.assertIn("No available systems", b.find_element_by_class_name("alert-error").text)
+        b.find_element(By.XPATH, '//button[text()="Submit job"]').click()
+        self.assertIn("No available systems", b.find_element(By.CLASS_NAME, "alert-error").text)
 
     def test_reserve_multiple_arch_tag_got_distro(self):
         with session.begin():
@@ -194,52 +196,52 @@ class ReserveWorkflow(WebDriverTestCase):
         login(self.browser)
         b = self.browser
         b.get(get_server_base() + "reserveworkflow/")
-        Select(b.find_element_by_name("tag")).select_by_visible_text("FOO")
-        Select(b.find_element_by_name("osmajor")).select_by_visible_text(
+        Select(b.find_element(By.NAME, "tag")).select_by_visible_text("FOO")
+        Select(b.find_element(By.NAME, "osmajor")).select_by_visible_text(
             self.distro.osversion.osmajor.osmajor
         )
-        Select(b.find_element_by_name("distro")).select_by_visible_text(self.distro.name)
+        Select(b.find_element(By.NAME, "distro")).select_by_visible_text(self.distro.name)
 
     def test_reserve_single_arch(self):
         login(self.browser)
         b = self.browser
         b.get(get_server_base() + "reserveworkflow/")
-        Select(b.find_element_by_name("osmajor")).select_by_visible_text(
+        Select(b.find_element(By.NAME, "osmajor")).select_by_visible_text(
             self.distro.osversion.osmajor.osmajor
         )
-        Select(b.find_element_by_name("distro")).select_by_visible_text(self.distro.name)
-        Select(b.find_element_by_name("distro_tree_id")).select_by_visible_text(
+        Select(b.find_element(By.NAME, "distro")).select_by_visible_text(self.distro.name)
+        Select(b.find_element(By.NAME, "distro_tree_id")).select_by_visible_text(
             "%s Server i386" % self.distro.name
         )
-        b.find_element_by_xpath('//button[normalize-space(text())="Submit job"]').click()
+        b.find_element(By.XPATH, '//button[normalize-space(text())="Submit job"]').click()
         # should end up on the job page
-        b.find_element_by_xpath('//h1[contains(string(.), "J:")]')
+        b.find_element(By.XPATH, '//h1[contains(string(.), "J:")]')
         wb_descr = WORKFLOW_DESCR % (self.distro.name, "any system", "86400")
-        wboard = b.find_element_by_class_name("job-whiteboard")
+        wboard = b.find_element(By.CLASS_NAME, "job-whiteboard")
         self.assertIn(wb_descr, wboard.text, msg="Fail to match default whiteboard")
         # one recipe set for the chosen distro tree
-        self.assertEqual(len(b.find_elements_by_class_name("recipeset")), 1)
-        b.find_element_by_xpath(
-            '//td[normalize-space(string(.))="%s Server i386"]' % self.distro.name
+        self.assertEqual(len(b.find_elements(By.CLASS_NAME, "recipeset")), 1)
+        b.find_element(
+            By.XPATH, '//td[normalize-space(string(.))="%s Server i386"]' % self.distro.name
         )
 
     def test_reserve_time(self):
         login(self.browser)
         b = self.browser
         b.get(get_server_base() + "reserveworkflow/")
-        Select(b.find_element_by_name("osmajor")).select_by_visible_text(
+        Select(b.find_element(By.NAME, "osmajor")).select_by_visible_text(
             self.distro.osversion.osmajor.osmajor
         )
-        Select(b.find_element_by_name("distro")).select_by_visible_text(self.distro.name)
-        Select(b.find_element_by_name("distro_tree_id")).select_by_visible_text(
+        Select(b.find_element(By.NAME, "distro")).select_by_visible_text(self.distro.name)
+        Select(b.find_element(By.NAME, "distro_tree_id")).select_by_visible_text(
             "%s Server i386" % self.distro.name
         )
-        b.find_element_by_name("reserve_duration").clear()
-        b.find_element_by_name("reserve_duration").send_keys("96")
-        b.find_element_by_xpath('.//button[text()="Hours"]').click()
-        b.find_element_by_xpath('//button[normalize-space(text())="Submit job"]').click()
+        b.find_element(By.NAME, "reserve_duration").clear()
+        b.find_element(By.NAME, "reserve_duration").send_keys("96")
+        b.find_element(By.XPATH, './/button[text()="Hours"]').click()
+        b.find_element(By.XPATH, '//button[normalize-space(text())="Submit job"]').click()
         # should end up on the job page
-        jid = b.find_element_by_xpath('//h1//span[@class="job-id"]').text
+        jid = b.find_element(By.XPATH, '//h1//span[@class="job-id"]').text
         with session.begin():
             job = TaskBase.get_by_t_id(jid)
             reserve_task = job.recipesets[0].recipes[0].tasks[1]
@@ -252,47 +254,49 @@ class ReserveWorkflow(WebDriverTestCase):
         login(self.browser)
         b = self.browser
         b.get(get_server_base() + "reserveworkflow/")
-        Select(b.find_element_by_name("osmajor")).select_by_visible_text(
+        Select(b.find_element(By.NAME, "osmajor")).select_by_visible_text(
             self.distro.osversion.osmajor.osmajor
         )
-        Select(b.find_element_by_name("distro")).select_by_visible_text(self.distro.name)
-        Select(b.find_element_by_name("distro_tree_id")).select_by_visible_text(
+        Select(b.find_element(By.NAME, "distro")).select_by_visible_text(self.distro.name)
+        Select(b.find_element(By.NAME, "distro_tree_id")).select_by_visible_text(
             "%s Server i386" % self.distro.name
         )
-        b.find_element_by_name("reserve_duration").clear()
-        b.find_element_by_name("reserve_duration").send_keys("604800")
+        b.find_element(By.NAME, "reserve_duration").clear()
+        b.find_element(By.NAME, "reserve_duration").send_keys("604800")
         self.assertEqual(
             "reserve_duration",
-            b.find_element_by_css_selector("input:invalid").get_attribute("name"),
+            b.find_element(By.CSS_SELECTOR, "input:invalid").get_attribute("name"),
         )
 
     def test_reserve_time_defaults_to_day_in_seconds(self):
         login(self.browser)
         b = self.browser
         b.get(get_server_base() + "reserveworkflow/")
-        self.assertEqual("86400", b.find_element_by_name("reserve_duration").get_attribute("value"))
+        self.assertEqual(
+            "86400", b.find_element(By.NAME, "reserve_duration").get_attribute("value")
+        )
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1144205
     def test_preserves_lab_requirement(self):
         login(self.browser)
         b = self.browser
         b.get(get_server_base() + "reserveworkflow")
-        Select(b.find_element_by_name("osmajor")).select_by_visible_text(
+        Select(b.find_element(By.NAME, "osmajor")).select_by_visible_text(
             self.distro.osversion.osmajor.osmajor
         )
-        Select(b.find_element_by_name("distro")).select_by_visible_text(self.distro.name)
-        Select(b.find_element_by_name("distro_tree_id")).select_by_visible_text(
+        Select(b.find_element(By.NAME, "distro")).select_by_visible_text(self.distro.name)
+        Select(b.find_element(By.NAME, "distro_tree_id")).select_by_visible_text(
             "%s Server i386" % self.distro.name
         )
-        b.find_element_by_xpath(
-            '//label[contains(string(.), "Any system from lab:")]/input[@type="radio"]'
+        b.find_element(
+            By.XPATH, '//label[contains(string(.), "Any system from lab:")]/input[@type="radio"]'
         ).click()
-        Select(b.find_element_by_name("lab")).select_by_visible_text(self.lc.fqdn)
-        b.find_element_by_xpath('//button[normalize-space(text())="Submit job"]').click()
+        Select(b.find_element(By.NAME, "lab")).select_by_visible_text(self.lc.fqdn)
+        b.find_element(By.XPATH, '//button[normalize-space(text())="Submit job"]').click()
         # should end up on the job page
-        job_id = b.find_element_by_xpath('//h1//span[@class="job-id"]').text
+        job_id = b.find_element(By.XPATH, '//h1//span[@class="job-id"]').text
         wb_descr = WORKFLOW_DESCR % (self.distro.name, "any lab system", "86400")
-        wboard = b.find_element_by_class_name("job-whiteboard")
+        wboard = b.find_element(By.CLASS_NAME, "job-whiteboard")
         self.assertIn(wb_descr, wboard.text, msg="Fail to match default whiteboard")
         with session.begin():
             job = TaskBase.get_by_t_id(job_id)
@@ -323,13 +327,15 @@ class ReserveWorkflow(WebDriverTestCase):
         # provision manual system
         go_to_reserve_systems(b, distro_tree=self.distro_tree_i386)
         b.get(b.current_url + "&q=fqdn:%s" % manual_system.fqdn)
-        row = b.find_element_by_xpath('//tr[normalize-space(string(td))="%s"]' % manual_system.fqdn)
-        row.find_element_by_link_text("Reserve Now").click()
-        b.find_element_by_xpath('//button[normalize-space(text())="Submit job"]').click()
+        row = b.find_element(
+            By.XPATH, '//tr[normalize-space(string(td))="%s"]' % manual_system.fqdn
+        )
+        row.find_element(By.LINK_TEXT, "Reserve Now").click()
+        b.find_element(By.XPATH, '//button[normalize-space(text())="Submit job"]').click()
         # should end up on the job page
-        job_id = b.find_element_by_xpath('//h1//span[@class="job-id"]').text
+        job_id = b.find_element(By.XPATH, '//h1//span[@class="job-id"]').text
         wb_descr = WORKFLOW_DESCR % ("None", "a specific system", "86400")
-        wboard = b.find_element_by_class_name("job-whiteboard")
+        wboard = b.find_element(By.CLASS_NAME, "job-whiteboard")
         self.assertIn(wb_descr, wboard.text, msg="Fail to match default whiteboard")
         with session.begin():
             job = TaskBase.get_by_t_id(job_id)
@@ -343,15 +349,15 @@ def go_to_reserve_systems(browser, distro_tree=None):
     b = browser
     b.get(get_server_base() + "reserveworkflow/")
     if distro_tree:
-        Select(b.find_element_by_name("osmajor")).select_by_visible_text(
+        Select(b.find_element(By.NAME, "osmajor")).select_by_visible_text(
             distro_tree.distro.osversion.osmajor.osmajor
         )
-        Select(b.find_element_by_name("distro")).select_by_visible_text(distro_tree.distro.name)
-        Select(b.find_element_by_name("distro_tree_id")).select_by_visible_text(str(distro_tree))
-    browser.find_element_by_xpath(
-        '//div[contains(string(.//label), "Specific system:")]//a[text()="Select"]'
+        Select(b.find_element(By.NAME, "distro")).select_by_visible_text(distro_tree.distro.name)
+        Select(b.find_element(By.NAME, "distro_tree_id")).select_by_visible_text(str(distro_tree))
+    browser.find_element(
+        By.XPATH, '//div[contains(string(.//label), "Specific system:")]//a[text()="Select"]'
     ).click()
-    browser.find_element_by_xpath('//h1[text()="Reserve Systems"]')
+    browser.find_element(By.XPATH, '//h1[text()="Reserve Systems"]')
 
 
 class ReserveSystem(WebDriverTestCase):
@@ -373,14 +379,14 @@ class ReserveSystem(WebDriverTestCase):
         login(b, user=user.user_name, password=pass_)
 
         go_to_reserve_systems(b, self.distro_tree)
-        b.find_element_by_class_name("toggle-columns").click()
-        b.find_element_by_link_text("Select All").click()
-        columns = b.find_elements_by_css_selector("#grid th.renderable")
+        b.find_element(By.CLASS_NAME, "toggle-columns").click()
+        b.find_element(By.LINK_TEXT, "Select All").click()
+        columns = b.find_elements(By.CSS_SELECTOR, "#grid th.renderable")
         self.assertEqual(len(columns), 34)
-        b.find_element_by_link_text("Select None").click()
-        columns = b.find_elements_by_css_selector("#grid th.renderable")
+        b.find_element(By.LINK_TEXT, "Select None").click()
+        columns = b.find_elements(By.CSS_SELECTOR, "#grid th.renderable")
         self.assertEqual(["Action"], [column.text for column in columns])
-        b.find_element_by_link_text("Reserve Now")
+        b.find_element(By.LINK_TEXT, "Reserve Now")
 
     def test_old_search_link_keeps_the_distro_tree(self):
         with session.begin():
@@ -406,15 +412,17 @@ class ReserveSystem(WebDriverTestCase):
         go_to_reserve_systems(b, distro_tree)
         self.assertIn(
             "No Systems compatible with %s" % distro_tree,
-            b.find_element_by_class_name("flash").text,
+            b.find_element(By.CLASS_NAME, "flash").text,
         )
 
     def test_invalid_distro_tree(self):
         b = self.browser
         login(b)
         b.get(get_server_base() + "reserve_system?distro_tree_id=99999999")
-        b.find_element_by_xpath('//title[text()="Reserve Workflow"]')
-        self.assertIn("Invalid distro tree id 99999999", b.find_element_by_class_name("flash").text)
+        b.find_element(By.XPATH, '//title[text()="Reserve Workflow"]')
+        self.assertIn(
+            "Invalid distro tree id 99999999", b.find_element(By.CLASS_NAME, "flash").text
+        )
 
     def test_all_systems_included_when_no_distro_tree_selected(self):
         login(self.browser)
@@ -451,17 +459,19 @@ class ReserveSystem(WebDriverTestCase):
         b = self.browser
         login(b, user=user_1.user_name, password=pass_)
         go_to_reserve_systems(b, self.distro_tree)
-        b.find_element_by_xpath(
+        b.find_element(
+            By.XPATH,
             '//tr[normalize-space(string(td[1]))="%s"]'
-            '/td/a[text()="Reserve Now"]' % self.system.fqdn
+            '/td/a[text()="Reserve Now"]' % self.system.fqdn,
         )
 
         logout(b)
         login(b, user=user_2.user_name, password=pass_)
         go_to_reserve_systems(b, self.distro_tree)
-        b.find_element_by_xpath(
+        b.find_element(
+            By.XPATH,
             '//tr[normalize-space(string(td[1]))="%s"]'
-            '/td/a[text()="Queue Reservation"]' % self.system.fqdn
+            '/td/a[text()="Queue Reservation"]' % self.system.fqdn,
         )
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1099142
@@ -483,14 +493,15 @@ class ReserveSystem(WebDriverTestCase):
         go_to_reserve_systems(b, self.distro_tree)
         # https://bugzilla.redhat.com/show_bug.cgi?id=1154887
         b.get(b.current_url + "&q=fqdn:%s" % self.system.fqdn)
-        b.find_element_by_xpath(
+        b.find_element(
+            By.XPATH,
             '//tr[normalize-space(string(td[1]))="%s"]'
-            '/td/a[text()="Reserve Now"]' % self.system.fqdn
+            '/td/a[text()="Reserve Now"]' % self.system.fqdn,
         ).click()
-        b.find_element_by_name("whiteboard").send_keys(str(self.distro_tree))
-        b.find_element_by_xpath('//button[text()="Submit job"]').click()
+        b.find_element(By.NAME, "whiteboard").send_keys(str(self.distro_tree))
+        b.find_element(By.XPATH, '//button[text()="Submit job"]').click()
         # we should end up on the job page
-        b.find_element_by_xpath('//h1[contains(string(.), "J:")]')
+        b.find_element(By.XPATH, '//h1[contains(string(.), "J:")]')
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=722321
     def test_admin_cannot_reserve_any_system(self):

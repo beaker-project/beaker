@@ -3,6 +3,8 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
+from selenium.webdriver.common.by import By
+
 from bkr.inttest import data_setup, get_server_base
 from bkr.inttest.server.selenium import WebDriverTestCase
 from bkr.inttest.server.webdriver_utils import click_menu_item, login
@@ -16,26 +18,26 @@ class OSVersionsTest(WebDriverTestCase):
     def open_page(self, osmajor):
         b = self.browser
         b.get(get_server_base() + "osversions/?q=osmajor:%s" % osmajor)
-        b.find_element_by_xpath('//h1[text()="OS Versions"]')
+        b.find_element(By.XPATH, '//h1[text()="OS Versions"]')
 
     def open_osmajor_modal(self, osmajor):
         self.open_page(osmajor)
-        self.browser.find_element_by_link_text(osmajor).click()
-        modal = self.browser.find_element_by_class_name("modal")
-        modal.find_element_by_xpath('.//h3[text()="%s"]' % osmajor)
-        modal.find_element_by_id("install_options_all")
+        self.browser.find_element(By.LINK_TEXT, osmajor).click()
+        modal = self.browser.find_element(By.CLASS_NAME, "modal")
+        modal.find_element(By.XPATH, './/h3[text()="%s"]' % osmajor)
+        modal.find_element(By.ID, "install_options_all")
         return modal
 
     def set_field(self, parent, name, value):
-        parent.find_element_by_name(name).clear()
-        parent.find_element_by_name(name).send_keys(value)
+        parent.find_element(By.NAME, name).clear()
+        parent.find_element(By.NAME, name).send_keys(value)
 
     def submit(self, modal):
-        modal.find_element_by_tag_name("form").submit()
+        modal.find_element(By.TAG_NAME, "form").submit()
 
     def save(self, modal):
         self.submit(modal)
-        self.browser.find_element_by_xpath('//body[not(.//div[contains(@class, "modal")])]')
+        self.browser.find_element(By.XPATH, '//body[not(.//div[contains(@class, "modal")])]')
 
     def get_install_options(self, osmajor):
         with session.begin():
@@ -54,8 +56,8 @@ class OSVersionsTest(WebDriverTestCase):
         b = self.browser
         login(b)
         click_menu_item(b, "Admin", "OS Versions")
-        b.find_element_by_xpath('//title[text()="OS Versions"]')
-        b.find_element_by_xpath('//div[@id="grid"]/table/tbody/tr/td[1]/a')
+        b.find_element(By.XPATH, '//title[text()="OS Versions"]')
+        b.find_element(By.XPATH, '//div[@id="grid"]/table/tbody/tr/td[1]/a')
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=972397
     def test_sorts_by_alias(self):
@@ -65,10 +67,10 @@ class OSVersionsTest(WebDriverTestCase):
             OSMajor.by_name(osmajor).alias = "zzzlast"
         b = self.browser
         b.get(get_server_base() + "osversions/?sort_by=alias&order=desc")
-        b.find_element_by_xpath('//div[@id="grid"]/table/tbody/tr[1]/td[2][text()="zzzlast"]')
-        b.find_element_by_xpath('//th/a[normalize-space(string(.))="Alias"]').click()
-        b.find_element_by_xpath(
-            '//div[@id="grid"]/table/tbody/tr[1]/td[2][text()!="zzzlast" or not(text())]'
+        b.find_element(By.XPATH, '//div[@id="grid"]/table/tbody/tr[1]/td[2][text()="zzzlast"]')
+        b.find_element(By.XPATH, '//th/a[normalize-space(string(.))="Alias"]').click()
+        b.find_element(
+            By.XPATH, '//div[@id="grid"]/table/tbody/tr[1]/td[2][text()!="zzzlast" or not(text())]'
         )
 
     def test_edit_osmajor_install_options(self):
@@ -78,12 +80,12 @@ class OSVersionsTest(WebDriverTestCase):
             data_setup.create_distro_tree(osmajor=osmajor, arch="ppc64")
         login(self.browser)
         modal = self.open_osmajor_modal(osmajor)
-        modal.find_element_by_id("install_options_ia64")
-        fieldset = modal.find_element_by_id("install_options_all")
+        modal.find_element(By.ID, "install_options_ia64")
+        fieldset = modal.find_element(By.ID, "install_options_all")
         self.set_field(fieldset, "ks_meta", "one")
         self.set_field(fieldset, "kernel_options", "two")
         self.set_field(fieldset, "kernel_options_post", "three")
-        fieldset = modal.find_element_by_id("install_options_ppc64")
+        fieldset = modal.find_element(By.ID, "install_options_ppc64")
         self.set_field(fieldset, "ks_meta", "four")
         self.set_field(fieldset, "kernel_options", "five")
         self.set_field(fieldset, "kernel_options_post", "six")
@@ -94,10 +96,10 @@ class OSVersionsTest(WebDriverTestCase):
         )
 
         modal = self.open_osmajor_modal(osmajor)
-        fieldset = modal.find_element_by_id("install_options_ppc64")
-        self.assertEqual("four", fieldset.find_element_by_name("ks_meta").get_attribute("value"))
+        fieldset = modal.find_element(By.ID, "install_options_ppc64")
+        self.assertEqual("four", fieldset.find_element(By.NAME, "ks_meta").get_attribute("value"))
         self.set_field(fieldset, "ks_meta", "something else")
-        fieldset.find_element_by_name("kernel_options").clear()
+        fieldset.find_element(By.NAME, "kernel_options").clear()
         self.save(modal)
         self.assertEqual(
             {None: ("one", "two", "three"), "ppc64": ("something else", "", "six")},
@@ -113,7 +115,7 @@ class OSVersionsTest(WebDriverTestCase):
             ).ks_meta = "kept"
         login(self.browser)
         modal = self.open_osmajor_modal(osmajor)
-        modal.find_element_by_id("install_options_s390x")
+        modal.find_element(By.ID, "install_options_s390x")
         self.save(modal)
         self.assertEqual({"s390x": ("kept", "", "")}, self.get_install_options(osmajor))
 
@@ -127,8 +129,8 @@ class OSVersionsTest(WebDriverTestCase):
         modal = self.open_osmajor_modal(osmajor)
         self.set_field(modal, "alias", alias)
         self.save(modal)
-        self.browser.find_element_by_xpath(
-            '//tr[td[1]/a/text()="%s" and td[2]/text()="%s"]' % (osmajor, alias)
+        self.browser.find_element(
+            By.XPATH, '//tr[td[1]/a/text()="%s" and td[2]/text()="%s"]' % (osmajor, alias)
         )
         with session.begin():
             session.expire_all()
@@ -147,7 +149,7 @@ class OSVersionsTest(WebDriverTestCase):
             self.submit(modal)
             self.assertIn(
                 "Cannot save alias %s, it is already used by %s" % (alias, existing),
-                modal.find_element_by_class_name("alert-error").text,
+                modal.find_element(By.CLASS_NAME, "alert-error").text,
             )
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1173362
@@ -158,7 +160,7 @@ class OSVersionsTest(WebDriverTestCase):
             osmajor.alias = "YSL2"
         login(self.browser)
         modal = self.open_osmajor_modal("YellowSpaceshipLinux2")
-        modal.find_element_by_name("alias").clear()
+        modal.find_element(By.NAME, "alias").clear()
         self.save(modal)
         with session.begin():
             session.refresh(osmajor)
@@ -173,16 +175,16 @@ class OSVersionsTest(WebDriverTestCase):
         b = self.browser
         login(b)
         self.open_page(osmajor)
-        b.find_element_by_link_text("3").click()
-        modal = b.find_element_by_class_name("modal")
-        ia64 = modal.find_element_by_css_selector("input[value=ia64]")
+        b.find_element(By.LINK_TEXT, "3").click()
+        modal = b.find_element(By.CLASS_NAME, "modal")
+        ia64 = modal.find_element(By.CSS_SELECTOR, "input[value=ia64]")
         self.assertTrue(ia64.is_selected())
         ia64.click()
         for arch in ("ppc64", "x86_64"):
-            modal.find_element_by_css_selector("input[value=%s]" % arch).click()
+            modal.find_element(By.CSS_SELECTOR, "input[value=%s]" % arch).click()
         self.save(modal)
-        b.find_element_by_xpath(
-            '//tr[td[1]/a/text()="%s" and td[4]/text()="ppc64 x86_64"]' % osmajor
+        b.find_element(
+            By.XPATH, '//tr[td[1]/a/text()="%s" and td[4]/text()="ppc64 x86_64"]' % osmajor
         )
         with session.begin():
             session.expire_all()
@@ -194,6 +196,7 @@ class OSVersionsTest(WebDriverTestCase):
         with session.begin():
             data_setup.create_distro(osmajor="ReadOnlyLinux1")
         self.open_page("ReadOnlyLinux1")
-        self.browser.find_element_by_xpath(
-            '//div[@id="grid"]/table/tbody[tr/td[1]/text()="ReadOnlyLinux1" and not(.//a)]'
+        self.browser.find_element(
+            By.XPATH,
+            '//div[@id="grid"]/table/tbody[tr/td[1]/text()="ReadOnlyLinux1" and not(.//a)]',
         )

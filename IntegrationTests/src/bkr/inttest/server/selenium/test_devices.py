@@ -3,6 +3,8 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
+from selenium.webdriver.common.by import By
+
 from bkr.inttest import data_setup, get_server_base
 from bkr.inttest.server.selenium import WebDriverTestCase
 from bkr.inttest.server.webdriver_utils import check_systems_grid, search_systems_grid
@@ -30,16 +32,17 @@ class DevicesTest(WebDriverTestCase):
         self.browser = self.get_browser()
 
     def check_only_our_device_is_shown(self):
-        self.browser.find_element_by_xpath(
+        self.browser.find_element(
+            By.XPATH,
             '//div[@id="grid"]/table/tbody[count(tr)=1]/tr[td[1]/a/text()="%s" and '
             'td[2]/text()="%s" and td[3]/text()="%s"]'
-            % (self.device.description, self.device_class, self.bus)
+            % (self.device.description, self.device_class, self.bus),
         )
 
     def test_search(self):
         b = self.browser
         b.get(get_server_base() + "devices")
-        b.find_element_by_xpath('//title[text()="Devices"]')
+        b.find_element(By.XPATH, '//title[text()="Devices"]')
         search_systems_grid(b, "description:%s" % self.device.description)
         self.check_only_our_device_is_shown()
 
@@ -47,15 +50,15 @@ class DevicesTest(WebDriverTestCase):
         b = self.browser
         for path in (self.device_class, "bus/%s" % self.bus):
             b.get(get_server_base() + "devices/" + path)
-            b.find_element_by_xpath('//title[text()="Devices"]')
+            b.find_element(By.XPATH, '//title[text()="Devices"]')
             self.check_only_our_device_is_shown()
 
     def test_shows_systems_with_the_device(self):
         b = self.browser
         b.get(get_server_base() + "devices/" + self.device_class)
-        b.find_element_by_link_text(self.device.description).click()
-        b.find_element_by_xpath('//title[text()="Systems"]')
+        b.find_element(By.LINK_TEXT, self.device.description).click()
+        b.find_element(By.XPATH, '//title[text()="Systems"]')
         check_systems_grid(b, present=[self.system], absent=[self.other_system])
         b.get(get_server_base() + "devices/view/%s" % self.device.id)
-        b.find_element_by_xpath('//title[text()="Systems"]')
+        b.find_element(By.XPATH, '//title[text()="Systems"]')
         check_systems_grid(b, present=[self.system], absent=[self.other_system])

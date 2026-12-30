@@ -4,6 +4,7 @@
 
 import datetime
 
+from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import Select
 
 from bkr.inttest import data_setup, get_server_base
@@ -35,15 +36,15 @@ class SystemSearchTest(WebDriverTestCase):
     def open_query_builder(self, path=""):
         b = self.browser
         b.get(get_server_base() + path)
-        b.find_element_by_css_selector(".trigger-query-builder").click()
-        return b.find_element_by_css_selector(".query-builder")
+        b.find_element(By.CSS_SELECTOR, ".trigger-query-builder").click()
+        return b.find_element(By.CSS_SELECTOR, ".query-builder")
 
     def fill_row(self, modal, index, field, operator, value):
-        row = modal.find_elements_by_css_selector(".query-builder-row")[index]
-        Select(row.find_element_by_name("field")).select_by_visible_text(field)
-        Select(row.find_element_by_name("operator")).select_by_visible_text(operator)
+        row = modal.find_elements(By.CSS_SELECTOR, ".query-builder-row")[index]
+        Select(row.find_element(By.NAME, "field")).select_by_visible_text(field)
+        Select(row.find_element(By.NAME, "operator")).select_by_visible_text(operator)
         if value:
-            row.find_element_by_name("value").send_keys(value)
+            row.find_element(By.NAME, "value").send_keys(value)
 
     def test_builds_query_by_status(self):
         with session.begin():
@@ -53,7 +54,7 @@ class SystemSearchTest(WebDriverTestCase):
         login(b, user=self.user.user_name, password="password")
         modal = self.open_query_builder("mine")
         self.fill_row(modal, 0, "Status", "=", "Manual")
-        modal.find_element_by_css_selector("button[type=submit]").click()
+        modal.find_element(By.CSS_SELECTOR, "button[type=submit]").click()
         check_systems_grid(b, present=[self.system], absent=[self.another_system])
 
     def test_builds_query_by_multiple_key_values(self):
@@ -64,15 +65,15 @@ class SystemSearchTest(WebDriverTestCase):
             self.system.key_values_int.append(Key_Value_Int(Key.by_name("DISKSPACE"), 1024))
         modal = self.open_query_builder()
         self.fill_row(modal, 0, "Key CPUMODEL", "=", "foocodename")
-        modal.find_element_by_class_name("add").click()
+        modal.find_element(By.CLASS_NAME, "add").click()
         self.fill_row(modal, 1, "Key DISKSPACE", ">", "1000")
-        modal.find_element_by_css_selector("button[type=submit]").click()
+        modal.find_element(By.CSS_SELECTOR, "button[type=submit]").click()
         check_systems_grid(self.browser, present=[self.system], absent=[self.another_system])
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1120705
     def test_query_builder_fields_are_sorted(self):
         modal = self.open_query_builder()
-        options = modal.find_element_by_name("field").find_elements_by_tag_name("option")
+        options = modal.find_element(By.NAME, "field").find_elements(By.TAG_NAME, "option")
         self.assertEqual("Name", options[0].text)
         assert_sorted([option.text for option in options[1:]], key=lambda x: x.lower())
 
@@ -80,12 +81,12 @@ class SystemSearchTest(WebDriverTestCase):
     def test_date_picker(self):
         modal = self.open_query_builder()
         self.fill_row(modal, 0, "Added", "<", "")
-        modal.find_element_by_name("value").click()
-        self.browser.find_element_by_css_selector(".datepicker td.day").click()
-        value = modal.find_element_by_name("value").get_attribute("value")
+        modal.find_element(By.NAME, "value").click()
+        self.browser.find_element(By.CSS_SELECTOR, ".datepicker td.day").click()
+        value = modal.find_element(By.NAME, "value").get_attribute("value")
         datetime.datetime.strptime(value, "%Y-%m-%d")
         self.assertEqual(
-            "added_at:[* TO %s}" % value, modal.find_element_by_class_name("query").text
+            "added_at:[* TO %s}" % value, modal.find_element(By.CLASS_NAME, "query").text
         )
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1215024
@@ -93,7 +94,7 @@ class SystemSearchTest(WebDriverTestCase):
         with session.begin():
             Key.lazy_create(key_name="</script>")
         modal = self.open_query_builder()
-        Select(modal.find_element_by_name("field")).select_by_visible_text("Key </script>")
+        Select(modal.find_element(By.NAME, "field")).select_by_visible_text("Key </script>")
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1295998
     def test_closing_script_tag_in_search_is_escaped(self):
@@ -122,7 +123,7 @@ class SystemSearchTest(WebDriverTestCase):
         )
         self.assertEqual(
             "hypervisor:KVM",
-            b.find_element_by_css_selector(".grid-filter input[type=search]").get_attribute(
+            b.find_element(By.CSS_SELECTOR, ".grid-filter input[type=search]").get_attribute(
                 "value"
             ),
         )

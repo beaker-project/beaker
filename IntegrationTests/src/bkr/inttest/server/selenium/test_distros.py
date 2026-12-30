@@ -4,6 +4,7 @@
 # (at your option) any later version.
 
 import requests
+from selenium.webdriver.common.by import By
 
 from bkr.inttest import data_setup, get_server_base, with_transaction
 from bkr.inttest.server.selenium import WebDriverTestCase
@@ -26,15 +27,15 @@ class DistroViewTest(WebDriverTestCase):
 
     def add_tag(self, tag):
         b = self.browser
-        b.find_element_by_xpath('//input[@name="tag"]').send_keys(tag)
-        b.find_element_by_xpath('//form[@class="add-tag"]//button').click()
+        b.find_element(By.XPATH, '//input[@name="tag"]').send_keys(tag)
+        b.find_element(By.XPATH, '//form[@class="add-tag"]//button').click()
 
     def test_can_add_tag_to_distro(self):
         b = self.browser
         login(b, data_setup.ADMIN_USER, data_setup.ADMIN_PASSWORD)
         go_to_distro_view(b, self.distro)
         self.add_tag("HAPPY")
-        b.find_element_by_xpath('//div[@class="tags"]//td[text()="HAPPY"]')
+        b.find_element(By.XPATH, '//div[@class="tags"]//td[text()="HAPPY"]')
         with session.begin():
             session.refresh(self.distro)
             self.assertIn("HAPPY", self.distro.tags)
@@ -46,20 +47,20 @@ class DistroViewTest(WebDriverTestCase):
         b = self.browser
         login(b, data_setup.ADMIN_USER, data_setup.ADMIN_PASSWORD)
         go_to_distro_view(b, self.distro)
-        b.find_element_by_xpath('//input[@name="tag"]').send_keys(tag[:-1])
-        b.find_element_by_xpath(
-            '//div[contains(@class, "tt-suggestion")]//*[text()="%s"]' % tag
+        b.find_element(By.XPATH, '//input[@name="tag"]').send_keys(tag[:-1])
+        b.find_element(
+            By.XPATH, '//div[contains(@class, "tt-suggestion")]//*[text()="%s"]' % tag
         ).click()
-        b.find_element_by_xpath('//form[@class="add-tag"]//button').click()
-        b.find_element_by_xpath('//div[@class="tags"]//td[text()="%s"]' % tag)
+        b.find_element(By.XPATH, '//form[@class="add-tag"]//button').click()
+        b.find_element(By.XPATH, '//div[@class="tags"]//td[text()="%s"]' % tag)
 
     def test_can_remove_tag_from_distro(self):
         b = self.browser
         login(b, data_setup.ADMIN_USER, data_setup.ADMIN_PASSWORD)
         go_to_distro_view(b, self.distro)
-        b.find_element_by_xpath('//tr[td[1]/text()="SAD"]//button').click()
-        b.find_element_by_xpath("//button[@type='button' and .//text()='OK']").click()
-        b.find_element_by_xpath('//div[@class="tags"]//table[not(.//td[text()="SAD"])]')
+        b.find_element(By.XPATH, '//tr[td[1]/text()="SAD"]//button').click()
+        b.find_element(By.XPATH, "//button[@type='button' and .//text()='OK']").click()
+        b.find_element(By.XPATH, '//div[@class="tags"]//table[not(.//td[text()="SAD"])]')
         with session.begin():
             session.refresh(self.distro)
             self.assertNotIn("SAD", self.distro.tags)
@@ -68,8 +69,9 @@ class DistroViewTest(WebDriverTestCase):
         b = self.browser
         login(b, self.user.user_name, "distro")
         go_to_distro_view(b, self.distro)
-        b.find_element_by_xpath(
-            '//div[@class="tags" and .//td[text()="SAD"] and not(.//button) and not(.//input)]'
+        b.find_element(
+            By.XPATH,
+            '//div[@class="tags" and .//td[text()="SAD"] and not(.//button) and not(.//input)]',
         )
         with session.begin():
             group = data_setup.create_group()
@@ -77,12 +79,12 @@ class DistroViewTest(WebDriverTestCase):
             group.add_member(self.user)
         go_to_distro_view(b, self.distro)
         self.add_tag("HAPPY")
-        b.find_element_by_xpath('//div[@class="tags"]//td[text()="HAPPY"]')
+        b.find_element(By.XPATH, '//div[@class="tags"]//td[text()="HAPPY"]')
 
     def test_links_by_id_still_work(self):
         b = self.browser
         b.get(get_server_base() + "distros/view?id=%s" % self.distro.id)
-        b.find_element_by_xpath('//h1[text()="%s"]' % self.distro.name)
+        b.find_element(By.XPATH, '//h1[text()="%s"]' % self.distro.name)
         self.assertEqual(get_server_base() + "distros/%s" % self.distro.id, b.current_url)
         for path in ("distros/view?id=0", "distros/view?id=x", "distros/view"):
             self.assertEqual(404, requests.get(get_server_base() + path).status_code)
@@ -102,13 +104,14 @@ class DistroViewTest(WebDriverTestCase):
             'td[2]="%s" and td[5]/a/text()="%s"]'
         )
         for recipe in recipes:
-            b.find_element_by_xpath(
-                row % (recipe.tasks[0].t_id, recipe.tasks[0].name, recipe.resource.fqdn)
+            b.find_element(
+                By.XPATH, row % (recipe.tasks[0].t_id, recipe.tasks[0].name, recipe.resource.fqdn)
             )
         search_systems_grid(b, "system:%s" % recipes[0].resource.fqdn)
-        b.find_element_by_xpath(
+        b.find_element(
+            By.XPATH,
             '//div[@id="executed-tasks"]//tbody[count(tr)=1]/tr[td[1]/a/'
-            'text()="%s"]' % recipes[0].tasks[0].t_id
+            'text()="%s"]' % recipes[0].tasks[0].t_id,
         )
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=830940
@@ -122,14 +125,14 @@ class DistroViewTest(WebDriverTestCase):
         login(b, data_setup.ADMIN_USER, data_setup.ADMIN_PASSWORD)
         go_to_distro_view(b, self.distro)
         self.assertEqual(
-            b.find_element_by_xpath(
-                '//table//tr[td[1]/a/text()="%s"]/td[4]' % not_expired_tree.id
+            b.find_element(
+                By.XPATH, '//table//tr[td[1]/a/text()="%s"]/td[4]' % not_expired_tree.id
             ).text,
             "Provision",
         )
         self.assertEqual(
-            b.find_element_by_xpath(
-                '//table//tr[td[1]/a/text()="%s"]/td[4]' % expired_tree.id
+            b.find_element(
+                By.XPATH, '//table//tr[td[1]/a/text()="%s"]/td[4]' % expired_tree.id
             ).text,
             "",
         )

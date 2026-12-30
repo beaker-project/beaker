@@ -3,6 +3,8 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
+from selenium.webdriver.common.by import By
+
 from bkr.inttest import get_server_base
 from bkr.inttest.server.selenium import WebDriverTestCase
 from bkr.inttest.server.webdriver_utils import click_menu_item, login
@@ -18,25 +20,25 @@ class KeyTypesTest(WebDriverTestCase):
     def open_page(self, search=None):
         b = self.browser
         b.get(get_server_base() + "keytypes/" + ("?q=key_name:%s" % search if search else ""))
-        b.find_element_by_xpath('//h1[text()="Key Types"]')
+        b.find_element(By.XPATH, '//h1[text()="Key Types"]')
 
     def open_add_modal(self):
         b = self.browser
-        b.find_element_by_xpath('//button[normalize-space(string(.))="Add"]').click()
-        modal = b.find_element_by_class_name("modal")
-        modal.find_element_by_xpath('.//h3[text()="New Key Type"]')
+        b.find_element(By.XPATH, '//button[normalize-space(string(.))="Add"]').click()
+        modal = b.find_element(By.CLASS_NAME, "modal")
+        modal.find_element(By.XPATH, './/h3[text()="New Key Type"]')
         return modal
 
     def save(self, modal):
-        modal.find_element_by_tag_name("form").submit()
-        self.browser.find_element_by_xpath('//body[not(.//div[contains(@class, "modal")])]')
+        modal.find_element(By.TAG_NAME, "form").submit()
+        self.browser.find_element(By.XPATH, '//body[not(.//div[contains(@class, "modal")])]')
 
     def test_menu_link_opens_key_types_page(self):
         b = self.browser
         login(b)
         click_menu_item(b, "Admin", "Key Types")
-        b.find_element_by_xpath('//title[text()="Key Types"]')
-        b.find_element_by_xpath('//button[normalize-space(string(.))="Add"]')
+        b.find_element(By.XPATH, '//title[text()="Key Types"]')
+        b.find_element(By.XPATH, '//button[normalize-space(string(.))="Add"]')
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1012404
     def test_add_key_type(self):
@@ -45,10 +47,12 @@ class KeyTypesTest(WebDriverTestCase):
         login(b)
         self.open_page()
         modal = self.open_add_modal()
-        modal.find_element_by_name("key_name").send_keys(new_key_name)
+        modal.find_element(By.NAME, "key_name").send_keys(new_key_name)
         self.save(modal)
-        b.find_element_by_xpath(
-            '//div[@id="grid"]/table/tbody/tr/td[1][normalize-space(string(.))="%s"]' % new_key_name
+        b.find_element(
+            By.XPATH,
+            '//div[@id="grid"]/table/tbody/tr/td[1][normalize-space(string(.))="%s"]'
+            % new_key_name,
         )
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=970921
@@ -58,12 +62,13 @@ class KeyTypesTest(WebDriverTestCase):
         login(b)
         self.open_page(search=new_key_name)
         modal = self.open_add_modal()
-        modal.find_element_by_name("key_name").send_keys(new_key_name)
-        modal.find_element_by_name("numeric").click()
+        modal.find_element(By.NAME, "key_name").send_keys(new_key_name)
+        modal.find_element(By.NAME, "numeric").click()
         self.save(modal)
-        b.find_element_by_xpath(
+        b.find_element(
+            By.XPATH,
             '//div[@id="grid"]/table/tbody/tr'
-            '[td[1]/a/text()="%s" and td[2]/text()="Yes"]' % new_key_name
+            '[td[1]/a/text()="%s" and td[2]/text()="Yes"]' % new_key_name,
         )
 
         with session.begin():
@@ -79,10 +84,10 @@ class KeyTypesTest(WebDriverTestCase):
         b = self.browser
         login(b)
         self.open_page(search=key.key_name)
-        b.find_element_by_link_text(key.key_name).click()
-        modal = b.find_element_by_class_name("modal")
-        self.assertTrue(modal.find_element_by_name("numeric").is_selected())
-        modal.find_element_by_name("numeric").click()
+        b.find_element(By.LINK_TEXT, key.key_name).click()
+        modal = b.find_element(By.CLASS_NAME, "modal")
+        self.assertTrue(modal.find_element(By.NAME, "numeric").is_selected())
+        modal.find_element(By.NAME, "numeric").click()
         self.save(modal)
 
         with session.begin():
@@ -99,9 +104,9 @@ class KeyTypesTest(WebDriverTestCase):
         b = self.browser
         login(b)
         self.open_page(search=old_name)
-        b.find_element_by_link_text(old_name).click()
-        modal = b.find_element_by_class_name("modal")
-        name_field = modal.find_element_by_name("key_name")
+        b.find_element(By.LINK_TEXT, old_name).click()
+        modal = b.find_element(By.CLASS_NAME, "modal")
+        name_field = modal.find_element(By.NAME, "key_name")
         name_field.clear()
         name_field.send_keys(new_name)
         self.save(modal)
@@ -118,9 +123,9 @@ class KeyTypesTest(WebDriverTestCase):
         b = self.browser
         login(b)
         self.open_page()
-        b.find_element_by_link_text(key.key_name).click()
-        modal = b.find_element_by_class_name("modal")
-        modal.find_element_by_name("numeric").click()
+        b.find_element(By.LINK_TEXT, key.key_name).click()
+        modal = b.find_element(By.CLASS_NAME, "modal")
+        modal.find_element(By.NAME, "numeric").click()
         self.save(modal)
 
         with session.begin():
@@ -135,12 +140,13 @@ class KeyTypesTest(WebDriverTestCase):
         b = self.browser
         login(b)
         self.open_page(search=key_name)
-        b.find_element_by_xpath(
-            '//tr[td[1]/a/text()="%s"]//button[normalize-space(string(.))="Remove"]' % key_name
+        b.find_element(
+            By.XPATH,
+            '//tr[td[1]/a/text()="%s"]//button[normalize-space(string(.))="Remove"]' % key_name,
         ).click()
-        b.find_element_by_xpath('//div[contains(@class, "modal")]//button[text()="OK"]').click()
-        b.find_element_by_xpath(
-            '//div[@id="grid"]/table/tbody[not(tr/td[1]/a/text()="%s")]' % key_name
+        b.find_element(By.XPATH, '//div[contains(@class, "modal")]//button[text()="OK"]').click()
+        b.find_element(
+            By.XPATH, '//div[@id="grid"]/table/tbody[not(tr/td[1]/a/text()="%s")]' % key_name
         )
 
         with session.begin():
@@ -156,19 +162,20 @@ class KeyTypesTest(WebDriverTestCase):
         login(b)
         self.open_page()
         modal = self.open_add_modal()
-        modal.find_element_by_name("key_name").send_keys(key_name)
-        modal.find_element_by_tag_name("form").submit()
+        modal.find_element(By.NAME, "key_name").send_keys(key_name)
+        modal.find_element(By.TAG_NAME, "form").submit()
         self.assertIn(
             "Key type %s already exists" % key_name,
-            modal.find_element_by_class_name("alert-error").text,
+            modal.find_element(By.CLASS_NAME, "alert-error").text,
         )
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1215034
     def test_anonymous(self):
         b = self.browser
         self.open_page()
-        b.find_element_by_xpath('//div[@id="grid"]/table/tbody[tr/td and not(tr/td/a)]')
-        b.find_element_by_xpath(
+        b.find_element(By.XPATH, '//div[@id="grid"]/table/tbody[tr/td and not(tr/td/a)]')
+        b.find_element(
+            By.XPATH,
             '//div[@id="grid" and not(.//button[contains(., "Add")])'
-            ' and not(.//button[contains(., "Remove")])]'
+            ' and not(.//button[contains(., "Remove")])]',
         )

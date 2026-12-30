@@ -3,6 +3,8 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
+from selenium.webdriver.common.by import By
+
 from bkr.inttest import data_setup, get_server_base
 from bkr.inttest.server.selenium import WebDriverTestCase
 from bkr.inttest.server.webdriver_utils import check_activity_search_results
@@ -35,8 +37,8 @@ class ActivityTestWD(WebDriverTestCase):
             )
         b = self.browser
         b.get(get_server_base() + "activity/distrotree")
-        b.find_element_by_class_name("search-query").send_keys("service:TESTSERVICE")
-        b.find_element_by_class_name("grid-filter").submit()
+        b.find_element(By.CLASS_NAME, "search-query").send_keys("service:TESTSERVICE")
+        b.find_element(By.CLASS_NAME, "grid-filter").submit()
         check_activity_search_results(b, present=[act1], absent=[act2])
 
     def test_can_search_by_distro_tree_specifics(self):
@@ -61,8 +63,8 @@ class ActivityTestWD(WebDriverTestCase):
             )
         b = self.browser
         b.get(get_server_base() + "activity/distrotree")
-        b.find_element_by_class_name("search-query").send_keys("distro_tree.arch:i386")
-        b.find_element_by_class_name("grid-filter").submit()
+        b.find_element(By.CLASS_NAME, "search-query").send_keys("distro_tree.arch:i386")
+        b.find_element(By.CLASS_NAME, "grid-filter").submit()
         check_activity_search_results(b, present=[act1], absent=[act2])
 
     def test_can_search_by_system_name(self):
@@ -87,8 +89,8 @@ class ActivityTestWD(WebDriverTestCase):
             )
         b = self.browser
         b.get(get_server_base() + "activity/system")
-        b.find_element_by_class_name("search-query").send_keys("system.fqdn:%s" % sys1.fqdn)
-        b.find_element_by_class_name("grid-filter").submit()
+        b.find_element(By.CLASS_NAME, "search-query").send_keys("system.fqdn:%s" % sys1.fqdn)
+        b.find_element(By.CLASS_NAME, "grid-filter").submit()
         check_activity_search_results(b, present=[act1], absent=[act2])
 
     def test_can_search_by_distro_name(self):
@@ -113,8 +115,8 @@ class ActivityTestWD(WebDriverTestCase):
             )
         b = self.browser
         b.get(get_server_base() + "activity/distro")
-        b.find_element_by_class_name("search-query").send_keys("distro.name:%s" % distro1.name)
-        b.find_element_by_class_name("grid-filter").submit()
+        b.find_element(By.CLASS_NAME, "search-query").send_keys("distro.name:%s" % distro1.name)
+        b.find_element(By.CLASS_NAME, "grid-filter").submit()
         check_activity_search_results(b, present=[act1], absent=[act2])
 
     def test_can_search_by_group_name(self):
@@ -139,10 +141,10 @@ class ActivityTestWD(WebDriverTestCase):
             )
         b = self.browser
         b.get(get_server_base() + "activity/group")
-        b.find_element_by_class_name("search-query").send_keys(
+        b.find_element(By.CLASS_NAME, "search-query").send_keys(
             "group.group_name:%s" % group1.group_name
         )
-        b.find_element_by_class_name("grid-filter").submit()
+        b.find_element(By.CLASS_NAME, "grid-filter").submit()
         check_activity_search_results(b, present=[act1], absent=[act2])
 
     def test_system_pool_activity(self):
@@ -167,16 +169,16 @@ class ActivityTestWD(WebDriverTestCase):
             )
         b = self.browser
         b.get(get_server_base() + "activity/pool")
-        b.find_element_by_class_name("search-query").send_keys("pool.name:%s" % pool1.name)
-        b.find_element_by_class_name("grid-filter").submit()
+        b.find_element(By.CLASS_NAME, "search-query").send_keys("pool.name:%s" % pool1.name)
+        b.find_element(By.CLASS_NAME, "grid-filter").submit()
         check_activity_search_results(b, present=[act1], absent=[act2])
 
         # search by pool owner
         b.get(get_server_base() + "activity/pool")
-        b.find_element_by_class_name("search-query").send_keys(
+        b.find_element(By.CLASS_NAME, "search-query").send_keys(
             "pool.owner.user_name:%s" % pool2.owner.user_name
         )
-        b.find_element_by_class_name("grid-filter").submit()
+        b.find_element(By.CLASS_NAME, "grid-filter").submit()
         check_activity_search_results(b, present=[act2], absent=[act1])
 
         with session.begin():
@@ -184,10 +186,10 @@ class ActivityTestWD(WebDriverTestCase):
             pool1.owning_group = data_setup.create_group()
 
         b.get(get_server_base() + "activity/pool")
-        b.find_element_by_class_name("search-query").send_keys(
+        b.find_element(By.CLASS_NAME, "search-query").send_keys(
             "pool.owner.group_name:%s" % pool1.owner.group_name
         )
-        b.find_element_by_class_name("grid-filter").submit()
+        b.find_element(By.CLASS_NAME, "grid-filter").submit()
         check_activity_search_results(b, present=[act1], absent=[act2])
 
     def test_recipe_activity(self):
@@ -204,8 +206,8 @@ class ActivityTestWD(WebDriverTestCase):
             )
         b = self.browser
         b.get(get_server_base() + "activity/")
-        b.find_element_by_class_name("search-query").send_keys(
+        b.find_element(By.CLASS_NAME, "search-query").send_keys(
             "field_name:Whiteboard new_value:newwhiteboard"
         )
-        b.find_element_by_class_name("grid-filter").submit()
+        b.find_element(By.CLASS_NAME, "grid-filter").submit()
         check_activity_search_results(b, present=[act])

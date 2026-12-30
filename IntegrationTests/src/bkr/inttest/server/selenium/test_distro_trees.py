@@ -6,6 +6,7 @@
 import urllib.parse
 
 import requests
+from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import Select
 
 from bkr.inttest import data_setup, get_server_base
@@ -31,35 +32,36 @@ class DistroTreeViewTest(WebDriverTestCase):
         for label, value in zip(
             ("Kickstart Metadata", "Kernel Options", "Kernel Options Post"), values
         ):
-            self.browser.find_element_by_xpath(
+            self.browser.find_element(
+                By.XPATH,
                 '//div[@id="install-options"]//tr[th/text()="%s"]'
-                '/td[normalize-space(.)="%s"]' % (label, value)
+                '/td[normalize-space(.)="%s"]' % (label, value),
             )
 
     def test_install_options(self):
         b = self.browser
         go_to_distro_tree_view(b, self.distro_tree)
-        b.find_element_by_link_text("Install Options").click()
+        b.find_element(By.LINK_TEXT, "Install Options").click()
         self.check_install_options("no_debug_repos", "repo=asdf", "norhgb")
-        b.find_element_by_xpath('//div[@id="install-options" and not(.//button)]')
+        b.find_element(By.XPATH, '//div[@id="install-options" and not(.//button)]')
 
     def test_update_install_options(self):
         b = self.browser
         login(b)
         go_to_distro_tree_view(b, self.distro_tree)
-        b.find_element_by_link_text("Install Options").click()
-        b.find_element_by_xpath('//button[text()="Edit"]').click()
-        b.find_element_by_xpath('//button[text()="Cancel"]').click()
-        b.find_element_by_xpath('//button[text()="Edit"]').click()
+        b.find_element(By.LINK_TEXT, "Install Options").click()
+        b.find_element(By.XPATH, '//button[text()="Edit"]').click()
+        b.find_element(By.XPATH, '//button[text()="Cancel"]').click()
+        b.find_element(By.XPATH, '//button[text()="Edit"]').click()
         for name, value in [
             ("ks_meta", "no_addon_repos"),
             ("kernel_options", "repo=qwerty"),
             ("kernel_options_post", "rhgb"),
         ]:
-            field = b.find_element_by_name(name)
+            field = b.find_element(By.NAME, name)
             field.clear()
             field.send_keys(value)
-        b.find_element_by_xpath('//button[text()="Save Changes"]').click()
+        b.find_element(By.XPATH, '//button[text()="Save Changes"]').click()
         self.check_install_options("no_addon_repos", "repo=qwerty", "rhgb")
         b.refresh()
         self.check_install_options("no_addon_repos", "repo=qwerty", "rhgb")
@@ -71,12 +73,12 @@ class DistroTreeViewTest(WebDriverTestCase):
         b = self.browser
         login(b)
         go_to_distro_tree_view(b, distro_tree)
-        b.find_element_by_link_text("Lab Controllers").click()
+        b.find_element(By.LINK_TEXT, "Lab Controllers").click()
 
         def add(url):
-            Select(b.find_element_by_name("lab_controller")).select_by_visible_text(lc.fqdn)
-            b.find_element_by_name("url").send_keys(url)
-            b.find_element_by_css_selector(".add-location button[type=submit]").click()
+            Select(b.find_element(By.NAME, "lab_controller")).select_by_visible_text(lc.fqdn)
+            b.find_element(By.NAME, "url").send_keys(url)
+            b.find_element(By.CSS_SELECTOR, ".add-location button[type=submit]").click()
 
         row = (
             '//div[@id="lab-controllers"]//tbody[count(tr)=1]/tr[td[1]/text()="%s" and '
@@ -84,17 +86,18 @@ class DistroTreeViewTest(WebDriverTestCase):
         )
         # A trailing '/' is added automatically if it's not present. RHBZ#912242
         add("http://blah.com")
-        b.find_element_by_xpath(row % (lc.fqdn, "http://blah.com/"))
+        b.find_element(By.XPATH, row % (lc.fqdn, "http://blah.com/"))
         # A URL with the same scheme is replaced
         add("http://domain.com/")
-        b.find_element_by_xpath(row % (lc.fqdn, "http://domain.com/"))
-        b.find_element_by_css_selector(".remove-location").click()
-        b.find_element_by_xpath("//button[@type='button' and .//text()='OK']").click()
-        b.find_element_by_xpath('//div[@id="lab-controllers"]//tbody[not(tr)]')
+        b.find_element(By.XPATH, row % (lc.fqdn, "http://domain.com/"))
+        b.find_element(By.CSS_SELECTOR, ".remove-location").click()
+        b.find_element(By.XPATH, "//button[@type='button' and .//text()='OK']").click()
+        b.find_element(By.XPATH, '//div[@id="lab-controllers"]//tbody[not(tr)]')
         add("blah.com")
-        b.find_element_by_xpath(
+        b.find_element(
+            By.XPATH,
             '//div[@id="lab-controllers"]//div[contains(@class, "alert") and '
-            'contains(., "URL blah.com/ is not absolute")]'
+            'contains(., "URL blah.com/ is not absolute")]',
         )
 
     def test_executed_tasks(self):
@@ -106,11 +109,12 @@ class DistroTreeViewTest(WebDriverTestCase):
             )
         b = self.browser
         go_to_distro_tree_view(b, self.distro_tree)
-        b.find_element_by_link_text("Executed Tasks").click()
-        b.find_element_by_xpath(
+        b.find_element(By.LINK_TEXT, "Executed Tasks").click()
+        b.find_element(
+            By.XPATH,
             '//div[@id="executed-tasks"]//tbody/tr[td[1]/a/text()="%s" and td[2]="%s" and '
             'td[4]/a/text()="%s"]'
-            % (recipe.tasks[0].t_id, recipe.tasks[0].name, recipe.resource.fqdn)
+            % (recipe.tasks[0].t_id, recipe.tasks[0].name, recipe.resource.fqdn),
         )
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=811404
@@ -118,8 +122,8 @@ class DistroTreeViewTest(WebDriverTestCase):
         b = self.browser
         login(b)
         go_to_distro_tree_view(b, self.distro_tree)
-        b.find_element_by_link_text("Repos").click()
-        repo_link = b.find_element_by_css_selector("table.yum_config a")
+        b.find_element(By.LINK_TEXT, "Repos").click()
+        repo_link = b.find_element(By.CSS_SELECTOR, "table.yum_config a")
         self.assertTrue(repo_link.text.endswith(".repo"))
         response = requests.get(
             urllib.parse.urljoin(b.current_url, repo_link.get_attribute("href"))
@@ -133,16 +137,16 @@ class DistroTreeViewTest(WebDriverTestCase):
         b = self.browser
         login(b)
         go_to_distro_tree_view(b, self.distro_tree)
-        b.find_element_by_link_text("Images").click()
-        b.find_element_by_xpath("//div[@id='images']//th[text()='Image Type']")
-        b.find_element_by_xpath("//div[@id='images']//th[text()='Kernel Type']")
-        b.find_element_by_xpath("//div[@id='images']//th[text()='Path']")
-        b.find_element_by_xpath("//div[@id='images']//td[text()='kernel']")
-        b.find_element_by_xpath("//div[@id='images']//tr[1]//td[text()='default']")
-        b.find_element_by_xpath("//div[@id='images']//td[text()='pxeboot/vmlinuz']")
-        b.find_element_by_xpath("//div[@id='images']//td[text()='initrd']")
-        b.find_element_by_xpath("//div[@id='images']//tr[2]//td[text()='default']")
-        b.find_element_by_xpath("//div[@id='images']//td[text()='pxeboot/initrd']")
+        b.find_element(By.LINK_TEXT, "Images").click()
+        b.find_element(By.XPATH, "//div[@id='images']//th[text()='Image Type']")
+        b.find_element(By.XPATH, "//div[@id='images']//th[text()='Kernel Type']")
+        b.find_element(By.XPATH, "//div[@id='images']//th[text()='Path']")
+        b.find_element(By.XPATH, "//div[@id='images']//td[text()='kernel']")
+        b.find_element(By.XPATH, "//div[@id='images']//tr[1]//td[text()='default']")
+        b.find_element(By.XPATH, "//div[@id='images']//td[text()='pxeboot/vmlinuz']")
+        b.find_element(By.XPATH, "//div[@id='images']//td[text()='initrd']")
+        b.find_element(By.XPATH, "//div[@id='images']//tr[2]//td[text()='default']")
+        b.find_element(By.XPATH, "//div[@id='images']//td[text()='pxeboot/initrd']")
 
 
 class DistroTreeSearchTest(WebDriverTestCase):
@@ -165,7 +169,8 @@ class DistroTreeSearchTest(WebDriverTestCase):
         self.browser = self.get_browser()
 
     def check_rows(self, *trees):
-        self.browser.find_element_by_xpath(
+        self.browser.find_element(
+            By.XPATH,
             '//div[@id="grid"]/table/tbody[count(tr)=%s and %s]'
             % (
                 len(trees),
@@ -183,13 +188,13 @@ class DistroTreeSearchTest(WebDriverTestCase):
                     )
                     for i, tree in enumerate(trees, start=1)
                 ),
-            )
+            ),
         )
 
     def test_search(self):
         b = self.browser
         b.get(get_server_base() + "distrotrees")
-        b.find_element_by_xpath('//title[text()="Distro Trees"]')
+        b.find_element(By.XPATH, '//title[text()="Distro Trees"]')
         search_systems_grid(b, "osmajor:%s tags:RELEASED" % self.osmajor)
         self.check_rows(self.released)
         search_systems_grid(b, "osmajor:%s -tags:RELEASED" % self.osmajor)
@@ -199,24 +204,24 @@ class DistroTreeSearchTest(WebDriverTestCase):
     def test_sort(self):
         b = self.browser
         b.get(get_server_base() + "distrotrees/?q=osmajor:%s" % self.osmajor)
-        b.find_element_by_link_text("Arch").click()
+        b.find_element(By.LINK_TEXT, "Arch").click()
         self.check_rows(self.released, self.unreleased)
-        b.find_element_by_link_text("Arch").click()
+        b.find_element(By.LINK_TEXT, "Arch").click()
         self.check_rows(self.unreleased, self.released)
 
     def test_links(self):
         b = self.browser
         grid_url = get_server_base() + "distrotrees/?q=id:%s" % self.released.id
         b.get(grid_url)
-        b.find_element_by_link_text(str(self.released.id)).click()
-        b.find_element_by_xpath('//h1[text()="%s"]' % self.released)
+        b.find_element(By.LINK_TEXT, str(self.released.id)).click()
+        b.find_element(By.XPATH, '//h1[text()="%s"]' % self.released)
         b.get(grid_url)
-        b.find_element_by_link_text(self.released.distro.name).click()
-        b.find_element_by_xpath('//h1[text()="%s"]' % self.released.distro.name)
+        b.find_element(By.LINK_TEXT, self.released.distro.name).click()
+        b.find_element(By.XPATH, '//h1[text()="%s"]' % self.released.distro.name)
         b.get(grid_url)
         self.assertEqual(
             get_server_base() + "reserveworkflow/?distro_tree_id=%s" % self.released.id,
-            b.find_element_by_css_selector(".provision-cell a").get_attribute("href"),
+            b.find_element(By.CSS_SELECTOR, ".provision-cell a").get_attribute("href"),
         )
 
 

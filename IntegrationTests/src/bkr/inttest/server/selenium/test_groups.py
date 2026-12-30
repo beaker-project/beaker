@@ -3,6 +3,8 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
+from selenium.webdriver.common.by import By
+
 from bkr.inttest import data_setup, get_server_base
 from bkr.inttest.server.selenium import WebDriverTestCase
 from bkr.inttest.server.webdriver_utils import check_group_search_results, login
@@ -19,8 +21,10 @@ class GroupsGridTest(WebDriverTestCase):
             other_group = data_setup.create_group(group_name=data_setup.unique_name("aardvark%s"))
         b = self.browser
         b.get(get_server_base() + "groups/")
-        b.find_element_by_class_name("search-query").send_keys('group_name:"%s"' % group.group_name)
-        b.find_element_by_class_name("grid-filter").submit()
+        b.find_element(By.CLASS_NAME, "search-query").send_keys(
+            'group_name:"%s"' % group.group_name
+        )
+        b.find_element(By.CLASS_NAME, "grid-filter").submit()
         check_group_search_results(b, present=[group], absent=[other_group])
 
     def test_can_search_normal_groups_by_member_username(self):
@@ -31,10 +35,10 @@ class GroupsGridTest(WebDriverTestCase):
             other_group = data_setup.create_group(group_name=data_setup.unique_name("aardvark%s"))
         b = self.browser
         b.get(get_server_base() + "groups/")
-        b.find_element_by_class_name("search-query").send_keys(
+        b.find_element(By.CLASS_NAME, "search-query").send_keys(
             "member.user_name:%s" % member.user_name
         )
-        b.find_element_by_class_name("grid-filter").submit()
+        b.find_element(By.CLASS_NAME, "grid-filter").submit()
         check_group_search_results(b, present=[group], absent=[other_group])
 
     def test_can_search_by_owner_username(self):
@@ -49,10 +53,10 @@ class GroupsGridTest(WebDriverTestCase):
             other_group.add_member(owner, is_owner=False)
         b = self.browser
         b.get(get_server_base() + "groups/")
-        b.find_element_by_class_name("search-query").send_keys(
+        b.find_element(By.CLASS_NAME, "search-query").send_keys(
             "owner.user_name:%s" % owner.user_name
         )
-        b.find_element_by_class_name("grid-filter").submit()
+        b.find_element(By.CLASS_NAME, "grid-filter").submit()
         check_group_search_results(b, present=[group], absent=[other_group])
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1220610
@@ -66,10 +70,10 @@ class GroupsGridTest(WebDriverTestCase):
             )
         b = self.browser
         b.get(get_server_base() + "groups/")
-        b.find_element_by_class_name("search-query").send_keys(
+        b.find_element(By.CLASS_NAME, "search-query").send_keys(
             "member.user_name:%s" % member.user_name
         )
-        b.find_element_by_class_name("grid-filter").submit()
+        b.find_element(By.CLASS_NAME, "grid-filter").submit()
         check_group_search_results(b, present=[inverted_group], absent=[group])
 
     def test_group_link_escapes_uri_characters(self):
@@ -80,8 +84,8 @@ class GroupsGridTest(WebDriverTestCase):
         b.get(get_server_base() + "groups/")
         # We assume the group is always on the first page of results, which is
         # likely since it's made of punctuation and therefore sorts to the top.
-        b.find_element_by_xpath('//table/tbody/tr/td[1]/a[text()="%s"]' % bad_group_name).click()
-        b.find_element_by_xpath('//title[text()="%s"]' % bad_group_name)
+        b.find_element(By.XPATH, '//table/tbody/tr/td[1]/a[text()="%s"]' % bad_group_name).click()
+        b.find_element(By.XPATH, '//title[text()="%s"]' % bad_group_name)
 
 
 class GroupCreationTest(WebDriverTestCase):
@@ -95,12 +99,12 @@ class GroupCreationTest(WebDriverTestCase):
         group_name = data_setup.unique_name("group%s")
         login(b, user=self.owner.user_name, password="owner")
         b.get(get_server_base() + "groups/")
-        b.find_element_by_xpath('//button[normalize-space(string(.))="Create"]').click()
-        modal = b.find_element_by_class_name("modal")
-        modal.find_element_by_name("group_name").send_keys(group_name)
-        modal.find_element_by_name("display_name").send_keys(group_name)
-        modal.find_element_by_tag_name("form").submit()
-        b.find_element_by_xpath('//title[text()="%s"]' % group_name)
+        b.find_element(By.XPATH, '//button[normalize-space(string(.))="Create"]').click()
+        modal = b.find_element(By.CLASS_NAME, "modal")
+        modal.find_element(By.NAME, "group_name").send_keys(group_name)
+        modal.find_element(By.NAME, "display_name").send_keys(group_name)
+        modal.find_element(By.TAG_NAME, "form").submit()
+        b.find_element(By.XPATH, '//title[text()="%s"]' % group_name)
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=990349
     def test_enforces_group_name_maximum_length(self):
@@ -108,12 +112,12 @@ class GroupCreationTest(WebDriverTestCase):
         b = self.browser
         login(b)
         b.get(get_server_base() + "groups/")
-        b.find_element_by_xpath('//button[normalize-space(string(.))="Create"]').click()
-        modal = b.find_element_by_class_name("modal")
-        modal.find_element_by_name("group_name").send_keys("A really long group name" * 20)
+        b.find_element(By.XPATH, '//button[normalize-space(string(.))="Create"]').click()
+        modal = b.find_element(By.CLASS_NAME, "modal")
+        modal.find_element(By.NAME, "group_name").send_keys("A really long group name" * 20)
         # browser just discards the extra keypresses
         self.assertEqual(
-            max_length, len(modal.find_element_by_name("group_name").get_attribute("value"))
+            max_length, len(modal.find_element(By.NAME, "group_name").get_attribute("value"))
         )
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=990821
@@ -122,12 +126,12 @@ class GroupCreationTest(WebDriverTestCase):
         b = self.browser
         login(b)
         b.get(get_server_base() + "groups/")
-        b.find_element_by_xpath('//button[normalize-space(string(.))="Create"]').click()
-        modal = b.find_element_by_class_name("modal")
-        modal.find_element_by_name("display_name").send_keys(
+        b.find_element(By.XPATH, '//button[normalize-space(string(.))="Create"]').click()
+        modal = b.find_element(By.CLASS_NAME, "modal")
+        modal.find_element(By.NAME, "display_name").send_keys(
             "A really long group display name" * 20
         )
         # browser just discards the extra keypresses
         self.assertEqual(
-            max_length, len(modal.find_element_by_name("display_name").get_attribute("value"))
+            max_length, len(modal.find_element(By.NAME, "display_name").get_attribute("value"))
         )

@@ -3,6 +3,7 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
+from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import Select
 
 from bkr.inttest import data_setup, get_server_base
@@ -25,25 +26,25 @@ class SystemProvisionWebUITest(WebDriverTestCase):
         b = self.browser
         if refresh:
             b.get(get_server_base() + "view/%s" % system.fqdn)
-        b.find_element_by_link_text("Provision").click()
-        return b.find_element_by_id("provision")
+        b.find_element(By.LINK_TEXT, "Provision").click()
+        return b.find_element(By.ID, "provision")
 
     def go_to_essentials_tab(self, system, refresh=True):
         b = self.browser
         if refresh:
             b.get(get_server_base() + "view/%s" % system.fqdn)
-        b.find_element_by_link_text("Essentials").click()
-        return b.find_element_by_id("essentials")
+        b.find_element(By.LINK_TEXT, "Essentials").click()
+        return b.find_element(By.ID, "essentials")
 
     def select_distro_tree(self, distro_tree):
-        provision = self.browser.find_element_by_id("provision")
-        Select(provision.find_element_by_name("osmajor")).select_by_visible_text(
+        provision = self.browser.find_element(By.ID, "provision")
+        Select(provision.find_element(By.NAME, "osmajor")).select_by_visible_text(
             str(self.distro_tree.distro.osversion.osmajor)
         )
-        Select(provision.find_element_by_name("distro")).select_by_visible_text(
+        Select(provision.find_element(By.NAME, "distro")).select_by_visible_text(
             str(self.distro_tree.distro)
         )
-        Select(provision.find_element_by_name("distro_tree_id")).select_by_visible_text(
+        Select(provision.find_element(By.NAME, "distro_tree_id")).select_by_visible_text(
             str(self.distro_tree)
         )
 
@@ -61,33 +62,34 @@ class SystemProvisionWebUITest(WebDriverTestCase):
         b = self.browser
         login(b)
         tab = self.go_to_essentials_tab(system=system)
-        BootstrapSelect(tab.find_element_by_name("lab_controller_id")).select_by_visible_text(
+        BootstrapSelect(tab.find_element(By.NAME, "lab_controller_id")).select_by_visible_text(
             lc.fqdn
         )
-        BootstrapSelect(tab.find_element_by_name("arches")).select_by_visible_text("s390")
-        tab.find_element_by_xpath('.//button[text()="Save Changes"]').click()
-        b.find_element_by_xpath(
-            '//div[@id="essentials"]//span[@class="sync-status" and not(text())]'
+        BootstrapSelect(tab.find_element(By.NAME, "arches")).select_by_visible_text("s390")
+        tab.find_element(By.XPATH, './/button[text()="Save Changes"]').click()
+        b.find_element(
+            By.XPATH, '//div[@id="essentials"]//span[@class="sync-status" and not(text())]'
         )
         tab = self.go_to_provision_tab(system=system, refresh=False)
         self.assertIn(
             "AnweshasLinux",
-            [option.text for option in Select(tab.find_element_by_name("osmajor")).options],
+            [option.text for option in Select(tab.find_element(By.NAME, "osmajor")).options],
         )
 
     def test_anonymous(self):
         with session.begin():
             system = data_setup.create_system()
         provision = self.go_to_provision_tab(system)
-        provision.find_element_by_xpath('.//p[text()="You are not logged in."]')
+        provision.find_element(By.XPATH, './/p[text()="You are not logged in."]')
 
     def test_no_lab_controller(self):
         with session.begin():
             system = data_setup.create_system(lab_controller=None)
         login(self.browser)
         provision = self.go_to_provision_tab(system)
-        provision.find_element_by_xpath(
-            './/p[text()="System must be associated to a lab controller in order to provision."]'
+        provision.find_element(
+            By.XPATH,
+            './/p[text()="System must be associated to a lab controller in order to provision."]',
         )
 
     def test_no_arches(self):
@@ -96,10 +98,11 @@ class SystemProvisionWebUITest(WebDriverTestCase):
             system.arch[:] = []
         login(self.browser)
         provision = self.go_to_provision_tab(system)
-        provision.find_element_by_xpath(
+        provision.find_element(
+            By.XPATH,
             './/p[text()="System must have '
             "at least one supported architecture defined "
-            'in order to provision."]'
+            'in order to provision."]',
         )
 
     def test_no_permission(self):
@@ -108,8 +111,9 @@ class SystemProvisionWebUITest(WebDriverTestCase):
             system = data_setup.create_system(lab_controller=self.lc, shared=False)
         login(self.browser, user=user.user_name, password="testing")
         provision = self.go_to_provision_tab(system)
-        provision.find_element_by_xpath(
-            './/p[normalize-space(text())="You do not have access to provision this system."]'
+        provision.find_element(
+            By.XPATH,
+            './/p[normalize-space(text())="You do not have access to provision this system."]',
         )
         # 'control_system' permission does not grant permission to provision
         # https://bugzilla.redhat.com/show_bug.cgi?id=1144196
@@ -118,8 +122,9 @@ class SystemProvisionWebUITest(WebDriverTestCase):
                 everybody=True, permission=SystemPermission.control_system
             )
         provision = self.go_to_provision_tab(system)
-        provision.find_element_by_xpath(
-            './/p[normalize-space(text())="You do not have access to provision this system."]'
+        provision.find_element(
+            By.XPATH,
+            './/p[normalize-space(text())="You do not have access to provision this system."]',
         )
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1144195
@@ -131,25 +136,26 @@ class SystemProvisionWebUITest(WebDriverTestCase):
         login(b, user=user.user_name, password="testing")
         # load the commands grid first
         b.get(get_server_base() + "view/%s" % system.fqdn)
-        b.find_element_by_link_text("Power").click()
+        b.find_element(By.LINK_TEXT, "Power").click()
         # provision system
-        b.find_element_by_link_text("Provision").click()
-        provision = b.find_element_by_id("provision")
+        b.find_element(By.LINK_TEXT, "Provision").click()
+        provision = b.find_element(By.ID, "provision")
         self.select_distro_tree(self.distro_tree)
-        provision.find_element_by_xpath('.//button[text()="Provision"]').click()
-        b.find_element_by_xpath('.//div[contains(@class, "modal")]//button[text()="OK"]').click()
-        b.find_element_by_xpath(
-            '//div[contains(@class, "alert-success")]/h4[text()="Provisioning successful"]'
+        provision.find_element(By.XPATH, './/button[text()="Provision"]').click()
+        b.find_element(By.XPATH, './/div[contains(@class, "modal")]//button[text()="OK"]').click()
+        b.find_element(
+            By.XPATH,
+            '//div[contains(@class, "alert-success")]/h4[text()="Provisioning successful"]',
         )
         # check if the commands grid is refreshed
-        b.find_element_by_link_text("Power").click()
-        pane = b.find_element_by_id("power")
-        pane.find_element_by_xpath(
-            './/span[contains(text(), "Items found: %s")]' % len(system.command_queue)
+        b.find_element(By.LINK_TEXT, "Power").click()
+        pane = b.find_element(By.ID, "power")
+        pane.find_element(
+            By.XPATH, './/span[contains(text(), "Items found: %s")]' % len(system.command_queue)
         )
-        command_row = pane.find_element_by_xpath(".//table/tbody/tr[1]")
-        command_row.find_element_by_xpath('./td[1]/a[text()="%s"]' % user.user_name)
-        command_row.find_element_by_xpath('./td[6][text()="%s"]' % system.command_queue[0].action)
+        command_row = pane.find_element(By.XPATH, ".//table/tbody/tr[1]")
+        command_row.find_element(By.XPATH, './td[1]/a[text()="%s"]' % user.user_name)
+        command_row.find_element(By.XPATH, './td[6][text()="%s"]' % system.command_queue[0].action)
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1173446
     def test_link_to_reserve_workflow_appears_for_privileged_user(self):
@@ -162,4 +168,4 @@ class SystemProvisionWebUITest(WebDriverTestCase):
             system = data_setup.create_system(owner=owner, lab_controller=self.lc)
         login(self.browser, user=owner.user_name, password="owner")
         provision = self.go_to_provision_tab(system)
-        provision.find_element_by_xpath('.//a[text()="Reserve Workflow"]')
+        provision.find_element(By.XPATH, './/a[text()="Reserve Workflow"]')

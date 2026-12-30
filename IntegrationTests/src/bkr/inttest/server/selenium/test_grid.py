@@ -4,6 +4,7 @@
 # (at your option) any later version.
 
 from selenium.common.exceptions import NoSuchElementException
+from selenium.webdriver.common.by import By
 
 from bkr.inttest import data_setup, get_server_base
 from bkr.inttest.server.selenium import WebDriverTestCase
@@ -23,7 +24,7 @@ class GridTest(WebDriverTestCase):
 
     def _get_paginators(self):
         b = self.browser
-        paginators = b.find_elements_by_class_name("pagination")
+        paginators = b.find_elements(By.CLASS_NAME, "pagination")
         if not paginators:
             raise AssertionError("Could not find pagination links")
         return paginators
@@ -43,34 +44,36 @@ class GridTest(WebDriverTestCase):
         else:
             page_xpath = "a[normalize-space(text())='%s']" % page_text
         try:
-            b.find_element_by_xpath('//div[contains(@class, "pagination")]/ul/li/' + page_xpath)
+            b.find_element(By.XPATH, '//div[contains(@class, "pagination")]/ul/li/' + page_xpath)
         except NoSuchElementException:
             raise AssertionError(
                 "Expected to find page element with %r\n"
                 "Text content of paginators was: %r"
-                % (page_text, [elem.text for elem in b.find_elements_by_class_name("pagination")])
+                % (page_text, [elem.text for elem in b.find_elements(By.CLASS_NAME, "pagination")])
             )
 
     def click_page_number(self, page_text):
         b = self.browser
-        b.find_element_by_xpath(
-            '//div[@class="pagination pagination-right"]/ul/li/a[text()="%s"]' % page_text
+        b.find_element(
+            By.XPATH, '//div[@class="pagination pagination-right"]/ul/li/a[text()="%s"]' % page_text
         ).click()
         # let the grid finish loading
-        b.find_element_by_xpath(
-            '//table[contains(@class, "backgrid")]/tbody[not(.//div[@class="loading-overlay"])]'
+        b.find_element(
+            By.XPATH,
+            '//table[contains(@class, "backgrid")]/tbody[not(.//div[@class="loading-overlay"])]',
         )
 
     def go_to_activity_grid(self):
         b = self.browser
         b.get(get_server_base() + "activity/labcontroller?page_size=%d" % self.page_size)
-        b.find_element_by_class_name("search-query").send_keys(
+        b.find_element(By.CLASS_NAME, "search-query").send_keys(
             "lab_controller.fqdn:%s" % self.lc.fqdn
         )
-        b.find_element_by_class_name("grid-filter").submit()
+        b.find_element(By.CLASS_NAME, "grid-filter").submit()
         # let the grid finish loading
-        b.find_element_by_xpath(
-            '//table[contains(@class, "backgrid")]/tbody[not(.//div[@class="loading-overlay"])]'
+        b.find_element(
+            By.XPATH,
+            '//table[contains(@class, "backgrid")]/tbody[not(.//div[@class="loading-overlay"])]',
         )
 
     def test_single_page(self):

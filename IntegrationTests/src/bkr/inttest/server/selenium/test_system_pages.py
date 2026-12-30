@@ -4,6 +4,8 @@
 
 import urllib.parse
 
+from selenium.webdriver.common.by import By
+
 from bkr.inttest import data_setup, get_server_base
 from bkr.inttest.server.selenium import WebDriverTestCase
 from bkr.server.database import session
@@ -123,10 +125,10 @@ class SystemPagesTest(WebDriverTestCase):
             ("mine", "My Systems"),
         ]:
             b.get(get_server_base() + path)
-            b.find_element_by_name("user_name").send_keys(user.user_name)
-            b.find_element_by_name("password").send_keys("password")
-            b.find_element_by_name("login").click()
-            b.find_element_by_xpath('//title[text()="%s"]' % title)
+            b.find_element(By.NAME, "user_name").send_keys(user.user_name)
+            b.find_element(By.NAME, "password").send_keys("password")
+            b.find_element(By.NAME, "login").click()
+            b.find_element(By.XPATH, '//title[text()="%s"]' % title)
             self.assertEqual(get_server_base() + path, b.current_url)
             b.delete_all_cookies()
 
@@ -134,11 +136,12 @@ class SystemPagesTest(WebDriverTestCase):
         b = self.browser
         b.get(get_server_base() + "view/nonexistent.example.invalid")
         self.assertIn(
-            "Unable to find nonexistent.example.invalid", b.find_element_by_class_name("flash").text
+            "Unable to find nonexistent.example.invalid",
+            b.find_element(By.CLASS_NAME, "flash").text,
         )
         self.assertEqual("Systems", b.title)
         b.get(get_server_base())
-        b.find_element_by_xpath('//body[not(.//*[contains(@class, "flash")])]')
+        b.find_element(By.XPATH, '//body[not(.//*[contains(@class, "flash")])]')
 
     def test_system_page_by_id(self):
         with session.begin():
@@ -151,7 +154,7 @@ class SystemPagesTest(WebDriverTestCase):
             "view/%s" % system.fqdn,
         ):
             b.get(get_server_base() + path)
-            b.find_element_by_xpath('//h1[text()="%s"]' % system.fqdn)
+            b.find_element(By.XPATH, '//h1[text()="%s"]' % system.fqdn)
 
     def test_system_page_with_invalid_id(self):
         b = self.browser
@@ -160,5 +163,5 @@ class SystemPagesTest(WebDriverTestCase):
             ("view", "No given system to view"),
         ]:
             b.get(get_server_base() + path)
-            self.assertIn(message, b.find_element_by_class_name("flash").text)
+            self.assertIn(message, b.find_element(By.CLASS_NAME, "flash").text)
             self.assertEqual("Systems", b.title)

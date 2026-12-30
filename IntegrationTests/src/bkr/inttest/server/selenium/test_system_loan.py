@@ -4,6 +4,8 @@
 # (at your option) any later version.
 
 
+from selenium.webdriver.common.by import By
+
 from bkr.inttest import data_setup, get_server_base, with_transaction
 from bkr.inttest.server.selenium import WebDriverTestCase
 from bkr.inttest.server.webdriver_utils import login, logout
@@ -21,47 +23,49 @@ class SystemLoanTest(WebDriverTestCase):
     def go_to_loan_page(self):
         b = self.browser
         b.get(get_server_base() + "view/%s" % self.system.fqdn)
-        b.find_element_by_xpath('//ul[contains(@class, "system-nav")]//a[text()="Loan"]').click()
+        b.find_element(By.XPATH, '//ul[contains(@class, "system-nav")]//a[text()="Loan"]').click()
 
     def change_loan(self, loanee, comment=None, expect_success=True):
         b = self.browser
-        tab = b.find_element_by_id("loan")
-        tab.find_element_by_xpath('.//button[text()="Lend"]').click()
-        modal = b.find_element_by_class_name("modal")
-        modal.find_element_by_name("recipient").send_keys(loanee)
+        tab = b.find_element(By.ID, "loan")
+        tab.find_element(By.XPATH, './/button[text()="Lend"]').click()
+        modal = b.find_element(By.CLASS_NAME, "modal")
+        modal.find_element(By.NAME, "recipient").send_keys(loanee)
         if comment:
-            modal.find_element_by_name("comment").send_keys(comment)
-        modal.find_element_by_tag_name("form").submit()
+            modal.find_element(By.NAME, "comment").send_keys(comment)
+        modal.find_element(By.TAG_NAME, "form").submit()
         if expect_success:
             # Wait for modal to close itself
-            b.find_element_by_xpath('//body[not(.//div[contains(@class, "modal")])]')
+            b.find_element(By.XPATH, '//body[not(.//div[contains(@class, "modal")])]')
 
     def borrow(self):
         b = self.browser
-        tab = b.find_element_by_id("loan")
-        tab.find_element_by_xpath('.//button[text()="Borrow"]').click()
+        tab = b.find_element(By.ID, "loan")
+        tab.find_element(By.XPATH, './/button[text()="Borrow"]').click()
 
     def return_loan(self):
         b = self.browser
-        tab = b.find_element_by_id("loan")
-        tab.find_element_by_xpath('.//button[text()="Return Loan"]').click()
+        tab = b.find_element(By.ID, "loan")
+        tab.find_element(By.XPATH, './/button[text()="Return Loan"]').click()
 
     def verify_loan_update(self, user):
         b = self.browser
-        tab = b.find_element_by_id("loan")
+        tab = b.find_element(By.ID, "loan")
         if user:
-            tab.find_element_by_xpath('.//p[contains(text(), "The system is currently loaned to")]')
-            tab.find_element_by_xpath('.//a[text()="%s"]' % user)
+            tab.find_element(
+                By.XPATH, './/p[contains(text(), "The system is currently loaned to")]'
+            )
+            tab.find_element(By.XPATH, './/a[text()="%s"]' % user)
         else:
-            tab.find_element_by_xpath('.//p[text()="The system is not currently loaned."]')
+            tab.find_element(By.XPATH, './/p[text()="The system is not currently loaned."]')
 
     def verify_loan_error(self, error):
         b = self.browser
-        modal = b.find_element_by_class_name("modal")
-        self.assertIn(error, modal.find_element_by_class_name("alert-error").text)
+        modal = b.find_element(By.CLASS_NAME, "modal")
+        self.assertIn(error, modal.find_element(By.CLASS_NAME, "alert-error").text)
         # https://bugzilla.redhat.com/show_bug.cgi?id=1144203
-        modal = b.find_element_by_class_name("modal")
-        modal.find_element_by_xpath('.//button[text()="Save changes"]')
+        modal = b.find_element(By.CLASS_NAME, "modal")
+        modal.find_element(By.XPATH, './/button[text()="Save changes"]')
 
     def test_return_loan(self):
         with session.begin():
@@ -120,8 +124,8 @@ class SystemLoanTest(WebDriverTestCase):
         b = self.browser
         login(b, user=user.user_name, password=p_word)
         self.go_to_loan_page()
-        tab = b.find_element_by_id("loan")
-        tab.find_element_by_xpath('.//button[text()="Return Loan"]')
+        tab = b.find_element(By.ID, "loan")
+        tab.find_element(By.XPATH, './/button[text()="Return Loan"]')
         self.assertNotIn("Borrow", tab.text)
         self.assertNotIn("Lend", tab.text)
 
@@ -147,8 +151,8 @@ class SystemLoanTest(WebDriverTestCase):
         b = self.browser
         login(b, user=user.user_name, password="password")
         self.go_to_loan_page()
-        tab = b.find_element_by_id("loan")
-        tab.find_element_by_xpath('.//button[text()="Borrow"]')
+        tab = b.find_element(By.ID, "loan")
+        tab.find_element(By.XPATH, './/button[text()="Borrow"]')
         self.assertNotIn("Lend", tab.text)
 
     def test_cannot_lend_to_invalid_user(self):
@@ -166,10 +170,10 @@ class SystemLoanTest(WebDriverTestCase):
         self.verify_loan_error(error)
         # check errors don't stack up
         # https://bugzilla.redhat.com/show_bug.cgi?id=1161373
-        modal = b.find_element_by_class_name("modal")
-        modal.find_element_by_tag_name("form").submit()
-        modal.find_element_by_xpath('.//button[text()="Save changes"]')
-        errors = modal.find_elements_by_class_name("alert-error")
+        modal = b.find_element(By.CLASS_NAME, "modal")
+        modal.find_element(By.TAG_NAME, "form").submit()
+        modal.find_element(By.XPATH, './/button[text()="Save changes"]')
+        errors = modal.find_elements(By.CLASS_NAME, "alert-error")
         self.assertEqual(len(errors), 1, "Multiple errors: %r" % errors)
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1121748

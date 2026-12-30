@@ -4,6 +4,7 @@
 # (at your option) any later version.
 
 from lxml import etree
+from selenium.webdriver.common.by import By
 
 from bkr.inttest import get_server_base
 from bkr.inttest.server.selenium import WebDriverTestCase
@@ -22,4 +23,4 @@ class TestMOTD(WebDriverTestCase):
         f.close()
         b = self.browser
         b.get(get_server_base())
-        self.assertEqual(b.find_element_by_css_selector(".motd span").text, the_motd)
+        self.assertEqual(b.find_element(By.CSS_SELECTOR, ".motd span").text, the_motd)

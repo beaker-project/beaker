@@ -7,6 +7,7 @@ import tempfile
 import time
 from importlib.resources import files
 
+from selenium.webdriver.common.by import By
 from selenium.webdriver.common.keys import Keys
 
 from bkr.inttest import data_setup, get_server_base, with_transaction
@@ -55,23 +56,24 @@ class TestViewJob(WebDriverTestCase):
             recipe = job.recipesets[0].recipes[0]
         b = self.browser
         self.go_to_job_page(job)
-        recipe_row = b.find_element_by_xpath(
+        recipe_row = b.find_element(
+            By.XPATH,
             '//table[contains(@class, "job-recipes")]/tbody'
-            '/tr[td/a[@class="recipe-id" and string(.)="R:%s"]]' % recipe.id
+            '/tr[td/a[@class="recipe-id" and string(.)="R:%s"]]' % recipe.id,
         )
         self.assertEqual(
-            recipe_row.find_element_by_xpath('.//span[@class="recipe-whiteboard"]').text,
+            recipe_row.find_element(By.XPATH, './/span[@class="recipe-whiteboard"]').text,
             "thewhiteboard",
         )
         self.assertEqual(
-            recipe_row.find_element_by_xpath('.//span[@class="recipe-role"]').text, "Role: SERVERS"
+            recipe_row.find_element(By.XPATH, './/span[@class="recipe-role"]').text, "Role: SERVERS"
         )
         self.assertEqual(
-            recipe_row.find_element_by_xpath('.//span[@class="recipe-distro"]').text,
+            recipe_row.find_element(By.XPATH, './/span[@class="recipe-distro"]').text,
             "RHEL-6.8 ComputeNode x86_64",
         )
         self.assertEqual(
-            recipe_row.find_element_by_xpath('.//span[@class="recipe-resource"]').text,
+            recipe_row.find_element(By.XPATH, './/span[@class="recipe-resource"]').text,
             "test-recipe-summary.example.invalid",
         )
 
@@ -82,8 +84,8 @@ class TestViewJob(WebDriverTestCase):
             job = data_setup.create_job(group=group)
         b = self.browser
         self.go_to_job_page(job)
-        b.find_element_by_link_text(job.group.group_name).click()
-        b.find_element_by_xpath('.//h1[normalize-space(text())="%s"]' % group.group_name)
+        b.find_element(By.LINK_TEXT, job.group.group_name).click()
+        b.find_element(By.XPATH, './/h1[normalize-space(text())="%s"]' % group.group_name)
 
     def test_job_owner_sees_edit_button(self):
         with session.begin():
@@ -92,7 +94,7 @@ class TestViewJob(WebDriverTestCase):
         b = self.browser
         login(b, user=job_owner.user_name, password="owner")
         self.go_to_job_page(job)
-        b.find_element_by_xpath('//button[normalize-space(string(.))="Edit"]')
+        b.find_element(By.XPATH, '//button[normalize-space(string(.))="Edit"]')
 
     def test_group_member_sees_edit_button_for_group_job(self):
         with session.begin():
@@ -105,7 +107,7 @@ class TestViewJob(WebDriverTestCase):
         b = self.browser
         login(b, user=group_member.user_name, password="group_member")
         self.go_to_job_page(job)
-        b.find_element_by_xpath('//button[normalize-space(string(.))="Edit"]')
+        b.find_element(By.XPATH, '//button[normalize-space(string(.))="Edit"]')
 
     def test_other_user_does_not_see_edit_button(self):
         with session.begin():
@@ -114,7 +116,7 @@ class TestViewJob(WebDriverTestCase):
         b = self.browser
         login(b, user=other_user.user_name, password="other_user")
         self.go_to_job_page(job)
-        b.find_element_by_xpath('//body[not(.//button[normalize-space(string(.))="Edit"])]')
+        b.find_element(By.XPATH, '//body[not(.//button[normalize-space(string(.))="Edit"])]')
 
     def test_edit_cc_list(self):
         with session.begin():
@@ -123,14 +125,14 @@ class TestViewJob(WebDriverTestCase):
         b = self.browser
         login(b, user=user.user_name, password="password")
         self.go_to_job_page(job)
-        b.find_element_by_xpath('//button[normalize-space(string(.))="Edit"]').click()
-        modal = b.find_element_by_class_name("modal")
-        input = modal.find_element_by_name("cc")
+        b.find_element(By.XPATH, '//button[normalize-space(string(.))="Edit"]').click()
+        modal = b.find_element(By.CLASS_NAME, "modal")
+        input = modal.find_element(By.NAME, "cc")
         self.assertEqual(input.get_attribute("value"), "laika@mir.su; tereshkova@kosmonavt.su")
         input.clear()
         input.send_keys("tereshkova@kosmonavt.su; gagarin@kosmonavt.su")
-        modal.find_element_by_tag_name("form").submit()
-        b.find_element_by_xpath('//body[not(.//div[contains(@class, "modal")])]')
+        modal.find_element(By.TAG_NAME, "form").submit()
+        b.find_element(By.XPATH, '//body[not(.//div[contains(@class, "modal")])]')
         with session.begin():
             session.expire_all()
             self.assertEqual(job.cc, ["gagarin@kosmonavt.su", "tereshkova@kosmonavt.su"])
@@ -143,15 +145,15 @@ class TestViewJob(WebDriverTestCase):
         login(b, user=user.user_name, password="asdf")
         self.go_to_job_page(job)
         new_whiteboard = "new whiteboard value %s" % int(time.time())
-        b.find_element_by_xpath('//button[normalize-space(string(.))="Edit"]').click()
-        modal = b.find_element_by_class_name("modal")
-        textarea = modal.find_element_by_name("whiteboard")
+        b.find_element(By.XPATH, '//button[normalize-space(string(.))="Edit"]').click()
+        modal = b.find_element(By.CLASS_NAME, "modal")
+        textarea = modal.find_element(By.NAME, "whiteboard")
         self.assertEqual(textarea.get_attribute("value"), job.whiteboard)
         textarea.clear()
         textarea.send_keys(new_whiteboard)
-        modal.find_element_by_tag_name("form").submit()
-        b.find_element_by_xpath('//body[not(.//div[contains(@class, "modal")])]')
-        b.find_element_by_xpath('//div[@class="job-whiteboard"]/p[text()="%s"]' % new_whiteboard)
+        modal.find_element(By.TAG_NAME, "form").submit()
+        b.find_element(By.XPATH, '//body[not(.//div[contains(@class, "modal")])]')
+        b.find_element(By.XPATH, '//div[@class="job-whiteboard"]/p[text()="%s"]' % new_whiteboard)
         with session.begin():
             session.refresh(job)
             self.assertEqual(job.whiteboard, new_whiteboard)
@@ -166,13 +168,13 @@ class TestViewJob(WebDriverTestCase):
         b = self.browser
         login(b, user=job_owner.user_name, password="owner")
         self.go_to_job_page(job)
-        b.find_element_by_xpath('//button[normalize-space(string(.))="Edit"]').click()
-        modal = b.find_element_by_class_name("modal")
-        BootstrapSelect(modal.find_element_by_name("product")).select_by_visible_text(
+        b.find_element(By.XPATH, '//button[normalize-space(string(.))="Edit"]').click()
+        modal = b.find_element(By.CLASS_NAME, "modal")
+        BootstrapSelect(modal.find_element(By.NAME, "product")).select_by_visible_text(
             new_product.name
         )
-        modal.find_element_by_tag_name("form").submit()
-        b.find_element_by_xpath('//body[not(.//div[contains(@class, "modal")])]')
+        modal.find_element(By.TAG_NAME, "form").submit()
+        b.find_element(By.XPATH, '//body[not(.//div[contains(@class, "modal")])]')
         with session.begin():
             session.expire_all()
             self.assertEqual(job.product, new_product)
@@ -184,13 +186,13 @@ class TestViewJob(WebDriverTestCase):
         b = self.browser
         login(b, user=job_owner.user_name, password="owner")
         self.go_to_job_page(job)
-        b.find_element_by_xpath('//button[normalize-space(string(.))="Edit"]').click()
-        modal = b.find_element_by_class_name("modal")
-        BootstrapSelect(modal.find_element_by_name("retention_tag")).select_by_visible_text(
+        b.find_element(By.XPATH, '//button[normalize-space(string(.))="Edit"]').click()
+        modal = b.find_element(By.CLASS_NAME, "modal")
+        BootstrapSelect(modal.find_element(By.NAME, "retention_tag")).select_by_visible_text(
             "60days"
         )
-        modal.find_element_by_tag_name("form").submit()
-        b.find_element_by_xpath('//body[not(.//div[contains(@class, "modal")])]')
+        modal.find_element(By.TAG_NAME, "form").submit()
+        b.find_element(By.XPATH, '//body[not(.//div[contains(@class, "modal")])]')
         with session.begin():
             session.expire_all()
             self.assertEqual(job.retention_tag.tag, "60days")
@@ -205,13 +207,13 @@ class TestViewJob(WebDriverTestCase):
         b = self.browser
         login(b, user=job_owner.user_name, password="owner")
         self.go_to_job_page(job)
-        b.find_element_by_xpath('//button[normalize-space(string(.))="Edit"]').click()
-        modal = b.find_element_by_class_name("modal")
-        BootstrapSelect(modal.find_element_by_name("retention_tag")).select_by_visible_text(
+        b.find_element(By.XPATH, '//button[normalize-space(string(.))="Edit"]').click()
+        modal = b.find_element(By.CLASS_NAME, "modal")
+        BootstrapSelect(modal.find_element(By.NAME, "retention_tag")).select_by_visible_text(
             "scratch"
         )
-        modal.find_element_by_tag_name("form").submit()
-        b.find_element_by_xpath('//body[not(.//div[contains(@class, "modal")])]')
+        modal.find_element(By.TAG_NAME, "form").submit()
+        b.find_element(By.XPATH, '//body[not(.//div[contains(@class, "modal")])]')
         with session.begin():
             session.expire_all()
             self.assertEqual(job.retention_tag.tag, "scratch")
@@ -229,9 +231,9 @@ class TestViewJob(WebDriverTestCase):
         b = self.browser
         login(b, user=job_owner.user_name, password="owner")
         self.go_to_job_page(job)
-        b.find_element_by_xpath('//button[normalize-space(string(.))="Edit"]').click()
-        modal = b.find_element_by_class_name("modal")
-        options = BootstrapSelect(modal.find_element_by_name("product")).options
+        b.find_element(By.XPATH, '//button[normalize-space(string(.))="Edit"]').click()
+        modal = b.find_element(By.CLASS_NAME, "modal")
+        options = BootstrapSelect(modal.find_element(By.NAME, "product")).options
         before_pos = options.index(product_before.name)
         after_pos = options.index(product_after.name)
         self.assertLess(before_pos, after_pos)
@@ -243,15 +245,16 @@ class TestViewJob(WebDriverTestCase):
         b = self.browser
         login(b, user=job_owner.user_name, password="owner")
         self.go_to_job_page(job)
-        b.find_element_by_xpath(
-            '//div[@class="page-header"]//button[normalize-space(string(.))="Cancel"]'
+        b.find_element(
+            By.XPATH, '//div[@class="page-header"]//button[normalize-space(string(.))="Cancel"]'
         ).click()
-        modal = b.find_element_by_class_name("modal")
-        modal.find_element_by_name("message").send_keys("lecnac")
-        modal.find_element_by_tag_name("form").submit()
-        b.find_element_by_xpath('//body[not(.//div[contains(@class, "modal")])]')
-        b.find_element_by_xpath(
-            '//div[@class="page-header"]//button[normalize-space(string(.))="Cancelling\u2026"]'
+        modal = b.find_element(By.CLASS_NAME, "modal")
+        modal.find_element(By.NAME, "message").send_keys("lecnac")
+        modal.find_element(By.TAG_NAME, "form").submit()
+        b.find_element(By.XPATH, '//body[not(.//div[contains(@class, "modal")])]')
+        b.find_element(
+            By.XPATH,
+            '//div[@class="page-header"]//button[normalize-space(string(.))="Cancelling\u2026"]',
         )
         with session.begin():
             session.expire_all()
@@ -266,16 +269,17 @@ class TestViewJob(WebDriverTestCase):
         b = self.browser
         login(b, user=job_owner.user_name, password="owner")
         self.go_to_job_page(job)
-        b.find_element_by_xpath(
-            '//div[@class="page-header"]//button[normalize-space(string(.))="Cancel"]'
+        b.find_element(
+            By.XPATH, '//div[@class="page-header"]//button[normalize-space(string(.))="Cancel"]'
         ).click()
-        modal = b.find_element_by_class_name("modal")
-        modal.find_element_by_name("message").send_keys(
+        modal = b.find_element(By.CLASS_NAME, "modal")
+        modal.find_element(By.NAME, "message").send_keys(
             "LEEEEEEROY, JENKINS" + Keys.CONTROL + Keys.ENTER
         )
-        b.find_element_by_xpath('//body[not(.//div[contains(@class, "modal")])]')
-        b.find_element_by_xpath(
-            '//div[@class="page-header"]//button[normalize-space(string(.))="Cancelling\u2026"]'
+        b.find_element(By.XPATH, '//body[not(.//div[contains(@class, "modal")])]')
+        b.find_element(
+            By.XPATH,
+            '//div[@class="page-header"]//button[normalize-space(string(.))="Cancelling\u2026"]',
         )
         with session.begin():
             session.expire_all()
@@ -292,16 +296,17 @@ class TestViewJob(WebDriverTestCase):
         b = self.browser
         login(b, user=user.user_name, password="theuser")
         self.go_to_job_page(job)
-        b.find_element_by_xpath(
-            '//td[@class="recipeset-comments"]/div/a[@class="comments-link"]'
+        b.find_element(
+            By.XPATH, '//td[@class="recipeset-comments"]/div/a[@class="comments-link"]'
         ).click()
-        popover = b.find_element_by_class_name("popover")
-        popover.find_element_by_name("comment").send_keys(comment_text + Keys.CONTROL + Keys.ENTER)
+        popover = b.find_element(By.CLASS_NAME, "popover")
+        popover.find_element(By.NAME, "comment").send_keys(comment_text + Keys.CONTROL + Keys.ENTER)
         # check the commit is submitted to comments list, textarea is cleared
-        popover.find_element_by_xpath(
-            '//div[@class="comments"]//div[@class="comment"]/p[2][text()="%s"]' % comment_text
+        popover.find_element(
+            By.XPATH,
+            '//div[@class="comments"]//div[@class="comment"]/p[2][text()="%s"]' % comment_text,
         )
-        self.assertEqual(popover.find_element_by_name("comment").text, "")
+        self.assertEqual(popover.find_element(By.NAME, "comment").text, "")
         with session.begin():
             self.assertEqual(len(job.recipesets[0].comments), 1)
 
@@ -313,16 +318,17 @@ class TestViewJob(WebDriverTestCase):
         b = self.browser
         login(b, user=job_owner.user_name, password="owner")
         self.go_to_job_page(job)
-        rs_row = b.find_element_by_xpath(
+        rs_row = b.find_element(
+            By.XPATH,
             '//tr[td/span[@class="recipeset-id" and normalize-space(string(.))="%s"]]'
-            % recipeset.t_id
+            % recipeset.t_id,
         )
-        rs_row.find_element_by_xpath('.//button[normalize-space(string(.))="Cancel"]').click()
-        modal = b.find_element_by_class_name("modal")
-        modal.find_element_by_name("message").send_keys("lecnac")
-        modal.find_element_by_tag_name("form").submit()
-        b.find_element_by_xpath('//body[not(.//div[contains(@class, "modal")])]')
-        rs_row.find_element_by_xpath('.//button[normalize-space(string(.))="Cancelling\u2026"]')
+        rs_row.find_element(By.XPATH, './/button[normalize-space(string(.))="Cancel"]').click()
+        modal = b.find_element(By.CLASS_NAME, "modal")
+        modal.find_element(By.NAME, "message").send_keys("lecnac")
+        modal.find_element(By.TAG_NAME, "form").submit()
+        b.find_element(By.XPATH, '//body[not(.//div[contains(@class, "modal")])]')
+        rs_row.find_element(By.XPATH, './/button[normalize-space(string(.))="Cancelling\u2026"]')
         with session.begin():
             session.expire_all()
             job.update_status()
@@ -336,14 +342,15 @@ class TestViewJob(WebDriverTestCase):
         b = self.browser
         login(b, user=job_owner.user_name, password="owner")
         self.go_to_job_page(job)
-        b.find_element_by_xpath(
+        b.find_element(
+            By.XPATH,
             '//tr[td/span[@class="recipeset-id" and normalize-space(string(.))="%s"]]'
-            '//button[normalize-space(string(.))="Cancel"]' % recipeset.t_id
+            '//button[normalize-space(string(.))="Cancel"]' % recipeset.t_id,
         ).click()
-        b.find_element_by_class_name("modal").find_element_by_xpath(
-            './/button[text()="Don\u2019t cancel"]'
+        b.find_element(By.CLASS_NAME, "modal").find_element(
+            By.XPATH, './/button[text()="Don\u2019t cancel"]'
         ).click()
-        b.find_element_by_xpath('//body[not(.//div[contains(@class, "modal")])]')
+        b.find_element(By.XPATH, '//body[not(.//div[contains(@class, "modal")])]')
         with session.begin():
             session.expire_all()
             self.assertEqual(recipeset.recipes[0].tasks[0].status, TaskStatus.new)
@@ -356,15 +363,16 @@ class TestViewJob(WebDriverTestCase):
         b = self.browser
         login(b, user=job_owner.user_name, password="owner")
         self.go_to_job_page(job)
-        rs_row = b.find_element_by_xpath(
+        rs_row = b.find_element(
+            By.XPATH,
             '//tr[td/span[@class="recipeset-id" and normalize-space(string(.))="%s"]]'
-            % recipeset.t_id
+            % recipeset.t_id,
         )
-        rs_row.find_element_by_xpath('.//button[normalize-space(string(.))="Priority"]').click()
-        modal = b.find_element_by_class_name("modal")
-        modal.find_element_by_xpath('.//button[normalize-space(string(.))="Low"]').click()
-        modal.find_element_by_tag_name("form").submit()
-        b.find_element_by_xpath('//body[not(.//div[contains(@class, "modal")])]')
+        rs_row.find_element(By.XPATH, './/button[normalize-space(string(.))="Priority"]').click()
+        modal = b.find_element(By.CLASS_NAME, "modal")
+        modal.find_element(By.XPATH, './/button[normalize-space(string(.))="Low"]').click()
+        modal.find_element(By.TAG_NAME, "form").submit()
+        b.find_element(By.XPATH, '//body[not(.//div[contains(@class, "modal")])]')
         with session.begin():
             session.expire_all()
             self.assertEqual(recipeset.priority, TaskPriority.low)
@@ -378,11 +386,12 @@ class TestViewJob(WebDriverTestCase):
         b = self.browser
         login(b, user=job_owner.user_name, password="owner")
         self.go_to_job_page(job)
-        rs_row = b.find_element_by_xpath(
+        rs_row = b.find_element(
+            By.XPATH,
             '//tr[td/span[@class="recipeset-id" and normalize-space(string(.))="%s"]]'
-            % recipeset.t_id
+            % recipeset.t_id,
         )
-        rs_row.find_element_by_xpath('.//button[normalize-space(string(.))="Priority"]')
+        rs_row.find_element(By.XPATH, './/button[normalize-space(string(.))="Priority"]')
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=980711
     def test_on_job_complete_priority_settings_are_disabled_except_current_value(self):
@@ -393,17 +402,18 @@ class TestViewJob(WebDriverTestCase):
         b = self.browser
         login(b, user=job_owner.user_name, password="owner")
         self.go_to_job_page(job)
-        rs_row = b.find_element_by_xpath(
+        rs_row = b.find_element(
+            By.XPATH,
             '//tr[td/span[@class="recipeset-id" and normalize-space(string(.))="%s"]]'
-            % recipeset.t_id
+            % recipeset.t_id,
         )
-        rs_row.find_element_by_xpath('.//button[normalize-space(string(.))="Priority"]').click()
-        modal = b.find_element_by_class_name("modal")
-        modal.find_element_by_xpath(
-            './/button[normalize-space(string(.))="Normal"][contains(@disabled, "")]'
+        rs_row.find_element(By.XPATH, './/button[normalize-space(string(.))="Priority"]').click()
+        modal = b.find_element(By.CLASS_NAME, "modal")
+        modal.find_element(
+            By.XPATH, './/button[normalize-space(string(.))="Normal"][contains(@disabled, "")]'
         )
-        modal.find_element_by_xpath(
-            './/button[normalize-space(string(.))="Low"][contains(@disabled, "disabled")]'
+        modal.find_element(
+            By.XPATH, './/button[normalize-space(string(.))="Low"][contains(@disabled, "disabled")]'
         )
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=881387
@@ -420,7 +430,7 @@ class TestViewJob(WebDriverTestCase):
             self.assertTrue(guest.id < host.id)
         b = self.browser
         self.go_to_job_page(job)
-        recipe_order = [elem.text for elem in b.find_elements_by_xpath('//a[@class="recipe-id"]')]
+        recipe_order = [elem.text for elem in b.find_elements(By.XPATH, '//a[@class="recipe-id"]')]
         self.assertEqual(recipe_order, [host.t_id, guest.t_id])
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=995012
@@ -434,12 +444,12 @@ class TestViewJob(WebDriverTestCase):
         login(self.browser, user=job_owner.user_name, password="owner")
         b = self.browser
         self.go_to_job_page(job)
-        b.find_element_by_link_text("(Job activity)").click()
-        modal = b.find_element_by_class_name("modal")
-        activity_row = modal.find_element_by_xpath(".//table/tbody/tr[1]")
-        activity_row.find_element_by_xpath('./td[2][text()="%s"]' % "test")
-        activity_row.find_element_by_xpath('./td[4][text()="%s"]' % job.t_id)
-        activity_row.find_element_by_xpath('./td[6][text()="%s"]' % "change")
+        b.find_element(By.LINK_TEXT, "(Job activity)").click()
+        modal = b.find_element(By.CLASS_NAME, "modal")
+        activity_row = modal.find_element(By.XPATH, ".//table/tbody/tr[1]")
+        activity_row.find_element(By.XPATH, './td[2][text()="%s"]' % "test")
+        activity_row.find_element(By.XPATH, './td[4][text()="%s"]' % job.t_id)
+        activity_row.find_element(By.XPATH, './td[6][text()="%s"]' % "change")
 
     def test_view_job_which_does_not_have_submitter(self):
         with session.begin():
@@ -448,7 +458,7 @@ class TestViewJob(WebDriverTestCase):
         b = self.browser
         login(b)
         self.go_to_job_page(job)
-        b.find_element_by_xpath('//button[normalize-space(string(.))="Edit"]')
+        b.find_element(By.XPATH, '//button[normalize-space(string(.))="Edit"]')
 
     def test_view_job_containing_guest_recipe(self):
         with session.begin():
@@ -456,15 +466,17 @@ class TestViewJob(WebDriverTestCase):
         b = self.browser
         login(b)
         self.go_to_job_page(job)
-        b.find_element_by_xpath('//button[normalize-space(string(.))="Edit"]')
-        b.find_element_by_xpath('//div[@class="job-whiteboard"]/p[text()="contains a guest"]')
-        b.find_element_by_xpath(
+        b.find_element(By.XPATH, '//button[normalize-space(string(.))="Edit"]')
+        b.find_element(By.XPATH, '//div[@class="job-whiteboard"]/p[text()="contains a guest"]')
+        b.find_element(
+            By.XPATH,
             '//a[@class="recipe-id" and normalize-space(string(.))="%s"]'
-            % job.recipesets[0].recipes[0].t_id
+            % job.recipesets[0].recipes[0].t_id,
         )
-        b.find_element_by_xpath(
+        b.find_element(
+            By.XPATH,
             '//a[@class="recipe-id" and normalize-space(string(.))="%s"]'
-            % job.recipesets[0].recipes[0].guests[0].t_id
+            % job.recipesets[0].recipes[0].guests[0].t_id,
         )
 
     def test_export_xml(self):
@@ -475,7 +487,7 @@ class TestViewJob(WebDriverTestCase):
             job = data_setup.create_completed_job()
         b = self.browser
         self.go_to_job_page(job)
-        b.find_element_by_link_text("Beaker results XML")
+        b.find_element(By.LINK_TEXT, "Beaker results XML")
 
     def test_waive_recipeset(self):
         with session.begin():
@@ -485,20 +497,22 @@ class TestViewJob(WebDriverTestCase):
         b = self.browser
         login(b, user=owner.user_name, password="asdf")
         self.go_to_job_page(job)
-        rs_row = b.find_element_by_xpath(
+        rs_row = b.find_element(
+            By.XPATH,
             '//tr[td/span[@class="recipeset-id" and normalize-space(string(.))="%s"]]'
-            % recipeset.t_id
+            % recipeset.t_id,
         )
-        rs_row.find_element_by_xpath('.//button[normalize-space(string(.))="Waive"]').click()
-        modal = b.find_element_by_class_name("modal")
-        modal.find_element_by_name("comment").send_keys("fnord")
-        modal.find_element_by_tag_name("form").submit()
-        b.find_element_by_xpath('//body[not(.//div[contains(@class, "modal")])]')
-        rs_row = b.find_element_by_xpath(
+        rs_row.find_element(By.XPATH, './/button[normalize-space(string(.))="Waive"]').click()
+        modal = b.find_element(By.CLASS_NAME, "modal")
+        modal.find_element(By.NAME, "comment").send_keys("fnord")
+        modal.find_element(By.TAG_NAME, "form").submit()
+        b.find_element(By.XPATH, '//body[not(.//div[contains(@class, "modal")])]')
+        rs_row = b.find_element(
+            By.XPATH,
             '//tr[td/span[@class="recipeset-id" and normalize-space(string(.))="%s"]]'
-            % recipeset.t_id
+            % recipeset.t_id,
         )
-        rs_row.find_element_by_xpath('.//span[@class="label label-warning" and text()="Waived"]')
+        rs_row.find_element(By.XPATH, './/span[@class="label label-warning" and text()="Waived"]')
         with session.begin():
             session.refresh(recipeset)
             self.assertEqual(recipeset.waived, True)
@@ -514,21 +528,23 @@ class TestViewJob(WebDriverTestCase):
         b = self.browser
         login(b, user=owner.user_name, password="password")
         self.go_to_job_page(job)
-        rs_row = b.find_element_by_xpath(
+        rs_row = b.find_element(
+            By.XPATH,
             '//tr[td/span[@class="recipeset-id" and normalize-space(string(.))="%s"]]'
-            % recipeset.t_id
+            % recipeset.t_id,
         )
-        rs_row.find_element_by_class_name("comments-link").click()
-        rs_row.find_element_by_xpath('.//button[normalize-space(string(.))="Waive"]').click()
-        modal = b.find_element_by_class_name("modal")
-        modal.find_element_by_name("comment").send_keys("fnord")
-        modal.find_element_by_tag_name("form").submit()
-        b.find_element_by_xpath('//body[not(.//div[contains(@class, "modal")])]')
-        rs_row = b.find_element_by_xpath(
+        rs_row.find_element(By.CLASS_NAME, "comments-link").click()
+        rs_row.find_element(By.XPATH, './/button[normalize-space(string(.))="Waive"]').click()
+        modal = b.find_element(By.CLASS_NAME, "modal")
+        modal.find_element(By.NAME, "comment").send_keys("fnord")
+        modal.find_element(By.TAG_NAME, "form").submit()
+        b.find_element(By.XPATH, '//body[not(.//div[contains(@class, "modal")])]')
+        rs_row = b.find_element(
+            By.XPATH,
             '//tr[td/span[@class="recipeset-id" and normalize-space(string(.))="%s"]]'
-            % recipeset.t_id
+            % recipeset.t_id,
         )
-        rs_row.find_element_by_xpath('.//span[@class="label label-warning" and text()="Waived"]')
+        rs_row.find_element(By.XPATH, './/span[@class="label label-warning" and text()="Waived"]')
         with session.begin():
             session.refresh(recipeset)
             self.assertEqual(recipeset.waived, True)
@@ -544,16 +560,18 @@ class TestViewJob(WebDriverTestCase):
         b = self.browser
         login(b, user=owner.user_name, password="asdf")
         self.go_to_job_page(job)
-        rs_row = b.find_element_by_xpath(
+        rs_row = b.find_element(
+            By.XPATH,
             '//tr[td/span[@class="recipeset-id" and normalize-space(string(.))="%s"]]'
-            % recipeset.t_id
+            % recipeset.t_id,
         )
-        rs_row.find_element_by_xpath('.//span[@class="label label-warning" and text()="Waived"]')
-        rs_row.find_element_by_xpath('.//button[normalize-space(string(.))="Unwaive"]').click()
+        rs_row.find_element(By.XPATH, './/span[@class="label label-warning" and text()="Waived"]')
+        rs_row.find_element(By.XPATH, './/button[normalize-space(string(.))="Unwaive"]').click()
         # wait for Waive button to re-appear, indicating that unwaiving is complete
-        b.find_element_by_xpath(
+        b.find_element(
+            By.XPATH,
             '//tr[td/span[@class="recipeset-id" and normalize-space(string(.))="%s"]]'
-            '//button[normalize-space(string(.))="Waive"]' % recipeset.t_id
+            '//button[normalize-space(string(.))="Waive"]' % recipeset.t_id,
         )
         with session.begin():
             session.refresh(recipeset)
@@ -569,14 +587,16 @@ class TestViewJob(WebDriverTestCase):
         b = self.browser
         self.go_to_job_page(job)
         # first recipe set row should have comments link
-        comments_link = b.find_element_by_xpath(
+        comments_link = b.find_element(
+            By.XPATH,
             '//tbody[1]/tr[@class="recipeset"]/td[@class="recipeset-comments"]'
-            '/div/a[@class="comments-link"]'
+            '/div/a[@class="comments-link"]',
         )
         self.assertEqual(comments_link.text, "1")  # it's actually "1 <commenticon>"
         # second recipe set row should have no comments link
-        b.find_element_by_xpath(
-            '//tbody[2]/tr[@class="recipeset"]/td[@class="recipeset-comments" and not(./div/a)]'
+        b.find_element(
+            By.XPATH,
+            '//tbody[2]/tr[@class="recipeset"]/td[@class="recipeset-comments" and not(./div/a)]',
         )
 
     def test_authenticated_user_can_comment(self):
@@ -588,24 +608,25 @@ class TestViewJob(WebDriverTestCase):
         b = self.browser
         login(b, user=user.user_name, password="otheruser")
         self.go_to_job_page(job)
-        b.find_element_by_xpath(
-            '//td[@class="recipeset-comments"]/div/a[@class="comments-link"]'
+        b.find_element(
+            By.XPATH, '//td[@class="recipeset-comments"]/div/a[@class="comments-link"]'
         ).click()
-        popover = b.find_element_by_class_name("popover")
-        popover.find_element_by_name("comment").send_keys(comment_text)
-        popover.find_element_by_tag_name("form").submit()
+        popover = b.find_element(By.CLASS_NAME, "popover")
+        popover.find_element(By.NAME, "comment").send_keys(comment_text)
+        popover.find_element(By.TAG_NAME, "form").submit()
         # check if the commit is in the comments list indicating the comment is submitted
-        popover.find_element_by_xpath(
-            '//div[@class="comments"]//div[@class="comment"]/p[2][text()="%s"]' % comment_text
+        popover.find_element(
+            By.XPATH,
+            '//div[@class="comments"]//div[@class="comment"]/p[2][text()="%s"]' % comment_text,
         )
-        self.assertEqual(popover.find_element_by_name("comment").text, "")
+        self.assertEqual(popover.find_element(By.NAME, "comment").text, "")
         with session.begin():
             session.expire_all()
             self.assertEqual(job.recipesets[0].comments[0].user, user)
             self.assertEqual(job.recipesets[0].comments[0].comment, comment_text)
         # comments link should indicate the new comment
-        comments_link = b.find_element_by_xpath(
-            '//td[@class="recipeset-comments"]/div/a[@class="comments-link"]'
+        comments_link = b.find_element(
+            By.XPATH, '//td[@class="recipeset-comments"]/div/a[@class="comments-link"]'
         ).text
         self.assertEqual(comments_link, "1")
 
@@ -616,13 +637,13 @@ class TestViewJob(WebDriverTestCase):
         b = self.browser
         login(b, user=user.user_name, password="otheruser")
         self.go_to_job_page(job)
-        b.find_element_by_xpath(
-            '//td[@class="recipeset-comments"]/div/a[@class="comments-link"]'
+        b.find_element(
+            By.XPATH, '//td[@class="recipeset-comments"]/div/a[@class="comments-link"]'
         ).click()
         # make sure the popover is open
-        b.find_element_by_class_name("popover")
-        b.find_element_by_xpath("//h1").click()
-        b.find_element_by_xpath('//body[not(.//div[contains(@class, "popover")])]')
+        b.find_element(By.CLASS_NAME, "popover")
+        b.find_element(By.XPATH, "//h1").click()
+        b.find_element(By.XPATH, '//body[not(.//div[contains(@class, "popover")])]')
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1215030
     def test_html_in_comments_is_escaped(self):
@@ -633,21 +654,21 @@ class TestViewJob(WebDriverTestCase):
         b = self.browser
         login(b, user=owner.user_name, password="owner")
         self.go_to_job_page(job)
-        b.find_element_by_xpath('.//button[normalize-space(string(.))="Waive"]').click()
-        modal = b.find_element_by_class_name("modal")
-        modal.find_element_by_name("comment").send_keys(bad_comment)
-        modal.find_element_by_tag_name("form").submit()
-        b.find_element_by_xpath('//body[not(.//div[contains(@class, "modal")])]')
+        b.find_element(By.XPATH, './/button[normalize-space(string(.))="Waive"]').click()
+        modal = b.find_element(By.CLASS_NAME, "modal")
+        modal.find_element(By.NAME, "comment").send_keys(bad_comment)
+        modal.find_element(By.TAG_NAME, "form").submit()
+        b.find_element(By.XPATH, '//body[not(.//div[contains(@class, "modal")])]')
         # showing the comment should not execute a script
-        b.find_element_by_class_name("comments-link").click()
-        comment_paragraph = b.find_element_by_xpath(
-            '//div[@class="comments"]//div[@class="comment"]/p[text()="%s"]' % bad_comment
+        b.find_element(By.CLASS_NAME, "comments-link").click()
+        comment_paragraph = b.find_element(
+            By.XPATH, '//div[@class="comments"]//div[@class="comment"]/p[text()="%s"]' % bad_comment
         )
         # reload the page, showing the comment should not execute a script
         self.go_to_job_page(job)
-        b.find_element_by_class_name("comments-link").click()
-        comment_paragraph = b.find_element_by_xpath(
-            '//div[@class="comments"]//div[@class="comment"]/p[text()="%s"]' % bad_comment
+        b.find_element(By.CLASS_NAME, "comments-link").click()
+        comment_paragraph = b.find_element(
+            By.XPATH, '//div[@class="comments"]//div[@class="comment"]/p[text()="%s"]' % bad_comment
         )
 
     def test_can_control_recipe_reviewed_state(self):
@@ -660,11 +681,12 @@ class TestViewJob(WebDriverTestCase):
         b = self.browser
         login(b, user=owner.user_name, password="asdf")
         self.go_to_job_page(job)
-        recipe_row = b.find_element_by_xpath(
-            '//tr[td/a[@class="recipe-id" and normalize-space(string(.))="%s"]]' % recipe.t_id
+        recipe_row = b.find_element(
+            By.XPATH,
+            '//tr[td/a[@class="recipe-id" and normalize-space(string(.))="%s"]]' % recipe.t_id,
         )
-        reviewed_checkbox = recipe_row.find_element_by_xpath(
-            './/input[@type="checkbox" and @title="Reviewed?"]'
+        reviewed_checkbox = recipe_row.find_element(
+            By.XPATH, './/input[@type="checkbox" and @title="Reviewed?"]'
         )
         # Checkbox should be checked because the recipe is already reviewed
         self.assertTrue(reviewed_checkbox.is_selected())
@@ -688,11 +710,12 @@ class TestViewJob(WebDriverTestCase):
             recipe = job.recipesets[0].recipes[0]
         b = self.browser
         self.go_to_job_page(job)
-        recipe_row = b.find_element_by_xpath(
-            '//tr[td/a[@class="recipe-id" and normalize-space(string(.))="%s"]]' % recipe.t_id
+        recipe_row = b.find_element(
+            By.XPATH,
+            '//tr[td/a[@class="recipe-id" and normalize-space(string(.))="%s"]]' % recipe.t_id,
         )
-        reviewed_checkbox = recipe_row.find_element_by_xpath(
-            './/input[@type="checkbox" and @title="Reviewed?"]'
+        reviewed_checkbox = recipe_row.find_element(
+            By.XPATH, './/input[@type="checkbox" and @title="Reviewed?"]'
         )
         # Checkbox should not be enabled/checked because user is not logged in
         self.assertFalse(reviewed_checkbox.is_selected())
@@ -706,7 +729,7 @@ class TestViewJob(WebDriverTestCase):
             recipeset = job.recipesets[0]
         b = self.browser
         self.go_to_job_page(job, recipeset=recipeset)
-        b.find_element_by_xpath('//tbody[@id="set%s" and @class="highlight"]' % recipeset.id)
+        b.find_element(By.XPATH, '//tbody[@id="set%s" and @class="highlight"]' % recipeset.id)
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=894137
     def test_old_recipeset_anchors_are_replaced(self):
@@ -715,7 +738,7 @@ class TestViewJob(WebDriverTestCase):
             recipeset = job.recipesets[0]
         b = self.browser
         b.get(get_server_base() + "jobs/%s#RS_%s" % (job.id, recipeset.id))
-        b.find_element_by_xpath('//tbody[@id="set%s" and @class="highlight"]' % recipeset.id)
+        b.find_element(By.XPATH, '//tbody[@id="set%s" and @class="highlight"]' % recipeset.id)
         self.assertEqual(
             b.current_url, get_server_base() + "jobs/%s#set%s" % (job.id, recipeset.id)
         )
@@ -732,7 +755,7 @@ class TestViewJob(WebDriverTestCase):
         login(b)
         self.go_to_job_page(job)
         expected_html = '<a href="http://www.google.com">google</a> is a <em>really</em> cool site!'
-        recipe_row = b.find_element_by_xpath("//td/span[@class='recipe-whiteboard']")
+        recipe_row = b.find_element(By.XPATH, "//td/span[@class='recipe-whiteboard']")
         self.assertEqual(expected_html, recipe_row.get_attribute("innerHTML"))
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1334552
@@ -744,15 +767,15 @@ class TestViewJob(WebDriverTestCase):
         b = self.browser
         login(b)
         self.go_to_job_page(job)
-        recipe_row = b.find_element_by_xpath("//td/span[@class='recipe-whiteboard']")
+        recipe_row = b.find_element(By.XPATH, "//td/span[@class='recipe-whiteboard']")
         self.assertEqual(recipe_row.get_attribute("innerHTML"), "")
 
 
 def queue_loaded_job(browser):
     wait_for_condition(
-        lambda: browser.find_element_by_name("textxml").get_attribute("value").strip()
+        lambda: browser.find_element(By.NAME, "textxml").get_attribute("value").strip()
     )
-    browser.find_element_by_xpath('//button[text()="Queue"]').click()
+    browser.find_element(By.XPATH, '//button[text()="Queue"]').click()
 
 
 class NewJobTestWD(WebDriverTestCase):
@@ -788,10 +811,11 @@ class NewJobTestWD(WebDriverTestCase):
             </job>
             """)
         xml_file.flush()
-        b.find_element_by_id("job_file").send_keys(xml_file.name)
+        b.find_element(By.ID, "job_file").send_keys(xml_file.name)
         queue_loaded_job(b)
-        b.find_element_by_xpath(
-            '//div[contains(@class, "alert")]/h4[contains(text(), "Job failed schema validation")]'
+        b.find_element(
+            By.XPATH,
+            '//div[contains(@class, "alert")]/h4[contains(text(), "Job failed schema validation")]',
         )
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=949777
@@ -820,10 +844,11 @@ class NewJobTestWD(WebDriverTestCase):
             </job>
             """)
         xml_file.flush()
-        b.find_element_by_id("job_file").send_keys(xml_file.name)
+        b.find_element(By.ID, "job_file").send_keys(xml_file.name)
         queue_loaded_job(b)
-        b.find_element_by_xpath(
-            '//div[contains(@class, "alert")]/h4[contains(text(), "Job failed schema validation")]'
+        b.find_element(
+            By.XPATH,
+            '//div[contains(@class, "alert")]/h4[contains(text(), "Job failed schema validation")]',
         )
 
     def test_valid_submission_delegate(self):
@@ -856,9 +881,9 @@ class NewJobTestWD(WebDriverTestCase):
             % user.user_name
         )
         xml_file.flush()
-        b.find_element_by_id("job_file").send_keys(xml_file.name)
+        b.find_element(By.ID, "job_file").send_keys(xml_file.name)
         queue_loaded_job(b)
-        flash_text = b.find_element_by_class_name("flash").text
+        flash_text = b.find_element(By.CLASS_NAME, "flash").text
         self.assertTrue("Success!" in flash_text, flash_text)
         self.assertEqual(b.title, "My Jobs")
 
@@ -894,9 +919,9 @@ class NewJobTestWD(WebDriverTestCase):
             % user.user_name
         )
         xml_file.flush()
-        b.find_element_by_id("job_file").send_keys(xml_file.name)
+        b.find_element(By.ID, "job_file").send_keys(xml_file.name)
         queue_loaded_job(b)
-        error = b.find_element_by_class_name("alert-error").text
+        error = b.find_element(By.CLASS_NAME, "alert-error").text
         self.assertIn(
             "Failed to import job because of: %s is not a valid"
             " submission delegate for %s" % (invalid_delegate.user_name, user.user_name),
@@ -911,9 +936,9 @@ class NewJobTestWD(WebDriverTestCase):
         xml_file = tempfile.NamedTemporaryFile()
         xml_file.write(b"\x89")
         xml_file.flush()
-        b.find_element_by_id("job_file").send_keys(xml_file.name)
+        b.find_element(By.ID, "job_file").send_keys(xml_file.name)
         self.assertEqual(
-            b.find_element_by_class_name("alert-error").text,
+            b.find_element(By.CLASS_NAME, "alert-error").text,
             "Invalid job XML: the file is not valid UTF-8",
         )
 
@@ -950,16 +975,16 @@ class NewJobTest(WebDriverTestCase):
             </job>
             """)
         xml_file.flush()
-        b.find_element_by_id("job_file").send_keys(xml_file.name)
+        b.find_element(By.ID, "job_file").send_keys(xml_file.name)
         queue_loaded_job(b)
         self.assertEqual(
-            b.find_element_by_css_selector(".alert-error h4").text,
+            b.find_element(By.CSS_SELECTOR, ".alert-error h4").text,
             "Job failed schema validation. Please confirm that you want to submit it.",
         )
-        b.find_element_by_xpath('//ul[@class="xsd-error-list"]/li')
-        b.find_element_by_xpath('//button[text()="Queue despite validation errors"]').click()
-        b.find_element_by_xpath('//title[text()="My Jobs"]')
-        flash_message = b.find_element_by_class_name("flash").text
+        b.find_element(By.XPATH, '//ul[@class="xsd-error-list"]/li')
+        b.find_element(By.XPATH, '//button[text()="Queue despite validation errors"]').click()
+        b.find_element(By.XPATH, '//title[text()="My Jobs"]')
+        flash_message = b.find_element(By.CLASS_NAME, "flash").text
         self.assertTrue(flash_message.startswith("Success!"), flash_message)
 
     def test_refuses_to_accept_unparseable_xml(self):
@@ -974,9 +999,9 @@ class NewJobTest(WebDriverTestCase):
             </job>
             """)
         xml_file.flush()
-        b.find_element_by_id("job_file").send_keys(xml_file.name)
+        b.find_element(By.ID, "job_file").send_keys(xml_file.name)
         queue_loaded_job(b)
-        self.assertIn("Failed to import job", b.find_element_by_class_name("alert-error").text)
+        self.assertIn("Failed to import job", b.find_element(By.CLASS_NAME, "alert-error").text)
 
     def test_valid_job_xml_doesnt_trigger_xsd_warning(self):
         with session.begin():
@@ -988,11 +1013,11 @@ class NewJobTest(WebDriverTestCase):
         login(b, user=user.user_name, password="hornet")
         b.get(get_server_base())
         click_menu_item(b, "Scheduler", "New Job")
-        b.find_element_by_id("job_file").send_keys(
+        b.find_element(By.ID, "job_file").send_keys(
             str(files("bkr.inttest").joinpath("complete-job.xml"))
         )
         queue_loaded_job(b)
-        flash_message = b.find_element_by_class_name("flash").text
+        flash_message = b.find_element(By.CLASS_NAME, "flash").text
         self.assertTrue(flash_message.startswith("Success!"), flash_message)
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=689344
@@ -1020,9 +1045,9 @@ class NewJobTest(WebDriverTestCase):
             </job>
             """)
         xml_file.flush()
-        b.find_element_by_id("job_file").send_keys(xml_file.name)
+        b.find_element(By.ID, "job_file").send_keys(xml_file.name)
         queue_loaded_job(b)
-        flash_message = b.find_element_by_class_name("flash").text
+        flash_message = b.find_element(By.CLASS_NAME, "flash").text
         self.assertTrue(flash_message.startswith("Success!"), flash_message)
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=768167
@@ -1049,9 +1074,9 @@ class NewJobTest(WebDriverTestCase):
             """.encode()
         )
         xml_file.flush()
-        b.find_element_by_id("job_file").send_keys(xml_file.name)
+        b.find_element(By.ID, "job_file").send_keys(xml_file.name)
         queue_loaded_job(b)
-        flash_message = b.find_element_by_class_name("flash").text
+        flash_message = b.find_element(By.CLASS_NAME, "flash").text
         self.assertTrue(flash_message.startswith("Success!"), flash_message)
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1171936
@@ -1076,11 +1101,11 @@ class NewJobTest(WebDriverTestCase):
             </job>
             """)
         xml_file.flush()
-        b.find_element_by_id("job_file").send_keys(xml_file.name)
+        b.find_element(By.ID, "job_file").send_keys(xml_file.name)
         queue_loaded_job(b)
         self.assertIn(
             "Failed to import job because of: Error parsing ks_meta: No closing quotation",
-            b.find_element_by_class_name("alert-error").text,
+            b.find_element(By.CLASS_NAME, "alert-error").text,
         )
 
 
@@ -1095,16 +1120,16 @@ class CloneJobTest(WebDriverTestCase):
         b = self.browser
         login(b, user=user.user_name, password="password")
         b.get(get_server_base() + "jobs/clone?job_id=%s" % job.id)
-        b.find_element_by_xpath('//title[text()="Clone Job %s"]' % job.id)
-        self.assertEqual(b.find_elements_by_id("job_file"), [])
-        textarea = b.find_element_by_name("textxml")
+        b.find_element(By.XPATH, '//title[text()="Clone Job %s"]' % job.id)
+        self.assertEqual(b.find_elements(By.ID, "job_file"), [])
+        textarea = b.find_element(By.NAME, "textxml")
         xml = textarea.get_attribute("value")
         self.assertIn("&lt;before&gt; &amp; \u044f", xml)
         b.execute_script(
             "arguments[0].value = arguments[1]", textarea, xml.replace("before", "after")
         )
-        b.find_element_by_xpath('//button[text()="Queue"]').click()
-        flash = b.find_element_by_xpath('//div[contains(@class, "flash")]').text
+        b.find_element(By.XPATH, '//button[text()="Queue"]').click()
+        flash = b.find_element(By.XPATH, '//div[contains(@class, "flash")]').text
         self.assertIn("Success! job id: ", flash)
         self.assertEqual(b.title, "My Jobs")
         with session.begin():
@@ -1119,8 +1144,8 @@ class CloneJobTest(WebDriverTestCase):
             ("recipeset_id", "Invalid recipeset id 0"),
         ]:
             b.get(get_server_base() + "jobs/clone?%s=0" % param)
-            b.find_element_by_xpath(
-                '//div[contains(@class, "flash") and contains(., "%s")]' % message
+            b.find_element(
+                By.XPATH, '//div[contains(@class, "flash") and contains(., "%s")]' % message
             )
 
     def test_cloning_recipeset_from_job_with_product(self):
@@ -1131,9 +1156,9 @@ class CloneJobTest(WebDriverTestCase):
         b = self.browser
         login(b)
         b.get(get_server_base() + "jobs/clone?job_id=%s" % job.id)
-        cloned_from_job = b.find_element_by_xpath('//textarea[@name="textxml"]').text
+        cloned_from_job = b.find_element(By.XPATH, '//textarea[@name="textxml"]').text
         b.get(get_server_base() + "jobs/clone?recipeset_id=%s" % job.recipesets[0].id)
-        cloned_from_rs = b.find_element_by_xpath('//textarea[@name="textxml"]').text
+        cloned_from_rs = b.find_element(By.XPATH, '//textarea[@name="textxml"]').text
         self.assertEqual(cloned_from_job, cloned_from_rs)
 
     def test_cloning_recipeset(self):
@@ -1142,9 +1167,9 @@ class CloneJobTest(WebDriverTestCase):
         b = self.browser
         login(b)
         b.get(get_server_base() + "jobs/clone?job_id=%s" % job.id)
-        cloned_from_job = b.find_element_by_xpath('//textarea[@name="textxml"]').text
+        cloned_from_job = b.find_element(By.XPATH, '//textarea[@name="textxml"]').text
         b.get(get_server_base() + "jobs/clone?recipeset_id=%s" % job.recipesets[0].id)
-        cloned_from_rs = b.find_element_by_xpath('//textarea[@name="textxml"]').text
+        cloned_from_rs = b.find_element(By.XPATH, '//textarea[@name="textxml"]').text
         self.assertEqual(cloned_from_job, cloned_from_rs)
 
 
@@ -1154,9 +1179,11 @@ class TestJobsGrid(WebDriverTestCase):
 
     def check_job_row(self, rownum, job_t_id, group):
         b = self.browser
-        job_id = b.find_element_by_xpath('//div[@id="grid"]/table/tbody/tr[%d]/td[1]' % rownum).text
-        group_name = b.find_element_by_xpath(
-            '//div[@id="grid"]/table/tbody/tr[%d]/td[3]' % rownum
+        job_id = b.find_element(
+            By.XPATH, '//div[@id="grid"]/table/tbody/tr[%d]/td[1]' % rownum
+        ).text
+        group_name = b.find_element(
+            By.XPATH, '//div[@id="grid"]/table/tbody/tr[%d]/td[3]' % rownum
         ).text
         self.assertEqual(job_id, job_t_id)
         if group:
@@ -1175,12 +1202,12 @@ class TestJobsGrid(WebDriverTestCase):
         b = self.browser
         login(b, user=user2.user_name, password="password")
         b.get(get_server_base() + "jobs/mygroups")
-        b.find_element_by_xpath('//title[normalize-space(text())="My Group Jobs"]')
+        b.find_element(By.XPATH, '//title[normalize-space(text())="My Group Jobs"]')
         self.assertTrue(is_text_present(b, job.t_id))
         logout(b)
         login(b, user=user.user_name, password="password")
         b.get(get_server_base() + "jobs/mygroups")
-        b.find_element_by_xpath('//title[normalize-space(text())="My Group Jobs"]')
+        b.find_element(By.XPATH, '//title[normalize-space(text())="My Group Jobs"]')
         self.assertTrue(is_text_present(b, job.t_id))
 
     def test_myjobs_individual(self):
@@ -1189,8 +1216,8 @@ class TestJobsGrid(WebDriverTestCase):
             job = data_setup.create_job(owner=user, group=None)
         b = self.browser
         login(b, user=user.user_name, password="password")
-        b.find_element_by_link_text("My Jobs").click()
-        b.find_element_by_xpath('//title[normalize-space(text())="My Jobs"]')
+        b.find_element(By.LINK_TEXT, "My Jobs").click()
+        b.find_element(By.XPATH, '//title[normalize-space(text())="My Jobs"]')
         self.assertTrue(is_text_present(b, job.t_id))
 
     def test_myjobs_submission_delegate(self):
@@ -1201,8 +1228,8 @@ class TestJobsGrid(WebDriverTestCase):
             job = data_setup.create_job(owner=user, group=None, submitter=submission_delegate)
         b = self.browser
         login(b, user=submission_delegate.user_name, password="password")
-        b.find_element_by_link_text("My Jobs").click()
-        b.find_element_by_xpath('//title[normalize-space(text())="My Jobs"]')
+        b.find_element(By.LINK_TEXT, "My Jobs").click()
+        b.find_element(By.XPATH, '//title[normalize-space(text())="My Jobs"]')
         self.assertTrue(is_text_present(b, job.t_id))
 
     def test_jobs_group_column(self):
@@ -1219,8 +1246,8 @@ class TestJobsGrid(WebDriverTestCase):
 
         # jobs/mine
         login(b, user=user.user_name, password="password")
-        b.find_element_by_link_text("My Jobs").click()
-        b.find_element_by_xpath('//title[normalize-space(text())="My Jobs"]')
+        b.find_element(By.LINK_TEXT, "My Jobs").click()
+        b.find_element(By.XPATH, '//title[normalize-space(text())="My Jobs"]')
 
         self.check_job_row(rownum=1, job_t_id=job3.t_id, group=group2)
         self.check_job_row(rownum=2, job_t_id=job2.t_id, group=group1)
@@ -1243,17 +1270,18 @@ class TestJobsGrid(WebDriverTestCase):
             )
         b = self.browser
         b.get(get_server_base() + "jobs/")
-        whiteboard_cell = b.find_element_by_xpath('//div[@id="grid"]/table/tbody/tr[1]/td[2]')
+        whiteboard_cell = b.find_element(By.XPATH, '//div[@id="grid"]/table/tbody/tr[1]/td[2]')
         self.assertEqual(whiteboard_cell.text, "hello & here is a link lol")
-        self.assertEqual(whiteboard_cell.find_element_by_xpath(".//em").text, "here")
+        self.assertEqual(whiteboard_cell.find_element(By.XPATH, ".//em").text, "here")
         self.assertEqual(
-            whiteboard_cell.find_element_by_xpath(".//a").get_attribute("href"),
+            whiteboard_cell.find_element(By.XPATH, ".//a").get_attribute("href"),
             "http://example.com/",
         )
 
     def cell(self, job, column):
-        return self.browser.find_element_by_xpath(
-            '//div[@id="grid"]/table/tbody/tr[td[1]/a/text()="%s"]/td[%d]' % (job.t_id, column)
+        return self.browser.find_element(
+            By.XPATH,
+            '//div[@id="grid"]/table/tbody/tr[td[1]/a/text()="%s"]/td[%d]' % (job.t_id, column),
         )
 
     def go_to_job(self, job):
@@ -1267,7 +1295,7 @@ class TestJobsGrid(WebDriverTestCase):
             job.ttasks, job.ntasks, job.ptasks = 3, 0, 1
             job.wtasks, job.ftasks, job.ktasks = 0, 1, 0
         self.go_to_job(job)
-        headers = self.browser.find_elements_by_xpath('//div[@id="grid"]/table/thead//th')
+        headers = self.browser.find_elements(By.XPATH, '//div[@id="grid"]/table/thead//th')
         self.assertEqual(
             [th.text for th in headers],
             ["ID", "Whiteboard", "Group", "Owner", "Progress", "Status", "Result", "Action"],
@@ -1278,13 +1306,13 @@ class TestJobsGrid(WebDriverTestCase):
             (3, group.group_name, base + "groups/%s" % group.group_name),
             (4, job.owner.user_name, "mailto:%s" % job.owner.email_address),
         ]:
-            link = self.cell(job, column).find_element_by_tag_name("a")
+            link = self.cell(job, column).find_element(By.TAG_NAME, "a")
             self.assertEqual(link.text, text)
             self.assertEqual(link.get_attribute("href"), href)
         self.assertEqual(self.cell(job, 5).text, "66%")
-        self.cell(job, 6).find_element_by_class_name("statusCompleted")
-        self.cell(job, 7).find_element_by_class_name("resultPass")
-        links = self.cell(job, 8).find_elements_by_tag_name("a")
+        self.cell(job, 6).find_element(By.CLASS_NAME, "statusCompleted")
+        self.cell(job, 7).find_element(By.CLASS_NAME, "resultPass")
+        links = self.cell(job, 8).find_elements(By.TAG_NAME, "a")
         self.assertEqual(
             [(link.text, link.get_attribute("href")) for link in links],
             [
@@ -1315,6 +1343,6 @@ class TestJobsGrid(WebDriverTestCase):
         login(b, user=user.user_name, password="password")
         b.get(get_server_base() + "jobs/mine")
         rows = '//div[@id="grid"]/table/tbody[count(tr)=%d]'
-        b.find_element_by_xpath(rows % 50)
-        b.find_element_by_xpath('//div[contains(@class, "pagination")]//a[text()="2"]').click()
-        b.find_element_by_xpath(rows % 1)
+        b.find_element(By.XPATH, rows % 50)
+        b.find_element(By.XPATH, '//div[contains(@class, "pagination")]//a[text()="2"]').click()
+        b.find_element(By.XPATH, rows % 1)

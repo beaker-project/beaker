@@ -3,6 +3,8 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
+from selenium.webdriver.common.by import By
+
 from bkr.inttest import data_setup, get_server_base
 from bkr.inttest.server.selenium import WebDriverTestCase
 from bkr.inttest.server.webdriver_utils import login
@@ -24,8 +26,8 @@ class SystemReturnTestWD(WebDriverTestCase):
         login(b)
         b.get(get_server_base() + "view/%s" % system.fqdn)
         # "Return" button should be absent
-        b.find_element_by_xpath(
-            '//div[contains(@class, "system-quick-usage") and not(.//a[text()="Return"])]'
+        b.find_element(
+            By.XPATH, '//div[contains(@class, "system-quick-usage") and not(.//a[text()="Return"])]'
         )
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1007789
@@ -40,10 +42,11 @@ class SystemReturnTestWD(WebDriverTestCase):
 
         # Take
         b.get(get_server_base() + "view/%s" % system.fqdn)
-        b.find_element_by_link_text("Take").click()
-        b.find_element_by_xpath(
+        b.find_element(By.LINK_TEXT, "Take").click()
+        b.find_element(
+            By.XPATH,
             '//div[contains(@class, "system-quick-usage")]'
-            '//span[@class="label" and text()="Reserved"]'
+            '//span[@class="label" and text()="Reserved"]',
         )
 
         # toggle status to Automated
@@ -53,9 +56,10 @@ class SystemReturnTestWD(WebDriverTestCase):
 
         # Attempt to return
         b.get(get_server_base() + "view/%s" % system.fqdn)
-        b.find_element_by_link_text("Return").click()
-        b.find_element_by_xpath(
-            '//div[contains(@class, "system-quick-usage")]//span[@class="label" and text()="Idle"]'
+        b.find_element(By.LINK_TEXT, "Return").click()
+        b.find_element(
+            By.XPATH,
+            '//div[contains(@class, "system-quick-usage")]//span[@class="label" and text()="Idle"]',
         )
 
     def test_return_with_no_lc(self):
@@ -68,10 +72,11 @@ class SystemReturnTestWD(WebDriverTestCase):
         b = self.browser
         login(b, user.user_name, "password")
         b.get(get_server_base() + "view/%s" % system.fqdn)
-        b.find_element_by_link_text("Take").click()
-        b.find_element_by_xpath(
+        b.find_element(By.LINK_TEXT, "Take").click()
+        b.find_element(
+            By.XPATH,
             '//div[contains(@class, "system-quick-usage")]'
-            '//span[@class="label" and text()="Reserved"]'
+            '//span[@class="label" and text()="Reserved"]',
         )
 
         # Let's remove the LC
@@ -79,7 +84,8 @@ class SystemReturnTestWD(WebDriverTestCase):
             system.lc = None
 
         b.get(get_server_base() + "view/%s" % system.fqdn)
-        b.find_element_by_link_text("Return").click()
-        b.find_element_by_xpath(
-            '//div[contains(@class, "system-quick-usage")]//span[@class="label" and text()="Idle"]'
+        b.find_element(By.LINK_TEXT, "Return").click()
+        b.find_element(
+            By.XPATH,
+            '//div[contains(@class, "system-quick-usage")]//span[@class="label" and text()="Idle"]',
         )

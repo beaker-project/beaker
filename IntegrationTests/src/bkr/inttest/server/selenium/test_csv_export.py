@@ -6,6 +6,7 @@
 import csv
 
 import requests
+from selenium.webdriver.common.by import By
 
 from bkr.common.helpers import ensure_str, ensure_text
 from bkr.inttest import data_setup, get_server_base
@@ -28,7 +29,7 @@ class CSVExportTest(WebDriverTestCase):
     def get_csv(self, csv_type):
         b = self.browser
         b.get(get_server_base() + "csv/")
-        b.find_element_by_xpath('//input[@name="csv_type" and @value="%s"]' % csv_type).click()
+        b.find_element(By.XPATH, '//input[@name="csv_type" and @value="%s"]' % csv_type).click()
         # XXX We can't actually submit the form here, because the browser will
         # show us a download dialog which WebDriver can't handle. So we just
         # fetch it directly instead, re-using the browser's session cookies.
@@ -42,10 +43,10 @@ class CSVExportTest(WebDriverTestCase):
         b = self.browser
         login(b)
         b.get(get_server_base() + "csv/?csv_type=power")
-        b.find_element_by_xpath('//input[@value="power" and @checked]')
+        b.find_element(By.XPATH, '//input[@value="power" and @checked]')
         b.execute_script("$('input[value=keyvalue]').val('nonsense').click();")
-        b.find_element_by_xpath('//button[text()="Export CSV"]').click()
-        b.find_element_by_xpath('//body[contains(., "CSV type nonsense does not exist")]')
+        b.find_element(By.XPATH, '//button[text()="Export CSV"]').click()
+        b.find_element(By.XPATH, '//body[contains(., "CSV type nonsense does not exist")]')
         self.assertEqual(get_server_base() + "csv-exports/nonsense", b.current_url)
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=747767
