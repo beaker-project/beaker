@@ -96,8 +96,9 @@ class CommandQueuePoller(ProxyHelper):
         self.clear_orphaned_commands()
 
         logger.debug('Polling for queued commands')
+        known_command_ids = set(self.commands)
         for command in self.get_queued_commands():
-            if command['id'] in self.commands:
+            if command['id'] in known_command_ids:
                 # We've already seen it, ignore
                 continue
             # This command has to wait for any other existing commands against the
