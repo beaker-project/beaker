@@ -7,6 +7,7 @@ from datetime import datetime
 
 import requests
 
+from bkr.common.helpers import utcnow
 from bkr.inttest import DatabaseTestCase, data_setup, get_server_base
 from bkr.inttest.server.requests_utils import login
 from bkr.server.model import (
@@ -83,7 +84,7 @@ class SystemListHTTPTest(DatabaseTestCase):
             self.full.key_values_string.append(Key_Value_String(Key.by_name("VENDOR"), "Acme"))
             self.full.notes.append(Note(text="visible", user=self.user))
             deleted = Note(text="gone", user=self.user)
-            deleted.deleted = datetime.utcnow()
+            deleted.deleted = utcnow()
             self.full.notes.append(deleted)
             self.pool = data_setup.create_system_pool(systems=[self.full])
             data_setup.configure_system_power(self.full, power_type="drac")

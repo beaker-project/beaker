@@ -17,6 +17,7 @@ import requests
 from sqlalchemy.sql import and_
 
 from bkr.common import __version__
+from bkr.common.helpers import utcnow
 from bkr.log import log_to_stream
 from bkr.server import config
 from bkr.server.database import session
@@ -139,7 +140,7 @@ def log_delete(print_logs=False, dry=False, limit=None):
         session.begin()
         for job in Job.query.filter(Job.is_expired).limit(limit):
             logger.info("Deleting expired job %s", job.id)
-            job.deleted = datetime.datetime.now(datetime.UTC).replace(tzinfo=None)
+            job.deleted = utcnow()
         if not dry:
             session.commit()
         else:

@@ -9,6 +9,7 @@ import time
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import Select
 
+from bkr.common.helpers import utcnow
 from bkr.inttest import data_setup, get_server_base
 from bkr.inttest.server.selenium import WebDriverTestCase
 from bkr.inttest.server.webdriver_utils import (
@@ -712,7 +713,7 @@ class SystemViewTestWD(WebDriverTestCase):
     def test_removed_lab_controllers_are_not_visible(self):
         with session.begin():
             lab_controller = data_setup.create_labcontroller()
-            lab_controller.removed = datetime.datetime.utcnow()
+            lab_controller.removed = utcnow()
         b = self.browser
         login(b)
         self.go_to_system_view(tab="Essentials")

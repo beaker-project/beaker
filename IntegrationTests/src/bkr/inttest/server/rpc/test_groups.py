@@ -4,9 +4,9 @@
 # (at your option) any later version.
 
 
-import datetime
 import xmlrpc.client
 
+from bkr.common.helpers import utcnow
 from bkr.inttest import data_setup
 from bkr.inttest.server.rpc import XmlRpcTestCase
 from bkr.server.database import session
@@ -22,7 +22,7 @@ class GroupXmlRpcTest(XmlRpcTestCase):
     def test_cannot_add_deleted_account_as_member(self):
         with session.begin():
             deleted_user = data_setup.create_user()
-            deleted_user.removed = datetime.datetime.utcnow()
+            deleted_user.removed = utcnow()
         server = self.get_server()
         server.auth.login_password(self.owner.user_name, "owner")
         with self.assertRaisesRegex(xmlrpc.client.Fault, "Cannot add deleted user .* to group"):

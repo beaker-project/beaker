@@ -3,7 +3,6 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-import datetime
 import logging
 from importlib.resources import files
 
@@ -15,6 +14,7 @@ from sqlalchemy.exc import InvalidRequestError
 from sqlalchemy.orm.exc import NoResultFound
 
 from bkr.common.bexceptions import BX, BeakerException
+from bkr.common.helpers import utcnow
 from bkr.server import identity, metrics
 from bkr.server.database import session
 from bkr.server.installopts import InstallOptions
@@ -239,7 +239,7 @@ class Jobs:
                     continue  # skip it
                 if job.is_deleted:
                     continue  # skip it
-                job.deleted = datetime.datetime.utcnow()
+                job.deleted = utcnow()
                 deleted_jobs.append(job)
         else:
             # only allow people to delete their own jobs while using these kwargs
@@ -252,7 +252,7 @@ class Jobs:
             )
             query = query.filter(Job.is_finished()).filter(not_(Job.is_deleted))
             for job in query:
-                job.deleted = datetime.datetime.utcnow()
+                job.deleted = utcnow()
                 deleted_jobs.append(job)
 
         msg = "Jobs deleted"

@@ -3,10 +3,11 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-from datetime import datetime, timedelta
+from datetime import timedelta
 
 from selenium.webdriver.common.by import By
 
+from bkr.common.helpers import utcnow
 from bkr.inttest import data_setup, get_server_base
 from bkr.inttest.server.selenium import WebDriverTestCase
 from bkr.inttest.server.webdriver_utils import click_menu_item, login
@@ -37,7 +38,7 @@ class ConfigurationTest(WebDriverTestCase):
                 item,
                 value,
                 User.by_user_name(data_setup.ADMIN_USER),
-                datetime.utcnow().replace(microsecond=0) + offset,
+                utcnow().replace(microsecond=0) + offset,
             )
         )
 

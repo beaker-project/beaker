@@ -15,6 +15,7 @@ from sqlalchemy import event
 from sqlalchemy.sql import and_
 
 from bkr.common import __version__
+from bkr.common.helpers import utcnow
 from bkr.inttest import DatabaseTestCase, Process, data_setup, with_transaction
 from bkr.inttest.server.tools import run_command
 from bkr.server import config
@@ -38,9 +39,9 @@ def setUpModule():
     # been left behind from earlier tests in the run.
     with session.begin():
         for job in Job.query.filter(Job.is_expired):
-            job.deleted = datetime.datetime.utcnow()
+            job.deleted = utcnow()
         for job in Job.query.filter(and_(Job.is_deleted, Job.purged == None)):
-            job.purged = datetime.datetime.utcnow()
+            job.purged = utcnow()
 
 
 class LogDelete(DatabaseTestCase):
@@ -91,7 +92,7 @@ class LogDelete(DatabaseTestCase):
                     job_to_purge.recipesets[0].recipes[0].logs.append(
                         LogRecipe(filename="test.log")
                     )
-                    job_to_purge.deleted = datetime.datetime.utcnow()
+                    job_to_purge.deleted = utcnow()
 
         # Test with limit
         _create_jobs()
@@ -109,8 +110,8 @@ class LogDelete(DatabaseTestCase):
         # Job that is not within it's expiry time
         with session.begin():
             job_not_delete = data_setup.create_completed_job(
-                start_time=datetime.datetime.utcnow() - datetime.timedelta(days=60),
-                finish_time=datetime.datetime.utcnow() - datetime.timedelta(days=29),
+                start_time=utcnow() - datetime.timedelta(days=60),
+                finish_time=utcnow() - datetime.timedelta(days=29),
             )
             session.flush()
             r_not_delete = job_not_delete.recipesets[0].recipes[0]
@@ -130,8 +131,8 @@ class LogDelete(DatabaseTestCase):
     def test_delete_and_purge_expired(self):
         with session.begin():
             job_to_delete = data_setup.create_completed_job(
-                start_time=datetime.datetime.utcnow() - datetime.timedelta(days=60),
-                finish_time=datetime.datetime.utcnow() - datetime.timedelta(days=31),
+                start_time=utcnow() - datetime.timedelta(days=60),
+                finish_time=utcnow() - datetime.timedelta(days=31),
             )
             self.job_to_delete.owner = self.user
             job_to_delete.recipesets[0].recipes[0].logs.append(LogRecipe(filename="test.log"))
@@ -147,7 +148,7 @@ class LogDelete(DatabaseTestCase):
 
     def test_purge_deleted(self):
         with session.begin():
-            self.job_to_delete.deleted = datetime.datetime.utcnow()
+            self.job_to_delete.deleted = utcnow()
             r_ = self.job_to_delete.recipesets[0].recipes[0]
             r_.logs.append(LogRecipe(filename="test.log"))
             dir = os.path.join(r_.logspath, r_.filepath)
@@ -160,7 +161,7 @@ class LogDelete(DatabaseTestCase):
 
     def test_rendered_kickstart_is_deleted(self):
         with session.begin():
-            self.job_to_delete.deleted = datetime.datetime.utcnow()
+            self.job_to_delete.deleted = utcnow()
             recipe = self.job_to_delete.recipesets[0].recipes[0]
             ks = RenderedKickstart(kickstart="This is not a real kickstart.")
             recipe.installation.rendered_kickstart = ks
@@ -175,7 +176,7 @@ class LogDelete(DatabaseTestCase):
     # https://bugzilla.redhat.com/show_bug.cgi?id=1322700
     def test_recipe_task_result_rows_are_deleted(self):
         with session.begin():
-            self.job_to_delete.deleted = datetime.datetime.utcnow()
+            self.job_to_delete.deleted = utcnow()
             recipe = self.job_to_delete.recipesets[0].recipes[0]
             recipetask = recipe.tasks[0]
             self.assertEqual(len(recipetask.results), 1)
@@ -187,7 +188,7 @@ class LogDelete(DatabaseTestCase):
     # https://bugzilla.redhat.com/show_bug.cgi?id=1273302
     def test_deletes_old_jobs_which_never_started(self):
         with session.begin():
-            the_past = datetime.datetime.utcnow() - datetime.timedelta(days=31)
+            the_past = utcnow() - datetime.timedelta(days=31)
             cancelled_job = data_setup.create_job(queue_time=the_past)
             cancelled_job.cancel()
             cancelled_job.update_status()
@@ -260,7 +261,7 @@ class RemoteLogDeletionTest(DatabaseTestCase):
     def create_deleted_job_with_log(self, path, filename):
         with session.begin():
             job = data_setup.create_completed_job()
-            job.deleted = datetime.datetime.utcnow()
+            job.deleted = utcnow()
             session.flush()
             job.recipesets[0].recipes[0].log_server = self.log_server
             job.recipesets[0].recipes[0].logs[:] = [
@@ -304,7 +305,7 @@ class RemoteLogDeletionTest(DatabaseTestCase):
 
         with session.begin():
             job = data_setup.create_completed_job()
-            job.deleted = datetime.datetime.utcnow()
+            job.deleted = utcnow()
             recipe = job.recipesets[0].recipes[0]
 
             server = self.log_server_url + "/recipe/"

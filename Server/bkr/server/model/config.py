@@ -3,12 +3,12 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-from datetime import datetime
 
 from sqlalchemy import TEXT, Boolean, Column, DateTime, ForeignKey, Integer, Unicode
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import and_
 
+from bkr.common.helpers import utcnow
 from bkr.server import identity
 from bkr.server.bexceptions import BX
 from bkr.server.database import session
@@ -58,7 +58,7 @@ class ConfigItem(DeclarativeMappedObject):
             self.values()
             .filter(
                 and_(
-                    self.value_class.valid_from <= datetime.utcnow(),
+                    self.value_class.valid_from <= utcnow(),
                     self.value_class.config_item_id == self.id,
                 )
             )
@@ -72,7 +72,7 @@ class ConfigItem(DeclarativeMappedObject):
     def next_value(self):
         return (
             self.values()
-            .filter(self.value_class.valid_from > datetime.utcnow())
+            .filter(self.value_class.valid_from > utcnow())
             .order_by(self.value_class.valid_from.asc())
             .first()
         )
@@ -84,7 +84,7 @@ class ConfigItem(DeclarativeMappedObject):
             except AttributeError:
                 raise BX("Settings may not be changed anonymously")
         if valid_from:
-            if valid_from < datetime.utcnow():
+            if valid_from < utcnow():
                 raise BX("%s is in the past" % valid_from)
         session.add(self.value_class(self, value, user, valid_from))
 
@@ -99,10 +99,10 @@ class ConfigValueString(DeclarativeMappedObject):
         nullable=False,
     )
     config_item = relationship(ConfigItem)
-    modified = Column(DateTime, default=datetime.utcnow)
+    modified = Column(DateTime, default=utcnow)
     user_id = Column(Integer, ForeignKey("tg_user.user_id"), nullable=False)
     user = relationship("User", back_populates="config_values_string")
-    valid_from = Column(DateTime, default=datetime.utcnow)
+    valid_from = Column(DateTime, default=utcnow)
     value = Column(TEXT, nullable=True)
 
     def __init__(self, config_item, value, user, valid_from=None):
@@ -132,10 +132,10 @@ class ConfigValueInt(DeclarativeMappedObject):
         nullable=False,
     )
     config_item = relationship(ConfigItem)
-    modified = Column(DateTime, default=datetime.utcnow)
+    modified = Column(DateTime, default=utcnow)
     user_id = Column(Integer, ForeignKey("tg_user.user_id"), nullable=False)
     user = relationship("User", back_populates="config_values_int")
-    valid_from = Column(DateTime, default=datetime.utcnow)
+    valid_from = Column(DateTime, default=utcnow)
     value = Column(Integer, nullable=True)
 
     def __init__(self, config_item, value, user, valid_from=None):

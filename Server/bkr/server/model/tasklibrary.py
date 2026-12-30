@@ -7,7 +7,6 @@ import logging
 import os
 import shutil
 import subprocess
-from datetime import datetime
 from pathlib import Path
 
 import lxml.etree
@@ -21,6 +20,7 @@ from bkr.common.helpers import (
     AtomicFileReplacement,
     Flock,
     ensure_text,
+    utcnow,
 )
 from bkr.server import identity, testinfo
 from bkr.server.bexceptions import BX
@@ -359,10 +359,8 @@ class Task(DeclarativeMappedObject):
     avg_time = Column(Integer, nullable=False, default=0)
     destructive = Column(Boolean(create_constraint=False))
     nda = Column(Boolean(create_constraint=False))
-    creation_date = Column(DateTime, nullable=False, default=datetime.utcnow)
-    update_date = Column(
-        DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow
-    )
+    creation_date = Column(DateTime, nullable=False, default=utcnow)
+    update_date = Column(DateTime, nullable=False, default=utcnow, onupdate=utcnow)
     # uploader may be NULL on old tasks uploaded before Beaker tracked this
     uploader_id = Column(Integer, ForeignKey("tg_user.user_id"))
     uploader = relationship(User, back_populates="tasks")

@@ -3,7 +3,6 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-import datetime
 import logging
 import urllib.parse
 
@@ -13,6 +12,7 @@ from sqlalchemy import desc, not_
 from sqlalchemy.orm import contains_eager
 from sqlalchemy.orm.exc import NoResultFound
 
+from bkr.common.helpers import utcnow
 from bkr.server import identity, mail
 from bkr.server.app import app
 from bkr.server.bexceptions import DatabaseLookupError
@@ -475,7 +475,7 @@ def update_system(fqdn):
                 renamed = True
     if changed:
         # XXX clear checksum!?
-        system.date_modified = datetime.datetime.utcnow()
+        system.date_modified = utcnow()
     response = jsonify(system.__json__())
     if renamed:
         response.headers.add("Location", absolute_url(system.href))
@@ -505,7 +505,7 @@ def add_cc(fqdn, email):
             old=None,
             new=email,
         )
-        system.date_modified = datetime.datetime.utcnow()
+        system.date_modified = utcnow()
     return jsonify({"notify_cc": list(system.cc)})
 
 
@@ -525,7 +525,7 @@ def remove_cc(fqdn, email):
             old=email,
             new=None,
         )
-        system.date_modified = datetime.datetime.utcnow()
+        system.date_modified = utcnow()
     return jsonify({"notify_cc": list(system.cc)})
 
 
@@ -1252,7 +1252,7 @@ def update_system_note(fqdn, id):
         if "deleted" in request.json:
             if request.json["deleted"] != "now":
                 raise ValueError('"deleted" value must be "now"')
-            note.deleted = datetime.datetime.utcnow().replace(microsecond=0)
+            note.deleted = utcnow().replace(microsecond=0)
     return jsonify(note.__json__())
 
 

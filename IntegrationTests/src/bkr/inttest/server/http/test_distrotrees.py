@@ -7,6 +7,7 @@ from datetime import datetime
 
 import requests
 
+from bkr.common.helpers import utcnow
 from bkr.inttest import DatabaseTestCase, data_setup, get_server_base
 from bkr.inttest.server.requests_utils import login as requests_login
 from bkr.inttest.server.requests_utils import patch_json, post_json
@@ -280,7 +281,7 @@ class DistroTreeHTTPTest(DatabaseTestCase):
 
     def test_leaves_out_removed_lab_controllers(self):
         with session.begin():
-            self.lc.removed = datetime.utcnow()
+            self.lc.removed = utcnow()
         self.assertEqual([], self.get_locations())
 
     def test_unknown_distro_tree(self):

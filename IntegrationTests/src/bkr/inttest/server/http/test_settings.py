@@ -3,10 +3,11 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-from datetime import datetime, timedelta
+from datetime import timedelta
 
 import requests
 
+from bkr.common.helpers import utcnow
 from bkr.inttest import DatabaseTestCase, data_setup, get_server_base
 from bkr.inttest.server.requests_utils import login, post_json
 from bkr.server.model import ConfigItem, User, session
@@ -18,7 +19,7 @@ def rfc3339(value):
 
 class SettingsHTTPTest(DatabaseTestCase):
     def setUp(self):
-        self.now = datetime.utcnow().replace(microsecond=0)
+        self.now = utcnow().replace(microsecond=0)
         self.url = get_server_base() + "settings"
         with session.begin():
             self.user = data_setup.create_user(password="notadmin")

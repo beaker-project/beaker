@@ -3,12 +3,12 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-import datetime
 import re
 
 import requests
 from sqlalchemy.orm.exc import NoResultFound
 
+from bkr.common.helpers import utcnow
 from bkr.inttest import DatabaseTestCase, data_setup, get_server_base
 from bkr.inttest.server.requests_utils import login as web_login
 from bkr.inttest.server.requests_utils import patch_json, post_json
@@ -347,7 +347,7 @@ class LabControllerHTTPTest(DatabaseTestCase):
         """Verifies that a removed lab controller can be restored."""
         with session.begin():
             self.lc.disabled = True
-            self.lc.removed = datetime.datetime.utcnow()
+            self.lc.removed = utcnow()
 
         s = requests.Session()
         web_login(s)

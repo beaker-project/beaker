@@ -7,7 +7,7 @@ import logging
 import urllib.parse
 import xml.dom.minidom
 from collections import defaultdict
-from datetime import datetime, timedelta
+from datetime import timedelta
 from hashlib import md5
 
 from sqlalchemy import (
@@ -45,7 +45,7 @@ from sqlalchemy.orm.collections import attribute_mapped_collection
 from sqlalchemy.orm.exc import NoResultFound
 from sqlalchemy.sql import and_, case, func, not_, or_, select, true, update
 
-from bkr.common.helpers import ensure_binary, ensure_text
+from bkr.common.helpers import ensure_binary, ensure_text, utcnow
 from bkr.server import config, identity, mail, metrics
 from bkr.server.bexceptions import (
     BX,
@@ -113,7 +113,7 @@ class Command(DeclarativeMappedObject):
     user_id = Column(Integer, ForeignKey("tg_user.user_id"), index=True)
     user = relationship("User")
     service = Column(Unicode(100), nullable=False, index=True)
-    queue_time = Column(DateTime, nullable=False, default=datetime.utcnow, index=True)
+    queue_time = Column(DateTime, nullable=False, default=utcnow, index=True)
     # Note that commands from < 24.0 will have NULL for start_time and finish_time
     start_time = Column(DateTime, index=True)
     finish_time = Column(DateTime, index=True)
@@ -207,9 +207,9 @@ class Command(DeclarativeMappedObject):
         self.status = new_status
         # update timestamps
         if self.status == CommandStatus.running:
-            self.start_time = datetime.utcnow()
+            self.start_time = utcnow()
         if self.status in [CommandStatus.completed, CommandStatus.failed]:
-            self.finish_time = datetime.utcnow()
+            self.finish_time = utcnow()
         # update metrics counters if command has finished
         if self.status.finished:
             categories = ["all"]
@@ -248,7 +248,7 @@ class Reservation(DeclarativeMappedObject):
     system_id = Column(Integer, ForeignKey("system.id"), nullable=False)
     system = relationship("System", back_populates="reservations")
     user_id = Column(Integer, ForeignKey("tg_user.user_id"), nullable=False)
-    start_time = Column(DateTime, index=True, nullable=False, default=datetime.utcnow)
+    start_time = Column(DateTime, index=True, nullable=False, default=utcnow)
     finish_time = Column(DateTime, index=True)
     # type = 'manual' or 'recipe'
     # XXX Use Enum types
@@ -273,7 +273,7 @@ class SystemStatusDuration(DeclarativeMappedObject):
     system_id = Column(Integer, ForeignKey("system.id"), nullable=False)
     system = relationship("System", back_populates="status_durations")
     status = Column(SystemStatus.db_type(), nullable=False)
-    start_time = Column(DateTime, index=True, nullable=False, default=datetime.utcnow)
+    start_time = Column(DateTime, index=True, nullable=False, default=utcnow)
     finish_time = Column(DateTime, index=True)
 
 
@@ -312,7 +312,7 @@ class System(DeclarativeMappedObject, ActivityMixin):
     id = Column(Integer, autoincrement=True, primary_key=True)
     fqdn = Column(Unicode(255), nullable=False, unique=True)
     serial = Column(Unicode(1024))
-    date_added = Column(DateTime, default=datetime.utcnow, nullable=False)
+    date_added = Column(DateTime, default=utcnow, nullable=False)
     date_modified = Column(DateTime)
     date_lastcheckin = Column(DateTime)
     location = Column(String(255))
@@ -681,9 +681,7 @@ class System(DeclarativeMappedObject, ActivityMixin):
                 .count()
             )
         # XXX replace with actual recipe data
-        recipes = self.dyn_recipes.filter(
-            Recipe.finish_time >= datetime.utcnow() - timedelta(days=7)
-        )
+        recipes = self.dyn_recipes.filter(Recipe.finish_time >= utcnow() - timedelta(days=7))
         data["recipes_run_past_week"] = recipes.count()
         data["recipes_aborted_past_week"] = recipes.filter(
             Recipe.status == TaskStatus.aborted
@@ -1460,14 +1458,14 @@ class System(DeclarativeMappedObject, ActivityMixin):
                 new="%s/%s" % (key.key_name, value),
             )
 
-        self.date_modified = datetime.utcnow()
+        self.date_modified = utcnow()
         return 0
 
     def update(self, inventory):
         """Update Inventory"""
 
         # Update last checkin even if we don't change anything.
-        self.date_lastcheckin = datetime.utcnow()
+        self.date_lastcheckin = utcnow()
 
         md5sum = md5(ensure_binary("%s" % inventory)).hexdigest()
         if self.checksum == md5sum:
@@ -1504,7 +1502,7 @@ class System(DeclarativeMappedObject, ActivityMixin):
                     )
                 else:
                     method(inventory[key])
-        self.date_modified = datetime.utcnow()
+        self.date_modified = utcnow()
         return 0
 
     def updateHypervisor(self, hypervisor):
@@ -1944,7 +1942,7 @@ class System(DeclarativeMappedObject, ActivityMixin):
         if quiescent_period:
             activity.quiescent_period = quiescent_period
         if delay:
-            activity.delay_until = datetime.utcnow() + timedelta(seconds=delay)
+            activity.delay_until = utcnow() + timedelta(seconds=delay)
         session.add(activity)
         session.flush()
         # Force the 'command_queue' attribute to be re-loaded from the db if
@@ -1981,7 +1979,7 @@ class System(DeclarativeMappedObject, ActivityMixin):
             new="Broken",
         )
         self.status = SystemStatus.broken
-        self.date_modified = datetime.utcnow()
+        self.date_modified = utcnow()
         mail.broken_system_notify(self, reason, recipe)
 
     def suspicious_abort(self):
@@ -2110,7 +2108,7 @@ class System(DeclarativeMappedObject, ActivityMixin):
         updated = session.execute(
             update(Reservation)
             .where(Reservation.id == reservation.id, Reservation.finish_time == None)
-            .values(finish_time=datetime.utcnow())
+            .values(finish_time=utcnow())
             .execution_options(synchronize_session=False)
         )
         if updated.rowcount != 1:
@@ -2135,7 +2133,7 @@ class System(DeclarativeMappedObject, ActivityMixin):
         self.record_activity(
             user=user, service=service, action="Added", field="Note", old="", new=text
         )
-        self.date_modified = datetime.utcnow()
+        self.date_modified = utcnow()
         return note
 
     def abort_queued_commands(self, msg):
@@ -2194,7 +2192,7 @@ def add_system_status_duration(system, child, oldchild, initiator):
         return child
     # Need to close the open row using a conditional UPDATE to ensure
     # we don't race with another transaction
-    now = datetime.utcnow()
+    now = utcnow()
     if (
         session.query(SystemStatusDuration)
         .filter_by(finish_time=None, id=open_sd.id)
@@ -2953,7 +2951,7 @@ class Device(DeclarativeMappedObject):
     description = Column(String(255))
     device_class_id = Column(Integer, ForeignKey("device_class.id"), nullable=False)
     device_class = relationship(DeviceClass)
-    date_added = Column(DateTime, default=datetime.utcnow, nullable=False)
+    date_added = Column(DateTime, default=utcnow, nullable=False)
     systems = relationship(System, secondary=system_device_map, back_populates="devices")
     fw_version = Column(Unicode(241))
 
@@ -3111,7 +3109,7 @@ class Note(DeclarativeMappedObject):
     )
     user_id = Column(Integer, ForeignKey("tg_user.user_id"), index=True)
     user = relationship(User, back_populates="notes")
-    created = Column(DateTime, nullable=False, default=datetime.utcnow)
+    created = Column(DateTime, nullable=False, default=utcnow)
     text = Column(TEXT, nullable=False)
     deleted = Column(DateTime, nullable=True, default=None)
     system = relationship(System, back_populates="notes")

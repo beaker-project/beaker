@@ -3,9 +3,10 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-from datetime import datetime, timedelta
+from datetime import timedelta
 
 from bkr.common import __version__
+from bkr.common.helpers import utcnow
 from bkr.inttest import DatabaseTestCase, data_setup, with_transaction
 from bkr.inttest.server.tools import run_command
 from bkr.server.database import session
@@ -57,21 +58,19 @@ class TestUsageReminder(DatabaseTestCase):
             system_with_waiting_recipes = data_setup.create_system()
             data_setup.create_manual_reservation(
                 system_with_waiting_recipes,
-                start=datetime.utcnow() - timedelta(days=self.reservation_length),
+                start=utcnow() - timedelta(days=self.reservation_length),
                 user=self.user,
             )
             recipe = data_setup.create_recipe()
             recipe.systems[:] = [system_with_waiting_recipes]
             job = data_setup.create_job_for_recipes([recipe])
             data_setup.mark_job_queued(job)
-            job.recipesets[0].queue_time = datetime.utcnow() - timedelta(
-                hours=self.waiting_recipe_age
-            )
+            job.recipesets[0].queue_time = utcnow() - timedelta(hours=self.waiting_recipe_age)
             # system with no waiting recipes
             system_without_waiting_recipes = data_setup.create_system()
             data_setup.create_manual_reservation(
                 system_without_waiting_recipes,
-                start=datetime.utcnow() - timedelta(days=self.reservation_length),
+                start=utcnow() - timedelta(days=self.reservation_length),
                 user=self.user,
             )
         beaker_usage = BeakerUsage(
@@ -93,7 +92,7 @@ class TestUsageReminder(DatabaseTestCase):
             job = data_setup.create_job_for_recipes([recipe])
             job.owner = self.user
             data_setup.mark_job_queued(job)
-            job.recipesets[0].queue_time = datetime.utcnow() - timedelta(days=self.delayed_job_age)
+            job.recipesets[0].queue_time = utcnow() - timedelta(days=self.delayed_job_age)
             # create a job with two recipes, one Queued and one Scheduled
             # which was submitted a long time ago
             queued_recipe = data_setup.create_recipe()
@@ -110,7 +109,7 @@ class TestUsageReminder(DatabaseTestCase):
             scheduled_recipe.queue()
             scheduled_recipe.schedule()
             data_setup.mark_job_queued(job_with_multiple_recipes)
-            job_with_multiple_recipes.recipesets[0].queue_time = datetime.utcnow() - timedelta(
+            job_with_multiple_recipes.recipesets[0].queue_time = utcnow() - timedelta(
                 days=self.delayed_job_age
             )
             # create a new submmited job for just now

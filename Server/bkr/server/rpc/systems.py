@@ -7,6 +7,7 @@ import datetime
 
 from sqlalchemy import and_
 
+from bkr.common.helpers import utcnow
 from bkr.server import identity
 from bkr.server.bexceptions import BX, InsufficientSystemPermissions
 from bkr.server.database import session
@@ -300,7 +301,7 @@ class SystemsController:
         .. versionadded:: 0.6.6
         """
         if since is None:
-            since = datetime.datetime.utcnow() - datetime.timedelta(days=1)
+            since = utcnow() - datetime.timedelta(days=1)
         elif not isinstance(since, datetime.datetime):
             raise TypeError("'since' must be an XML-RPC datetime")
         system = System.by_fqdn(fqdn, identity.current.user)

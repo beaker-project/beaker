@@ -7,6 +7,7 @@ import datetime
 import xmlrpc.client
 from threading import Event, Thread
 
+from bkr.common.helpers import utcnow
 from bkr.inttest import data_setup
 from bkr.inttest.assertions import assert_datetime_within
 from bkr.inttest.server.rpc import XmlRpcTestCase
@@ -443,7 +444,7 @@ class CommandQueueXmlRpcTest(XmlRpcTestCase):
                 user=None, service="testdata", action="on", status=CommandStatus.running
             )
             command.installation = recipe.installation
-            command.queue_time = datetime.datetime.utcnow() - datetime.timedelta(days=1, minutes=1)
+            command.queue_time = utcnow() - datetime.timedelta(days=1, minutes=1)
             system.command_queue.append(command)
 
         self.server.labcontrollers.clear_running_commands("Staleness")
@@ -476,7 +477,7 @@ class CommandQueueXmlRpcTest(XmlRpcTestCase):
             recent_task, recent_command = _make_command(lc=self.lc)
             # Old command for a different LC
             other_lc = data_setup.create_labcontroller()
-            backdated = datetime.datetime.utcnow()
+            backdated = utcnow()
             backdated -= datetime.timedelta(days=1, minutes=1)
             old_task, old_command = _make_command(lc=other_lc, creation_date=backdated)
 
@@ -507,12 +508,12 @@ class CommandQueueXmlRpcTest(XmlRpcTestCase):
             assert_datetime_within(
                 completed[0].start_time,
                 tolerance=datetime.timedelta(seconds=10),
-                reference=datetime.datetime.utcnow(),
+                reference=utcnow(),
             )
             assert_datetime_within(
                 completed[0].finish_time,
                 tolerance=datetime.timedelta(seconds=10),
-                reference=datetime.datetime.utcnow(),
+                reference=utcnow(),
             )
 
     def test_automated_system_marked_broken_on_power_failure(self):
@@ -743,7 +744,7 @@ class CommandQueueXmlRpcTest(XmlRpcTestCase):
             assert_datetime_within(
                 recipe.watchdog.kill_time,
                 tolerance=datetime.timedelta(seconds=10),
-                reference=datetime.datetime.utcnow() + datetime.timedelta(seconds=3000),
+                reference=utcnow() + datetime.timedelta(seconds=3000),
             )
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1366442
@@ -767,7 +768,7 @@ class CommandQueueXmlRpcTest(XmlRpcTestCase):
             assert_datetime_within(
                 recipe.watchdog.kill_time,
                 tolerance=datetime.timedelta(seconds=10),
-                reference=datetime.datetime.utcnow() + datetime.timedelta(seconds=604800 + 1800),
+                reference=utcnow() + datetime.timedelta(seconds=604800 + 1800),
             )
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1318524
@@ -783,7 +784,7 @@ class CommandQueueXmlRpcTest(XmlRpcTestCase):
             assert_datetime_within(
                 command.start_time,
                 tolerance=datetime.timedelta(seconds=10),
-                reference=datetime.datetime.utcnow(),
+                reference=utcnow(),
             )
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1318524
@@ -800,7 +801,7 @@ class CommandQueueXmlRpcTest(XmlRpcTestCase):
             assert_datetime_within(
                 command.finish_time,
                 tolerance=datetime.timedelta(seconds=10),
-                reference=datetime.datetime.utcnow(),
+                reference=utcnow(),
             )
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1318524
@@ -817,7 +818,7 @@ class CommandQueueXmlRpcTest(XmlRpcTestCase):
             assert_datetime_within(
                 command.finish_time,
                 tolerance=datetime.timedelta(seconds=10),
-                reference=datetime.datetime.utcnow(),
+                reference=utcnow(),
             )
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1318524

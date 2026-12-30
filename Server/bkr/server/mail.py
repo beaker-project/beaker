@@ -9,12 +9,12 @@ mail methods for Beaker
 
 import logging
 import smtplib
-from datetime import datetime
 from email.mime.text import MIMEText
 from email.utils import formataddr, formatdate, make_msgid
 
 from jinja2 import Environment, PackageLoader
 
+from bkr.common.helpers import utcnow
 from bkr.server import config
 from bkr.server.util import absolute_url
 
@@ -378,7 +378,7 @@ def send_usage_reminder(user, data=None, testing=False):
     recipient = user.email_address
     subject = "[Beaker] Usage report for %s (%s)" % (
         user.user_name,
-        datetime.utcnow().strftime("%Y-%m-%d"),
+        utcnow().strftime("%Y-%m-%d"),
     )
     body = template.render(data)
     if testing:

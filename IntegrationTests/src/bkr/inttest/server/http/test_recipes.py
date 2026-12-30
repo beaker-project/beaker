@@ -3,11 +3,11 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-import datetime
 
 import lxml.etree
 import requests
 
+from bkr.common.helpers import utcnow
 from bkr.inttest import DatabaseTestCase, data_setup, get_server_base
 from bkr.inttest.server.requests_utils import login as requests_login
 from bkr.inttest.server.requests_utils import patch_json
@@ -444,7 +444,7 @@ class RecipeListHTTPTest(DatabaseTestCase):
             host = data_setup.create_recipe()
             guest = data_setup.create_guestrecipe(host=host)
             data_setup.create_job_for_recipes([host, guest])
-            self.other_recipe.recipeset.job.deleted = datetime.datetime.utcnow()
+            self.other_recipe.recipeset.job.deleted = utcnow()
         self.assertEqual(self.get_ids(q="id:%s" % guest.id), [])
         self.assertEqual(self.get_ids(q="id:%s" % self.other_recipe.id), [])
 
@@ -560,7 +560,7 @@ class RecipeTasksHTTPTest(DatabaseTestCase):
 
     def test_deleted_job_has_no_tasks(self):
         with session.begin():
-            self.job.deleted = datetime.datetime.utcnow()
+            self.job.deleted = utcnow()
         self.assertEqual(self.get_ids(), [])
 
     def test_unknown_recipe(self):

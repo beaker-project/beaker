@@ -3,7 +3,6 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-import datetime
 import logging
 
 import lxml.etree
@@ -13,6 +12,7 @@ from formencode.api import Invalid
 from formencode.variabledecode import variable_decode
 from sqlalchemy.orm.exc import NoResultFound
 
+from bkr.common.helpers import utcnow
 from bkr.server import identity
 from bkr.server.api.jobs import list_jobs
 from bkr.server.app import app
@@ -241,7 +241,7 @@ def delete_job(id):
         raise BadRequest400("Cannot delete running job")
     if job.is_deleted:
         raise Conflict409("Job has already been deleted")
-    job.deleted = datetime.datetime.utcnow()
+    job.deleted = utcnow()
     return "", 204
 
 

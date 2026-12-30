@@ -3,13 +3,13 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-import datetime
 import re
 from unittest import SkipTest
 
 import requests
 from passlib.hash import md5_crypt
 
+from bkr.common.helpers import utcnow
 from bkr.inttest import DatabaseTestCase, data_setup, get_server_base
 from bkr.inttest.server.requests_utils import login as requests_login
 from bkr.inttest.server.requests_utils import (
@@ -733,7 +733,7 @@ class UserHTTPTest(DatabaseTestCase):
     def test_unremove_account(self):
         with session.begin():
             user = data_setup.create_user()
-            user.removed = datetime.datetime.utcnow()
+            user.removed = utcnow()
         s = requests.Session()
         requests_login(s)
         response = patch_json(

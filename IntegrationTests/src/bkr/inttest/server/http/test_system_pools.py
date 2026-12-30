@@ -8,6 +8,7 @@ import datetime
 import requests
 from sqlalchemy.orm.exc import NoResultFound
 
+from bkr.common.helpers import utcnow
 from bkr.inttest import DatabaseTestCase, data_setup, get_server_base
 from bkr.inttest.server.requests_utils import login as send_login
 from bkr.inttest.server.requests_utils import patch_json, post_json, put_json
@@ -51,7 +52,7 @@ class SystemPoolHTTPTest(DatabaseTestCase):
     # https://bugzilla.redhat.com/show_bug.cgi?id=1498374
     def test_cannot_create_system_pool_owned_by_deleted_user(self):
         with session.begin():
-            self.owner.removed = datetime.datetime.utcnow()
+            self.owner.removed = utcnow()
         s = requests.Session()
         send_login(s)
         response = post_json(
@@ -129,7 +130,7 @@ class SystemPoolHTTPTest(DatabaseTestCase):
     # https://bugzilla.redhat.com/show_bug.cgi?id=1498374
     def test_cannot_change_system_pool_owner_to_deleted_user(self):
         with session.begin():
-            self.user.removed = datetime.datetime.utcnow()
+            self.user.removed = utcnow()
         s = requests.Session()
         send_login(s, user=self.owner.user_name, password="theowner")
         response = patch_json(
@@ -464,7 +465,7 @@ class SystemPoolAccessPolicyHTTPTest(DatabaseTestCase):
     def test_cannot_add_deleted_user_to_access_policy(self):
         with session.begin():
             deleted_user = data_setup.create_user()
-            deleted_user.removed = datetime.datetime.utcnow()
+            deleted_user.removed = utcnow()
             bad_rule = {"user": deleted_user.user_name, "permission": "edit"}
         s = requests.Session()
         send_login(s, user=self.owner.user_name, password="theowner")

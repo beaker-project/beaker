@@ -8,7 +8,7 @@ import random
 import re
 import string
 import urllib.parse
-from datetime import datetime, timedelta
+from datetime import timedelta
 
 import ldap
 import ldap.filter
@@ -36,7 +36,7 @@ from sqlalchemy.orm import relationship, synonym, validates
 from sqlalchemy.orm.exc import NoResultFound
 from sqlalchemy.sql import and_, not_, or_, select
 
-from bkr.common.helpers import ensure_str, ensure_text
+from bkr.common.helpers import ensure_str, ensure_text, utcnow
 from bkr.server import identity
 from bkr.server.bexceptions import BX, NoChangeException
 from bkr.server.config import get
@@ -146,7 +146,7 @@ class User(DeclarativeMappedObject, ActivityMixin):
     notify_system_loan = Column(Boolean, nullable=False, default=True)
     notify_group_membership = Column(Boolean, nullable=False, default=True)
     notify_reservesys = Column(Boolean, nullable=False, default=True)
-    created = Column(DateTime, default=datetime.utcnow)
+    created = Column(DateTime, default=utcnow)
     disabled = Column(Boolean, nullable=False, default=False)
     removed = Column(DateTime, nullable=True, default=None)
     submission_delegates = relationship(
@@ -513,7 +513,7 @@ class User(DeclarativeMappedObject, ActivityMixin):
                 self._root_password = md5_crypt.using(salt=salt).hash(password)
             else:
                 self._root_password = password
-            self.rootpw_changed = datetime.utcnow()
+            self.rootpw_changed = utcnow()
         else:
             self._root_password = None
             self.rootpw_changed = None
@@ -538,7 +538,7 @@ class User(DeclarativeMappedObject, ActivityMixin):
 
     @property
     def rootpw_expired(self):
-        if self.rootpw_expiry and self.rootpw_expiry < datetime.utcnow():
+        if self.rootpw_expiry and self.rootpw_expiry < utcnow():
             return True
         return False
 
@@ -597,7 +597,7 @@ class Group(DeclarativeMappedObject, ActivityMixin):
         default=GroupMembershipType.normal,
         index=True,
     )
-    created = Column(DateTime, default=datetime.utcnow)
+    created = Column(DateTime, default=utcnow)
     activity = relationship(GroupActivity, back_populates="object", cascade="all, delete-orphan")
     permissions = relationship(
         "Permission", back_populates="groups", secondary=group_permission_table

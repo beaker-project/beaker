@@ -7,6 +7,7 @@ from datetime import datetime
 
 import requests
 
+from bkr.common.helpers import utcnow
 from bkr.inttest import DatabaseTestCase, data_setup, get_server_base
 from bkr.inttest.server.requests_utils import login as requests_login
 from bkr.inttest.server.requests_utils import post_json
@@ -291,7 +292,7 @@ class DistroExecutedTasksHTTPTest(DatabaseTestCase):
 
     def test_leaves_out_deleted_jobs(self):
         with session.begin():
-            self.done.recipeset.job.deleted = datetime.utcnow()
+            self.done.recipeset.job.deleted = utcnow()
         self.assertEqual([self.running.tasks[0].id], self.get_ids())
 
     def test_filters(self):

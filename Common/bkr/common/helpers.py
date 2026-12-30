@@ -6,11 +6,17 @@
 import fcntl
 import os
 import tempfile
+from datetime import UTC, datetime
 from importlib.util import module_from_spec, spec_from_file_location
 from logging import getLogger
 from threading import Event, Thread
 
 log = getLogger(__name__)
+
+
+def utcnow():
+    """Return the current time in UTC, without a time zone."""
+    return datetime.now(UTC).replace(tzinfo=None)
 
 
 class RepeatTimer(Thread):

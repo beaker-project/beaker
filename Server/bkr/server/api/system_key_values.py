@@ -3,11 +3,11 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-from datetime import datetime
 
 from flask import jsonify, request
 from sqlalchemy.orm.exc import NoResultFound
 
+from bkr.common.helpers import utcnow
 from bkr.server import identity
 from bkr.server.api.systems import get_editable_system, get_system_by_fqdn
 from bkr.server.app import app
@@ -72,7 +72,7 @@ def _record_change(system, action, old="", new=""):
         old=old,
         new=new,
     )
-    system.date_modified = datetime.utcnow()
+    system.date_modified = utcnow()
 
 
 @app.route("/systems/<fqdn>/key-values/", methods=["GET"])

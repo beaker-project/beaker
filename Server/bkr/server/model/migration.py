@@ -3,7 +3,6 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-import datetime
 import logging
 import os.path
 from importlib.resources import files
@@ -11,7 +10,7 @@ from importlib.resources import files
 from sqlalchemy import Column, DateTime, Integer, Unicode
 from sqlalchemy.orm.exc import NoResultFound
 
-from bkr.common.helpers import load_source
+from bkr.common.helpers import load_source, utcnow
 from bkr.server.database import session
 
 from .base import DeclarativeMappedObject
@@ -77,6 +76,6 @@ class DataMigration(DeclarativeMappedObject):
         return self.finish_time is not None
 
     def mark_as_finished(self):
-        self.finish_time = datetime.datetime.utcnow()
+        self.finish_time = utcnow()
         session.add(self)
         session.flush()

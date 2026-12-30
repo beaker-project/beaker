@@ -6,6 +6,7 @@
 import datetime
 import xmlrpc.client
 
+from bkr.common.helpers import utcnow
 from bkr.inttest import data_setup, with_transaction
 from bkr.inttest.assertions import assert_datetime_within, assert_durations_not_overlapping
 from bkr.inttest.server.rpc import XmlRpcTestCase
@@ -184,7 +185,7 @@ class ReleaseSystemXmlRpcTest(XmlRpcTestCase):
             assert_datetime_within(
                 system.reservations[0].finish_time,
                 tolerance=datetime.timedelta(seconds=10),
-                reference=datetime.datetime.utcnow(),
+                reference=utcnow(),
             )
             assert_durations_not_overlapping(system.reservations)
             released_activity = system.activity[0]
@@ -503,7 +504,7 @@ class SystemProvisionXmlRpcTest(XmlRpcTestCase):
         user = system.user
         with session.begin():
             user.root_password = "gyfrinachol"
-            user.rootpw_changed = datetime.datetime.utcnow() - datetime.timedelta(days=99)
+            user.rootpw_changed = utcnow() - datetime.timedelta(days=99)
             ConfigItem.by_name("root_password_validity").set(
                 90, user=User.by_user_name(data_setup.ADMIN_USER)
             )
@@ -972,7 +973,7 @@ class SystemHistoryXmlRpcTest(XmlRpcTestCase):
         assert_datetime_within(
             result[0]["created"],
             datetime.timedelta(seconds=5),
-            reference=datetime.datetime.utcnow(),
+            reference=utcnow(),
         )
         self.assertEqual(result[0]["user"], owner.user_name)
         self.assertEqual(result[0]["service"], "WEBUI")

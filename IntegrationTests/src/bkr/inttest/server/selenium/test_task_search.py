@@ -8,6 +8,7 @@ import urllib.parse
 
 from selenium.webdriver.common.by import By
 
+from bkr.common.helpers import utcnow
 from bkr.inttest import data_setup, get_server_base
 from bkr.inttest.server.selenium import WebDriverTestCase
 from bkr.inttest.server.webdriver_utils import check_task_search_results, search_systems_grid
@@ -252,7 +253,7 @@ class ExecutedTasksTest(WebDriverTestCase):
         self.go_to_task(task)
         self.assert_grid_shows(recipes[0].tasks[0], recipes[1].tasks[0])
         with session.begin():
-            jobs[0].deleted = datetime.datetime.utcnow()
+            jobs[0].deleted = utcnow()
         self.go_to_task(task)
         self.assert_grid_shows(recipes[1].tasks[0])
 

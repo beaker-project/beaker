@@ -4,13 +4,12 @@
 # (at your option) any later version.
 
 import csv
-import datetime
 import io
 import logging
 
 from sqlalchemy.exc import InvalidRequestError
 
-from bkr.common.helpers import ensure_str
+from bkr.common.helpers import ensure_str, utcnow
 from bkr.server import identity
 from bkr.server.database import session
 from bkr.server.model import (
@@ -183,7 +182,7 @@ class CSV:
             # Remove csv_type now that we know what we want to do.
             data.pop("csv_type")
             csv_types[csv_type]._from_csv(system, data, csv_type, log)
-            system.date_modified = datetime.datetime.utcnow()
+            system.date_modified = utcnow()
         else:
             raise ValueError("Invalid csv_type %s" % data["csv_type"])
 

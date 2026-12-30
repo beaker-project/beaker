@@ -5,6 +5,7 @@
 
 import datetime
 
+from bkr.common.helpers import utcnow
 from bkr.inttest import data_setup
 from bkr.inttest.assertions import assert_datetime_within
 from bkr.inttest.server.rpc import XmlRpcTestCase
@@ -41,11 +42,11 @@ class RecipesXmlRpcTest(XmlRpcTestCase):
     def test_by_log_server_skips_recently_completed_recipes(self):
         with session.begin():
             recently_completed = data_setup.create_completed_job(
-                lab_controller=self.lc, finish_time=datetime.datetime.utcnow()
+                lab_controller=self.lc, finish_time=utcnow()
             )
             completed_yesterday = data_setup.create_completed_job(
                 lab_controller=self.lc,
-                finish_time=datetime.datetime.utcnow() - datetime.timedelta(days=1),
+                finish_time=utcnow() - datetime.timedelta(days=1),
             )
         result = self.server.recipes.by_log_server(self.lc.fqdn)
         self.assertEqual(result, [completed_yesterday.recipesets[0].recipes[0].id])
@@ -55,9 +56,9 @@ class RecipesXmlRpcTest(XmlRpcTestCase):
         with session.begin():
             job = data_setup.create_completed_job(
                 lab_controller=self.lc,
-                finish_time=datetime.datetime.utcnow() - datetime.timedelta(minutes=2),
+                finish_time=utcnow() - datetime.timedelta(minutes=2),
             )
-            job.deleted = datetime.datetime.utcnow()
+            job.deleted = utcnow()
         result = self.server.recipes.by_log_server(self.lc.fqdn)
         self.assertEqual(result, [])
 
@@ -104,12 +105,12 @@ class RecipesXmlRpcTest(XmlRpcTestCase):
             assert_datetime_within(
                 recipe.installation.install_started,
                 tolerance=datetime.timedelta(seconds=10),
-                reference=datetime.datetime.utcnow(),
+                reference=utcnow(),
             )
             assert_datetime_within(
                 recipe.watchdog.kill_time,
                 tolerance=datetime.timedelta(seconds=10),
-                reference=datetime.datetime.utcnow() + datetime.timedelta(hours=3),
+                reference=utcnow() + datetime.timedelta(hours=3),
             )
 
     def test_change_files(self):

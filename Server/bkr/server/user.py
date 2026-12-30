@@ -4,13 +4,13 @@
 # (at your option) any later version.
 
 import logging
-from datetime import datetime
 
 from flask import jsonify, render_template, request
 from flask import redirect as flask_redirect
 from sqlalchemy import not_
 
 from bkr.common.bexceptions import BX
+from bkr.common.helpers import utcnow
 from bkr.server import config, dynamic_virt, identity
 from bkr.server.app import app
 from bkr.server.bexceptions import NoChangeException
@@ -95,7 +95,7 @@ def _remove(user, method, **kw):
         if not group.membership_type == GroupMembershipType.inverted:
             group.remove_member(user=user, agent=identity.current.user, service=method)
     # Finally remove the user
-    user.removed = datetime.utcnow()
+    user.removed = utcnow()
 
 
 def _unremove(user):
@@ -370,11 +370,11 @@ def prefs():
     rootpw = ConfigItem.by_name("root_password")
     rootpw_values = (
         rootpw.values()
-        .filter(rootpw.value_class.valid_from > datetime.utcnow())
+        .filter(rootpw.value_class.valid_from > utcnow())
         .order_by(rootpw.value_class.valid_from.desc())
         .all()
         + rootpw.values()
-        .filter(rootpw.value_class.valid_from <= datetime.utcnow())
+        .filter(rootpw.value_class.valid_from <= utcnow())
         .order_by(rootpw.value_class.valid_from.desc())[:5]
     )
     return render_template(
