@@ -1,8 +1,7 @@
 import os
-import six
 extensions = ['sphinx.ext.autodoc', 'sphinx.ext.intersphinx', 'sphinx.ext.todo',
     'sphinx.ext.extlinks']
-with_server = six.PY2 or os.environ.get('BKR_SERVER') == '1'
+with_server = os.environ.get('BKR_SERVER') == '1'
 if with_server:
     extensions += ['sphinxcontrib.httpdomain', 'sphinxcontrib.autohttp.flask']
 master_doc = 'index'

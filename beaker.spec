@@ -1,19 +1,7 @@
-%if 0%{?fedora} || 0%{?rhel} >= 8
-%bcond_without python3
-%else
-%bcond_with python3
-%endif
-
-%if %{without python3} || 0%{?rhel} == 9
+%if 0%{?rhel} == 9
 %bcond_without server
 %else
 %bcond_with server
-%endif
-
-%if %{with python3}
-%global server_sitelib %{python3_sitelib}
-%else
-%global server_sitelib %{python2_sitelib}
 %endif
 
 %global _lc_services beaker-proxy beaker-provision beaker-watchdog beaker-transfer
@@ -54,21 +42,12 @@ Source15:       https://github.com/jsmreese/moment-duration-format/archive/8d0bf
 
 BuildArch:      noarch
 BuildRequires:  make
-%if %{with python3}
 BuildRequires:  python3-setuptools
 BuildRequires:  python3-pytest
 BuildRequires:  python3-devel
 BuildRequires:  python3-docutils
 BuildRequires:  python3-sphinx
 BuildRequires:  python3-six
-%else
-BuildRequires:  python-setuptools
-BuildRequires:  python-nose >= 0.10
-BuildRequires:  python-mock
-BuildRequires:  python2-devel
-BuildRequires:  python-gssapi
-BuildRequires:  python-six
-%endif
 
 %package common
 Summary:        Common components for Beaker packages
@@ -76,7 +55,6 @@ Group:          Applications/Internet
 Provides:       %{name} = %{version}-%{release}
 Obsoletes:      %{name} < 0.17.0-1
 
-%if %{with python3}
 %package client
 Summary:        Command-line client for interacting with Beaker
 Group:          Applications/Internet
@@ -99,9 +77,7 @@ Requires:       python3-prettytable
 Requires:       python3-jinja2
 # beaker-wizard was moved from rhts-devel to here in 4.52
 Conflicts:      rhts-devel < 4.52
-%endif
 
-%if %{with python3}
 %if 0%{?rhel} >= 9
 BuildRequires:  createrepo_c
 BuildRequires:  ipxe-bootimgs
@@ -131,7 +107,6 @@ BuildRequires:  python3-formencode
 %if %{with server}
 BuildRequires:  python3-sphinxcontrib-httpdomain
 %endif
-%endif
 
 %if %{with server}
 %package server
@@ -152,7 +127,6 @@ Requires:       intltool
 Requires:       crontabs
 Requires:       httpd
 Requires:       dnf
-%if %{with python3}
 Requires:       (syslinux if glibc(x86-64))
 Requires:       python3-mod_wsgi
 Requires:       python3-lesscpy
@@ -184,55 +158,6 @@ Requires:       python3-setuptools
 Requires:       python3-simplejson
 Requires:       python3-six
 Requires:       python3-sqlalchemy
-%else
-Requires:       syslinux
-Requires:       mod_wsgi
-Requires:       nodejs-less >= 1.7, nodejs-less <= 2.0
-Requires:       /usr/bin/cssmin
-Requires:       /usr/bin/uglifyjs
-BuildRequires:  python-requests
-BuildRequires:  python-configobj
-BuildRequires:  python-formencode
-BuildRequires:  python-sqlalchemy >= 0.9
-BuildRequires:  python-lxml
-BuildRequires:  python-ldap
-BuildRequires:  python-rdflib >= 3.2.0
-BuildRequires:  python-isodate
-BuildRequires:  python-pwquality
-BuildRequires:  rpm-python
-BuildRequires:  python-netaddr
-BuildRequires:  python-itsdangerous
-BuildRequires:  python-decorator
-BuildRequires:  python-flask
-BuildRequires:  python-simplejson
-BuildRequires:  python-passlib
-BuildRequires:  python-alembic
-BuildRequires:  python-daemon
-BuildRequires:  python-futures
-Requires:       python-configobj
-Requires:       python-formencode
-Requires:       python-sqlalchemy >= 0.9
-Requires:       python-decorator
-Requires:       python-lxml
-Requires:       python-ldap
-Requires:       python-rdflib >= 3.2.0
-Requires:       python-isodate
-Requires:       python-daemon
-Requires:       python-lockfile >= 0.9
-Requires:       python-gssapi
-Requires:       python-pwquality
-Requires:       python-jinja2
-Requires:       python-netaddr
-Requires:       python-requests >= 1.0
-Requires:       python-requests-kerberos
-Requires:       python-itsdangerous
-Requires:       python-decorator
-Requires:       python-flask
-Requires:       python-simplejson
-Requires:       python-passlib
-Requires:       python-alembic
-Requires:       python-futures
-%endif
 BuildRequires:  systemd
 BuildRequires:  pkgconfig(systemd)
 Requires:       systemd-units
@@ -251,7 +176,6 @@ Requires:       /usr/bin/Xvfb
 Requires:       lsof
 Requires:       openldap-servers
 Requires:       nss_wrapper
-%if %{with python3}
 Requires:       %{name}-client = %{version}-%{release}
 Requires:       %{name}-lab-controller = %{version}-%{release}
 Requires:       chromedriver
@@ -260,25 +184,8 @@ Requires:       python3-pytest
 Requires:       python3-requests
 Requires:       python3-requests-kerberos
 Requires:       python3-selenium
-%else
-Requires:       firefox
-# old style Python package names
-Requires:       python-nose >= 0.10
-%if 0%{?rhel}
-Requires:       selenium-python >= 2.12
-%else
-Requires:       python-selenium >= 2.12
-%endif
-Requires:       python-requests >= 1.0
-Requires:       python-requests-kerberos
-Requires:       python-gunicorn
-Requires:       python-mock
-# Workaround for https://bugzilla.redhat.com/show_bug.cgi?id=1358533
-Requires:       python-cssselect
-%endif
 %endif
 
-%if %{with python3}
 %package lab-controller
 Summary:           Daemons for controlling a Beaker lab
 Group:             Applications/Internet
@@ -326,7 +233,6 @@ Group:          Applications/Internet
 Requires:       %{name}-common = %{version}-%{release}
 Requires:       %{name}-lab-controller = %{version}-%{release}
 Requires:       %{name}-client = %{version}-%{release}
-%endif
 
 %description
 Beaker is a full stack software and hardware integration testing system, with
@@ -335,11 +241,9 @@ the ability to manage a globally distributed network of test labs.
 %description common
 Python modules which are used by other Beaker packages.
 
-%if %{with python3}
 %description client
 The bkr client is a command-line tool for interacting with Beaker servers. You
 can use it to submit Beaker jobs, fetch results, and perform many other tasks.
-%endif
 
 %if %{with server}
 %description server
@@ -357,7 +261,6 @@ This package contains integration tests for Beaker, which require a running
 database and Beaker server.
 %endif
 
-%if %{with python3}
 %description lab-controller
 The lab controller daemons connect to a central Beaker server in order to
 manage a local lab of test systems.
@@ -372,7 +275,6 @@ The daemons and associated lab controller tools:
 addDistro.sh can be called after distros have been imported into Beaker. You
 can install this on your lab controller to automatically launch jobs against
 newly imported distros.
-%endif
 
 %prep
 %setup -q -n %{name}-%{name}-%{upstream_version}
@@ -393,17 +295,10 @@ tar -C Server/assets/marked --strip-components=1 -xzf %{SOURCE14}
 tar -C Server/assets/moment-duration-format --strip-components=1 -xzf %{SOURCE15}
 
 %build
-export BKR_PY3=%{with python3}
 export BKR_SERVER=%{with server}
 make
 
 %install
-# RHEL 8 python3-nose removed unversioned executables
-%if 0%{?rhel} >= 8
-ln -sf %{_bindir}/nosetests-%{python3_version} %{buildroot}/nosetests-3
-%endif
-
-export BKR_PY3=%{with python3}
 export BKR_SERVER=%{with server}
 DESTDIR=%{buildroot} make install
 
@@ -414,15 +309,8 @@ install -m0644 Server/logrotate.d/beaker %{buildroot}/%{_sysconfdir}/logrotate.d
 %endif
 
 %check
-%if 0%{?rhel} >= 8
-export PATH=%{buildroot}:$PATH
-%endif
-export BKR_PY3=%{with python3}
 export BKR_SERVER=%{with server}
 make check
-%if 0%{?rhel} >= 8
-unlink %{buildroot}/nosetests-3
-%endif
 
 %if %{with server}
 %post server
@@ -436,7 +324,6 @@ chmod go-w %{_localstatedir}/log/%{name}/*.log >/dev/null 2>&1 || :
 /sbin/service rsyslog condrestart >/dev/null 2>&1 || :
 %endif
 
-%if %{with python3}
 %post lab-controller
 %systemd_post %{_lc_services}
 
@@ -446,53 +333,38 @@ chown root:root %{_localstatedir}/log/%{name}/*.log >/dev/null 2>&1 || :
 chmod go-w %{_localstatedir}/log/%{name}/*.log >/dev/null 2>&1 || :
 # Restart rsyslog so that it notices the config which we ship
 /sbin/service rsyslog condrestart >/dev/null 2>&1 || :
-%endif
 
 %if %{with server}
 %postun server
 %systemd_postun_with_restart beakerd.service
 %endif
 
-%if %{with python3}
 %postun lab-controller
 %systemd_postun_with_restart %{_lc_services}
-%endif
 
 %if %{with server}
 %preun server
 %systemd_preun beakerd.service
 %endif
 
-%if %{with python3}
 %preun lab-controller
 %systemd_preun %{_lc_services}
-%endif
 
 %files common
-%if %{with python3}
 %dir %{python3_sitelib}/bkr/
 %{python3_sitelib}/bkr/__init__.py*
 %{python3_sitelib}/bkr/common/
 %{python3_sitelib}/bkr/log.py*
 %{python3_sitelib}/bkr/__pycache__/*
 %{python3_sitelib}/%{name}_common-*.egg-info/
-%else
-%dir %{python2_sitelib}/bkr/
-%{python2_sitelib}/bkr/__init__.py*
-%{python2_sitelib}/bkr/common/
-%{python2_sitelib}/bkr/log.py*
-%{python2_sitelib}/beaker_common-*.egg-info/
-%endif
 %doc COPYING
 
 %if %{with server}
 %files server
 %dir %{_sysconfdir}/%{name}
-%if %{with python3}
 %doc documentation/_build/text/whats-new/
-%endif
-%{server_sitelib}/bkr/server/
-%{server_sitelib}/beaker_server-*.egg-info/
+%{python3_sitelib}/bkr/server/
+%{python3_sitelib}/beaker_server-*.egg-info/
 %{_bindir}/beaker-init
 %{_bindir}/beaker-usage-reminder
 %{_bindir}/beaker-log-delete
@@ -502,13 +374,11 @@ chmod go-w %{_localstatedir}/log/%{name}/*.log >/dev/null 2>&1 || :
 %{_bindir}/beaker-refresh-ldap
 %{_bindir}/beaker-create-kickstart
 %{_bindir}/beaker-create-ipxe-image
-%if %{with python3}
 %{_mandir}/man8/beaker-create-ipxe-image.8.gz
 %{_mandir}/man8/beaker-create-kickstart.8.gz
 %{_mandir}/man8/beaker-init.8.gz
 %{_mandir}/man8/beaker-repo-update.8.gz
 %{_mandir}/man8/beaker-usage-reminder.8.gz
-%endif
 
 %{_unitdir}/beakerd.service
 %attr(0644,apache,apache) %{_tmpfilesdir}/beaker-server.conf
@@ -534,12 +404,11 @@ chmod go-w %{_localstatedir}/log/%{name}/*.log >/dev/null 2>&1 || :
 
 %if %{with server}
 %files integration-tests
-%{server_sitelib}/bkr/inttest/
-%{server_sitelib}/beaker_integration_tests-*.egg-info/
+%{python3_sitelib}/bkr/inttest/
+%{python3_sitelib}/beaker_integration_tests-*.egg-info/
 %{_datadir}/beaker-integration-tests
 %endif
 
-%if %{with python3}
 %files client
 %dir %{_sysconfdir}/%{name}
 %doc Client/client.conf.example
@@ -591,6 +460,5 @@ chmod go-w %{_localstatedir}/log/%{name}/*.log >/dev/null 2>&1 || :
 %files lab-controller-addDistro
 %{_var}/lib/%{name}/addDistro.sh
 %{_var}/lib/%{name}/addDistro.d/*
-%endif
 
 %changelog

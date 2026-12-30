@@ -198,7 +198,6 @@ setup(
         'Programming Language :: Python',
         'License :: OSI Approved :: GNU General Public License (GPL)',
     ],
-    test_suite='nose.collector',
     entry_points = {
         'console_scripts': (
             'beaker-init = bkr.server.tools.init:main',

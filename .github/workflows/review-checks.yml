@@ -18,7 +18,6 @@ jobs:
     container:
       image: quay.io/centos/centos:stream9
     env:
-      BKR_PY3: 1
       BKR_SERVER: 1
     steps:
     - name: Install utils
@@ -40,80 +39,6 @@ jobs:
         path: /home/runner/work/html
 
   integration-tests:
-    runs-on: ubuntu-latest
-    env:
-      MYSQL_USER: beaker
-      MYSQL_PASSWORD: beaker
-      MYSQL_ROOT_PASSWORD: toor
-    strategy:
-      fail-fast: false
-      matrix:
-        test-target: ["bkr.inttest.server"]
-    container:
-      image: ghcr.io/beaker-project/beaker/test-py2:latest
-      options: --init
-      volumes:
-        - /node24217:/node24217:rw,rshared
-        - /node24217:/__e/node24:ro,rshared
-    services:
-      database:
-        image: mariadb:10-ubi
-        env:
-          MYSQL_USER: ${{ env.MYSQL_USER }}
-          MYSQL_PASSWORD: ${{ env.MYSQL_PASSWORD }}
-          MYSQL_ROOT_PASSWORD: ${{ env.MYSQL_ROOT_PASSWORD }}
-        ports:
-          - 3306
-    steps:
-      - name: Fetch Node 24
-        run: |
-          curl -LO https://unofficial-builds.nodejs.org/download/release/v24.24.0/node-v24.24.0-linux-x64-glibc-217.tar.xz
-          tar -xf node-v24.24.0-linux-x64-glibc-217.tar.xz --strip-components 1 -C /node24217
-      - name: Checkout
-        uses: actions/checkout@v7
-
-      - name: Checkout submodules
-        run: |
-          git config --global --add safe.directory '*'
-          for i in 1 2 3; do
-            timeout 120 git submodule update --init --recursive && break
-          done
-
-      - name: Wait for database
-        run: |
-          for i in $(seq 1 60); do
-            mysql -uroot -p${{ env.MYSQL_ROOT_PASSWORD }} -h database -e 'SELECT 1' >/dev/null 2>&1 && break
-            echo "waiting for database ($i/60)"; sleep 2
-          done
-      - name: Configure database for testing
-        run: |
-          cat <<EOT > init.sql
-          CREATE DATABASE beaker_test;
-          CREATE DATABASE beaker_migration_test;
-          GRANT ALL PRIVILEGES ON beaker_test.* TO 'beaker'@'%';
-          GRANT ALL PRIVILEGES ON beaker_migration_test.* TO 'beaker'@'%';
-          SET GLOBAL max_allowed_packet=1073741824;
-          SET GLOBAL character_set_server=utf8;
-          EOT
-
-          mysql -uroot -p${{ env.MYSQL_ROOT_PASSWORD }} -h database < init.sql
-          sed -i 's/@localhost/@database/g' IntegrationTests/server-test.cfg
-
-      - name: Update version
-        run: |
-          # Update the version in common/__init__.py, as this file is used in the application and tests to determine the version
-          current_version=$(grep -oE "__version__ = '[^']+'" Common/bkr/common/__init__.py | cut -d "'" -f 2)
-          new_version="$current_version.git.$(git rev-parse --short HEAD)"
-          sed -i "s/__version__ = '$current_version'/__version__ = '$new_version'/" Common/bkr/common/__init__.py
-
-      - name: Run integration tests for ${{ matrix.test-target }}
-        run: |
-          pushd IntegrationTests
-          # Disable Selenium tests until we have plan for selenium driver + firefox
-          rm -rf src/bkr/inttest/server/selenium
-          ./run-tests.sh -v ${{ matrix.test-target }}
-
-  integration-tests-py3:
     runs-on: ubuntu-latest
     env:
       MYSQL_USER: beaker
@@ -164,25 +89,21 @@ jobs:
           current_version=$(grep -oE "__version__ = '[^']+'" Common/bkr/common/__init__.py | cut -d "'" -f 2)
           new_version="$current_version.git.${GITHUB_SHA::7}"
           sed -i "s/__version__ = '$current_version'/__version__ = '$new_version'/" Common/bkr/common/__init__.py
-      - name: Run integration tests for ${{ matrix.test-target }} (Python 3)
+      - name: Run integration tests for ${{ matrix.test-target }}
         run: |
           pushd IntegrationTests
           rm -rf src/bkr/inttest/server/selenium
-          BKR_PY3=1 ./run-tests.sh -v ${{ matrix.test-target }}
+          ./run-tests.sh -v ${{ matrix.test-target }}
 
   unit-tests:
     runs-on: ubuntu-latest
     container:
       image: ${{ matrix.os-target.name }}
       options: --init
-      volumes:
-        - /node24217:/node24217:rw,rshared
-        - /node24217:/__e/node24:ro,rshared
     strategy:
       fail-fast: false
       matrix:
         os-target:
-          - name: centos:7
           - name: quay.io/fedora/fedora:rawhide
           - name: quay.io/fedora/fedora:44
           - name: quay.io/centos/centos:stream9
@@ -192,21 +113,6 @@ jobs:
             additional_repos: "crb"
             additional_packages: "epel-release"
     steps:
-      - name: Fixup CentOS repo files
-        if: matrix.os-target.name == 'centos:7'
-        run: |
-          sed -i s/mirror.centos.org/vault.centos.org/g /etc/yum.repos.d/*.repo
-          sed -i s/^#.*baseurl=http/baseurl=http/g /etc/yum.repos.d/*.repo
-          sed -i s/^mirrorlist=http/#mirrorlist=http/g /etc/yum.repos.d/*.repo
-      - name: Fetch Node 24
-        run: |
-          yum install xz -y
-          curl -LO https://unofficial-builds.nodejs.org/download/release/v24.24.0/node-v24.24.0-linux-x64-glibc-217.tar.xz
-          tar -xf node-v24.24.0-linux-x64-glibc-217.tar.xz --strip-components 1 -C /node24217
-      - name: Set BKR_PY3 environment variable
-        run: echo "BKR_PY3=1" >> $GITHUB_ENV
-        if: matrix.os-target.name != 'centos:7'
-
       - name: Install DNF and plugins
         run: yum install -y dnf 'dnf-command(builddep)' 'dnf-command(config-manager)'
 
@@ -226,10 +132,6 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
-      - name: Add Beaker Server YUM repository
-        if: matrix.os-target.name == 'centos:7'
-        run: |
-          curl -o /etc/yum.repos.d/beaker-server.repo https://beaker-project.org/yum/beaker-server-RedHatEnterpriseLinux.repo
       # Build dependencies must be sufficient, the same is done during RPM build
       - name: Install Beaker dependency from specfile
         id: dependencies
@@ -237,138 +139,18 @@ jobs:
           dnf builddep -y --disablerepo=fedora-cisco-openh264 *.spec
       - name: Run Common unit tests
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
-        run: |
-          pushd Common
-          ./run-tests.sh
+        run: make -C Common check
       - name: Run Client unit tests
-        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' && matrix.os-target.name != 'centos:7' }}
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
         run: make -C Client check
       - name: Run LabController unit tests
-        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' && matrix.os-target.name != 'centos:7' }}
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
         run: make -C LabController check
       - name: Run Server unit tests
-        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' && contains(fromJSON('["centos:7", "quay.io/centos/centos:stream9"]'), matrix.os-target.name) }}
-        run: |
-          pushd Server
-          ./run-tests.sh
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' && matrix.os-target.name == 'quay.io/centos/centos:stream9' }}
+        run: make -C Server check
 
   selenium-integration-tests:
-    runs-on: ubuntu-latest
-    env:
-      MYSQL_USER: beaker
-      MYSQL_PASSWORD: beaker
-      MYSQL_ROOT_PASSWORD: toor
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [0, 1, 2, 3, 4, 5]
-    container:
-      image: ghcr.io/beaker-project/beaker/test-py2:latest
-      options: --init
-      volumes:
-        - /node24217:/node24217:rw,rshared
-        - /node24217:/__e/node24:ro,rshared
-    services:
-      database:
-        image: mariadb:10-ubi
-        env:
-          MYSQL_USER: ${{ env.MYSQL_USER }}
-          MYSQL_PASSWORD: ${{ env.MYSQL_PASSWORD }}
-          MYSQL_ROOT_PASSWORD: ${{ env.MYSQL_ROOT_PASSWORD }}
-        ports:
-          - 3306
-    steps:
-      - name: Fetch Node 24
-        run: |
-          curl -LO https://unofficial-builds.nodejs.org/download/release/v24.24.0/node-v24.24.0-linux-x64-glibc-217.tar.xz
-          tar -xf node-v24.24.0-linux-x64-glibc-217.tar.xz --strip-components 1 -C /node24217
-      - name: Checkout
-        uses: actions/checkout@v7
-
-      - name: Checkout submodules
-        run: |
-          git config --global --add safe.directory '*'
-          for i in 1 2 3; do
-            timeout 120 git submodule update --init --recursive && break
-          done
-
-      - name: Wait for database
-        run: |
-          for i in $(seq 1 60); do
-            mysql -uroot -p${{ env.MYSQL_ROOT_PASSWORD }} -h database -e 'SELECT 1' >/dev/null 2>&1 && break
-            echo "waiting for database ($i/60)"; sleep 2
-          done
-      - name: Configure database for testing
-        run: |
-          cat <<EOT > init.sql
-          CREATE DATABASE beaker_test;
-          CREATE DATABASE beaker_migration_test;
-          GRANT ALL PRIVILEGES ON beaker_test.* TO 'beaker'@'%';
-          GRANT ALL PRIVILEGES ON beaker_migration_test.* TO 'beaker'@'%';
-          SET GLOBAL max_allowed_packet=1073741824;
-          SET GLOBAL character_set_server=utf8;
-          EOT
-
-          mysql -uroot -p${{ env.MYSQL_ROOT_PASSWORD }} -h database < init.sql
-          sed -i 's/@localhost/@database/g' IntegrationTests/server-test.cfg
-
-      - name: Update version
-        run: |
-          current_version=$(grep -oE "__version__ = '[^']+'" Common/bkr/common/__init__.py | cut -d "'" -f 2)
-          new_version="$current_version.git.$(git rev-parse --short HEAD)"
-          sed -i "s/__version__ = '$current_version'/__version__ = '$new_version'/" Common/bkr/common/__init__.py
-
-      - name: Smoke test Firefox
-        continue-on-error: true
-        run: |
-          export DISPLAY=:99
-          Xvfb :99 -screen 0 1280x1024x24 -displayfd 1 >/tmp/xvfb.display 2>/tmp/xvfb.log &
-          xvfb_pid=$!
-          for i in $(seq 1 60); do
-            [ -s /tmp/xvfb.display ] && break
-            kill -0 "$xvfb_pid" 2>/dev/null || { echo "Xvfb failed to start"; cat /tmp/xvfb.log; exit 1; }
-            sleep 0.5
-          done
-          if [ ! -s /tmp/xvfb.display ]; then
-            echo "Xvfb did not become ready in 30 seconds"; cat /tmp/xvfb.log; exit 1
-          fi
-          firefox --version || echo "firefox --version exited $?"
-          firefox about:blank >/tmp/firefox.log 2>&1 &
-          ff_pid=$!
-          sleep 10
-          if kill -0 $ff_pid 2>/dev/null; then
-            echo "Firefox launched and stayed up"
-            kill $ff_pid
-          else
-            echo "Firefox exited early; firefox log:"; cat /tmp/firefox.log
-            echo "xvfb log:"; cat /tmp/xvfb.log
-            exit 1
-          fi
-
-      - name: Run selenium tests (shard ${{ matrix.shard }} of 6)
-        run: |
-          pushd IntegrationTests
-          mkdir -p results
-          modules=$(grep -c 'def test' src/bkr/inttest/server/selenium/test_*.py \
-            | sed 's|.*/||; s|\.py:| |' | sort -k2,2nr -k1,1 \
-            | awk -v s=${{ matrix.shard }} -v n=6 '{
-                m = 0; for (i = 1; i < n; i++) if (load[i] < load[m]) m = i
-                load[m] += $2; if (m == s) print $1 }')
-          echo "Shard ${{ matrix.shard }} modules:"; echo "$modules"
-          rc=0
-          for m in $modules; do
-            ./run-tests.sh --with-xunit --xunit-file=results/${m}.xml -v bkr.inttest.server.selenium.${m} || rc=1
-          done
-          exit $rc
-
-      - name: Publish Test Report
-        uses: mikepenz/action-junit-report@v6
-        if: success() || failure()
-        with:
-          report_paths: '**/results/*.xml'
-          annotate_only: true
-
-  selenium-integration-tests-py3:
     runs-on: ubuntu-latest
     env:
       MYSQL_USER: beaker
@@ -419,7 +201,7 @@ jobs:
           current_version=$(grep -oE "__version__ = '[^']+'" Common/bkr/common/__init__.py | cut -d "'" -f 2)
           new_version="$current_version.git.${GITHUB_SHA::7}"
           sed -i "s/__version__ = '$current_version'/__version__ = '$new_version'/" Common/bkr/common/__init__.py
-      - name: Run selenium tests on Python 3 (shard ${{ matrix.shard }} of 6)
+      - name: Run selenium tests (shard ${{ matrix.shard }} of 6)
         run: |
           pushd IntegrationTests
           mkdir -p results
@@ -431,7 +213,7 @@ jobs:
           echo "Shard ${{ matrix.shard }} modules:"; echo "$modules"
           rc=0
           for m in $modules; do
-            BKR_PY3=1 ./run-tests.sh --junit-xml=results/${m}.xml -v bkr.inttest.server.selenium.${m} || rc=1
+            ./run-tests.sh --junit-xml=results/${m}.xml -v bkr.inttest.server.selenium.${m} || rc=1
           done
           exit $rc
 
