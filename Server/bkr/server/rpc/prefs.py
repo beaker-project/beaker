@@ -61,5 +61,4 @@ class Preferences:
         if email_address:
             if email_address == identity.current.user.email_address:
                 raise BeakerException("Email address not changed: new address is same as before")
-            else:
-                identity.current.user.email_address = email_address
+            identity.current.user.email_address = email_address

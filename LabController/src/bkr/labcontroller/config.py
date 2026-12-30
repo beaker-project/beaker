@@ -9,7 +9,7 @@ import socket
 
 from bkr.common.pyconfig import PyConfigParser
 
-__all__ = ["load_conf", "get_conf"]
+__all__ = ["get_conf", "load_conf"]
 
 
 class Config(PyConfigParser):

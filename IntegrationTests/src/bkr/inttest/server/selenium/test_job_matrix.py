@@ -191,7 +191,7 @@ class TestJobMatrixWebDriver(WebDriverTestCase):
             non_unique_whiteboard = data_setup.unique_name("whiteboard%s")
             non_unique_rwhiteboard = data_setup.unique_name("rwhiteboard%s")
             distro_tree = data_setup.create_distro_tree(arch="i386")
-            for i in range(0, 9):
+            for i in range(9):
                 data_setup.create_completed_job(
                     whiteboard=non_unique_whiteboard,
                     result=TaskResult.pass_,

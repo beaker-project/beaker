@@ -106,7 +106,7 @@ class Machine_Test(BeakerWorkflow):
         debug = kwargs.get("debug", False)
         dryrun = kwargs.get("dryrun", False)
         wait = kwargs.get("wait", False)
-        machine = kwargs.get("machine", None)
+        machine = kwargs.get("machine")
         family = kwargs.get("family", [])
         taskParams = kwargs.get("taskparam", [])
 

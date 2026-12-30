@@ -128,9 +128,9 @@ class Policy_List(BeakerCommand):
             self.parser.error("Exactly one system fqdn must be given")
         fqdn = args[0]
 
-        rules_mine = kwargs.get("mine", None)
-        rules_user = kwargs.get("user", None)
-        rules_group = kwargs.get("group", None)
+        rules_mine = kwargs.get("mine")
+        rules_user = kwargs.get("user")
+        rules_group = kwargs.get("group")
 
         # only one or none of the filtering criteria must be specified
         if len(list(filter(lambda x: x, [rules_mine, rules_user, rules_group]))) > 1:

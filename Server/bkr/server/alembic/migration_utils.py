@@ -39,8 +39,7 @@ def find_unique(table, columns):
             break
     if unique_info:
         return unique_info["name"]
-    else:
-        return None
+    return None
 
 
 def create_unique_if_absent(name, table, columns):

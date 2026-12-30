@@ -96,10 +96,10 @@ class Pool_Modify(BeakerCommand):
             self.parser.error("Exactly one pool name must be specified.")
         pool_name = args[0]
 
-        new_name = kwargs.get("name", None)
-        description = kwargs.get("description", None)
-        owner = kwargs.get("owner", None)
-        owning_group = kwargs.get("owning_group", None)
+        new_name = kwargs.get("name")
+        description = kwargs.get("description")
+        owner = kwargs.get("owner")
+        owning_group = kwargs.get("owning_group")
 
         if not any([new_name, description, owner, owning_group]):
             self.parser.error("At least one option is required, specifying what to change")

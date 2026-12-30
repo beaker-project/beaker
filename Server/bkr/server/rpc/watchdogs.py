@@ -32,5 +32,4 @@ class Watchdogs:
 
         if watchdogs:
             return "\n".join(watchdogs)
-        else:
-            return "No active watchdogs found"
+        return "No active watchdogs found"

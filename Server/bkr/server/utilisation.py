@@ -34,8 +34,7 @@ def system_utilisation(system, start, end):
     )
     if end <= system.date_added:
         return retval
-    if start <= system.date_added:
-        start = system.date_added
+    start = max(system.date_added, start)
     status_durations = (
         system.dyn_status_durations.filter(
             and_(

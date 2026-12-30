@@ -65,7 +65,7 @@ class Tasks:
         if filter.get("distro_name"):
             distro = Distro.by_name(filter["distro_name"])
             tasks = tasks.filter(Task.compatible_with_distro(distro))
-        elif "osmajor" in filter and filter["osmajor"]:
+        elif filter.get("osmajor"):
             try:
                 osmajor = OSMajor.by_name(filter["osmajor"])
             except InvalidRequestError:
@@ -82,7 +82,7 @@ class Tasks:
 
         # Filter by name if specified
         # /distribution/install, /distribution/reservesys
-        if "names" in filter and filter["names"]:
+        if filter.get("names"):
             # if not a list, make it into a list.
             if isinstance(filter["names"], str):
                 filter["names"] = [filter["names"]]
@@ -93,7 +93,7 @@ class Tasks:
 
         # Filter by packages if specified
         # apache, kernel, mysql, etc..
-        if "packages" in filter and filter["packages"]:
+        if filter.get("packages"):
             # if not a list, make it into a list.
             if isinstance(filter["packages"], str):
                 filter["packages"] = [filter["packages"]]
@@ -105,7 +105,7 @@ class Tasks:
 
         # Filter by type if specified
         # Tier1, Regression, KernelTier1, etc..
-        if "types" in filter and filter["types"]:
+        if filter.get("types"):
             # if not a list, make it into a list.
             if isinstance(filter["types"], str):
                 filter["types"] = [filter["types"]]

@@ -806,7 +806,7 @@ class InstallFailTest(LabControllerTestCase):
 
     def test_install_fail_get(self):
         response = requests.get(
-            reduce(urljoin, [self.get_proxy_url(), "install_fail/", "{}".format(self.recipe.id)])
+            reduce(urljoin, [self.get_proxy_url(), "install_fail/", f"{self.recipe.id}"])
         )
         response.raise_for_status()
         with session.begin():

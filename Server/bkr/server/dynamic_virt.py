@@ -332,15 +332,14 @@ def create_keystone_trust(
             )
             resp, data = trustor.post("/OS-TRUST/trusts", body=body, management=False)
             return data["trust"]["id"]
-        else:
-            trust = trustor.trusts.create(
-                trustor_user=trustor_auth_ref.user_id,
-                trustee_user=trustee_auth_ref.user_id,
-                role_names=trustor_auth_ref.role_names,
-                impersonation=True,
-                project=trustor_auth_ref.project_id,
-            )
-            return trust.id
+        trust = trustor.trusts.create(
+            trustor_user=trustor_auth_ref.user_id,
+            trustee_user=trustee_auth_ref.user_id,
+            role_names=trustor_auth_ref.role_names,
+            impersonation=True,
+            project=trustor_auth_ref.project_id,
+        )
+        return trust.id
     except keystoneclient.exceptions.Unauthorized as exc:
         raise ValueError(exc.message)
 

@@ -206,7 +206,7 @@ class Job_List(BeakerCommand):
         minid = kwargs.pop("min_id", None)
         maxid = kwargs.pop("max_id", None)
         if minid or maxid:
-            if minid and minid <= 0 or maxid and maxid <= 0:
+            if (minid and minid <= 0) or (maxid and maxid <= 0):
                 self.parser.error("Please specify a non zero positive Job ID")
             if minid and maxid:
                 if maxid < minid:

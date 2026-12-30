@@ -101,11 +101,11 @@ class Group_Create(BeakerCommand):
 
         group_name = args[0]
         display_name = kwargs.get("display_name")
-        description = kwargs.get("description", None)
+        description = kwargs.get("description")
         if not display_name:
             display_name = group_name
         ldap = kwargs.get("ldap", False)
-        password = kwargs.get("root_password", None)
+        password = kwargs.get("root_password")
 
         self.set_hub(**kwargs)
 

@@ -60,8 +60,7 @@ def migrate_one_batch(engine):
     if result.rowcount != 0:
         logger.info("Associated %d commands with installations", result.rowcount)
         return False  # more work to do
-    else:
-        logger.info("Done associating commands with installations")
+    logger.info("Done associating commands with installations")
 
     # Now go back and fill in kernel_options for the installations, copied from
     # the configure_netboot command.

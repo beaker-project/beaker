@@ -128,7 +128,7 @@ class Recipes:
                 "%s/%s/%s" % (logdict["filepath"], logdict["path"], logdict["filename"])
             )
             if path in seen_paths:
-                logger.warn("%s contains duplicate log %s", log.parent.t_id, path)
+                logger.warning("%s contains duplicate log %s", log.parent.t_id, path)
             else:
                 seen_paths.add(path)
                 logdicts.append(logdict)
@@ -222,9 +222,8 @@ class Recipes:
             logger.debug("Extending watchdog for %s", recipe.t_id)
             recipe.extend(kill_time)
             return True
-        else:
-            logger.debug("Already recorded install_started for %s", recipe.t_id)
-            return False
+        logger.debug("Already recorded install_started for %s", recipe.t_id)
+        return False
 
     @expose
     @identity.require(identity.not_anonymous())
@@ -235,9 +234,9 @@ class Recipes:
         try:
             recipe = Recipe.by_id(recipe_id)
         except InvalidRequestError:
-            raise BX("Invalid Recipe ID {}".format(recipe_id))  # noqa: F821
+            raise BX(f"Invalid Recipe ID {recipe_id}")  # noqa: F821
         if not recipe.installation:
-            raise BX("Recipe {} not provisioned yet".format(recipe_id))  # noqa: F821
+            raise BX(f"Recipe {recipe_id} not provisioned yet")  # noqa: F821
 
         return recipe.abort("Installation failed")
 

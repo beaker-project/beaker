@@ -77,19 +77,17 @@ class Application:
                 response_headers.append(("Content-Type", "text/plain"))
                 start_response("200 OK", response_headers)
                 return [listing]
-            else:
-                response_headers.append(("Content-Length", str(os.path.getsize(localpath))))
-                mimetype, encoding = mimetypes.guess_type(localpath)
-                response_headers.append(("Content-Type", mimetype or "application/octet-stream"))
-                start_response("200 OK", response_headers)
-                return wsgiref.util.FileWrapper(open(localpath, "rb"))
-        elif environ["REQUEST_METHOD"] == "DELETE" and self.writable:
+            response_headers.append(("Content-Length", str(os.path.getsize(localpath))))
+            mimetype, encoding = mimetypes.guess_type(localpath)
+            response_headers.append(("Content-Type", mimetype or "application/octet-stream"))
+            start_response("200 OK", response_headers)
+            return wsgiref.util.FileWrapper(open(localpath, "rb"))
+        if environ["REQUEST_METHOD"] == "DELETE" and self.writable:
             shutil.rmtree(localpath)
             start_response("204 No Content", response_headers)
             return []
-        else:
-            start_response("405 Method Not Allowed", response_headers)
-            return []
+        start_response("405 Method Not Allowed", response_headers)
+        return []
 
 
 if __name__ == "__main__":

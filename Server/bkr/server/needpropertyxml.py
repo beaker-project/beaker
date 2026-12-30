@@ -74,12 +74,12 @@ def date_filter(col, op, value):
         raise ValueError("Invalid date format: %s. Use YYYY-MM-DD." % value)
     if op == "__eq__":
         start_dt, end_dt = get_dtrange(dt)
-        clause = and_(getattr(col, "__ge__")(start_dt), (getattr(col, "__le__")(end_dt)))
+        clause = and_(col.__ge__(start_dt), (col.__le__(end_dt)))
     elif op == "__ne__":
         start_dt, end_dt = get_dtrange(dt)
-        clause = not_(and_(getattr(col, "__ge__")(start_dt), (getattr(col, "__le__")(end_dt))))
+        clause = not_(and_(col.__ge__(start_dt), (col.__le__(end_dt))))
     elif op == "__gt__":
-        clause = getattr(col, "__gt__")(datetime.datetime.combine(dt, datetime.time(23, 59, 59)))
+        clause = col.__gt__(datetime.datetime.combine(dt, datetime.time(23, 59, 59)))
     else:
         clause = getattr(col, op)(datetime.datetime.combine(dt, datetime.time(0, 0, 0)))
 
@@ -129,15 +129,13 @@ class ElementWrapper:
         child = self.wrappedEl[n]
         if isinstance(child, etree._Element):
             return self.get_subclass(child)(child, self.subclassDict)
-        else:
-            return child
+        return child
 
     def get_xml_attr(self, attr, typeCast, defaultValue):
         attributes = self.wrappedEl.attrib
         if attr in attributes:
             return typeCast(attributes[attr])
-        else:
-            return defaultValue
+        return defaultValue
 
     # These are the default behaviours for each element.
     # Note that unrecognised elements become XmlAnd!
@@ -371,8 +369,6 @@ class XmlDistroVirt(ElementWrapper):
     This is a noop, since we don't have virt distros anymore.
     """
 
-    pass
-
 
 class XmlPool(ElementWrapper):
     """
@@ -395,13 +391,12 @@ class XmlPool(ElementWrapper):
                 query = System.pools.any(SystemPool.id == pool.id)
             else:
                 query = not_(System.pools.any(SystemPool.id == pool.id))
+        # - '!=' - search for system which is member of any pool
+        # - '==' - search for system which is not member of any pool
+        elif op == "__eq__":
+            query = System.pools == None
         else:
-            # - '!=' - search for system which is member of any pool
-            # - '==' - search for system which is not member of any pool
-            if op == "__eq__":
-                query = System.pools == None
-            else:
-                query = System.pools != None
+            query = System.pools != None
         return (joins, query)
 
 
@@ -489,8 +484,7 @@ class XmlHostLabController(ElementWrapper):
         matched = getattr(lab_controller.fqdn, op)(value)
         if matched:
             return flavors
-        else:
-            return []
+        return []
 
     def virtualisable(self):
         return True
@@ -542,8 +536,7 @@ class XmlHypervisor(ElementWrapper):
     def filter_openstack_flavors(self, flavors, lab_controller):
         if self._matches_kvm():
             return flavors
-        else:
-            return []
+        return []
 
     def virtualisable(self):
         return self._matches_kvm()
@@ -571,8 +564,7 @@ class XmlSystemType(ElementWrapper):
     def filter_openstack_flavors(self, flavors, lab_controller):
         if self._matches_machine():
             return flavors
-        else:
-            return []
+        return []
 
     def virtualisable(self):
         return self._matches_machine()
@@ -1006,7 +998,7 @@ class XmlCpuHyper(ElementWrapper):
     def filter(self, joins):
         op = "__eq__"
         uvalue = self.get_xml_attr("value", str, False).lower()
-        value = uvalue in ("true", "1") and True or False
+        value = (uvalue in ("true", "1") and True) or False
         query = None
         if value:
             joins = joins.join(System.cpu)
@@ -1023,7 +1015,7 @@ class XmlCpuFlag(ElementWrapper):
 
     def filter(self, joins):
         op = self.op_table[self.get_xml_attr("op", str, "==")]
-        equal = op == "__ne__" and "__eq__" or op
+        equal = (op == "__ne__" and "__eq__") or op
         value = self.get_xml_attr("value", str, None)
         query = None
         if value:
@@ -1064,8 +1056,7 @@ class XmlArch(ElementWrapper):
     def filter_openstack_flavors(self, flavors, lab_controllers):
         if self._matches_x86():
             return flavors
-        else:
-            return []
+        return []
 
     def virtualisable(self):
         return self._matches_x86()
@@ -1100,7 +1091,7 @@ class XmlDevice(ElementWrapper):
 
     def filter(self, joins):
         op = self.op_table[self.get_xml_attr("op", str, "==")]
-        equal = op == "__ne__" and "__eq__" or op
+        equal = (op == "__ne__" and "__eq__") or op
         query = None
         filter_clauses = []
         for attr in [

@@ -52,9 +52,9 @@ class JobListTest(ClientTestCase):
                 "--owner",
                 self.users[0].user_name,
                 "--min-id",
-                "{0}".format(self.jobs[0].id),
+                f"{self.jobs[0].id}",
                 "--max-id",
-                "{0}".format(self.jobs[0].id),
+                f"{self.jobs[0].id}",
             ]
         )
         self.assertTrue(self.jobs[0].t_id in out and self.jobs[1].t_id not in out)
@@ -100,10 +100,10 @@ class JobListTest(ClientTestCase):
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=816490
     def test_list_jobs_by_jid(self):
-        out = run_client(["bkr", "job-list", "--min-id", "{0}".format(self.jobs[1].id)])
+        out = run_client(["bkr", "job-list", "--min-id", f"{self.jobs[1].id}"])
         self.assertTrue(self.jobs[1].t_id in out and self.jobs[0].t_id not in out)
 
-        out = run_client(["bkr", "job-list", "--max-id", "{0}".format(self.jobs[0].id)])
+        out = run_client(["bkr", "job-list", "--max-id", f"{self.jobs[0].id}"])
         self.assertTrue(self.jobs[0].t_id in out and self.jobs[1].t_id not in out)
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=907650
@@ -162,9 +162,9 @@ class JobListTest(ClientTestCase):
                 "--group",
                 self.groups[0].group_name,
                 "--min-id",
-                "{0}".format(self.jobs[0].id),
+                f"{self.jobs[0].id}",
                 "--max-id",
-                "{0}".format(self.jobs[0].id),
+                f"{self.jobs[0].id}",
             ]
         )
         self.assertTrue(self.jobs[0].t_id in out and self.jobs[1].t_id not in out)

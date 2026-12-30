@@ -110,7 +110,7 @@ class Auth:
         if not token_info["active"]:
             raise LoginException("Invalid token")
 
-        if not "https://beaker-project.org/oidc/scope" in token_info.get("scope", "").split(" "):
+        if "https://beaker-project.org/oidc/scope" not in token_info.get("scope", "").split(" "):
             raise LoginException("Token missing required scope")
 
         username = token_info.get("sub")

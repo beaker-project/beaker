@@ -29,7 +29,7 @@ logger = logging.getLogger(__name__)
 
 class TimeoutHTTPConnection(httplib.HTTPConnection):
     def set_timeout(self, value):
-        setattr(self, "_timeout", value)
+        self._timeout = value
 
     def connect(self):
         httplib.HTTPConnection.connect(self)
@@ -133,7 +133,7 @@ class TimeoutHTTPSProxyConnection(TimeoutHTTPProxyConnection):
 
 class TimeoutHTTPSConnection(httplib.HTTPSConnection):
     def set_timeout(self, value):
-        setattr(self, "_timeout", value)
+        self._timeout = value
 
     def connect(self):
         timeout = getattr(self, "_timeout", 0)
@@ -218,19 +218,18 @@ class CookieTransport(xmlrpclib.Transport):
         proxy_user = None
         proxy_password = None
 
-        if kwargs.get("proxy", None):
+        if kwargs.get("proxy"):
             # Use proxy from __init__ params
             proxy = kwargs["proxy"]
-            if kwargs.get("proxy_user", None):
+            if kwargs.get("proxy_user"):
                 proxy_user = kwargs["proxy_user"]
-                if kwargs.get("proxy_password", None):
+                if kwargs.get("proxy_password"):
                     proxy_password = kwargs["proxy_user"]
-        else:
-            # Try to get proxy settings from environmental vars
-            if self.scheme == "http" and os.environ.get("http_proxy", None):
-                proxy = os.environ["http_proxy"]
-            elif self.scheme == "https" and os.environ.get("https_proxy", None):
-                proxy = os.environ["https_proxy"]
+        # Try to get proxy settings from environmental vars
+        elif self.scheme == "http" and os.environ.get("http_proxy", None):
+            proxy = os.environ["http_proxy"]
+        elif self.scheme == "https" and os.environ.get("https_proxy", None):
+            proxy = os.environ["https_proxy"]
 
         if proxy:
             # Parse proxy address
@@ -500,7 +499,7 @@ def retry_request_decorator(transport_class):
                         raise
                     retries_left = self.retry_count - i
                     # 1 retry left / X retries left
-                    retries = retries_left == 1 and "retry" or "retries"
+                    retries = (retries_left == 1 and "retry") or "retries"
                     logger.warning(
                         "XML-RPC connection to %s failed: %s, %d %s left",
                         args[0],

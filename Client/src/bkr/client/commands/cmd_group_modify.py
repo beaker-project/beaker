@@ -171,14 +171,14 @@ class Group_Modify(BeakerCommand):
 
         group = args[0]
 
-        display_name = kwargs.get("display_name", None)
-        group_name = kwargs.get("group_name", None)
-        description = kwargs.get("description", None)
+        display_name = kwargs.get("display_name")
+        group_name = kwargs.get("group_name")
+        description = kwargs.get("description")
         add_member = kwargs.pop("add_member", [])
         remove_member = kwargs.pop("remove_member", [])
-        grant_owner = kwargs.get("grant_owner", None)
-        revoke_owner = kwargs.get("revoke_owner", None)
-        password = kwargs.get("root_password", None)
+        grant_owner = kwargs.get("grant_owner")
+        revoke_owner = kwargs.get("revoke_owner")
+        password = kwargs.get("root_password")
 
         if not any(
             [

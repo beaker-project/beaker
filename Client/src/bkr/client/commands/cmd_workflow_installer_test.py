@@ -201,11 +201,11 @@ class Workflow_Installer_Test(BeakerWorkflow):
 
         debug = kwargs.get("debug", False)
         dryrun = kwargs.get("dryrun", False)
-        family = kwargs.get("family", None)
-        distro = kwargs.get("distro", None)
+        family = kwargs.get("family")
+        distro = kwargs.get("distro")
         arches = kwargs.get("arches", [])
         taskParams = kwargs.get("taskparam", [])
-        ksTemplate = kwargs.get("template", None)
+        ksTemplate = kwargs.get("template")
 
         # todo: fetch family mapping based on distro from the server
         if not family and not distro:
@@ -241,7 +241,7 @@ class Workflow_Installer_Test(BeakerWorkflow):
 
         # make ksmeta from command line options and taskParams
         for parameter in ["distro", "family", "variant", "os_major", "os_minor"]:
-            if kwargs.get(parameter, None):
+            if kwargs.get(parameter):
                 ks_args[parameter.upper()] = kwargs.get(parameter)
 
         # allow taskParams to override existing values

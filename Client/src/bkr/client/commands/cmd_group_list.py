@@ -78,7 +78,7 @@ class Group_List(BeakerCommand):
         )
 
     def run(self, *args, **kwargs):
-        owner = kwargs.get("owner", None)
+        owner = kwargs.get("owner")
         limit = kwargs.get("limit")
 
         self.set_hub(**kwargs)

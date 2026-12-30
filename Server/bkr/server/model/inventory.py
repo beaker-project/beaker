@@ -238,8 +238,7 @@ class Command(DeclarativeMappedObject):
             action=self.action,
             field="Power",
             old="",
-            new=self.error_message
-            and "%s: %s" % (self.status, self.error_message)
+            new=(self.error_message and "%s: %s" % (self.status, self.error_message))
             or str(self.status),
         )
 
@@ -543,13 +542,10 @@ class System(DeclarativeMappedObject, ActivityMixin):
             raise ValueError(
                 "System status cannot be Automated without an associated Lab Controller"
             )
-        elif (
-            key == "lab_controller"
-            and value is None
-            and self.status == SystemStatus.automated
-            or key == "lab_controller_id"
-            and value is None
-            and self.status == SystemStatus.automated
+        if (
+            key == "lab_controller" and value is None and self.status == SystemStatus.automated
+        ) or (
+            key == "lab_controller_id" and value is None and self.status == SystemStatus.automated
         ):
             raise ValueError(
                 "System cannot be removed from its Lab Controller when status is Automated"
@@ -845,8 +841,7 @@ class System(DeclarativeMappedObject, ActivityMixin):
     def visible_to_current_user(self):
         if identity.current.anonymous:
             return self.visible_to_anonymous
-        else:
-            return self.visible_to_user(identity.current.user)
+        return self.visible_to_user(identity.current.user)
 
     @hybrid_method
     def compatible_with_distro_tree(self, arch, osmajor, osminor=None):
@@ -869,14 +864,13 @@ class System(DeclarativeMappedObject, ActivityMixin):
                 for e in self.excluded_osversion
             ):
                 return False
-        else:
-            if any(
-                e.osversion.osmajor.osmajor == osmajor
-                and e.osversion.osminor == osminor
-                and e.arch == arch
-                for e in self.excluded_osversion
-            ):
-                return False
+        elif any(
+            e.osversion.osmajor.osmajor == osmajor
+            and e.osversion.osminor == osminor
+            and e.arch == arch
+            for e in self.excluded_osversion
+        ):
+            return False
         return True
 
     @compatible_with_distro_tree.expression
@@ -1143,8 +1137,7 @@ class System(DeclarativeMappedObject, ActivityMixin):
         if (
             self.active_access_policy
             and self.active_access_policy.grants(user, SystemPermission.edit_system)
-            or self.active_access_policy.grants(user, SystemPermission.view_power)
-        ):
+        ) or self.active_access_policy.grants(user, SystemPermission.view_power):
             return True
         return False
 
@@ -1348,10 +1341,9 @@ class System(DeclarativeMappedObject, ActivityMixin):
                 if not self.can_borrow(identity.current.user):
                     msg = "%s cannot borrow this system" % user
                     raise InsufficientSystemPermissions(msg)
-            else:
-                if not self.can_lend(identity.current.user):
-                    msg = "%s cannot lend this system to %s" % (identity.current.user, user)
-                    raise InsufficientSystemPermissions(msg)
+            elif not self.can_lend(identity.current.user):
+                msg = "%s cannot lend this system to %s" % (identity.current.user, user)
+                raise InsufficientSystemPermissions(msg)
         else:
             if not self.can_return_loan(identity.current.user):
                 msg = "%s cannot return system loan" % identity.current.user
@@ -1830,8 +1822,7 @@ class System(DeclarativeMappedObject, ActivityMixin):
             else:
                 distro_tree = supported_distro_trees.order_by(Distro.date_created.desc()).first()
             return distro_tree
-        else:
-            return None
+        return None
 
     def action_release(self, service="Scheduler"):
         # Attempt to remove Netboot entry and turn off machine
@@ -1905,13 +1896,13 @@ class System(DeclarativeMappedObject, ActivityMixin):
 
     def configure_netboot(self, installation, service="Scheduler"):
         if not self.lab_controller:
-            return
+            return None
         self.enqueue_command("clear_logs", service=service, installation=installation)
         return self.enqueue_command("configure_netboot", service=service, installation=installation)
 
     def action_power(self, action="reboot", installation=None, service="Scheduler", delay=0):
         if not self.lab_controller or not self.power:
-            return
+            return None
         if action == "reboot":
             self.enqueue_command(
                 "off",
@@ -1927,18 +1918,17 @@ class System(DeclarativeMappedObject, ActivityMixin):
                 delay=delay,
                 quiescent_period=self.power.power_quiescent_period,
             )
-        else:
-            return self.enqueue_command(
-                action,
-                service=service,
-                installation=installation,
-                delay=delay,
-                quiescent_period=self.power.power_quiescent_period,
-            )
+        return self.enqueue_command(
+            action,
+            service=service,
+            installation=installation,
+            delay=delay,
+            quiescent_period=self.power.power_quiescent_period,
+        )
 
     def clear_netboot(self, installation=None, service="Scheduler"):
         if not self.lab_controller:
-            return
+            return None
         return self.enqueue_command("clear_netboot", service=service, installation=installation)
 
     def enqueue_command(
@@ -2044,7 +2034,7 @@ class System(DeclarativeMappedObject, ActivityMixin):
             # Broken!
             metrics.increment("counters.suspicious_aborts")
             reason = "System has a run of aborted recipes with reliable distros"
-            log.warn(reason)
+            log.warning(reason)
             self.mark_broken(reason=reason)
 
     def reserve_manually(self, service, user=None):
@@ -2429,16 +2419,14 @@ class SystemPool(DeclarativeMappedObject, ActivityMixin):
     def by_name(cls, pool_name, lockmode=False):
         if lockmode:
             return query_with_lockmode(cls.query, lockmode).filter(cls.name == pool_name).one()
-        else:
-            return cls.query.filter(cls.name == pool_name).one()
+        return cls.query.filter(cls.name == pool_name).one()
 
     def has_owner(self, user):
         if (self.owning_group and self.owning_group in user.groups) or (
             self.owning_user and self.owning_user.user_id == user.user_id
         ):
             return True
-        else:
-            return False
+        return False
 
     def can_edit(self, user):
         return self.has_owner(user=user) or user.is_admin()
@@ -2699,9 +2687,9 @@ class SystemAccessPolicyRule(DeclarativeMappedObject):
         """
         if self.group:
             return "Group:%s:%s" % (self.group.group_name, self.permission)
-        elif self.user:
+        if self.user:
             return "User:%s:%s" % (self.user.user_name, self.permission)
-        elif self.everybody:
+        if self.everybody:
             return "Everybody::%s" % self.permission
 
     def record_creation(self, service="WEBUI"):

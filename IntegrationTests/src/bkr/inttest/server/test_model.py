@@ -2196,7 +2196,7 @@ class MachineRecipeTest(DatabaseTestCase):
         self.assertEqual(_get_queue_stats(), expected_stats)
 
     def test_get_queue_stats_by_arch(self):
-        expected_arches = "s390x x86_64 ppc".split()
+        expected_arches = ["s390x", "x86_64", "ppc"]
         default_stats = {
             "new": 0,
             "processed": 0,

@@ -122,7 +122,6 @@ class Command(Plugin):
         """
         Add options to self.parser.
         """
-        pass
 
     def run(self, *args, **kwargs):
         """
@@ -230,7 +229,7 @@ class PluginContainer:
             cls._class_plugins = {}
 
         if not getattr(plugin, "enabled", False):
-            return
+            return None
 
         if not name:
             name = cls.normalize_name(plugin.__name__)
@@ -290,8 +289,6 @@ class BeakerClientConfigurationError(ValueError):
     """
     Raised to indicate that the Beaker client is not configured properly.
     """
-
-    pass
 
 
 class CommandContainer(PluginContainer):
@@ -423,7 +420,7 @@ class CommandOptionParser(optparse.OptionParser):
             command = self.default_command
             # keep args as is
 
-        if not command in self.container.plugins:
+        if command not in self.container.plugins:
             self.error("unknown command: %s" % command)
 
         CommandClass = self.container[command]

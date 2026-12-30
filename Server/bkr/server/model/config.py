@@ -46,8 +46,7 @@ class ConfigItem(DeclarativeMappedObject):
     def _value_class(self):
         if self.numeric:
             return ConfigValueInt
-        else:
-            return ConfigValueString
+        return ConfigValueString
 
     value_class = property(_value_class)
 
@@ -68,8 +67,7 @@ class ConfigItem(DeclarativeMappedObject):
         )
         if v:
             return v.value
-        else:
-            return default
+        return default
 
     def next_value(self):
         return (

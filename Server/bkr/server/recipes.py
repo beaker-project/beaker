@@ -259,13 +259,12 @@ def update_reservation_request(id):
                 _record_activity(recipe, "Reservation Condition", old_condition, new_condition)
             session.flush()  # to ensure the id is populated
             return jsonify(recipe.reservation_request.__json__())
-        else:
-            if recipe.reservation_request:
-                session.delete(recipe.reservation_request)
-                _record_activity(
-                    recipe, "Reservation Request", recipe.reservation_request.duration, None
-                )
-            return jsonify(RecipeReservationRequest.empty_json())
+        if recipe.reservation_request:
+            session.delete(recipe.reservation_request)
+            _record_activity(
+                recipe, "Reservation Request", recipe.reservation_request.duration, None
+            )
+        return jsonify(RecipeReservationRequest.empty_json())
 
 
 def _extend_watchdog(recipe_id, data):

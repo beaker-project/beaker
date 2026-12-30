@@ -39,6 +39,6 @@ def get_console_files(console_logs_directory, system_name):
                 description = filename[len(system_name) :]
                 # Remove leading hyphens
                 description = description.lstrip("-")
-                logfile_name = "console-{}.log".format(description)
+                logfile_name = f"console-{description}.log"
             output.append((full_path, logfile_name))
     return output

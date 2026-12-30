@@ -84,8 +84,8 @@ class User_Modify(BeakerCommand):
         )
 
     def run(self, *args, **kwargs):
-        delegate_to_add = kwargs.get("add_submission_delegate", None)
-        delegate_to_remove = kwargs.get("remove_submission_delegate", None)
+        delegate_to_add = kwargs.get("add_submission_delegate")
+        delegate_to_remove = kwargs.get("remove_submission_delegate")
         self.set_hub(**kwargs)
         if delegate_to_remove:
             self.hub.prefs.remove_submission_delegate_by_name(delegate_to_remove)
