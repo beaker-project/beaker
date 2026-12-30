@@ -14,7 +14,7 @@ from bkr.server.rpc import expose, register
 
 
 @register('prefs')
-class Preferences(object):
+class Preferences:
     # For XMLRPC methods in this class.
     exposed = True
 

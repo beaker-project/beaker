@@ -31,7 +31,7 @@ import wsgiref.util
 import wsgiref.simple_server
 from bkr.common.helpers import ensure_binary
 
-class Application(object):
+class Application:
 
     def __init__(self, basepath, writable=False, response_headers=[]):
         assert basepath not in (None, '', '/')

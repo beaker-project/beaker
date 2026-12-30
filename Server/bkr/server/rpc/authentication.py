@@ -21,7 +21,7 @@ class LoginException(BX):
 
 
 @register('auth')
-class Auth(object):
+class Auth:
     # For XMLRPC methods in this class.
     exposed = True
 

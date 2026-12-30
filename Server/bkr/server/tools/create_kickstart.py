@@ -20,7 +20,7 @@ from bkr.server.bexceptions import DatabaseLookupError
 
 __description__ = 'Creates an Anaconda kickstart file'
 
-class FakeInstallation(object):
+class FakeInstallation:
     def __init__(self, osmajor, osminor, name, variant, arch, tree_url):
         self.osmajor = osmajor
         self.osminor = osminor

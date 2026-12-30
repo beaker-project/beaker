@@ -30,7 +30,7 @@ logger = logging.getLogger(__name__)
 
 
 @register('recipes')
-class Recipes(object):
+class Recipes:
     # For XMLRPC methods in this class.
     exposed = True
 

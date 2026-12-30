@@ -13,7 +13,7 @@ from bkr.server.rpc import expose, register
 
 
 @register('users')
-class Users(object):
+class Users:
     # For XMLRPC methods in this class.
     exposed = True
 

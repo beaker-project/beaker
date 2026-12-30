@@ -347,7 +347,7 @@ class ConfigureNetbootTest(LabControllerTestCase):
         self.assertEqual(system.status, SystemStatus.automated)
 
 
-class FakeHub(object):
+class FakeHub:
     """
     Implements a fake xmlrpc hub for purposes
     of stubbing out responses

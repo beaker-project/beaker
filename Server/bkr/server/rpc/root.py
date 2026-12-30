@@ -12,7 +12,7 @@ from bkr.server.rpc import expose, register
 
 
 @register('')
-class Root(object):
+class Root:
     exposed = True
 
     @expose

@@ -110,7 +110,7 @@ class SensitiveUnicode(str):
 
 
 # Would be nice if Python did this for us: http://bugs.python.org/issue8604
-class AtomicFileReplacement(object):
+class AtomicFileReplacement:
     """
     Replace a file atomically
 
@@ -244,7 +244,7 @@ def unlink_ignore(path):
             raise
 
 
-class Flock(object):
+class Flock:
     """
     Context manager which locks the given path using flock(2).
     """

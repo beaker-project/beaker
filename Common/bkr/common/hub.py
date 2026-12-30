@@ -25,7 +25,7 @@ class AuthenticationError(Exception):
     pass
 
 
-class HubProxy(object):
+class HubProxy:
     """
     A Hub client (thin ServerProxy wrapper).
     """

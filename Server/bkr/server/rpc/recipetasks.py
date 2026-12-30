@@ -18,7 +18,7 @@ import urllib.parse
 
 
 @register('recipes.tasks')
-class RecipeTasks(object):
+class RecipeTasks:
     # For XMLRPC methods in this class.
     exposed = True
 

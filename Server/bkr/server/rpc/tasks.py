@@ -23,7 +23,7 @@ log = logging.getLogger(__name__)
 
 
 @register('tasks')
-class Tasks(object):
+class Tasks:
     # For XMLRPC methods in this class.
     exposed = True
 

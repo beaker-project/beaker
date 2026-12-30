@@ -11,7 +11,7 @@ from bkr.server.rpc import expose, register
 
 
 @register('watchdogs')
-class Watchdogs(object):
+class Watchdogs:
     # For XMLRPC methods in this class.
     exposed = True
 

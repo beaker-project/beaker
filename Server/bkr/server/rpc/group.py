@@ -19,7 +19,7 @@ class GroupOwnerModificationForbidden(BX):
         self.args = [message]
 
 @register('groups')
-class Groups(object):
+class Groups:
     # For XMLRPC methods in this class.
     exposed = True
 

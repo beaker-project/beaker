@@ -74,7 +74,7 @@ class CapturingSMTPServer(smtpd.SMTPServer):
 # be able to start it more than once in the same process. 
 # bkr.inttest.setup_package() gets called by the main test suite but then again 
 # by the beaker-server-redhat tests.
-class MailCaptureThread(object):
+class MailCaptureThread:
 
     def start_capturing(self):
         if self.server.capturing:

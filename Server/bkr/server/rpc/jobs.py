@@ -36,7 +36,7 @@ log = logging.getLogger(__name__)
 
 
 @register('jobs')
-class Jobs(object):
+class Jobs:
     # For XMLRPC methods in this class.
     exposed = True
 

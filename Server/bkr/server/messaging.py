@@ -165,7 +165,7 @@ class TimeoutHandler(MessagingHandler):
             event.connection.close()
 
 
-class AMQProducer(object):
+class AMQProducer:
 
     def __init__(self, host=None, port=None,
                  urls=None,
@@ -281,7 +281,7 @@ class AMQProducer(object):
         self.send(*msgs)
 
 
-class BeakerMessenger(object):
+class BeakerMessenger:
     __instance = None
 
     def __new__(cls, *args, **kwargs):

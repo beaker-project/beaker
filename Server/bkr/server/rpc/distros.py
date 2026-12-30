@@ -15,7 +15,7 @@ from bkr.server.rpc import expose, register
 
 
 @register('distros')
-class Distros(object):
+class Distros:
     # For XMLRPC methods in this class.
     exposed = True
 

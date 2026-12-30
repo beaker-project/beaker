@@ -147,7 +147,7 @@ class TimeoutProxyHTTPS(TimeoutHTTPSProxyConnection):
                                              cert_file, key_file, **kwargs)
 
 
-class CookieResponse(object):
+class CookieResponse:
     """
     Fake response class for cookie extraction.
     """

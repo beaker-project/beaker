@@ -200,7 +200,7 @@ def find_policy_checkbox(browser, row, column):
     return row_elem.find_element_by_xpath('./*[%d]/input[@type="checkbox"]' % col_num)
 
 
-class BootstrapSelect(object):
+class BootstrapSelect:
     """
     Like selenium.webdriver.ui.support.Select but for bootstrap-select,
     which uses Bootstrap buttons and drop-downs rather than a real <select/>

@@ -19,7 +19,7 @@ from bkr.server.rpc import expose, register
 
 
 @register('systems')
-class SystemsController(object):
+class SystemsController:
     # For XMLRPC methods in this class.
     exposed = True
 
