@@ -7,7 +7,7 @@ import datetime
 import operator
 
 from lxml import etree
-from sqlalchemy import and_, exists, func, not_, or_
+from sqlalchemy import and_, func, not_, or_, select
 from sqlalchemy.orm import aliased
 from sqlalchemy.orm.exc import NoResultFound
 from sqlalchemy.sql import false
@@ -502,22 +502,15 @@ class XmlDistroLabController(ElementWrapper):
         value = self.get_xml_attr("value", str, None)
         if not value:
             return (joins, None)
-        if op == "__eq__":
-            query = (
-                exists(
-                    [1], from_obj=[LabControllerDistroTree.__table__.join(LabController.__table__)]
-                )
-                .where(LabControllerDistroTree.distro_tree_id == DistroTree.id)
-                .where(LabController.fqdn == value)
-            )
-        else:
-            query = not_(
-                exists(
-                    [1], from_obj=[LabControllerDistroTree.__table__.join(LabController.__table__)]
-                )
-                .where(LabControllerDistroTree.distro_tree_id == DistroTree.id)
-                .where(LabController.fqdn == value)
-            )
+        query = (
+            select(LabControllerDistroTree.id)
+            .join(LabControllerDistroTree.lab_controller)
+            .where(LabControllerDistroTree.distro_tree_id == DistroTree.id)
+            .where(LabController.fqdn == value)
+            .exists()
+        )
+        if op == "__ne__":
+            query = not_(query)
         return (joins, query)
 
 

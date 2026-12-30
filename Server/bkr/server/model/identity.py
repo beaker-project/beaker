@@ -34,7 +34,7 @@ from sqlalchemy import (
 from sqlalchemy.ext.hybrid import hybrid_method, hybrid_property
 from sqlalchemy.orm import relationship, synonym, validates
 from sqlalchemy.orm.exc import NoResultFound
-from sqlalchemy.sql import and_, exists, not_, or_
+from sqlalchemy.sql import and_, not_, or_, select
 
 from bkr.common.helpers import ensure_str, ensure_text
 from bkr.server import identity
@@ -975,22 +975,18 @@ class Group(DeclarativeMappedObject, ActivityMixin):
                 return or_(
                     and_(
                         Group.membership_type != GroupMembershipType.inverted,
-                        exists(
-                            [1],
-                            from_obj=UserGroup.__table__.join(User.__table__),
-                            whereclause=and_(UserGroup.group_id == Group.group_id, clause),
-                        ),
+                        select(UserGroup.user_id)
+                        .join(UserGroup.user)
+                        .where(UserGroup.group_id == Group.group_id, clause)
+                        .exists(),
                     ),
                     and_(
                         Group.membership_type == GroupMembershipType.inverted,
                         not_(
-                            exists(
-                                [1],
-                                from_obj=ExcludedUserGroup.__table__.join(User.__table__),
-                                whereclause=and_(
-                                    ExcludedUserGroup.group_id == Group.group_id, clause
-                                ),
-                            )
+                            select(ExcludedUserGroup.user_id)
+                            .join(ExcludedUserGroup.user)
+                            .where(ExcludedUserGroup.group_id == Group.group_id, clause)
+                            .exists()
                         ),
                     ),
                 )
