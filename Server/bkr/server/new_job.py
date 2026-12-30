@@ -4,7 +4,6 @@
 # (at your option) any later version.
 
 import lxml.etree
-import six
 from flask import redirect, render_template, request
 from sqlalchemy.exc import InvalidRequestError
 
@@ -50,4 +49,4 @@ def clone_job_page():
     else:
         return redirect(absolute_url('/jobs/new'))
     return _render_new_job_page(
-        title, lxml.etree.tostring(xml, pretty_print=True, encoding=six.text_type))
+        title, lxml.etree.tostring(xml, pretty_print=True, encoding=str))

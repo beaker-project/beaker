@@ -4,7 +4,6 @@
 # (at your option) any later version.
 
 import isodate
-import six
 from flask import jsonify, render_template
 from sqlalchemy.orm import contains_eager
 
@@ -30,8 +29,8 @@ def serialize_openstack_instance(resource):
     if not isinstance(resource, VirtResource):
         return None
     return {
-        'id': six.text_type(resource.instance_id),
-        'floating_ip': six.text_type(resource.floating_ip),
+        'id': str(resource.instance_id),
+        'floating_ip': str(resource.floating_ip),
         'url': resource.href,
     }
 

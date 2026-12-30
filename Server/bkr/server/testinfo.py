@@ -26,7 +26,6 @@ import re
 import sys
 import codecs
 
-import six
 
 
 namespaces = [ ('desktop', ['evolution', 'openoffice.org', 'poppler', 'shared-mime-info']),
@@ -674,7 +673,7 @@ class StrictParser(Parser):
             raise ParserWarning(message)
 
 def parse_string(raw_string, raise_errors = True):
-    assert isinstance(raw_string, six.text_type)
+    assert isinstance(raw_string, str)
     p = StrictParser(raise_errors)
     p.parse(raw_string.split("\n"))
     return p.info

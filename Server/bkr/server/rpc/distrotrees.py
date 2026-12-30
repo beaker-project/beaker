@@ -7,8 +7,7 @@
 from sqlalchemy.sql import exists
 from sqlalchemy.orm import contains_eager
 
-import six
-from six.moves import urllib
+import urllib.parse
 
 from bkr.server.model import DistroTree, Distro, OSVersion, OSMajor, \
         LabController, LabControllerDistroTree, DistroTreeActivity, \
@@ -149,12 +148,12 @@ class DistroTrees(object):
         return [{'distro_tree_id': dt.id,
                  'distro_id': dt.distro.id,
                  'distro_name': dt.distro.name,
-                 'distro_osversion': six.text_type(dt.distro.osversion),
-                 'distro_osmajor' : six.text_type(dt.distro.osversion.osmajor),
-                 'distro_tags': [six.text_type(tag) for tag in dt.distro.tags],
-                 'arch': six.text_type(dt.arch),
+                 'distro_osversion': str(dt.distro.osversion),
+                 'distro_osmajor' : str(dt.distro.osversion.osmajor),
+                 'distro_tags': [str(tag) for tag in dt.distro.tags],
+                 'arch': str(dt.arch),
                  'variant': dt.variant,
-                 'images' : [(six.text_type(image.image_type), image.path) for image in dt.images],
+                 'images' : [(str(image.image_type), image.path) for image in dt.images],
                  'kernel_options': dt.kernel_options or u'',
                  'kernel_options_post': dt.kernel_options_post or u'',
                  'ks_meta': dt.ks_meta or u'',

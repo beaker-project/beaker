@@ -19,7 +19,6 @@ from bkr.server.search_utility import lucene_to_sqlalchemy
 from bkr.server.util import absolute_url, strip_webpath
 from bkr.common.helpers import ensure_str
 
-import six
 
 
 # http://flask.pocoo.org/snippets/45/
@@ -179,11 +178,11 @@ def convert_internal_errors():
     try:
         yield
     except InsufficientSystemPermissions as exc:
-        raise Forbidden403(six.text_type(exc))
+        raise Forbidden403(str(exc))
     except StaleTaskStatusException as exc:
-        raise Conflict409(six.text_type(exc))
+        raise Conflict409(str(exc))
     except (BX, NoResultFound, ValueError, DatabaseLookupError) as exc:
-        raise BadRequest400(six.text_type(exc))
+        raise BadRequest400(str(exc))
 
 def auth_required(f):
     """Decorator that reports a 401 error if the user is not logged in"""

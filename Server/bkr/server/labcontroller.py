@@ -22,8 +22,6 @@ from bkr.server.model import \
 
 import logging
 
-import six
-from six.moves import urllib
 
 
 log = logging.getLogger(__name__)
@@ -47,10 +45,10 @@ def restore_labcontroller(labcontroller):
 
     labcontroller.record_activity(
         user=identity.current.user, service=u'HTTP',
-        field=u'Disabled', action=u'Changed', old=six.text_type(True), new=six.text_type(False))
+        field=u'Disabled', action=u'Changed', old=str(True), new=str(False))
     labcontroller.record_activity(
         user=identity.current.user, service=u'HTTP',
-        field=u'Removed', action=u'Changed', old=six.text_type(True), new=six.text_type(False))
+        field=u'Removed', action=u'Changed', old=str(True), new=str(False))
 
 def remove_labcontroller(labcontroller):
     """
@@ -89,10 +87,10 @@ def remove_labcontroller(labcontroller):
     labcontroller.disabled = True
     labcontroller.record_activity(
         user=identity.current.user, service=u'HTTP',
-        field=u'Disabled', action=u'Changed', old=six.text_type(False), new=six.text_type(True))
+        field=u'Disabled', action=u'Changed', old=str(False), new=str(True))
     labcontroller.record_activity(
         user=identity.current.user, service=u'HTTP',
-        field=u'Removed', action=u'Changed', old=six.text_type(False), new=six.text_type(True))
+        field=u'Removed', action=u'Changed', old=str(False), new=str(True))
 
 def find_user_or_create(user_name):
     user = User.by_user_name(user_name)
@@ -191,7 +189,7 @@ def update_labcontroller(fqdn):
             labcontroller.record_activity(
                 user=identity.current.user, service=u'HTTP',
                 field=u'disabled', action=u'Changed',
-                old=six.text_type(labcontroller.disabled), new=data['disabled'])
+                old=str(labcontroller.disabled), new=data['disabled'])
             labcontroller.disabled = data['disabled']
 
     response = jsonify(labcontroller.__json__())
@@ -264,7 +262,7 @@ def _create_labcontroller_helper(data):
         # For backwards compatibility
         labcontroller.record_activity(
             user=identity.current.user, service=u'HTTP',
-            action=u'Changed', field=u'Disabled', old=u'', new=six.text_type(labcontroller.disabled))
+            action=u'Changed', field=u'Disabled', old=u'', new=str(labcontroller.disabled))
 
         session.add(labcontroller)
         # flush it so we return an id, otherwise we'll end up back in here from

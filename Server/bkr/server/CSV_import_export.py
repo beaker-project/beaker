@@ -4,6 +4,7 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
+import io
 from bkr.server.database import session
 from sqlalchemy.exc import InvalidRequestError
 from bkr.server import identity
@@ -17,7 +18,6 @@ from bkr.server.model import (System, SystemType,
                               ProvisionFamilyUpdate,
                               Key, Key_Value_Int, Key_Value_String,
                               SystemAccessPolicy, SystemPermission, SystemPool)
-import six
 
 import csv
 import datetime
@@ -27,44 +27,12 @@ logger = logging.getLogger(__name__)
 def smart_bool(s):
     if s is True or s is False:
         return s
-    t = six.text_type(s).strip().lower()
+    t = str(s).strip().lower()
     if t == 'true':
         return True
     if t == 'false':
         return False
     return s
-
-# Adapted from the recipe at 
-# https://docs.python.org/2/library/csv.html#csv-examples
-class UnicodeDictReader(six.Iterator):
-
-    def __init__(self, f, **kw):
-        self.reader = csv.DictReader(f, **kw)
-
-    def __next__(self):
-        row = next(self.reader)
-        d = {}
-        for k, v in six.iteritems(row):
-
-            if isinstance(k, six.binary_type):
-                k = k.decode('utf8')
-            if isinstance(v, six.binary_type):
-                v = v.decode('utf8')
-
-            d[k] = v
-
-        return d
-
-    def __iter__(self):
-        return self
-
-    @property
-    def line_num(self):
-        return self.reader.line_num
-
-    @property
-    def fieldnames(self):
-        return self.reader.fieldnames
 
 def _import_row(data, log):
     if data['csv_type'] in system_types and ('fqdn' in data or 'id' in data):
@@ -110,7 +78,7 @@ def import_csv(csv_file):
     log = []
     try:
         missing = object()
-        reader = UnicodeDictReader(csv_file, restkey=missing, restval=missing)
+        reader = csv.DictReader(csv_file, restkey=missing, restval=missing)
         is_empty = True
 
         for data in reader:
@@ -121,8 +89,8 @@ def import_csv(csv_file):
                 log.append('Too many fields on line %s (expecting %s)'
                         % (reader.line_num, len(reader.fieldnames)))
                 continue
-            if any(value is missing for value in six.itervalues(data)):
-                missing_fields = [field for field, value in six.iteritems(data)
+            if any(value is missing for value in data.values()):
+                missing_fields = [field for field, value in data.items()
                         if value is missing]
                 log.append('Missing fields on line %s: %s' % (reader.line_num,
                         ', '.join(missing_fields)))
@@ -150,7 +118,7 @@ def import_csv(csv_file):
 
 def export_csv(csv_type):
     """Return the CSV file of the given type as a native string."""
-    file = six.StringIO()
+    file = io.StringIO()
     csv_types[csv_type]._to_csv(file)
     return file.getvalue()
 
@@ -176,7 +144,7 @@ class CSV(object):
         for item in cls.query():
             for data in cls.to_datastruct(item):
                 data['csv_type'] = cls.csv_type
-                writer.writerow(dict((k, ensure_str(six.text_type(v))) for k, v in six.iteritems(data)))
+                writer.writerow(dict((k, ensure_str(str(v))) for k, v in data.items()))
 
     @classmethod
     def from_csv(cls, system, data, log):
@@ -205,7 +173,7 @@ class CSV(object):
                     newdata = smart_bool(data[key])
                 else:
                     newdata = None
-                if six.text_type(newdata) != six.text_type(current_data):
+                if str(newdata) != str(current_data):
                     system.record_activity(user=identity.current.user, service=u'CSV',
                             action=u'Changed', field=key,
                             old=u'%s' % current_data, new=u'%s' % newdata)
@@ -217,7 +185,7 @@ class CSV(object):
             val = getattr(self, csv_key, None)
             if val is None:
                 val = ''
-            datastruct[csv_key] = six.text_type(val)
+            datastruct[csv_key] = str(val)
         yield datastruct
 
 class CSV_System(CSV):
@@ -248,7 +216,7 @@ class CSV_System(CSV):
                 else:
                     newdata = None
                 current_data = getattr(system, key, None)
-                if six.text_type(newdata) != six.text_type(current_data):
+                if str(newdata) != str(current_data):
                     setattr(system,key,newdata)
                     system.record_activity(user=identity.current.user,
                             service=u'CSV', action=u'Changed', field=key,
@@ -425,7 +393,7 @@ class CSV_Power(CSV):
                 else:
                     newdata = None
                 current_data = getattr(csv_object, key, None)
-                if six.text_type(newdata) != six.text_type(current_data):
+                if str(newdata) != str(current_data):
                     system.record_activity(user=identity.current.user, service=u'CSV',
                             action=u'Changed', field=key, old=u'***', new=u'***')
                     setattr(csv_object,key,newdata)
@@ -524,8 +492,8 @@ class CSV_Exclude(CSV):
 
         if data['update'] and data['family']:
             try:
-                osversion = OSVersion.by_name(OSMajor.by_name(six.text_type(data['family'])),
-                                                            six.text_type(data['update']))
+                osversion = OSVersion.by_name(OSMajor.by_name(str(data['family'])),
+                                                            str(data['update']))
             except InvalidRequestError:
                 log.append("%s: Invalid Family %s Update %s" % (system.fqdn,
                                                         data['family'],
@@ -591,7 +559,7 @@ class CSV_Install(CSV):
     @classmethod
     def query(cls):
         for system in System.all(identity.current.user):
-            for install in six.itervalues(system.provisions):
+            for install in system.provisions.values():
                 yield CSV_Install(install)
 
     @classmethod
@@ -630,7 +598,7 @@ class CSV_Install(CSV):
                     log.append("%s: Error! You must specify Family along with Update" % system.fqdn)
                     return False
                 try:
-                    update = OSVersion.by_name(family, six.text_type(update))
+                    update = OSVersion.by_name(family, str(update))
                 except InvalidRequestError:
                     log.append("%s: Error! Invalid update %s" % (system.fqdn,
                                                              data['update']))

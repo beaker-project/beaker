@@ -25,7 +25,6 @@ from bkr.server.bexceptions import DatabaseLookupError
 from bkr.server.search_redirects import redirect_to_search, search_term
 from bkr.server.util import absolute_url
 
-import six
 
 
 log = logging.getLogger(__name__)
@@ -190,7 +189,7 @@ def update_job(id):
                 record_activity(u'Product', job.product, product)
                 job.product = product
         if 'cc' in data:
-            if isinstance(data['cc'], six.string_types):
+            if isinstance(data['cc'], str):
                 # Supposed to be a list, fix it up for them.
                 data['cc'] = [data['cc']]
             email_validator = validators.Email(not_empty=True)

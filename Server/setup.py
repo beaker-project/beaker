@@ -7,10 +7,7 @@ from distutils.core import Command
 from distutils.command.build import build as _build
 from setuptools.command.install import install as _install
 
-try:
-    from commands import getstatusoutput
-except ImportError:
-    from subprocess import getstatusoutput
+from subprocess import getstatusoutput
 
 import sys
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'Common'))

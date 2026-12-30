@@ -24,7 +24,6 @@ from bkr.server.flask_util import BadRequest400, NotFound404, \
 from flask import request, jsonify, redirect as flask_redirect, make_response, render_template
 from bkr.server.bexceptions import BeakerException
 
-import six
 
 _SEARCH_FORM_FIELDS = {
     'Arch': 'arch',
@@ -286,7 +285,7 @@ def extend_watchdog_by_taskspec(taskspec):
     try:
         obj = TaskBase.get_by_t_id(taskspec)
     except BeakerException as exc:
-        raise NotFound404(six.text_type(exc))
+        raise NotFound404(str(exc))
 
     if isinstance(obj, Recipe):
         recipe = obj

@@ -17,7 +17,6 @@ from bkr.server.util import absolute_url
 from datetime import datetime
 from jinja2 import Environment, PackageLoader
 
-import six
 
 
 # configure Jinja2 to load email templates
@@ -47,7 +46,7 @@ def send_mail(sender, to, subject, body, bulk=True, cc=None, headers=None):
 
     message = MIMEText(body, 'plain', config.get('mail.message.encoding', 'utf-8'))
     for name, value in all_headers:
-        message[name] = six.text_type(value)
+        message[name] = str(value)
 
     host, _, port = config.get('mail.smtp.server', 'localhost').partition(':')
     try:
@@ -138,7 +137,7 @@ def system_problem_report(system, description, recipe=None, reporter=None):
     if recipe is not None:
         body.append(u'Related to: %s <%s>' % (recipe.t_id,
                 absolute_url('/recipes/%s' % recipe.id)))
-    body.extend(['', six.text_type(u'Problem description:'), description])
+    body.extend(['', str(u'Problem description:'), description])
     headers=[('X-Beaker-Notification', 'system-problem'),
         ('X-Beaker-System', system.fqdn),
         ('X-Lender', system.lender or ''),
@@ -165,7 +164,7 @@ def broken_system_notify(system, reason, recipe=None):
             return
         body = [u'Beaker has automatically marked system \n%s <%s> \nas broken, due to:'
                 % (system.fqdn, absolute_url('/view/%s' % system.fqdn)), '', reason, '',
-                six.text_type(u'Please investigate this error and take appropriate action.'), '']
+                str(u'Please investigate this error and take appropriate action.'), '']
         if recipe:
             body.extend([u'Failure occurred in %s <%s>' % (recipe.t_id,
                     absolute_url('/recipes/%s' % recipe.id)), ''])

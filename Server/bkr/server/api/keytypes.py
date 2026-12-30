@@ -5,7 +5,6 @@
 
 import re
 
-import six
 from flask import jsonify, request
 from sqlalchemy.orm.exc import NoResultFound
 
@@ -40,7 +39,7 @@ def _get_key_type(key_name):
 
 
 def _validate_key_name(key_name):
-    if not isinstance(key_name, six.string_types) or not key_name:
+    if not isinstance(key_name, str) or not key_name:
         raise BadRequest400('Key type name must be a non-empty string')
     if len(key_name) > 50:
         raise BadRequest400('Key type name must be at most 50 characters')

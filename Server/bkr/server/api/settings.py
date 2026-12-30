@@ -6,7 +6,6 @@
 from datetime import datetime
 
 import isodate
-import six
 from flask import jsonify, request
 from sqlalchemy.orm.exc import NoResultFound
 
@@ -72,11 +71,11 @@ def _validate_value(item, value):
     if value is None:
         return value
     if item.numeric:
-        if isinstance(value, bool) or not isinstance(value, six.integer_types) \
+        if isinstance(value, bool) or not isinstance(value, int) \
                 or abs(value) > _MAX_INT:
             raise BadRequest400('Value of %s must be an integer between %s and %s'
                                 % (item.name, -_MAX_INT, _MAX_INT))
-    elif not isinstance(value, six.string_types):
+    elif not isinstance(value, str):
         raise BadRequest400('Value of %s must be a string' % item.name)
     elif len(value.encode('utf8')) > _MAX_TEXT_BYTES:
         raise BadRequest400('Value of %s must be at most %s bytes'

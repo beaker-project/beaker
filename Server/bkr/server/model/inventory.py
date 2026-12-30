@@ -45,8 +45,7 @@ from .lab import LabController
 from .distrolibrary import (Arch, KernelType, OSMajor, OSVersion, Distro, DistroTree,
                             LabControllerDistroTree, install_options_for_distro)
 
-import six
-from six.moves import urllib
+import urllib.parse
 
 
 try:
@@ -149,7 +148,7 @@ class Command(DeclarativeMappedObject):
             'service': self.service,
             'action': self.action,
             'message': self.error_message,
-            'status': six.text_type(self.status),
+            'status': str(self.status),
         }
 
     @hybrid_property
@@ -193,7 +192,7 @@ class Command(DeclarativeMappedObject):
         self.system.record_activity(user=self.user, service=self.service,
                 action=self.action, field=u'Power', old=u'',
                 new=self.error_message and u'%s: %s' % (self.status, self.error_message)
-                    or six.text_type(self.status))
+                    or str(self.status))
 
     def abort(self, msg=None):
         log.error('Command %s aborted: %s', self.id, msg)
@@ -454,7 +453,7 @@ class System(DeclarativeMappedObject, ActivityMixin):
             require = xmldoc.createElement(key)
             require.setAttribute('op', '=')
             value = getattr(self, fields[key], None) or u''
-            require.setAttribute('value', six.text_type(value))
+            require.setAttribute('value', str(value))
             xmland.appendChild(require)
         host_requires.appendChild(xmland)
         return host_requires
@@ -1222,7 +1221,7 @@ class System(DeclarativeMappedObject, ActivityMixin):
                 if key.numeric:
                     new_int_kvs.add((key, int(value)))
                 else:
-                    new_string_kvs.add((key, six.text_type(value)))
+                    new_string_kvs.add((key, str(value)))
 
         # Examine existing key-values to find what we already have, and what 
         # needs to be removed
@@ -1328,13 +1327,13 @@ class System(DeclarativeMappedObject, ActivityMixin):
                 self.disks.remove(olddisk)
                 self.record_activity(user=identity.current.user,
                         service=u'XMLRPC', action=u'Removed',
-                        field=u'Disk:size', old=six.text_type(olddisk.size))
+                        field=u'Disk:size', old=str(olddisk.size))
                 self.record_activity(user=identity.current.user,
                         service=u'XMLRPC', action=u'Removed',
-                        field=u'Disk:sector_size', old=six.text_type(olddisk.sector_size))
+                        field=u'Disk:sector_size', old=str(olddisk.sector_size))
                 self.record_activity(user=identity.current.user,
                         service=u'XMLRPC', action=u'Removed',
-                        field=u'Disk:phys_sector_size', old=six.text_type(olddisk.phys_sector_size))
+                        field=u'Disk:phys_sector_size', old=str(olddisk.phys_sector_size))
                 self.record_activity(user=identity.current.user,
                         service=u'XMLRPC', action=u'Removed',
                         field=u'Disk:model', old=olddisk.model)
@@ -1349,17 +1348,17 @@ class System(DeclarativeMappedObject, ActivityMixin):
                 self.disks.append(Disk(**newdisk))
                 self.record_activity(user=identity.current.user,
                         service=u'XMLRPC', action=u'Added',
-                        field=u'Disk:size', new=six.text_type(newdisk['size']))
+                        field=u'Disk:size', new=str(newdisk['size']))
                 self.record_activity(user=identity.current.user,
                         service=u'XMLRPC', action=u'Added',
-                        field=u'Disk:sector_size', new=six.text_type(newdisk['sector_size']))
+                        field=u'Disk:sector_size', new=str(newdisk['sector_size']))
                 self.record_activity(user=identity.current.user,
                         service=u'XMLRPC', action=u'Added',
                         field=u'Disk:phys_sector_size',
-                        new=six.text_type(newdisk['phys_sector_size']))
+                        new=str(newdisk['phys_sector_size']))
                 self.record_activity(user=identity.current.user,
                         service=u'XMLRPC', action=u'Added',
-                        field=u'Disk:model', new=six.text_type(newdisk['model']))
+                        field=u'Disk:model', new=str(newdisk['model']))
 
     def updateDevices(self, deviceinfo):
         currentDevices = []
@@ -1636,7 +1635,7 @@ class System(DeclarativeMappedObject, ActivityMixin):
             user = None
         log.warning('Marking system %s as broken' % self.fqdn)
         self.record_activity(user=user, service=service, action=u'Changed',
-                field=u'Status', old=six.text_type(self.status), new=u'Broken')
+                field=u'Status', old=str(self.status), new=u'Broken')
         self.status = SystemStatus.broken
         self.date_modified = datetime.utcnow()
         mail.broken_system_notify(self, reason, recipe)
@@ -1676,7 +1675,7 @@ class System(DeclarativeMappedObject, ActivityMixin):
         if count >= 2:
             # Broken!
             metrics.increment('counters.suspicious_aborts')
-            reason = six.text_type(u'System has a run of aborted recipes '
+            reason = str(u'System has a run of aborted recipes '
                     'with reliable distros')
             log.warn(reason)
             self.mark_broken(reason=reason)
@@ -2073,7 +2072,7 @@ class Hypervisor(DeclarativeMappedObject):
         return ensure_str(self.__unicode__())
 
     def __json__(self):
-        return six.text_type(self)
+        return str(self)
 
     @classmethod
     def get_all_types(cls):
@@ -2120,8 +2119,8 @@ class SystemAccessPolicy(DeclarativeMappedObject):
             'id': self.id,
             'rules': self.rules,
             'possible_permissions': [
-                {'value': six.text_type(permission),
-                 'label': six.text_type(permission.label)}
+                {'value': str(permission),
+                 'label': str(permission.label)}
                 for permission in SystemPermission],
         }
 
@@ -2144,8 +2143,8 @@ class SystemAccessPolicy(DeclarativeMappedObject):
             'id': None,
             'rules': [],
             'possible_permissions': [
-                {'value': six.text_type(permission),
-                 'label': six.text_type(permission.label)}
+                {'value': str(permission),
+                 'label': str(permission.label)}
                 for permission in SystemPermission],
         }
 
@@ -2236,7 +2235,7 @@ class SystemAccessPolicyRule(DeclarativeMappedObject):
             'user': self.user.user_name if self.user else None,
             'group': self.group.group_name if self.group else None,
             'everybody': self.everybody,
-            'permission': six.text_type(self.permission),
+            'permission': str(self.permission),
         }
 
     @hybrid_property

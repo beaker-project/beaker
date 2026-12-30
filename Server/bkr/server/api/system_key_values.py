@@ -5,7 +5,6 @@
 
 from datetime import datetime
 
-import six
 from flask import jsonify, request
 from sqlalchemy.orm.exc import NoResultFound
 
@@ -48,7 +47,7 @@ def list_key_values(system):
 
 def _create_key_value(key, value):
     if not key.numeric:
-        if not isinstance(value, six.string_types) or not value:
+        if not isinstance(value, str) or not value:
             raise BadRequest400('Value of key %s must be a non-empty string' % key.key_name)
         if len(value.encode('utf8')) > _MAX_TEXT_BYTES:
             raise BadRequest400('Value of key %s is too long' % key.key_name)

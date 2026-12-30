@@ -6,33 +6,17 @@
 
 from decimal import Decimal
 from itertools import chain
-from rdflib.namespace import Namespace, RDF, RDFS, XSD
-import rdflib.term
+from rdflib.namespace import Namespace, RDF, RDFS
 from rdflib.term import URIRef, Literal, BNode
 from bkr.server.util import absolute_url
 
-import six
-from six.moves import urllib
+import urllib.parse
 
 
 DC = Namespace('http://purl.org/dc/terms/')
 FOAF = Namespace('http://xmlns.com/foaf/0.1/')
 INV = Namespace('https://fedorahosted.org/beaker/rdfschema/inventory#')
 
-# rdflib maps python int to xsd:integer and python long to xsd:long, 
-# which is completely wrong -- xsd:integer has no range constraint, whereas 
-# xsd:long is a subtype of xsd:integer constrained to 64 bits 
-# (python int has platform-dependent width, and python long has unbounded width).
-# So we fix up the mapping table used by rdflib, but it's private data 
-# so this is a nasty hack :-(
-if six.PY2:
-    def _fixup(item):
-        (py_type, (conversion, datatype)) = item
-        if py_type is long:
-            datatype = XSD.integer
-        return (py_type, (conversion, datatype))
-    rdflib.term._PythonToXSD = map(_fixup, rdflib.term._PythonToXSD)
-    del _fixup
 
 def bind_namespaces(graph):
     """

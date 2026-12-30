@@ -17,7 +17,6 @@ have their own *different* XML formats.
 
 import lxml.etree
 from lxml.builder import E
-from bkr.common.helpers import total_seconds
 from bkr.server.util import absolute_url
 from bkr.server.model import TaskStatus, TaskResult
 
@@ -47,7 +46,7 @@ def _testcases_for_task(task):
                 classname=task.name,
                 name=result.short_path.lstrip('/') or '(none)')
         if result.duration:
-            testcase.set('time', '%.0f' % total_seconds(result.duration))
+            testcase.set('time', '%.0f' % result.duration.total_seconds())
         # For Cancelled and Aborted, the final Warn is the reason message
         if (task.status == TaskStatus.cancelled and
                 result == task.results[-1] and

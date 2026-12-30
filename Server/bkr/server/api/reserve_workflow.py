@@ -3,7 +3,6 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-import six
 from flask import jsonify, request
 from sqlalchemy import and_, not_
 from sqlalchemy.orm.exc import NoResultFound
@@ -74,7 +73,7 @@ def list_distro_trees(distro=None, system=None):
         except DatabaseLookupError:
             return []
         query = system.distro_trees(query=query)
-    return [{'id': tree.id, 'name': six.text_type(tree)} for tree in query]
+    return [{'id': tree.id, 'name': str(tree)} for tree in query]
 
 
 @app.route('/reserveworkflow/distros', methods=['GET'])

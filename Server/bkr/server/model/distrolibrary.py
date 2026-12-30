@@ -10,8 +10,7 @@ import xml.dom.minidom
 import lxml.etree
 from sqlalchemy import (Table, Column, ForeignKey, UniqueConstraint, Integer,
         String, Unicode, DateTime, UnicodeText, Boolean)
-import six
-from six.moves import urllib
+import urllib.parse
 from sqlalchemy.sql import select, exists, or_
 from sqlalchemy.orm import (relationship, backref, dynamic_loader, synonym,
                             validates)
@@ -298,7 +297,7 @@ class KernelType(DeclarativeMappedObject):
         return ensure_str(self.__unicode__())
 
     def __json__(self):
-        return six.text_type(self)
+        return str(self)
 
     @classmethod
     def get_all_types(cls):
@@ -341,7 +340,7 @@ class Arch(DeclarativeMappedObject):
         return ensure_str(self.__unicode__())
 
     def __json__(self):
-        return six.text_type(self)
+        return str(self)
 
     @classmethod
     def get_all(cls):
@@ -767,7 +766,7 @@ class DistroTree(DeclarativeMappedObject, ActivityMixin):
         returned if this distro tree is not in the given lab. If *required* is
         true, then an exception will be raised.
         """
-        if isinstance(scheme, six.string_types):
+        if isinstance(scheme, str):
             scheme = [scheme]
         urls = dict((urllib.parse.urlparse(lca.url).scheme, lca.url)
                 for lca in self.lab_controller_assocs
@@ -782,7 +781,7 @@ class DistroTree(DeclarativeMappedObject, ActivityMixin):
                     return urls[s]
             # caller didn't specify any schemes, so pick anything if we have it
             if urls:
-                return next(six.itervalues(urls))
+                return next(urls.values())
         # nothing suitable found
         if required:
             raise ValueError('No usable URL found for %r in %r' % (self, lab_controller))

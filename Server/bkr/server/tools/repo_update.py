@@ -19,8 +19,7 @@ import dnf
 import requests
 import logging
 
-import six
-from six.moves import urllib
+import urllib.parse
 
 
 __description__ = 'Script to update harness repos'
@@ -129,7 +128,7 @@ def update_repos(baseurl, basepath):
     # We only sync repos for the OS majors that have existing trees in the lab controllers.
     for osmajor in OSMajor.in_any_lab():
         # urlgrabber < 3.9.1 doesn't handle unicode urls
-        osmajor = ensure_str(six.text_type(osmajor))
+        osmajor = ensure_str(str(osmajor))
         dest = "%s/%s" % (basepath,osmajor)
         if os.path.islink(dest):
             continue # skip symlinks

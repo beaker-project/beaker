@@ -3,7 +3,6 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-import six
 from flask import jsonify, request
 from sqlalchemy import and_, or_
 from sqlalchemy.orm import contains_eager, subqueryload
@@ -73,7 +72,7 @@ def _get_os_major(name):
 
 
 def _get_arch(name):
-    if not isinstance(name, six.string_types):
+    if not isinstance(name, str):
         raise BadRequest400('Arch name must be a string')
     return Arch.by_name(name)
 
@@ -81,7 +80,7 @@ def _get_arch(name):
 def _validate_alias(osmajor, alias):
     if alias is None or alias == '':
         return None
-    if not isinstance(alias, six.string_types):
+    if not isinstance(alias, str):
         raise BadRequest400('Alias must be a string or null')
     if len(alias) > _MAX_ALIAS_LENGTH:
         raise BadRequest400('Alias must be at most %s characters' % _MAX_ALIAS_LENGTH)
@@ -100,7 +99,7 @@ def validate_install_options(entry):
     options = {name: '' if entry.get(name) is None else entry[name]
                for name in INSTALL_OPTIONS}
     for name, value in options.items():
-        if not isinstance(value, six.string_types):
+        if not isinstance(value, str):
             raise BadRequest400('%s must be a string' % name)
         if len(value) > _MAX_INSTALL_OPTIONS_LENGTH:
             raise BadRequest400('%s must be at most %s characters'

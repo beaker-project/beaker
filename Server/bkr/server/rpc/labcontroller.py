@@ -9,10 +9,9 @@ from datetime import datetime, timedelta
 
 from sqlalchemy.orm import contains_eager
 from sqlalchemy.orm.exc import NoResultFound
-from six.moves import urllib
+import urllib.parse
 
 from bkr.common.bexceptions import BX
-from bkr.common.helpers import total_seconds
 from bkr.server import config
 from bkr.server import identity
 from bkr.server.database import session
@@ -152,7 +151,7 @@ class LabControllers(object):
                 'quiescent_period': cmd.quiescent_period
             }
             if cmd.delay_until:
-                d['delay'] = max(0, total_seconds(cmd.delay_until - datetime.utcnow()))
+                d['delay'] = max(0, (cmd.delay_until - datetime.utcnow()).total_seconds())
             # Fill in details specific to the type of command
             if cmd.action in (u'on', u'off', u'reboot', u'interrupt'):
                 if not cmd.system.power:

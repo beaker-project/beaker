@@ -6,9 +6,8 @@
 
 from bkr.server import config
 import shlex
-from six.moves import reduce, shlex_quote
+from functools import reduce
 
-import six
 
 from bkr.server.util import ensure_str, ensure_text
 
@@ -38,11 +37,11 @@ def _unparse(d, quote=True):
     # items are sorted for predictable ordering of the output,
     # but a better solution would be to use OrderedDict in Python 2.7+
     if quote:
-        quoted_value = lambda value: shlex_quote(six.text_type(value))
+        quoted_value = lambda value: shlex.quote(str(value))
     else:
-        quoted_value = lambda value: six.text_type(value)
+        quoted_value = lambda value: str(value)
     items = []
-    for key, value in sorted(six.iteritems(d)):
+    for key, value in sorted(d.items()):
         if value is None:
             items.append(key)
         else:
@@ -56,7 +55,7 @@ def _unparse(d, quote=True):
 
 def _consolidate(base, other): # based on Cobbler's consolidate
     result = dict(base)
-    for key, value in six.iteritems(other):
+    for key, value in other.items():
         if key.startswith(u'!'):
             result.pop(key[1:], None)
         else:

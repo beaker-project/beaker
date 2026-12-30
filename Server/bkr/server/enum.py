@@ -16,7 +16,6 @@
 from sqlalchemy.types import SchemaType, TypeDecorator, Enum
 import re
 
-import six
 
 from bkr.server.util import ensure_str
 
@@ -28,7 +27,7 @@ class EnumSymbol(object):
         self.cls_ = cls_
         self.name = name # in Python land
         self.value = value # in DB land
-        for k, v in six.iteritems(kwargs):
+        for k, v in kwargs.items():
             setattr(self, k, v)
 
     def __reduce__(self):
@@ -64,7 +63,7 @@ class EnumMeta(type):
     def __iter__(cls):
         return iter(cls._symbols)
 
-class DeclEnum(six.with_metaclass(EnumMeta, object)):
+class DeclEnum(metaclass=EnumMeta):
     """Declarative enumeration."""
 
     _symbols = []
@@ -117,7 +116,7 @@ class DeclEnumType(SchemaType, TypeDecorator):
     def process_bind_param(self, value, dialect):
         if value is None:
             return None
-        if isinstance(value, six.string_types):
+        if isinstance(value, str):
             return value
         if value.cls_ != self.enum:
             raise TypeError('Cannot use %r as bind parameter for column '

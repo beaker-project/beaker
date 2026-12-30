@@ -3,6 +3,7 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
+import shlex
 import logging
 import re
 import string
@@ -12,8 +13,6 @@ import jinja2.nodes
 import jinja2.sandbox
 import netaddr
 from flask import redirect, abort, Response
-import six
-from six.moves import urllib, shlex_quote
 from sqlalchemy.exc import DataError
 from sqlalchemy.orm.exc import NoResultFound
 
@@ -22,7 +21,7 @@ from bkr.server.model import session, RenderedKickstart
 from bkr.server.model.distrolibrary import split_osmajor_name_version
 from bkr.server.util import absolute_url
 
-from six.moves.urllib import parse as urlparse
+import urllib.parse as urlparse
 
 log = logging.getLogger(__name__)
 
@@ -113,10 +112,10 @@ class TemplateRenderingEnvironment(object):
 # access to the real model objects because it is more powerful.
 class RestrictedOSMajor(object):
     def __init__(self, osmajor, name=None, number=None):
-        self.osmajor = six.text_type(osmajor)
+        self.osmajor = str(osmajor)
         name, number = split_osmajor_name_version(osmajor)
-        self.name = six.text_type(name)
-        self.number = six.text_type(number)
+        self.name = str(name)
+        self.number = str(number)
 
 
 class RestrictedOSVersion(object):
@@ -125,18 +124,18 @@ class RestrictedOSVersion(object):
         if osminor is None:
             self.osminor = None
         else:
-            self.osminor = six.text_type(osminor)
+            self.osminor = str(osminor)
 
 
 class RestrictedDistro(object):
     def __init__(self, osmajor, osminor, name):
         self.osversion = RestrictedOSVersion(osmajor, osminor)
-        self.name = six.text_type(name)
+        self.name = str(name)
 
 
 class RestrictedArch(object):
     def __init__(self, arch):
-        self.arch = six.text_type(arch)
+        self.arch = str(arch)
 
 
 class RestrictedDistroTree(object):
@@ -145,7 +144,7 @@ class RestrictedDistroTree(object):
         if variant is None:
             self.variant = None
         else:
-            self.variant = six.text_type(variant)
+            self.variant = str(variant)
         self.arch = RestrictedArch(arch)
         self.distro_tree = distro_tree
         self.tree_url = tree_url
@@ -161,7 +160,7 @@ class RestrictedDistroTree(object):
 
 class RestrictedLabController(object):
     def __init__(self, lab_controller):
-        self.fqdn = six.text_type(lab_controller.fqdn)
+        self.fqdn = str(lab_controller.fqdn)
 
 
 class RestrictedRecipe(object):
@@ -185,7 +184,7 @@ template_env.filters.update({
     'dictsplit': dictsplit,
     'urljoin': urlparse.urljoin,
     'parsed_url': urlparse.urlparse,
-    'shell_quoted': shlex_quote,
+    'shell_quoted': shlex.quote,
 })
 
 

@@ -43,7 +43,6 @@ _threadpool_executor = None
 
 from optparse import OptionParser
 
-import six
 
 
 __description__ = 'Beaker Scheduler'
@@ -161,7 +160,7 @@ def process_new_recipe(recipe_id):
             log.info("recipe ID %s matches one system, bumping priority" % recipe.id)
             recipe.recipeset.record_activity(user=None, service=u'Scheduler',
                     action=u'Changed', field=u'Priority',
-                    old=six.text_type(old_prio), new=six.text_type(new_prio))
+                    old=str(old_prio), new=str(new_prio))
             recipe.recipeset.priority = new_prio
     recipe.virt_status = recipe.check_virtualisability()
     if not recipe.systems and not _virt_possible(recipe):
@@ -528,14 +527,13 @@ def provision_virt_recipe(recipe_id):
             log.info("recipe ID %s moved from Scheduled to Waiting by provision_virt_recipe",
                      recipe.id)
         except:
-            exc_type, exc_value, exc_tb = sys.exc_info()
             try:
                 manager.destroy_vm(vm)
             except Exception:
                 log.exception('Failed to clean up VM %s during provision_virt_recipe, leaked!',
                               vm.instance_id)
                 # suppress this exception so the original one is not masked
-            six.reraise(exc_type, exc_value, exc_tb)
+            raise
         session.commit()
     except Exception:
         log.exception('Error in provision_virt_recipe(%s)', recipe_id)
@@ -616,8 +614,8 @@ def _recipe_count_metrics_for_query(name, query=None):
 
 def _recipe_count_metrics_for_query_grouped(name, grouping, query):
     group_counts = MachineRecipe.get_queue_stats_by_group(grouping, query)
-    for group, counts in six.iteritems(group_counts):
-        for status, count in six.iteritems(counts):
+    for group, counts in group_counts.items():
+        for status, count in counts.items():
             metrics.measure('gauges.recipes_%s.%s.%s' %
                                    (status, name, group), count)
 
@@ -636,14 +634,14 @@ def recipe_count_metrics():
 # System utilisation
 def _system_count_metrics_for_query(name, query):
     counts = utilisation.system_utilisation_counts(query)
-    for state, count in six.iteritems(counts):
+    for state, count in counts.items():
         if state != 'idle_removed':
             metrics.measure('gauges.systems_%s.%s' % (state, name), count)
 
 def _system_count_metrics_for_query_grouped(name, grouping, query):
     group_counts = utilisation.system_utilisation_counts_by_group(grouping, query)
-    for group, counts in six.iteritems(group_counts):
-        for state, count in six.iteritems(counts):
+    for group, counts in group_counts.items():
+        for state, count in counts.items():
             if state != 'idle_removed':
                 metrics.measure('gauges.systems_%s.%s.%s' % (state, name,
                         group.replace('.', '_')), count)
@@ -665,8 +663,8 @@ def _system_command_metrics_for_query(name, query):
 
 def _system_command_metrics_for_query_grouped(name, grouping, query):
     group_counts = Command.get_queue_stats_by_group(grouping, query)
-    for group, counts in six.iteritems(group_counts):
-        for status, count in six.iteritems(counts):
+    for group, counts in group_counts.items():
+        for status, count in counts.items():
             metrics.measure('gauges.system_commands_%s.%s.%s'
                     % (status, name, group.replace('.', '_')), count)
 

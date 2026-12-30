@@ -13,7 +13,6 @@ import unittest
 from tempfile import mkdtemp
 
 import pkg_resources
-import six
 from lxml import etree
 from shutil import copy, rmtree
 from sqlalchemy.dialects.mysql.base import MySQLDialect
@@ -211,7 +210,7 @@ class TaskLibraryTest(unittest.TestCase):
         recipe_repo_dir = os.path.join(recipe_repo_parent, 'repodata')
         recipe_repo_dir_list = os.listdir(recipe_repo_dir)
         # Assert the contents at least appear to be the same
-        six.assertCountEqual(self, recipe_repo_dir_list, repo_dir_list)
+        self.assertCountEqual(recipe_repo_dir_list, repo_dir_list)
         # Now test the actual content
         for filename in repo_dir_list:
             if filename.endswith(".gz"):
