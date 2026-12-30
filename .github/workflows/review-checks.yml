@@ -48,7 +48,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        test-target: ["bkr.inttest.labcontroller", "bkr.inttest.server"]
+        test-target: ["bkr.inttest.server"]
     container:
       image: ghcr.io/beaker-project/beaker/test-py2:latest
       options: --init
@@ -244,10 +244,8 @@ jobs:
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' && matrix.os-target.name != 'centos:7' }}
         run: make -C Client check
       - name: Run LabController unit tests
-        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
-        run: |
-          pushd LabController
-          ./run-tests.sh
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' && matrix.os-target.name != 'centos:7' }}
+        run: make -C LabController check
       - name: Run Server unit tests
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' && contains(fromJSON('["centos:7", "quay.io/centos/centos:stream9"]'), matrix.os-target.name) }}
         run: |

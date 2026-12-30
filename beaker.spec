@@ -247,13 +247,13 @@ Summary:        Integration tests for Beaker
 Group:          Applications/Internet
 Requires:       %{name}-common = %{version}-%{release}
 Requires:       %{name}-server = %{version}-%{release}
-Requires:       %{name}-client = %{version}-%{release}
-Requires:       %{name}-lab-controller = %{version}-%{release}
 Requires:       /usr/bin/Xvfb
 Requires:       lsof
 Requires:       openldap-servers
 Requires:       nss_wrapper
 %if %{with python3}
+Requires:       %{name}-client = %{version}-%{release}
+Requires:       %{name}-lab-controller = %{version}-%{release}
 Requires:       chromedriver
 Requires:       python3-gunicorn
 Requires:       python3-pytest
@@ -278,6 +278,7 @@ Requires:       python-cssselect
 %endif
 %endif
 
+%if %{with python3}
 %package lab-controller
 Summary:           Daemons for controlling a Beaker lab
 Group:             Applications/Internet
@@ -287,25 +288,14 @@ BuildRequires:     pkgconfig(systemd)
 
 # The build dependencies listed below are not directly required for building the component.
 # However, they are included to ensure that all unit tests can be executed during the check macro.
-%if %{with python3}
 BuildRequires:     python3-gevent
 BuildRequires:     python3-lxml
 BuildRequires:     python3-werkzeug
 BuildRequires:     python3-daemon
-%else
-# python2-gevent112 is a special build created for labcontroller. It includes backports to ensure compatibility with py2.7.9 SSL backport.
-BuildRequires:     python2-gevent112
-BuildRequires:     python-lxml
-BuildRequires:     python-daemon
-%endif
 
 # Syslinux is only available on x86_64. This package is used to provide pxelinux.0, which is then copied to the TFTP directory.
 # Removing this package will result in no default boot loader, but conversely will allow multi-arch support.
-%if %{with python3}
 Requires:          (syslinux if glibc(x86-64))
-%else
-Requires:          syslinux
-%endif
 Requires:          %{name}-common = %{version}-%{release}
 Requires:          crontabs
 Requires:          httpd
@@ -320,7 +310,6 @@ Requires(post):    systemd
 Requires(pre):     systemd
 Requires(postun):  systemd
 
-%if %{with python3}
 Requires:          fence-agents-all
 Requires:          python3
 Requires:          python3-daemon
@@ -330,18 +319,6 @@ Requires:          python3-lxml
 Requires:          python3-setuptools
 Requires:          python3-werkzeug
 Requires:          python3-gevent
-%else
-Requires:          fence-agents
-Requires:          python
-Requires:          python-cpio
-Requires:          python-daemon
-Requires:          python-flask
-Requires:          python-gssapi
-Requires:          python-lxml
-Requires:          python-setuptools
-Requires:          python-werkzeug
-Requires:          python2-gevent112
-%endif
 
 %package lab-controller-addDistro
 Summary:        Optional hooks for distro import on Beaker lab controllers
@@ -349,7 +326,7 @@ Group:          Applications/Internet
 Requires:       %{name}-common = %{version}-%{release}
 Requires:       %{name}-lab-controller = %{version}-%{release}
 Requires:       %{name}-client = %{version}-%{release}
-
+%endif
 
 %description
 Beaker is a full stack software and hardware integration testing system, with
@@ -380,6 +357,7 @@ This package contains integration tests for Beaker, which require a running
 database and Beaker server.
 %endif
 
+%if %{with python3}
 %description lab-controller
 The lab controller daemons connect to a central Beaker server in order to
 manage a local lab of test systems.
@@ -394,6 +372,7 @@ The daemons and associated lab controller tools:
 addDistro.sh can be called after distros have been imported into Beaker. You
 can install this on your lab controller to automatically launch jobs against
 newly imported distros.
+%endif
 
 %prep
 %setup -q -n %{name}-%{name}-%{upstream_version}
@@ -457,6 +436,7 @@ chmod go-w %{_localstatedir}/log/%{name}/*.log >/dev/null 2>&1 || :
 /sbin/service rsyslog condrestart >/dev/null 2>&1 || :
 %endif
 
+%if %{with python3}
 %post lab-controller
 %systemd_post %{_lc_services}
 
@@ -466,22 +446,27 @@ chown root:root %{_localstatedir}/log/%{name}/*.log >/dev/null 2>&1 || :
 chmod go-w %{_localstatedir}/log/%{name}/*.log >/dev/null 2>&1 || :
 # Restart rsyslog so that it notices the config which we ship
 /sbin/service rsyslog condrestart >/dev/null 2>&1 || :
+%endif
 
 %if %{with server}
 %postun server
 %systemd_postun_with_restart beakerd.service
 %endif
 
+%if %{with python3}
 %postun lab-controller
 %systemd_postun_with_restart %{_lc_services}
+%endif
 
 %if %{with server}
 %preun server
 %systemd_preun beakerd.service
 %endif
 
+%if %{with python3}
 %preun lab-controller
 %systemd_preun %{_lc_services}
+%endif
 
 %files common
 %if %{with python3}
@@ -566,7 +551,6 @@ chmod go-w %{_localstatedir}/log/%{name}/*.log >/dev/null 2>&1 || :
 %{_mandir}/man1/bkr.1.gz
 %{_mandir}/man1/bkr-*.1.gz
 %{_datadir}/bash-completion
-%endif
 
 %files lab-controller
 %dir %{_sysconfdir}/%{name}
@@ -581,9 +565,7 @@ chmod go-w %{_localstatedir}/log/%{name}/*.log >/dev/null 2>&1 || :
 %{_bindir}/beaker-pxemenu
 %{_bindir}/beaker-expire-distros
 %{_bindir}/beaker-clear-netboot
-%if %{with python3}
 %{_mandir}/man8/beaker-import.8.gz
-%endif
 %config(noreplace) %{_sysconfdir}/httpd/conf.d/beaker-lab-controller.conf
 %attr(-,apache,root) %dir %{_datadir}/bkr
 %attr(-,apache,root) %{_datadir}/bkr/lab-controller
@@ -603,16 +585,12 @@ chmod go-w %{_localstatedir}/log/%{name}/*.log >/dev/null 2>&1 || :
 %config(noreplace) %{_sysconfdir}/rsyslog.d/beaker-lab-controller.conf
 %config(noreplace) %{_sysconfdir}/logrotate.d/beaker
 
-%if %{with python3}
 %{python3_sitelib}/bkr/labcontroller/
 %{python3_sitelib}/beaker_lab_controller-*.egg-info/
-%else
-%{python2_sitelib}/bkr/labcontroller/
-%{python2_sitelib}/beaker_lab_controller-*.egg-info/
-%endif
 
 %files lab-controller-addDistro
 %{_var}/lib/%{name}/addDistro.sh
 %{_var}/lib/%{name}/addDistro.d/*
+%endif
 
 %changelog
