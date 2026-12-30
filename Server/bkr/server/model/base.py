@@ -74,7 +74,8 @@ class MappedObject(object):
                 # This seems like a reasonable way to check the string.
                 # We could use a regex, but this is more straightforward.
                 # XXX MySQL-specific
-                if 'OperationalError) (1213' not in six.text_type(e):
+                if not any('OperationalError) (%s' % code in six.text_type(e)
+                           for code in (1213, 1467)):
                     raise
                 error = e
         if not succeeded:

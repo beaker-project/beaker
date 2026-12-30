@@ -2341,6 +2341,22 @@ class LogRecipeTest(DatabaseTestCase):
         finally:
             model.base.ConditionalInsert = orig_ConditionalInsert
 
+    def test_lazy_create_can_deal_with_deadlocks_reported_as_1467(self):
+        errors = [OperationalError('statement', {},
+                '(OperationalError) (1467, Failed to read auto-increment value')]
+        conditional_insert = model.base.ConditionalInsert
+
+        def insert(*args):
+            if errors:
+                raise errors.pop()
+            return conditional_insert(*args)
+
+        with patch.object(model.base, 'ConditionalInsert', insert):
+            log = LogRecipe.lazy_create(path=u'/', filename=u'dummy.log',
+                    recipe_id=self.recipe.id)
+        self.assertEqual(errors, [])
+        self.assertTrue(log.id)
+
     # https://bugzilla.redhat.com/show_bug.cgi?id=865265
     def test_path_is_normalized(self):
         lr1 = LogRecipe.lazy_create(path=u'/', filename=u'dummy.log',
