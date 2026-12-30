@@ -216,7 +216,7 @@ template_env.tests.update(
 )
 
 
-@jinja2.contextfunction
+@jinja2.pass_context
 def var(context, name):
     return context.resolve(name)
 
