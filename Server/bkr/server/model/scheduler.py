@@ -3596,7 +3596,7 @@ class RecipeTask(TaskBase):
         # value, whereas MariaDB (strict) will raise an error. This is a
         # backwards compatible "hack" for the same MySQL 5.x behaviour.
         if isinstance(score, str):
-            number_match = re.match('-?\d+(\.\d+)?', score)
+            number_match = re.match(r'-?\d+(\.\d+)?', score)
             if not number_match:
                 score = 0
             else:

@@ -2733,11 +2733,11 @@ install
             </job>
             ''', self.system)
         k = recipe.installation.rendered_kickstart.kickstart
-        self.assertTrue('''
+        self.assertTrue(r'''
 sed -i -e '/\[fedora\]/,/^\[/s/enabled=1/enabled=0/' /etc/yum.repos.d/fedora.repo
 '''
     in k, k)
-        self.assertTrue('''
+        self.assertTrue(r'''
 sed -i -e '/\[updates\]/,/^\[/s/enabled=1/enabled=0/' /etc/yum.repos.d/fedora-updates.repo
 '''
     in k, k)
