@@ -155,7 +155,7 @@ class PluginContainer:
         """
 
         result = {}
-        parent_plugins = cls._get_parent_plugins(cls.normalize_name)  # pylint: disable=no-member
+        parent_plugins = cls._get_parent_plugins(cls.normalize_name)
         class_plugins = getattr(cls, "_class_plugins", {})
         d = parent_plugins.copy()
         d.update(class_plugins)
@@ -176,11 +176,11 @@ class PluginContainer:
                 continue
 
             # read inherited plugins first (conflicts are resolved recursively)
-            plugins = parent._get_parent_plugins(normalize_function)  # pylint: disable=no-member
+            plugins = parent._get_parent_plugins(normalize_function)
 
             # read class plugins, override inherited on name conflicts
             if hasattr(parent, "_class_plugins"):
-                for plugin_class in parent._class_plugins.values():  # pylint: disable=no-member
+                for plugin_class in parent._class_plugins.values():
                     normalized_name = normalize_function(plugin_class.__name__)
                     plugins[normalized_name] = plugin_class
 

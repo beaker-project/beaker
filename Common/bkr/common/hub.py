@@ -215,7 +215,7 @@ class HubProxy:
                 usage="initiate",
             ).step()
         except gssapi.exceptions.GSSError as ex:
-            if ex.min_code == krb5kdc_err_s_principal_unknown:  # pylint: disable=no-member
+            if ex.min_code == krb5kdc_err_s_principal_unknown:
                 message = str(ex)
                 message += ". Make sure you correctly set KRB_REALM (current value: %s)." % realm
                 ex.args = (message,)

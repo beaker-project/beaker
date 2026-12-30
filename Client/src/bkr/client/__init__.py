@@ -108,7 +108,7 @@ class BeakerCommand(Command):
             """
 
             def __init__(self):
-                super(BeakerClientRequestsSession, self).__init__()  # pylint: disable=bad-super-call
+                super().__init__()
                 self.cookies = cookies
                 if not ssl_verify:
                     self.verify = False
@@ -122,9 +122,7 @@ class BeakerCommand(Command):
                 if "json" in kwargs:
                     kwargs["data"] = json.dumps(kwargs.pop("json"))
                     kwargs.setdefault("headers", {}).update({"Content-Type": "application/json"})
-                return super(BeakerClientRequestsSession, self).request(
-                    method, url, *args, **kwargs
-                )  # pylint: disable=bad-super-call
+                return super().request(method, url, *args, **kwargs)
 
         return BeakerClientRequestsSession()
 

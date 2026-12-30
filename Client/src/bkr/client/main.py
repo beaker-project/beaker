@@ -109,13 +109,13 @@ def main():
     try:
         return cmd.run(*cmd_args, **cmd_opts.__dict__)
     except gssapi.exceptions.GSSError as e:
-        if e.min_code == krb5krb_ap_err_tkt_expired:  # pylint: disable=no-member
+        if e.min_code == krb5krb_ap_err_tkt_expired:
             sys.stderr.write("Kerberos ticket expired (run kinit to obtain a new ticket)\n")
             return 1
-        if e.min_code == krb5_fcc_nofile:  # pylint: disable=no-member
+        if e.min_code == krb5_fcc_nofile:
             sys.stderr.write("No Kerberos credential cache file found (run kinit to create one)\n")
             return 1
-        if e.min_code == kg_empty_ccache:  # pylint: disable=no-member
+        if e.min_code == kg_empty_ccache:
             sys.stderr.write("Kerberos credential cache is empty (run kinit to create one)\n")
             return 1
         raise
