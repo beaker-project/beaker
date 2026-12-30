@@ -6,11 +6,12 @@
 import datetime
 from decimal import Decimal
 
-from simplejson import JSONEncoder
+from flask.json.provider import DefaultJSONProvider
 
 
-class GenericJSON(JSONEncoder):
-    def default(self, obj):
+class BeakerJSONProvider(DefaultJSONProvider):
+    @staticmethod
+    def default(obj):
         if hasattr(obj, "__json__"):
             return obj.__json__()
         if isinstance(obj, (datetime.date, datetime.datetime)):
@@ -21,11 +22,4 @@ class GenericJSON(JSONEncoder):
             return list(obj)
         if hasattr(obj, "_sa_class_manager"):
             return dict((k, v) for k, v in obj.__dict__.items() if not k.startswith("_sa_"))
-        return super().default(obj)
-
-
-_instance = GenericJSON()
-
-
-def encode(obj):
-    return _instance.encode(obj)
+        return DefaultJSONProvider.default(obj)
