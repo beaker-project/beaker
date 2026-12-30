@@ -6,11 +6,14 @@
 
 # We are talking about job logs here, not logs produced by the daemons.
 
-import os, os.path
 import errno
+import os
+import os.path
+
 from bkr.common.helpers import makedirs_ignore
 
-class LogFile(object):
+
+class LogFile:
 
     def __init__(self, path, register_func, create=True):
         self.path = path #: absolute path where the log will be stored
@@ -72,7 +75,7 @@ class LogFile(object):
         self.f.write(data)
         self.f.flush()
 
-class LogStorage(object):
+class LogStorage:
 
     """
     Handles storage of job logs on the local filesystem.

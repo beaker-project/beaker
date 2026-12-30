@@ -9,13 +9,19 @@ import os.path
 import re
 import shutil
 import sys
+import urllib.parse
+import urllib.request
+import xmlrpc.client
 from optparse import OptionParser
 
 from jinja2 import Environment, PackageLoader
-from six.moves import urllib
-from six.moves import xmlrpc_client
 
-from bkr.common.helpers import atomically_replaced_file, siphon, makedirs_ignore, atomic_symlink
+from bkr.common.helpers import (
+    atomic_symlink,
+    atomically_replaced_file,
+    makedirs_ignore,
+    siphon,
+)
 from bkr.labcontroller.config import get_conf
 
 
@@ -140,7 +146,7 @@ def write_menus(tftp_root, tags, xml_filter):
             raise
         existing_tree_ids = []
 
-    proxy = xmlrpc_client.ServerProxy('http://localhost:8000', allow_none=True)
+    proxy = xmlrpc.client.ServerProxy('http://localhost:8000', allow_none=True)
     arch_list = ['x86_64', 'i386', 'aarch64', 'ppc64', 'ppc64le']
 
     # build a dictionary of distros trees for each arch and
@@ -171,14 +177,14 @@ def write_menus(tftp_root, tags, xml_filter):
     print('Generating PXELINUX menus for %s distro trees' % len(x86_distrotrees))
     makedirs_ignore(os.path.join(tftp_root, 'pxelinux.cfg'), mode=0o755)
     pxe_menu = atomically_replaced_file(os.path.join(tftp_root, 'pxelinux.cfg', 'beaker_menu'))
-    write_menu(pxe_menu, u'pxelinux-menu', x86_distrotrees)
+    write_menu(pxe_menu, 'pxelinux-menu', x86_distrotrees)
 
     ipxe_distrotrees = arch_distrotrees['x86_64'] + arch_distrotrees['aarch64'] + \
                        arch_distrotrees['i386']
     print('Generating iPXE menus for %s distro trees' % len(ipxe_distrotrees))
     makedirs_ignore(os.path.join(tftp_root, 'ipxe'), mode=0o755)
     pxe_menu = atomically_replaced_file(os.path.join(tftp_root, 'ipxe', 'beaker_menu'))
-    write_menu(pxe_menu, u'ipxe-menu', ipxe_distrotrees)
+    write_menu(pxe_menu, 'ipxe-menu', ipxe_distrotrees)
 
     x86_efi_distrotrees = arch_distrotrees['x86_64']
     # Regardless of any filtering options selected by the admin, we always
@@ -193,13 +199,13 @@ def write_menus(tftp_root, tags, xml_filter):
     makedirs_ignore(os.path.join(tftp_root, 'grub'), mode=0o755)
     atomic_symlink('../distrotrees', os.path.join(tftp_root, 'grub', 'distrotrees'))
     efi_grub_menu = atomically_replaced_file(os.path.join(tftp_root, 'grub', 'efidefault'))
-    write_menu(efi_grub_menu, u'efi-grub-menu', x86_efi_distrotrees)
+    write_menu(efi_grub_menu, 'efi-grub-menu', x86_efi_distrotrees)
 
     print('Generating GRUB2 menus for x86 EFI for %s distro trees' % len(x86_efi_distrotrees))
     makedirs_ignore(os.path.join(tftp_root, 'boot', 'grub2'), mode=0o755)
     x86_grub2_menu = atomically_replaced_file(os.path.join(tftp_root, 'boot', 'grub2',
                                                            'beaker_menu_x86.cfg'))
-    write_menu(x86_grub2_menu, u'grub2-menu', x86_efi_distrotrees)
+    write_menu(x86_grub2_menu, 'grub2-menu', x86_efi_distrotrees)
 
     ppc64_distrotrees = arch_distrotrees['ppc64']
     if ppc64_distrotrees:
@@ -207,7 +213,7 @@ def write_menus(tftp_root, tags, xml_filter):
         makedirs_ignore(os.path.join(tftp_root, 'boot', 'grub2'), mode=0o755)
         ppc64_grub2_menu = atomically_replaced_file(os.path.join(tftp_root, 'boot', 'grub2',
                                                                  'beaker_menu_ppc64.cfg'))
-        write_menu(ppc64_grub2_menu, u'grub2-menu', ppc64_distrotrees)
+        write_menu(ppc64_grub2_menu, 'grub2-menu', ppc64_distrotrees)
 
     ppc64le_distrotrees = arch_distrotrees['ppc64le']
     if ppc64le_distrotrees:
@@ -215,7 +221,7 @@ def write_menus(tftp_root, tags, xml_filter):
         makedirs_ignore(os.path.join(tftp_root, 'boot', 'grub2'), mode=0o755)
         ppc64le_grub2_menu = atomically_replaced_file(os.path.join(tftp_root, 'boot', 'grub2',
                                                                    'beaker_menu_ppc64le.cfg'))
-        write_menu(ppc64le_grub2_menu, u'grub2-menu', ppc64le_distrotrees)
+        write_menu(ppc64le_grub2_menu, 'grub2-menu', ppc64le_distrotrees)
 
     # XXX: would be nice if we can find a good time to move this into boot/grub2
     aarch64_distrotrees = arch_distrotrees['aarch64']
@@ -224,7 +230,7 @@ def write_menus(tftp_root, tags, xml_filter):
         makedirs_ignore(os.path.join(tftp_root, 'aarch64'), mode=0o755)
         aarch64_menu = atomically_replaced_file(
             os.path.join(tftp_root, 'aarch64', 'beaker_menu.cfg'))
-        write_menu(aarch64_menu, u'grub2-menu', aarch64_distrotrees)
+        write_menu(aarch64_menu, 'grub2-menu', aarch64_distrotrees)
 
 def main():
     parser = OptionParser(description='''Writes a netboot menu to the TFTP root

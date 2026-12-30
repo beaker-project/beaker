@@ -4,10 +4,12 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-import sys, os
-
-from six.moves import urllib
-from six.moves import xmlrpc_client
+import os
+import sys
+import urllib.error
+import urllib.parse
+import urllib.request
+import xmlrpc.client
 
 
 def check_http(url):
@@ -81,7 +83,7 @@ def check_all_trees(ignore_errors=False,
                     remove_all=False,
                     filter=None):
     filter_on_arch = True if (filter is not None and filter and 'arch' in filter.keys()) else False
-    proxy = xmlrpc_client.ServerProxy(lab_controller, allow_none=True)
+    proxy = xmlrpc.client.ServerProxy(lab_controller, allow_none=True)
     rdistro_trees = []
     distro_trees = proxy.get_distro_trees(filter)
     if not remove_all:

@@ -4,36 +4,39 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-import sys
-import os, os.path
+import datetime
 import errno
 import logging
-import time
+import os
+import os.path
 import random
 import signal
-import daemon
-import datetime
 import subprocess
-from daemon import pidfile
+import sys
+import time
+import xmlrpc.client
 from optparse import OptionParser
-import gevent, gevent.hub, gevent.socket, gevent.event, gevent.monkey
-from bkr.labcontroller import utils
-from bkr.log import log_to_stream, log_to_syslog
-from bkr.common.helpers import SensitiveUnicode, total_seconds
-from bkr.labcontroller.config import load_conf, get_conf
+
+import daemon
+import gevent
+import gevent.event
+import gevent.hub
+import gevent.monkey
+import gevent.socket
+from daemon import pidfile
+
+from bkr.common.helpers import SensitiveUnicode
+from bkr.labcontroller import netboot, utils
+from bkr.labcontroller.config import get_conf, load_conf
 from bkr.labcontroller.proxy import ProxyHelper
-from bkr.labcontroller import netboot
-
-import six
-from six.moves import xmlrpc_client
-
+from bkr.log import log_to_stream, log_to_syslog
 
 logger = logging.getLogger(__name__)
 
 class CommandQueuePoller(ProxyHelper):
 
     def __init__(self, *args, **kwargs):
-        super(CommandQueuePoller, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
         self.commands = {} #: dict of (id -> command info) for running commands
         self.greenlets = {} #: dict of (command id -> greenlet which is running it)
         self.last_command_datetime = {} # Last time a command was run against a system.
@@ -41,7 +44,7 @@ class CommandQueuePoller(ProxyHelper):
     def get_queued_commands(self):
         try:
             commands = self.hub.labcontrollers.get_queued_command_details()
-        except xmlrpc_client.Fault as fault:
+        except xmlrpc.client.Fault as fault:
             if 'Anonymous access denied' in fault.faultString:
                 logger.debug('Session expired, re-authenticating')
                 self.hub._login()
@@ -59,7 +62,7 @@ class CommandQueuePoller(ProxyHelper):
     def get_running_command_ids(self):
         try:
             ids = self.hub.labcontrollers.get_running_command_ids()
-        except xmlrpc_client.Fault as fault:
+        except xmlrpc.client.Fault as fault:
             if 'Anonymous access denied' in fault.faultString:
                 logger.debug('Session expired, re-authenticating')
                 self.hub._login()
@@ -104,12 +107,12 @@ class CommandQueuePoller(ProxyHelper):
             # This command has to wait for any other existing commands against the
             # same system, to prevent collisions
             predecessors = [self.greenlets[c['id']]
-                    for c in six.itervalues(self.commands)
+                    for c in self.commands.values()
                     if c['fqdn'] == command['fqdn']]
             if 'power' in command and command['power'].get('address'):
                 # Also wait for other commands running against the same power address
                 predecessors.extend(self.greenlets[c['id']]
-                        for c in six.itervalues(self.commands)
+                        for c in self.commands.values()
                         if 'power' in c and c['power'].get('address')
                             == command['power']['address'])
             self.spawn_handler(command, predecessors)
@@ -145,9 +148,9 @@ class CommandQueuePoller(ProxyHelper):
             if last_command_finished_at:
                 # Get the difference between the time now and the number of
                 # seconds until we can run another command
-                seconds_to_wait = total_seconds((last_command_finished_at +
-                        datetime.timedelta(seconds=quiescent_period)) - 
-                    datetime.datetime.utcnow())
+                seconds_to_wait = (last_command_finished_at +
+                        datetime.timedelta(seconds=quiescent_period) -
+                        datetime.datetime.utcnow()).total_seconds()
             else:
                 # Play it safe, wait for the whole period.
                 seconds_to_wait = quiescent_period
@@ -159,19 +162,19 @@ class CommandQueuePoller(ProxyHelper):
         logger.debug('Handling command %r', command)
         self.mark_command_running(command['id'])
         try:
-            if command['action'] in (u'on', u'off', 'interrupt'):
+            if command['action'] in ('on', 'off', 'interrupt'):
                 handle_power(self.conf, command)
-            elif command['action'] == u'reboot':
+            elif command['action'] == 'reboot':
                 # For backwards compatibility only. The server now splits 
                 # reboots into 'off' followed by 'on'.
-                handle_power(self.conf, dict(list(command.items()) + [('action', u'off')]))
+                handle_power(self.conf, dict(list(command.items()) + [('action', 'off')]))
                 time.sleep(5)
-                handle_power(self.conf, dict(list(command.items()) + [('action', u'on')]))
-            elif command['action'] == u'clear_logs':
+                handle_power(self.conf, dict(list(command.items()) + [('action', 'on')]))
+            elif command['action'] == 'clear_logs':
                 handle_clear_logs(self.conf, command)
-            elif command['action'] == u'configure_netboot':
+            elif command['action'] == 'configure_netboot':
                 handle_configure_netboot(command)
-            elif command['action'] == u'clear_netboot':
+            elif command['action'] == 'clear_netboot':
                 handle_clear_netboot(command)
             else:
                 raise ValueError('Unrecognised action %s' % command['action'])
@@ -179,7 +182,7 @@ class CommandQueuePoller(ProxyHelper):
         except netboot.ImageFetchingError as e:
             logger.exception('Error processing command %s', command['id'])
             # It's not the system's fault so don't mark it as broken
-            self.mark_command_failed(command['id'], six.text_type(e), False)
+            self.mark_command_failed(command['id'], str(e), False)
         except Exception as e:
             logger.exception('Error processing command %s', command['id'])
             self.mark_command_failed(command['id'],
@@ -203,13 +206,6 @@ def find_power_script(power_type):
     raise ValueError('Invalid power type %r' % power_type)
 
 
-def _decode(value):
-    # Decode if we are running python2 and value is unicode
-    if six.PY2 and isinstance(value, six.text_type):
-        return value.encode("utf8")
-    return value
-
-
 def build_power_env(command):
     env = dict(os.environ)
     power_mapping = {
@@ -219,10 +215,10 @@ def build_power_env(command):
         "passwd": "power_pass",
     }
 
-    for k, v in six.iteritems(power_mapping):
-        env[v] = _decode(command["power"].get(k, "") or "")
+    for k, v in power_mapping.items():
+        env[v] = command["power"].get(k, "") or ""
 
-    env["power_mode"] = _decode(command["action"])
+    env["power_mode"] = command["action"]
 
     return env
 
@@ -311,7 +307,7 @@ def main_loop(poller=None, conf=None):
     netboot.copy_default_loader_images()
 
     logger.debug('Clearing old running commands')
-    poller.clear_running_commands(u'Stale command cleared on startup')
+    poller.clear_running_commands('Stale command cleared on startup')
 
     logger.debug('Entering main provision loop')
     while True:

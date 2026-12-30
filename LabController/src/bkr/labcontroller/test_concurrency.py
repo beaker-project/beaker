@@ -3,21 +3,16 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-import os
 import errno
-import unittest
-import subprocess
+import os
 import signal
+import subprocess
+import unittest
 from time import sleep
-import gevent
 
-try:
-    # pylint: disable=E0611
-    from gevent import wait as gevent_wait
-except ImportError:
-    # gevent.wait was gevent.run in 1.0 beta
-    # pylint: disable=E0611
-    from gevent import run as gevent_wait
+import gevent
+from gevent import wait as gevent_wait
+
 from bkr.labcontroller.concurrency import MonitoredSubprocess
 
 

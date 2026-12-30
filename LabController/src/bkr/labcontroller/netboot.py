@@ -4,25 +4,25 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-import os, os.path
-import errno
-import socket
-import logging
-import tempfile
-import shutil
-from contextlib import contextmanager
 import collections
-
-import six
-
-from bkr.labcontroller.config import get_conf
-from bkr.common.helpers import (atomically_replaced_file, makedirs_ignore,
-                                siphon, unlink_ignore, atomic_link, atomic_symlink)
-from bkr.labcontroller.config import get_conf
-from six.moves import urllib
-
+import errno
+import logging
+import os
+import os.path
+import shutil
+import socket
+import urllib.request
 from io import BytesIO
 
+from bkr.common.helpers import (
+    atomic_link,
+    atomic_symlink,
+    atomically_replaced_file,
+    makedirs_ignore,
+    siphon,
+    unlink_ignore,
+)
+from bkr.labcontroller.config import get_conf
 
 logger = logging.getLogger(__name__)
 
@@ -32,7 +32,7 @@ class ImageFetchingError(Exception):
     Raised when an error occurs while fetching netboot images from the network.
     """
     def __init__(self, url, distro_tree_id, cause):
-        super(ImageFetchingError, self).__init__(
+        super().__init__(
                 'Error fetching image %s for distro tree %s: %s'
                 % (url, distro_tree_id, cause))
 
@@ -46,9 +46,8 @@ def copy_ignore(path, source_file):
     Creates and populates a file by copying from a source file object.
     The destination file will remain untouched if it already exists.
     """
-    mode = "xb" if six.PY3 else "wxb"
     try:
-        f = open(path, mode)
+        f = open(path, "xb")
     except IOError as e:
         if e.errno == errno.EEXIST:
             return

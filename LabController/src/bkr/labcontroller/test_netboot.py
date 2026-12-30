@@ -3,17 +3,16 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-import os, os.path
-import socket
-import unittest
-import tempfile
+import os
+import os.path
 import random
 import shutil
+import socket
+import tempfile
+import unittest
 
-import six
-
-from bkr.labcontroller import netboot
 from bkr.common.helpers import makedirs_ignore
+from bkr.labcontroller import netboot
 
 # This FQDN is embedded in a lot of the expected output for test cases
 TEST_FQDN = 'fqdn.example.invalid'
@@ -139,7 +138,7 @@ class LoaderImagesTest(NetBootTestCase):
 class ImagesBaseTestCase(NetBootTestCase):
 
     def setUp(self):
-        super(ImagesBaseTestCase, self).setUp()
+        super().setUp()
         # make some dummy images
         self.kernel = tempfile.NamedTemporaryFile(prefix='test_netboot', suffix='kernel')
         for _ in range(4 * 1024):
@@ -316,7 +315,6 @@ label linux
                       config)
 
     def test_doesnt_overwrite_existing_default_config(self):
-        mode = "x" if six.PY3 else "wx"
         pxelinux_dir = os.path.join(self.tftp_root, "pxelinux.cfg")
         makedirs_ignore(pxelinux_dir, mode=0o755)
         pxelinux_default_path = os.path.join(pxelinux_dir, 'default')
@@ -329,7 +327,7 @@ label local
     localboot 0
 label jabberwocky
     boot the thing'''
-        open(pxelinux_default_path, mode).write(custom)
+        open(pxelinux_default_path, "x").write(custom)
         netboot.configure_pxelinux(TEST_FQDN,
                                    'console=ttyS0,115200 ks=http://lol/', self.tftp_root)
         self.assertEqual(open(pxelinux_default_path).read(), custom)
@@ -382,7 +380,6 @@ boot || exit 1
 
     def test_doesnt_overwrite_existing_default_config(self):
         ipxe_dir = os.path.join(self.tftp_root, 'ipxe')
-        mode = "x" if six.PY3 else "wx"
         makedirs_ignore(ipxe_dir, mode=0o755)
         ipxe_default_path = os.path.join(ipxe_dir, 'default')
         # in reality it will probably be a menu
@@ -390,7 +387,7 @@ boot || exit 1
 chain /ipxe/beaker_menu
 exit 1
 '''
-        open(ipxe_default_path, mode).write(custom)
+        open(ipxe_default_path, "x").write(custom)
         netboot.configure_ipxe(TEST_FQDN,
                'console=ttyS0,115200 ks=http://lol/', self.tftp_root)
         self.assertEqual(open(ipxe_default_path).read(), custom)
