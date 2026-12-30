@@ -246,7 +246,7 @@ class DistroActivity(Activity):
         return "Distro: %s" % self.object.name
 
     def __json__(self):
-        result = super(DistroActivity, self).__json__()
+        result = super().__json__()
         result['distro'] = {
             'id': self.object.id,
             'name': self.object.name,
@@ -267,7 +267,7 @@ class DistroTreeActivity(Activity):
         return 'DistroTree: %s' % self.object
 
     def __json__(self):
-        result = super(DistroTreeActivity, self).__json__()
+        result = super().__json__()
         result['distro_tree'] = {
             'id': self.object.id,
             'distro': {
@@ -327,7 +327,7 @@ class Arch(DeclarativeMappedObject):
     systems = relationship('System', secondary='system_arch_map', back_populates='arch')
 
     def __init__(self, arch=None):
-        super(Arch, self).__init__()
+        super().__init__()
         self.arch = arch
 
     def __repr__(self):
@@ -372,7 +372,7 @@ class OSMajor(DeclarativeMappedObject):
     excluded_osmajors = relationship('ExcludeOSMajor', back_populates='osmajor')
 
     def __init__(self, osmajor):
-        super(OSMajor, self).__init__()
+        super().__init__()
         self.osmajor = osmajor
 
     @classmethod
@@ -513,11 +513,11 @@ class OSVersion(DeclarativeMappedObject):
 
     @classmethod
     def lazy_create(cls, osmajor, osminor):
-        return super(OSVersion, cls).lazy_create(osmajor_id=osmajor.id,
+        return super().lazy_create(osmajor_id=osmajor.id,
                 osminor=osminor)
 
     def __init__(self, osmajor, osminor, arches=None):
-        super(OSVersion, self).__init__()
+        super().__init__()
         self.osmajor = osmajor
         self.osminor = osminor
         if arches:
@@ -607,7 +607,7 @@ class Distro(DeclarativeMappedObject, ActivityMixin):
     @classmethod
     def lazy_create(cls, name, osversion):
         cls._validate_name(name)
-        return super(Distro, cls).lazy_create(name=name,
+        return super().lazy_create(name=name,
                 _extra_attrs=dict(osversion_id=osversion.id))
 
     @classmethod
@@ -683,7 +683,7 @@ class DistroTree(DeclarativeMappedObject, ActivityMixin):
 
     @classmethod
     def lazy_create(cls, distro, variant, arch):
-        return super(DistroTree, cls).lazy_create(distro_id=distro.id,
+        return super().lazy_create(distro_id=distro.id,
                 variant=variant, arch_id=arch.id)
 
     @classmethod
@@ -827,7 +827,7 @@ class DistroTreeRepo(DeclarativeMappedObject):
 
     @classmethod
     def lazy_create(cls, distro_tree, repo_id, repo_type, path):
-        return super(DistroTreeRepo, cls).lazy_create(
+        return super().lazy_create(
                 distro_tree_id=distro_tree.id,
                 repo_id=repo_id,
                 _extra_attrs=dict(repo_type=repo_type, path=path))
@@ -847,7 +847,7 @@ class DistroTreeImage(DeclarativeMappedObject):
 
     @classmethod
     def lazy_create(cls, distro_tree, image_type, kernel_type, path):
-        return super(DistroTreeImage, cls).lazy_create(
+        return super().lazy_create(
                 distro_tree_id=distro_tree.id,
                 image_type=image_type, kernel_type_id=kernel_type.id,
                 _extra_attrs=dict(path=path))
@@ -861,7 +861,7 @@ class DistroTag(DeclarativeMappedObject):
     distros = relationship(Distro, secondary=distro_tag_map, back_populates='_tags')
 
     def __init__(self, tag=None):
-        super(DistroTag, self).__init__()
+        super().__init__()
         self.tag = tag
 
     def __repr__(self):

@@ -15,7 +15,7 @@ from bkr.server.model import SystemPermission, SystemStatus
 class SystemAvailabilityHTTPTest(SystemSearchTestCase):
 
     def setUp(self):
-        super(SystemAvailabilityHTTPTest, self).setUp()
+        super().setUp()
         with session.begin():
             self.lc = data_setup.create_labcontroller()
             data_setup.create_distro_tree(lab_controllers=[self.lc])

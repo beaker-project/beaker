@@ -170,7 +170,7 @@ class RequestRequiredException(RuntimeError):
     (for example, in beakerd).
     """
     def __init__(self):
-        super(RequestRequiredException, self).__init__(
+        super().__init__(
                 'identity.current is not available outside a request')
 
 class CurrentIdentity:
@@ -215,7 +215,7 @@ current = CurrentIdentity()
 class IdentityFailure(Exception):
 
     def __init__(self, message=None):
-        super(IdentityFailure, self).__init__(message or 'Please log in')
+        super().__init__(message or 'Please log in')
 
 class IdentityPredicate:
 

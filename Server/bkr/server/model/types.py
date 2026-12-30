@@ -181,7 +181,7 @@ class UUID(TypeDecorator):
     cache_ok = True
 
     def __init__(self):
-        super(UUID, self).__init__(length=16)
+        super().__init__(length=16)
 
     def process_bind_param(self, value, dialect):
         if value is None:

@@ -286,7 +286,7 @@ class CpuColumn(MyColumn):
     def __init__(self,**kw):
         if 'relations' not in kw:
             kw['relations'] = 'cpu'
-        super(CpuColumn,self).__init__(**kw)
+        super().__init__(**kw)
 
 class DeviceColumn(MyColumn):
     """
@@ -295,12 +295,12 @@ class DeviceColumn(MyColumn):
     def __init__(self,**kw):
         if 'relations' not in kw:
             kw['relations'] = 'devices'
-        super(DeviceColumn,self).__init__(**kw)        
+        super().__init__(**kw)        
 
 class DiskColumn(MyColumn):
     def __init__(self, **kwargs):
         kwargs.setdefault('relations', ['disks'])
-        super(DiskColumn, self).__init__(**kwargs)
+        super().__init__(**kwargs)
 
 class AliasedColumn(MyColumn):
 
@@ -320,7 +320,7 @@ class AliasedColumn(MyColumn):
         if onclause and len(relations) > 1:
             raise ValueError('You can only pass one relation if using an onclause')
         self.onclause = onclause
-        super(AliasedColumn, self).__init__(**kw)
+        super().__init__(**kw)
 
     @property
     def relations(self):
@@ -344,7 +344,7 @@ class KeyColumn(AliasedColumn):
     def __init__(self, **kw):
         kw['relations'].append(model.Key)
         kw['column_name'] = 'key_value'
-        super(KeyColumn, self).__init__(**kw)
+        super().__init__(**kw)
 
 
 class KeyStringColumn(KeyColumn):
@@ -353,7 +353,7 @@ class KeyStringColumn(KeyColumn):
         kw['target_table'] = model.Key_Value_String
         kw['relations'] = [model.Key_Value_String]
         kw['col_type'] = 'string'
-        super(KeyStringColumn, self).__init__(**kw)
+        super().__init__(**kw)
 
     def column_join(self, query):
         """
@@ -376,7 +376,7 @@ class KeyIntColumn(KeyColumn):
         kw['target_table'] = model.Key_Value_Int
         kw['relations'] = [model.Key_Value_Int]
         kw['col_type'] = 'int'
-        super(KeyIntColumn, self).__init__(**kw)
+        super().__init__(**kw)
 
     def column_join(self, query):
         """

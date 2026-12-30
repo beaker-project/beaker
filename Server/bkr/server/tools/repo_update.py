@@ -60,11 +60,11 @@ class HarnessRepoNotFoundError(ValueError): pass
 
 class RPMPayloadLocation(dnf.repo.RPMPayload):
     def __init__(self, pkg, progress, pkg_location):
-        super(RPMPayloadLocation, self).__init__(pkg, progress)
+        super().__init__(pkg, progress)
         self.package_dir = os.path.dirname(pkg_location)
 
     def _target_params(self):
-        tp = super(RPMPayloadLocation, self)._target_params()
+        tp = super()._target_params()
         dnf.util.ensure_dir(self.package_dir)
         tp['dest'] = self.package_dir
         return tp
@@ -73,7 +73,7 @@ class RPMPayloadLocation(dnf.repo.RPMPayload):
 class RepoSyncer(dnf.Base):
 
     def __init__(self, repo_url, output_dir):
-        super(RepoSyncer, self).__init__()
+        super().__init__()
         repo_id = repo_url.replace('/', '-')
         self.repos.add_new_repo(repo_id, self.conf, baseurl=[repo_url])
         self.repo_url = repo_url

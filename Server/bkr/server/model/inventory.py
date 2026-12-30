@@ -75,7 +75,7 @@ class SystemActivity(Activity):
         return "System: %s" % self.object.fqdn
 
     def __json__(self):
-        result = super(SystemActivity, self).__json__()
+        result = super().__json__()
         result['system'] = {'fqdn': self.object.fqdn}
         return result
 
@@ -390,7 +390,7 @@ class System(DeclarativeMappedObject, ActivityMixin):
         # Ensure the fqdn is valid
         self.fqdn = fqdn
 
-        super(System, self).__init__()
+        super().__init__()
         # Ensure lab controller is set first to make the validator happy upon
         # object construction
         self.lab_controller = lab_controller
@@ -1914,7 +1914,7 @@ class SystemPoolActivity(Activity):
         return "System Pool: %s" % self.object.name
 
     def __json__(self):
-        result = super(SystemPoolActivity, self).__json__()
+        result = super().__json__()
         result['pool'] = self.object
         return result
 
@@ -2050,7 +2050,7 @@ class SystemCc(DeclarativeMappedObject):
     email_address = Column(Unicode(255), primary_key=True, index=True)
 
     def __init__(self, email_address):
-        super(SystemCc, self).__init__()
+        super().__init__()
         self.email_address = email_address
 
 
@@ -2389,7 +2389,7 @@ class Cpu(DeclarativeMappedObject):
     flags = relationship('CpuFlag', cascade='all, delete, delete-orphan')
 
     def __init__(self, vendor=None, model=None, model_name=None, family=None, stepping=None,speed=None,processors=None,cores=None,sockets=None,flags=None):
-        super(Cpu, self).__init__()
+        super().__init__()
         self.vendor = vendor
         self.model = model
         self.model_name = model_name
@@ -2423,7 +2423,7 @@ class CpuFlag(DeclarativeMappedObject):
     flag = Column(String(255))
 
     def __init__(self, flag=None):
-        super(CpuFlag, self).__init__()
+        super().__init__()
         self.flag = flag
 
     def __repr__(self):
@@ -2446,7 +2446,7 @@ class Numa(DeclarativeMappedObject):
     nodes = Column(Integer)
 
     def __init__(self, nodes=None):
-        super(Numa, self).__init__()
+        super().__init__()
         self.nodes = nodes
 
     def __repr__(self):
@@ -2469,11 +2469,11 @@ class DeviceClass(DeclarativeMappedObject):
         """
         if not device_class:
             device_class = 'NONE'
-        return super(DeviceClass, cls).lazy_create(
+        return super().lazy_create(
                 device_class=device_class, **kwargs)
 
     def __init__(self, device_class=None, description=None):
-        super(DeviceClass, self).__init__()
+        super().__init__()
         if not device_class:
             device_class = "NONE"
         self.device_class = device_class
@@ -2522,7 +2522,7 @@ class Disk(DeclarativeMappedObject):
     phys_sector_size = Column(Integer)
 
     def __init__(self, size=None, sector_size=None, phys_sector_size=None, model=None):
-        super(Disk, self).__init__()
+        super().__init__()
         self.size = int(size)
         self.sector_size = int(sector_size)
         self.phys_sector_size = int(phys_sector_size)
@@ -2556,7 +2556,7 @@ class PowerType(DeclarativeMappedObject):
     name = Column(String(255), nullable=False)
 
     def __init__(self, name=None):
-        super(PowerType, self).__init__()
+        super().__init__()
         self.name = name
 
     @classmethod
@@ -2663,7 +2663,7 @@ class Note(DeclarativeMappedObject):
     system = relationship(System, back_populates='notes')
 
     def __init__(self, user=None, text=None):
-        super(Note, self).__init__()
+        super().__init__()
         self.user = user
         self.text = text
 
@@ -2738,7 +2738,7 @@ class Key(DeclarativeMappedObject):
         return cls.query.filter_by(id=id).one()
 
     def __init__(self, key_name=None, numeric=False):
-        super(Key, self).__init__()
+        super().__init__()
         self.key_name = key_name
         self.numeric = numeric
 
@@ -2763,7 +2763,7 @@ class Key_Value_String(DeclarativeMappedObject):
     key_type = 'string'
 
     def __init__(self, key, key_value, system=None):
-        super(Key_Value_String, self).__init__()
+        super().__init__()
         self.system = system
         self.key = key
         self.key_value = key_value
@@ -2794,7 +2794,7 @@ class Key_Value_Int(DeclarativeMappedObject):
     key_type = 'int'
 
     def __init__(self, key, key_value, system=None):
-        super(Key_Value_Int, self).__init__()
+        super().__init__()
         self.system = system
         self.key = key
         self.key_value = key_value

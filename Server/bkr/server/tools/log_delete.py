@@ -65,7 +65,7 @@ def remove_descendants(paths):
 class MultipleAuth(requests.auth.AuthBase):
 
     def __init__(self, auths, *args, **kwargs):
-        super(MultipleAuth, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
         self.auths = auths
 
     def __call__(self, request):

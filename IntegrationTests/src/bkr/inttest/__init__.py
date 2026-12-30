@@ -60,7 +60,7 @@ class DatabaseTestCase(unittest.TestCase):
     """
 
     def __init__(self, *args, **kwargs):
-        super(DatabaseTestCase, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
         # Putting this in __init__ instead of setUp is kind of cheating, but it
         # lets us avoid calling super() in every setUp.
         self.addCleanup(self._cleanup_session)
@@ -231,7 +231,7 @@ class CommunicateThread(threading.Thread):
     """
 
     def __init__(self, popen, **kwargs):
-        super(CommunicateThread, self).__init__(**kwargs)
+        super().__init__(**kwargs)
         self.popen = popen
         self.capturing = False
 

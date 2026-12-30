@@ -43,7 +43,7 @@ class Build(_build):
 
     def initialize_options(self):
         self.install_data = None
-        super(Build, self).initialize_options()
+        super().initialize_options()
     def finalize_options(self):
         if self.install_data:
             self.substitutions['@DATADIR@'] = self.install_data + '/bkr/server'
@@ -51,7 +51,7 @@ class Build(_build):
         else:
             self.substitutions['@DATADIR@'] = '%(top_level_dir)s'
             self.substitutions['@LOCALEDIR@'] = '%(top_level_dir)s/../locale'
-        super(Build, self).finalize_options()
+        super().finalize_options()
 
     def run(self):
         '''Substitute special variables for our installation locations.'''
@@ -93,7 +93,7 @@ class Build(_build):
             # Hardcoded gettext domain: 'server'
             mofile = dirname + 'server' + '.mo'
             subprocess.call(['/usr/bin/msgfmt', pofile, '-o', mofile])
-        super(Build, self).run()
+        super().run()
 
 class Install(_install):
     sub_commands = _install.sub_commands + [

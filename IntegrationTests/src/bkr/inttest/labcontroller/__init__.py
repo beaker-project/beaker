@@ -36,7 +36,7 @@ def daemons_running_externally():
 class LabControllerTestCase(DatabaseTestCase):
 
     def __init__(self, *args, **kwargs):
-        super(LabControllerTestCase, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
         self.addCleanup(self._check_lc_leaks)
 
     @staticmethod

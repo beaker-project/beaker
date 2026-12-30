@@ -17,7 +17,7 @@ from bkr.server.model import Task
 class TaskHTTPTest(DatabaseTestCase):
 
     def setUp(self):
-        super(TaskHTTPTest, self).setUp()
+        super().setUp()
         with session.begin():
             self.my_task = data_setup.create_task()
             self.normal_user = data_setup.create_user(password='secret')

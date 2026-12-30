@@ -108,6 +108,6 @@ class RecipeReviewedState(DeclarativeMappedObject):
 
     @classmethod
     def lazy_create(cls, recipe, user, reviewed):
-        return super(RecipeReviewedState, cls).lazy_create(
+        return super().lazy_create(
                 recipe_id=recipe.id, user_id=user.user_id,
                 _extra_attrs=dict(reviewed=reviewed))

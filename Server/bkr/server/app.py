@@ -14,7 +14,7 @@ from bkr.server import jsonify
 class PrefixedFlask(Flask):
     def add_url_rule(self, rule, *args, **kwargs):
         prefixed_rule = self.config.get('server.webpath', '').rstrip('/') + rule
-        return super(PrefixedFlask, self).add_url_rule(prefixed_rule, *args, **kwargs)
+        return super().add_url_rule(prefixed_rule, *args, **kwargs)
 
 app = PrefixedFlask('bkr.server')
 

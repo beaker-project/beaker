@@ -51,7 +51,7 @@ class SystemSearchTestCase(DatabaseTestCase):
 class SystemSearchHTTPTest(SystemSearchTestCase):
 
     def setUp(self):
-        super(SystemSearchHTTPTest, self).setUp()
+        super().setUp()
         with session.begin():
             self.system = data_setup.create_system(
                 lab_controller=data_setup.create_labcontroller())
@@ -197,7 +197,7 @@ class SystemSearchHTTPTest(SystemSearchTestCase):
 class LabControllerSearchHTTPTest(SystemSearchTestCase):
 
     def setUp(self):
-        super(LabControllerSearchHTTPTest, self).setUp()
+        super().setUp()
         with session.begin():
             self.lc1 = data_setup.create_labcontroller()
             self.lc2 = data_setup.create_labcontroller()
@@ -222,7 +222,7 @@ class LabControllerSearchHTTPTest(SystemSearchTestCase):
 class SystemVisibilityHTTPTest(SystemSearchTestCase):
 
     def setUp(self):
-        super(SystemVisibilityHTTPTest, self).setUp()
+        super().setUp()
         with session.begin():
             self.secret_system = data_setup.create_system(shared=False,
                                                           private=True)
@@ -249,7 +249,7 @@ class SystemVisibilityHTTPTest(SystemSearchTestCase):
 class HypervisorSearchHTTPTest(SystemSearchTestCase):
 
     def setUp(self):
-        super(HypervisorSearchHTTPTest, self).setUp()
+        super().setUp()
         with session.begin():
             self.kvm = data_setup.create_system(loaned=self.user, hypervisor='KVM')
             self.xen = data_setup.create_system(loaned=self.user, hypervisor='Xen')
@@ -271,7 +271,7 @@ class HypervisorSearchHTTPTest(SystemSearchTestCase):
 class DiskSearchHTTPTest(SystemSearchTestCase):
 
     def setUp(self):
-        super(DiskSearchHTTPTest, self).setUp()
+        super().setUp()
         with session.begin():
             self.no_disks = data_setup.create_system(loaned=self.user)
             self.no_disks.disks[:] = []

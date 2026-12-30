@@ -36,7 +36,7 @@ class LabControllerActivity(Activity):
         return 'LabController: %s' % self.object.fqdn
 
     def __json__(self):
-        result = super(LabControllerActivity, self).__json__()
+        result = super().__json__()
         result['lab_controller'] = {'fqdn': self.object.fqdn}
         return result
 
