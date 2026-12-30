@@ -22,4 +22,7 @@ Homepage = "https://beaker-project.org/"
 packages = ["src/bkr"]
 
 [tool.pytest.ini_options]
-filterwarnings = ["error:Object of type:sqlalchemy.exc.SAWarning"]
+filterwarnings = [
+    "error::sqlalchemy.exc.SAWarning",
+    "error::sqlalchemy.exc.SADeprecationWarning",
+]
