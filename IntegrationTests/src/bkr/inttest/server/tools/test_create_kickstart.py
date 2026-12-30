@@ -12,11 +12,9 @@ from bkr.inttest import DatabaseTestCase, data_setup
 from bkr.inttest.kickstart_helpers import (
     compare_expected,
     create_lab_controller,
-    create_rhel62,
     create_rhel62_server_x86_64,
     create_user,
     create_x86_64_automated,
-    jinja_choice_loader,
 )
 from bkr.inttest.server.tools import CommandError, run_command
 from bkr.server.database import session

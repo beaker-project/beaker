@@ -5,7 +5,7 @@
 
 from bkr.inttest import data_setup, get_server_base
 from bkr.inttest.server.selenium import WebDriverTestCase
-from bkr.inttest.server.webdriver_utils import is_text_present, login
+from bkr.inttest.server.webdriver_utils import login
 from bkr.server.database import session
 from bkr.server.model import SystemStatus
 

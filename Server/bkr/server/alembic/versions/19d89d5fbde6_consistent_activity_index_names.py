@@ -15,7 +15,6 @@ Create Date: 2015-03-11 14:05:50.968300
 revision = "19d89d5fbde6"
 down_revision = "214c585364d9"
 
-import sqlalchemy as sa
 from alembic import op
 
 from bkr.server.alembic.migration_utils import find_index

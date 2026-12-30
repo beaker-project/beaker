@@ -8,12 +8,11 @@ import sys
 from datetime import datetime, timedelta
 from optparse import OptionParser
 
-from sqlalchemy.orm import joinedload
 from sqlalchemy.sql import and_, func, or_
 
 from bkr.common import __version__
 from bkr.log import log_to_stream
-from bkr.server import config, mail
+from bkr.server import mail
 from bkr.server.model import (
     Job,
     Recipe,

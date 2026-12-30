@@ -31,16 +31,17 @@ from sqlalchemy import (
     UnicodeText,
     UniqueConstraint,
 )
-from sqlalchemy.orm import mapper, relationship, synonym, validates
+from sqlalchemy.orm import relationship, synonym, validates
 from sqlalchemy.orm.exc import NoResultFound
 from sqlalchemy.sql import and_, exists, not_, or_
 
+from bkr.common.helpers import ensure_str, ensure_text
 from bkr.server import identity
 from bkr.server.bexceptions import BX, NoChangeException
 from bkr.server.config import get
 from bkr.server.database import query_with_lockmode, session
 from bkr.server.hybrid import hybrid_method, hybrid_property
-from bkr.server.util import convert_db_lookup_error, ensure_str, ensure_text
+from bkr.server.util import convert_db_lookup_error
 
 from .activity import Activity, ActivityMixin
 from .base import DeclarativeMappedObject

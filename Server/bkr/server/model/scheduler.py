@@ -52,7 +52,7 @@ from sqlalchemy.orm.attributes import flag_modified
 from sqlalchemy.orm.exc import NoResultFound
 from sqlalchemy.sql import and_, delete, exists, func, not_, or_, select, union
 
-from bkr.common.helpers import makedirs_ignore
+from bkr.common.helpers import ensure_str, makedirs_ignore
 from bkr.server import identity, mail, metrics
 from bkr.server.bexceptions import BX, BeakerException, StaleTaskStatusException
 from bkr.server.config import get
@@ -60,7 +60,7 @@ from bkr.server.database import session, session_connection
 from bkr.server.hybrid import hybrid_method, hybrid_property
 from bkr.server.installopts import InstallOptions
 from bkr.server.messaging import send_scheduler_update
-from bkr.server.util import absolute_url, ensure_str, url
+from bkr.server.util import absolute_url, url
 
 from .activity import Activity, ActivityMixin
 from .base import DeclarativeMappedObject

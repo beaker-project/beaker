@@ -16,7 +16,7 @@ revision = "43697501f160"
 down_revision = "3028e6a6e3d7"
 
 from alembic import op
-from sqlalchemy import Column, String
+from sqlalchemy import Column
 
 from bkr.server.model import UUID
 

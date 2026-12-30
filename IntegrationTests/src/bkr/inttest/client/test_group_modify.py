@@ -6,11 +6,11 @@
 import email
 import re
 
+from bkr.common.helpers import ensure_text
 from bkr.inttest import data_setup, mail_capture_thread
 from bkr.inttest.client import ClientError, ClientTestCase, create_client_config, run_client
 from bkr.server.database import session
 from bkr.server.model import Activity, Group, GroupMembershipType
-from bkr.server.util import ensure_text
 
 
 class GroupModifyTest(ClientTestCase):

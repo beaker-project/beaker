@@ -12,14 +12,11 @@ from copy import copy
 import sqlalchemy
 import sqlalchemy.types
 from sqlalchemy import and_, inspect, not_, or_
-from sqlalchemy.exc import InvalidRequestError
 from sqlalchemy.orm import aliased, joinedload
-from sqlalchemy.orm.exc import NoResultFound
-from sqlalchemy.sql import select, visitors
 from sqlalchemy.sql.expression import false, true
 
-from bkr.server import model
 from bkr.common.bexceptions import BeakerException
+from bkr.server import model
 from bkr.server.database import session
 
 log = logging.getLogger(__name__)

@@ -19,10 +19,9 @@ from bkr.inttest import DatabaseTestCase, data_setup, fix_beakerd_repodata_perms
 from bkr.inttest.assertions import (
     assert_datetime_within,
     assert_durations_not_overlapping,
-    wait_for_condition,
 )
 from bkr.server import config, dynamic_virt
-from bkr.server.database import get_engine, session
+from bkr.server.database import session
 from bkr.server.installopts import InstallOptions
 from bkr.server.model import (
     Arch,
@@ -30,7 +29,6 @@ from bkr.server.model import (
     CommandStatus,
     Cpu,
     DistroTree,
-    Group,
     GroupMembershipType,
     GuestRecipe,
     Job,
@@ -44,7 +42,6 @@ from bkr.server.model import (
     RecipeTaskResult,
     RecipeVirtStatus,
     System,
-    SystemActivity,
     SystemPermission,
     SystemStatus,
     Task,

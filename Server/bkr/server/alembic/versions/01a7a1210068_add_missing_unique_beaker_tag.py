@@ -15,8 +15,6 @@ Create Date: 2014-10-10 13:47:00.327503
 revision = "01a7a1210068"
 down_revision = "218cc5b1c361"
 
-import sqlalchemy as sa
-from alembic import op
 
 from bkr.server.alembic.migration_utils import create_unique_if_absent
 

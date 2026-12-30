@@ -11,7 +11,6 @@ import os.path
 import shutil
 import sys
 import urllib.parse
-import warnings
 from optparse import OptionParser
 
 import requests

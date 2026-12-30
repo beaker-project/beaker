@@ -4,11 +4,11 @@
 # (at your option) any later version.
 
 from rdflib.graph import Graph
-from rdflib.term import Literal, URIRef
+from rdflib.term import URIRef
 
 from bkr.inttest import DatabaseTestCase, data_setup, get_server_base
 from bkr.server.database import session
-from bkr.server.model import Arch, Cpu
+from bkr.server.model import Cpu
 from bkr.server.rdf import INV, describe_system
 
 

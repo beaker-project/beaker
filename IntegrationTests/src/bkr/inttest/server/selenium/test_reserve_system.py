@@ -3,10 +3,6 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-import os
-import re
-import time
-import unittest
 
 import lxml.etree
 from selenium.webdriver.support.ui import Select

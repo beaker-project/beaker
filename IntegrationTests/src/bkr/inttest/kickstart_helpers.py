@@ -13,7 +13,7 @@ from sqlalchemy.orm.exc import NoResultFound
 from bkr.common.helpers import ensure_str
 from bkr.inttest import data_setup, get_server_base
 from bkr.server.bexceptions import DatabaseLookupError
-from bkr.server.model import Arch, Distro, DistroTree, DistroTreeRepo, session
+from bkr.server.model import Arch, Distro, DistroTree, DistroTreeRepo
 
 # This is the name of the system that is used when testing
 # for an expected rendered kickstart. If you are using this

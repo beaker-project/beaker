@@ -6,8 +6,8 @@
 import shlex
 from functools import reduce
 
+from bkr.common.helpers import ensure_str, ensure_text
 from bkr.server import config
-from bkr.server.util import ensure_str, ensure_text
 
 
 def _parse(s):  # based on Cobbler's string_to_hash

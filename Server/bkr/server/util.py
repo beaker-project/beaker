@@ -21,7 +21,7 @@ import lxml.etree
 from sqlalchemy import create_engine
 from sqlalchemy.orm.exc import NoResultFound
 
-from bkr.common.helpers import ensure_binary, ensure_str, ensure_text
+from bkr.common.helpers import ensure_str
 from bkr.server import config
 from bkr.server.app import app
 from bkr.server.bexceptions import DatabaseLookupError

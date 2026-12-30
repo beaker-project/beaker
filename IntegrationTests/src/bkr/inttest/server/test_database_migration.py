@@ -19,7 +19,6 @@ from bkr.server import config
 from bkr.server.database import metadata
 from bkr.server.model import (
     Activity,
-    Arch,
     Command,
     CommandStatus,
     DataMigration,

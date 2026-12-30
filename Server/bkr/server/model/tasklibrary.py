@@ -14,15 +14,20 @@ import rpm
 from sqlalchemy import Boolean, Column, DateTime, ForeignKey, Integer, Table, Unicode
 from sqlalchemy.orm import relationship
 from sqlalchemy.orm.exc import NoResultFound
-from sqlalchemy.sql.expression import and_, not_, or_, true
+from sqlalchemy.sql.expression import and_, not_, or_
 
-from bkr.common.helpers import AtomicFileReplacement, Flock, makedirs_ignore, unlink_ignore
+from bkr.common.helpers import (
+    AtomicFileReplacement,
+    Flock,
+    ensure_text,
+    makedirs_ignore,
+    unlink_ignore,
+)
 from bkr.server import identity, testinfo
 from bkr.server.bexceptions import BX
 from bkr.server.config import get
 from bkr.server.database import session
-from bkr.server.hybrid import hybrid_method
-from bkr.server.util import absolute_url, convert_db_lookup_error, ensure_text, run_createrepo
+from bkr.server.util import absolute_url, convert_db_lookup_error, run_createrepo
 
 from .base import DeclarativeMappedObject
 from .distrolibrary import Arch, OSMajor

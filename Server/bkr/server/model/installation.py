@@ -4,9 +4,7 @@
 # (at your option) any later version.
 
 import datetime
-import re
 
-from lxml import etree
 from lxml.builder import E
 from sqlalchemy import Column, DateTime, ForeignKey, Integer, UnicodeText
 from sqlalchemy.orm import relationship

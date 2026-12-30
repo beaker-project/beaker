@@ -10,7 +10,6 @@ from sqlalchemy import Column, DateTime, ForeignKey, Integer, Unicode
 from sqlalchemy.orm import object_mapper, relationship
 
 from bkr.server import identity
-from bkr.server.database import session
 
 from .base import DeclarativeMappedObject
 

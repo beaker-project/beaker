@@ -10,11 +10,10 @@ import sys
 
 import pkg_resources
 from sqlalchemy import Column, DateTime, Integer, Unicode
-from sqlalchemy.inspection import inspect
 from sqlalchemy.orm.exc import NoResultFound
 
 from bkr.common.helpers import load_source
-from bkr.server.database import get_engine, session
+from bkr.server.database import session
 
 from .base import DeclarativeMappedObject
 

@@ -16,7 +16,6 @@ from bkr.server.model import (
     Cpu,
     GuestResource,
     RecipeSetActivity,
-    RecipeTask,
     System,
     SystemActivity,
     SystemStatus,

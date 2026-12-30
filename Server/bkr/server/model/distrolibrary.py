@@ -22,21 +22,22 @@ from sqlalchemy import (
     UniqueConstraint,
 )
 from sqlalchemy.ext.associationproxy import association_proxy
-from sqlalchemy.orm import backref, dynamic_loader, relationship, synonym, validates
+from sqlalchemy.orm import dynamic_loader, relationship, synonym, validates
 from sqlalchemy.orm.collections import attribute_mapped_collection
 from sqlalchemy.orm.exc import NoResultFound
 from sqlalchemy.sql import exists, or_, select
 
+from bkr.common.helpers import ensure_str
 from bkr.server import identity
-from bkr.server.database import session, session_connection
+from bkr.server.database import session_connection
 from bkr.server.installopts import InstallOptions, global_install_options
-from bkr.server.util import convert_db_lookup_error, ensure_str
+from bkr.server.util import convert_db_lookup_error
 
 from .activity import Activity, ActivityMixin
 from .base import DeclarativeMappedObject
 from .lab import LabController
 from .sql import ConditionalInsert
-from .types import ImageType, SystemStatus
+from .types import ImageType
 
 
 def split_osmajor_name_version(osmajor):

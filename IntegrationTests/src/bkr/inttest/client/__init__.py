@@ -11,8 +11,8 @@ import subprocess
 import tempfile
 
 from bkr.client import wizard
+from bkr.common.helpers import ensure_binary, ensure_str
 from bkr.inttest import DatabaseTestCase, data_setup, get_server_base
-from bkr.server.util import ensure_binary, ensure_str
 
 log = logging.getLogger(__name__)
 

@@ -16,7 +16,7 @@ from bkr.inttest.server.webdriver_utils import (
     login,
     logout,
 )
-from bkr.server.model import Group, SystemAccessPolicy, SystemPermission, session
+from bkr.server.model import Group, SystemPermission, session
 
 
 class SystemAccessPolicyWebUITest(WebDriverTestCase):

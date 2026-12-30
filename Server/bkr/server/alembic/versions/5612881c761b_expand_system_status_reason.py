@@ -17,7 +17,6 @@ down_revision = "42c18b6580e0"
 
 import sqlalchemy as sa
 from alembic import op
-from sqlalchemy.dialects import mysql
 
 
 def upgrade():

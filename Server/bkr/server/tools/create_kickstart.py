@@ -5,17 +5,17 @@
 
 import optparse
 import sys
-from itertools import chain
 
 from sqlalchemy.orm.exc import NoResultFound
 
 from bkr.common import __version__
+from bkr.common.helpers import ensure_text
 from bkr.server.bexceptions import DatabaseLookupError
 from bkr.server.database import session
 from bkr.server.installopts import InstallOptions
-from bkr.server.kickstart import add_to_template_searchpath, generate_kickstart, template_env
+from bkr.server.kickstart import add_to_template_searchpath, generate_kickstart
 from bkr.server.model import DistroTree, Recipe, System, User, install_options_for_distro
-from bkr.server.util import ensure_text, load_config_or_exit
+from bkr.server.util import load_config_or_exit
 
 __description__ = "Creates an Anaconda kickstart file"
 

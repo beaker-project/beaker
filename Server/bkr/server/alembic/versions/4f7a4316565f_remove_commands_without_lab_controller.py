@@ -15,7 +15,6 @@ Create Date: 2016-10-20 11:41:51.353958
 revision = "4f7a4316565f"
 down_revision = "1626ad29c170"
 
-import sqlalchemy as sa
 from alembic import op
 
 

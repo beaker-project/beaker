@@ -5,7 +5,12 @@ extend-exclude = ["Server/assets"]
 
 [tool.ruff.lint]
 select = ["E9", "F", "I", "UP", "W605"]
-ignore = ["F401", "F403", "F405", "F841", "UP028", "UP030", "UP031", "UP032"]
+ignore = ["F403", "F405", "F841", "UP028", "UP030", "UP031", "UP032"]
+
+[tool.ruff.lint.per-file-ignores]
+"Server/bkr/server/wsgi.py" = ["F401"]
+"Server/bkr/server/model/__init__.py" = ["F401"]
+"Server/bkr/server/tools/log_delete.py" = ["F401"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["bkr"]

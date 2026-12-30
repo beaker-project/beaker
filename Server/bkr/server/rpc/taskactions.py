@@ -23,11 +23,11 @@ values for *type*:
 import lxml.etree
 from sqlalchemy.exc import InvalidRequestError
 
+from bkr.common.helpers import ensure_str
 from bkr.server import identity
 from bkr.server.bexceptions import BX, StaleTaskStatusException
 from bkr.server.model import Job, Recipe, RecipeSet, RecipeTask, RecipeTaskResult, TaskBase
 from bkr.server.rpc import expose, register
-from bkr.server.util import ensure_str
 
 
 @register("taskactions")
