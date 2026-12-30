@@ -7,6 +7,7 @@ import re
 import urllib.parse
 import xml.dom.minidom
 from datetime import datetime
+from operator import attrgetter
 
 import lxml.etree
 from sqlalchemy import (
@@ -23,7 +24,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.ext.associationproxy import association_proxy
 from sqlalchemy.orm import dynamic_loader, relationship, synonym, validates
-from sqlalchemy.orm.collections import attribute_mapped_collection
+from sqlalchemy.orm.collections import mapped_collection
 from sqlalchemy.orm.exc import NoResultFound
 from sqlalchemy.sql import or_, select
 
@@ -383,7 +384,7 @@ class OSMajor(DeclarativeMappedObject):
     alias = Column(Unicode(25), unique=True)
     install_options_by_arch = relationship(
         "OSMajorInstallOptions",
-        collection_class=attribute_mapped_collection("arch"),
+        collection_class=mapped_collection(attrgetter("arch")),
         back_populates="osmajor",
         cascade="all, delete-orphan",
     )
