@@ -13,13 +13,12 @@ from flask import Response, request
 from formencode.variabledecode import variable_decode
 from lxml.builder import ElementMaker
 
-from bkr.server import search_utility as su
 from bkr.server.api.systems import search_systems
 from bkr.server.app import app
-from bkr.server.flask_util import auth_required, convert_internal_errors
+from bkr.server.flask_util import BadRequest400, auth_required, convert_internal_errors
 from bkr.server.model import System
 from bkr.server.needpropertyxml import XmlHost
-from bkr.server.system_list import render_systems_page
+from bkr.server.system_list import form_search_term, render_systems_page
 from bkr.server.util import absolute_url
 
 ATOM_NAMESPACE = "http://www.w3.org/2005/Atom"
@@ -43,26 +42,24 @@ def requested_searches(args):
     return args.get("systemsearch", [])
 
 
-def _filter_systems(query, args):
+def _search_query(args):
+    """Return the searches in the given arguments as a query for the search box."""
+    terms = [args.get("q")]
+    for search in requested_searches(args):
+        term = form_search_term(search)
+        if term is None:
+            raise BadRequest400(
+                "Invalid search: %s %s" % (search.get("table"), search.get("operation"))
+            )
+        terms.append(term)
+    return " ".join(term for term in terms if term)
+
+
+def _filtered_systems(scope, args):
+    query = search_systems(scope, _search_query(args))
     if args.get("xmlsearch"):
         query = XmlHost.from_string("<and>%s</and>" % args["xmlsearch"]).apply_filter(query)
-    searches = requested_searches(args)
-    if not searches:
-        return query
-    system_search = su.System.search(query)
-    for search in searches:
-        class_name, column = search["table"].split("/")
-        extra = {}
-        if class_name == "Key":
-            extra["keyvalue"] = search["keyvalue"]
-        system_search.append_results(
-            system_search.translate_name_to_class(class_name),
-            search.get("value", ""),
-            column,
-            search["operation"],
-            **extra,
-        )
-    return system_search.return_results()
+    return query
 
 
 def _sort_and_limit(query, args):
@@ -116,12 +113,12 @@ def _systems_response(title, scope):
         with convert_internal_errors():
             searches = requested_searches(args)
         return render_systems_page(title, scope, searches)
-    return _systems_feed(title, search_systems(scope, args.get("q")), args)
+    return _systems_feed(title, scope, args)
 
 
-def _systems_feed(title, query, args):
+def _systems_feed(title, scope, args):
     with convert_internal_errors():
-        systems = _sort_and_limit(_filter_systems(query, args), args).all()
+        systems = _sort_and_limit(_filtered_systems(scope, args), args).all()
     feed = E.feed(
         E.title(title, type="text"),
         E.id(request.url),

@@ -6,7 +6,6 @@ import urllib.parse
 
 from bkr.inttest import data_setup, get_server_base
 from bkr.inttest.server.selenium import WebDriverTestCase
-from bkr.server import search_utility as su
 from bkr.server.database import session
 
 
@@ -60,16 +59,54 @@ class SystemPagesTest(WebDriverTestCase):
         )
 
     def test_every_old_search_field_is_translated(self):
-        for name, cls in [
-            ("System", su.System),
-            ("CPU", su.Cpu),
-            ("Devices", su.Device),
-            ("Disk", su.Disk),
+        for table in [
+            "CPU/Cores",
+            "CPU/Family",
+            "CPU/Flags",
+            "CPU/Hyper",
+            "CPU/Model",
+            "CPU/ModelName",
+            "CPU/Processors",
+            "CPU/Sockets",
+            "CPU/Speed",
+            "CPU/Stepping",
+            "CPU/Vendor",
+            "Devices/Description",
+            "Devices/Device_id",
+            "Devices/Driver",
+            "Devices/Subsys_device_id",
+            "Devices/Subsys_vendor_id",
+            "Devices/Vendor_id",
+            "Disk/Model",
+            "Disk/PhysicalSectorSize",
+            "Disk/SectorSize",
+            "Disk/Size",
+            "System/Added",
+            "System/Arch",
+            "System/Group",
+            "System/Hypervisor",
+            "System/LabController",
+            "System/LastInventoried",
+            "System/Lender",
+            "System/LoanComment",
+            "System/LoanedTo",
+            "System/Location",
+            "System/Memory",
+            "System/Model",
+            "System/Name",
+            "System/Notes",
+            "System/NumaNodes",
+            "System/Owner",
+            "System/Pools",
+            "System/PowerType",
+            "System/Reserved",
+            "System/SerialNumber",
+            "System/Status",
+            "System/Type",
+            "System/User",
+            "System/Vendor",
         ]:
-            for column in cls.searchable_columns:
-                self.assertIn(
-                    ":*", self.get_translated_search(("%s/%s" % (name, column), "is not", ""))
-                )
+            self.assertIn(":*", self.get_translated_search((table, "is not", "")))
 
     def test_other_old_links_are_translated(self):
         self.assertEqual("fqdn:*foo*", self.get_query({"simplesearch": "foo"}))
