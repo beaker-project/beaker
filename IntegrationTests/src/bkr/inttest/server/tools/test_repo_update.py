@@ -9,8 +9,7 @@ import shutil
 import sys
 import tempfile
 import time
-
-import pkg_resources
+from importlib.resources import files
 
 from bkr.common import __version__
 from bkr.inttest import DatabaseTestCase, Process
@@ -33,7 +32,7 @@ class RepoUpdate(DatabaseTestCase):
             "http_server.py",
             args=[
                 sys.executable,
-                pkg_resources.resource_filename("bkr.inttest", "http_server.py"),
+                str(files("bkr.inttest").joinpath("http_server.py")),
                 "--base",
                 self.harness_repo_dir,
             ],
@@ -46,8 +45,8 @@ class RepoUpdate(DatabaseTestCase):
     def _create_remote_harness(self, osmajor):
         repo_dir = os.path.join(self.harness_repo_dir, osmajor)
         os.mkdir(repo_dir)
-        rpm_file = pkg_resources.resource_filename(
-            "bkr.server.tests", "tmp-distribution-beaker-task_test-2.0-5.noarch.rpm"
+        rpm_file = str(
+            files("bkr.server.tests").joinpath("tmp-distribution-beaker-task_test-2.0-5.noarch.rpm")
         )
         shutil.copy(rpm_file, repo_dir)
         result = run_createrepo(cwd=repo_dir)

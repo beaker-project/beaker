@@ -3,7 +3,8 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-import pkg_resources
+from importlib.resources import files
+
 import requests
 from sqlalchemy.sql import func
 
@@ -105,7 +106,7 @@ class TaskUploadHTTPTest(DatabaseTestCase):
         requests_login(self.s, self.user.user_name, "upload")
 
     def upload(self, rpm, filename=None, http=None):
-        content = pkg_resources.resource_string("bkr.inttest.server", "task-rpms/" + rpm)
+        content = files("bkr.inttest.server").joinpath("task-rpms/" + rpm).read_bytes()
         return (http or self.s).post(
             get_server_base() + "tasks",
             files={"task_rpm": (filename or rpm, content)},

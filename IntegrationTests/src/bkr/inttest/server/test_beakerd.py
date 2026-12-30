@@ -8,11 +8,11 @@ import logging
 import os
 import shutil
 import threading
+from importlib.resources import files
 from unittest import SkipTest
 from unittest.mock import patch
 
 import lxml.etree
-import pkg_resources
 from sqlalchemy.sql import not_
 
 from bkr.inttest import DatabaseTestCase, data_setup, fix_beakerd_repodata_perms
@@ -85,7 +85,7 @@ class TestBeakerd(DatabaseTestCase):
             task = data_setup.create_task()
             rpm_path = Task.get_rpm_path(task.rpm)
             shutil.copyfile(
-                pkg_resources.resource_filename("bkr.inttest.server", "task-rpms/empty.rpm"),
+                str(files("bkr.inttest.server").joinpath("task-rpms/empty.rpm")),
                 rpm_path,
             )
             return task.id, task.rpm

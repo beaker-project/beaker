@@ -4,9 +4,9 @@
 # (at your option) any later version.
 
 import datetime
+from importlib.resources import files
 
 import lxml.etree
-import pkg_resources
 
 from bkr.common.helpers import ensure_str
 from bkr.inttest import DatabaseTestCase, data_setup, get_server_base
@@ -65,7 +65,7 @@ class TestJobsController(DatabaseTestCase):
     def test_job_xml_can_be_roundtripped(self):
         # Ideally the logic for parsing job XML into a Job instance would live in model code,
         # so that this test doesn't have to go through the web layer...
-        complete_job_xml = pkg_resources.resource_string("bkr.inttest", "complete-job.xml")
+        complete_job_xml = files("bkr.inttest").joinpath("complete-job.xml").read_bytes()
         xmljob = lxml.etree.fromstring(complete_job_xml)
         job = self.controller.process_xmljob(xmljob, self.user)
         roundtripped_xml = ensure_str(
@@ -148,7 +148,7 @@ class TestJobsController(DatabaseTestCase):
         self.assertIn('<osversion major="RedHatEnterpriseLinux8" minor="0"/>', roundtripped_xml)
 
     def test_complete_job_results(self):
-        complete_job_xml = pkg_resources.resource_string("bkr.inttest", "complete-job.xml")
+        complete_job_xml = files("bkr.inttest").joinpath("complete-job.xml").read_bytes()
         xmljob = lxml.etree.fromstring(complete_job_xml)
         job = self.controller.process_xmljob(xmljob, self.user)
         session.flush()
@@ -199,7 +199,7 @@ class TestJobsController(DatabaseTestCase):
         recipe.tasks[1].results[0].id = 3
 
         expected_results_xml = ensure_str(
-            pkg_resources.resource_string("bkr.inttest", "complete-job-results.xml")
+            files("bkr.inttest").joinpath("complete-job-results.xml").read_bytes()
         )
         expected_results_xml = expected_results_xml.replace(
             "${BEAKER_SERVER_BASE_URL}", get_server_base()
@@ -269,7 +269,7 @@ class TestJobsController(DatabaseTestCase):
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1112131
     def test_preserves_arbitrary_XML_elements_in_namespace(self):
-        complete_job_xml = pkg_resources.resource_filename("bkr.inttest", "complete-job.xml")
+        complete_job_xml = str(files("bkr.inttest").joinpath("complete-job.xml"))
         with open(complete_job_xml) as f:
             contents = f.read()
             xmljob = lxml.etree.fromstring(contents)

@@ -5,8 +5,8 @@
 
 import tempfile
 import time
+from importlib.resources import files
 
-import pkg_resources
 from selenium.webdriver.common.keys import Keys
 
 from bkr.inttest import data_setup, get_server_base, with_transaction
@@ -989,7 +989,7 @@ class NewJobTest(WebDriverTestCase):
         b.get(get_server_base())
         click_menu_item(b, "Scheduler", "New Job")
         b.find_element_by_id("job_file").send_keys(
-            pkg_resources.resource_filename("bkr.inttest", "complete-job.xml")
+            str(files("bkr.inttest").joinpath("complete-job.xml"))
         )
         queue_loaded_job(b)
         flash_message = b.find_element_by_class_name("flash").text

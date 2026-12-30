@@ -9,8 +9,8 @@ import os
 import shutil
 import sys
 import tempfile
+from importlib.resources import files
 
-import pkg_resources
 from sqlalchemy import event
 from sqlalchemy.sql import and_
 
@@ -230,7 +230,7 @@ class RemoteLogDeletionTest(DatabaseTestCase):
                 "http_server.py",
                 args=[
                     sys.executable,
-                    pkg_resources.resource_filename("bkr.inttest", "http_server.py"),
+                    str(files("bkr.inttest").joinpath("http_server.py")),
                     "--base",
                     self.logs_dir,
                     "--writable",

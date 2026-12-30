@@ -1,4 +1,4 @@
-import pkg_resources
+from importlib.resources import files
 
 from bkr.inttest import data_setup, with_transaction
 from bkr.inttest.client import ClientTestCase, start_client
@@ -8,8 +8,8 @@ from bkr.server.database import session
 class WorkflowInstallerTest(ClientTestCase):
     @with_transaction
     def setUp(self):
-        self.template_file_name = pkg_resources.resource_filename(
-            "bkr.inttest.client", "workflow_kickstart.cfg.tmpl"
+        self.template_file_name = str(
+            files("bkr.inttest.client").joinpath("workflow_kickstart.cfg.tmpl")
         )
         self.task = data_setup.create_task()
 

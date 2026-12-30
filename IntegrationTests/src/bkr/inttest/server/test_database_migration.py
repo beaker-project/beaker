@@ -6,8 +6,8 @@
 import collections
 import datetime
 import unittest
+from importlib.resources import files
 
-import pkg_resources
 import sqlalchemy
 from sqlalchemy import UnicodeText, text
 from sqlalchemy.orm import Session
@@ -57,7 +57,7 @@ def has_initial_sublist(larger, prefix):
 
 
 def sql_dump(filename):
-    return ensure_str(pkg_resources.resource_string("bkr.inttest.server", filename))
+    return ensure_str(files("bkr.inttest.server").joinpath(filename).read_bytes())
 
 
 class MigrationTest(DatabaseTestCase):
@@ -162,7 +162,7 @@ class MigrationTest(DatabaseTestCase):
             # schema should be frozen now
             major_version_to_test = major
         dump_filename = "database-dumps/%s.sql" % major_version_to_test
-        if not pkg_resources.resource_exists("bkr.inttest.server", dump_filename):
+        if not files("bkr.inttest.server").joinpath(dump_filename).is_file():
             raise AssertionError(
                 "Schema dump for version %s not found "
                 "in IntegrationTests/src/bkr/inttest/server/database-dumps" % major_version_to_test

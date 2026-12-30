@@ -13,12 +13,12 @@ import time
 import unittest
 import urllib.parse
 from decimal import Decimal
+from importlib.resources import files
 from unittest.mock import patch
 
 import dnf
 import lxml.etree
 import netaddr
-import pkg_resources
 import sqlalchemy
 from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.sql import not_, text
@@ -2601,7 +2601,7 @@ class TaskTest(DatabaseTestCase):
 
     def test_schema_in_task_details_xml_output(self):
         schema_doc = lxml.etree.parse(
-            pkg_resources.resource_stream("bkr.common", "schema/beaker-task.rng")
+            files("bkr.common").joinpath("schema/beaker-task.rng").open("rb")
         )
         schema = lxml.etree.RelaxNG(schema_doc)
 
@@ -2654,11 +2654,11 @@ class TaskLibraryTest(DatabaseTestCase):
         session.begin()
         self.task_rpm_name_new = "tmp-distribution-beaker-task_test-2.1-0.noarch.rpm"
         self.task_rpm_name_old = "tmp-distribution-beaker-task_test-1.1-0.noarch.rpm"
-        self.task_rpm_new = pkg_resources.resource_filename(
-            "bkr.inttest.server", "task-rpms/" + self.task_rpm_name_new
+        self.task_rpm_new = str(
+            files("bkr.inttest.server").joinpath("task-rpms/" + self.task_rpm_name_new)
         )
-        self.task_rpm_old = pkg_resources.resource_filename(
-            "bkr.inttest.server", "task-rpms/" + self.task_rpm_name_old
+        self.task_rpm_old = str(
+            files("bkr.inttest.server").joinpath("task-rpms/" + self.task_rpm_name_old)
         )
 
     def tearDown(self):

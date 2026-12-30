@@ -6,9 +6,8 @@
 import datetime
 import logging
 import os.path
-import sys
+from importlib.resources import files
 
-import pkg_resources
 from sqlalchemy import Column, DateTime, Integer, Unicode
 from sqlalchemy.orm.exc import NoResultFound
 
@@ -37,12 +36,10 @@ class DataMigration(DeclarativeMappedObject):
     @classmethod
     def all_names(cls):
         names = []
-        for filename in pkg_resources.resource_listdir("bkr.server", "data-migrations"):
-            name, extension = os.path.splitext(filename)
+        for item in files("bkr.server").joinpath("data-migrations").iterdir():
+            name, extension = os.path.splitext(item.name)
             if extension != ".py":
                 continue
-            if isinstance(name, bytes):
-                name = name.decode(sys.getfilesystemencoding())
             names.append(name)
         return names
 
@@ -67,9 +64,7 @@ class DataMigration(DeclarativeMappedObject):
     @property
     def module(self):
         if not hasattr(self, "_module"):
-            module_path = pkg_resources.resource_filename(
-                "bkr.server", "data-migrations/%s.py" % self.name
-            )
+            module_path = str(files("bkr.server").joinpath("data-migrations/%s.py" % self.name))
             logger.debug("Loading data migration %s from %s", self.name, module_path)
             self._module = load_source(self.name, module_path)
         return self._module

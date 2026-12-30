@@ -4,9 +4,8 @@
 # (at your option) any later version.
 
 from decimal import Decimal
+from importlib.resources import files
 from tempfile import NamedTemporaryFile
-
-import pkg_resources
 
 from bkr.inttest import data_setup, get_server_base
 from bkr.inttest.assertions import assert_has_key_with_value
@@ -289,7 +288,7 @@ class CSVImportTest(WebDriverTestCase):
         login(b)
         b.get(get_server_base() + "csv/csv_import")
         b.find_element_by_name("csv_file").send_keys(
-            pkg_resources.resource_filename(self.__module__, "bz787519.csv")
+            str(files("bkr.inttest.server.selenium").joinpath("bz787519.csv"))
         )
         b.find_element_by_name("csv_file").submit()
         self.assertTrue(is_text_present(self.browser, "No Errors"))
@@ -303,7 +302,7 @@ class CSVImportTest(WebDriverTestCase):
         login(b)
         b.get(get_server_base() + "csv/csv_import")
         b.find_element_by_name("csv_file").send_keys(
-            pkg_resources.resource_filename(self.__module__, "bz802842.csv")
+            str(files("bkr.inttest.server.selenium").joinpath("bz802842.csv"))
         )
         b.find_element_by_name("csv_file").submit()
         self.assertTrue(is_text_present(self.browser, "No Errors"))

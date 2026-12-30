@@ -5,8 +5,8 @@
 
 import datetime
 from decimal import Decimal
+from importlib.resources import files
 
-import pkg_resources
 from sqlalchemy.sql import text
 
 from bkr.common.helpers import ensure_str
@@ -44,7 +44,7 @@ class ReportingQueryTest(DatabaseTestCase):
 
     def execute_reporting_query(self, name):
         sql = ensure_str(
-            pkg_resources.resource_string("bkr.server", "reporting-queries/%s.sql" % name)
+            files("bkr.server").joinpath("reporting-queries/%s.sql" % name).read_bytes()
         )
         return session.connection().execute(text(sql))
 

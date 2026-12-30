@@ -4,10 +4,10 @@
 # (at your option) any later version.
 
 import datetime
+from importlib.resources import files
 from threading import Event, Thread
 
 import lxml.etree
-import pkg_resources
 
 from bkr.inttest import DatabaseTestCase, data_setup, fix_beakerd_repodata_perms
 from bkr.server.bexceptions import StaleTaskStatusException
@@ -204,7 +204,7 @@ class TestUpdateStatus(DatabaseTestCase):
         self.assertEqual(first_system.scheduler_status, SystemSchedulerStatus.idle)
 
     def test_update_status_can_be_roundtripped_35508(self):
-        complete_job_xml = pkg_resources.resource_string("bkr.inttest", "job_35508.xml")
+        complete_job_xml = files("bkr.inttest").joinpath("job_35508.xml").read_bytes()
         xmljob = lxml.etree.fromstring(complete_job_xml)
 
         data_setup.create_tasks(xmljob)
@@ -252,7 +252,7 @@ class TestUpdateStatus(DatabaseTestCase):
         self.assertEqual(len(watchdogs_for_job(job)), 0)
 
     def test_update_status_can_be_roundtripped_40214(self):
-        complete_job_xml = pkg_resources.resource_string("bkr.inttest", "job_40214.xml")
+        complete_job_xml = files("bkr.inttest").joinpath("job_40214.xml").read_bytes()
         xmljob = lxml.etree.fromstring(complete_job_xml)
 
         data_setup.create_tasks(xmljob)

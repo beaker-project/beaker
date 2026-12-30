@@ -6,8 +6,7 @@
 import os
 import subprocess
 import sys
-
-import pkg_resources
+from importlib.resources import files
 
 from bkr.common import __version__
 from bkr.common.helpers import ensure_str
@@ -17,9 +16,9 @@ from bkr.server.database import session
 from bkr.server.model import Task
 from bkr.server.tools.sync_tasks import TaskLibrarySync
 
-_beaker_sync_tasks = pkg_resources.resource_filename("bkr.server.tools", "sync_tasks.py")
-_sync_tasks_dir = pkg_resources.resource_filename("bkr.inttest.server", "task-rpms")
-_http_server = pkg_resources.resource_filename("bkr.inttest", "http_server.py")
+_beaker_sync_tasks = str(files("bkr.server.tools").joinpath("sync_tasks.py"))
+_sync_tasks_dir = str(files("bkr.inttest.server").joinpath("task-rpms"))
+_http_server = str(files("bkr.inttest").joinpath("http_server.py"))
 _current_dir = os.path.dirname(__file__)
 
 

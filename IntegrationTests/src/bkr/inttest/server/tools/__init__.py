@@ -7,8 +7,7 @@ import logging
 import os
 import subprocess
 import sys
-
-import pkg_resources
+from importlib.resources import files
 
 from bkr.common.helpers import ensure_str
 
@@ -31,7 +30,7 @@ def run_command(script_filename, executable_filename, args=None, ignore_stderr=F
         cmdline = [executable_filename] + (args or [])
     else:
         # Running from the source tree
-        script = pkg_resources.resource_filename("bkr.server.tools", script_filename)
+        script = str(files("bkr.server.tools").joinpath(script_filename))
         cmdline = [sys.executable, script] + (args or [])
     p = subprocess.Popen(cmdline, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     out, err = p.communicate()

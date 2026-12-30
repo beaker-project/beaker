@@ -6,8 +6,7 @@
 import os
 import unittest as unittest
 import urllib.parse
-
-import pkg_resources
+from importlib.resources import files
 
 from bkr.inttest import data_setup, get_server_base
 from bkr.inttest.server.selenium import WebDriverTestCase
@@ -34,8 +33,10 @@ class TestSubmitTask(WebDriverTestCase):
         # upload v1.1 first...
         b.get(get_server_base() + "tasks/new")
         b.find_element_by_id("task_rpm").send_keys(
-            pkg_resources.resource_filename(
-                "bkr.inttest.server", "task-rpms/tmp-distribution-beaker-task_test-1.1-0.noarch.rpm"
+            str(
+                files("bkr.inttest.server").joinpath(
+                    "task-rpms/tmp-distribution-beaker-task_test-1.1-0.noarch.rpm"
+                )
             )
         )
         b.find_element_by_xpath('//button[text()="Upload"]').click()
@@ -49,8 +50,10 @@ class TestSubmitTask(WebDriverTestCase):
         # ...then upload v2.0...
         b.get(get_server_base() + "tasks/new")
         b.find_element_by_id("task_rpm").send_keys(
-            pkg_resources.resource_filename(
-                "bkr.inttest.server", "task-rpms/tmp-distribution-beaker-task_test-2.0-5.noarch.rpm"
+            str(
+                files("bkr.inttest.server").joinpath(
+                    "task-rpms/tmp-distribution-beaker-task_test-2.0-5.noarch.rpm"
+                )
             )
         )
         b.find_element_by_xpath('//button[text()="Upload"]').click()
@@ -123,7 +126,7 @@ class TestSubmitTask(WebDriverTestCase):
         b = self.browser
         b.get(get_server_base() + "tasks/new")
         b.find_element_by_id("task_rpm").send_keys(
-            pkg_resources.resource_filename("bkr.inttest.server", "task-rpms/" + invalidtask)
+            str(files("bkr.inttest.server").joinpath("task-rpms/" + invalidtask))
         )
         b.find_element_by_xpath('//button[text()="Upload"]').click()
         self.assertEqual(
@@ -138,9 +141,10 @@ class TestSubmitTask(WebDriverTestCase):
         b = self.browser
         b.get(get_server_base() + "tasks/new")
         b.find_element_by_id("task_rpm").send_keys(
-            pkg_resources.resource_filename(
-                "bkr.inttest.server",
-                "task-rpms/tmp-distribution-beaker-long-task-RPM-1.0-1.noarch.rpm",
+            str(
+                files("bkr.inttest.server").joinpath(
+                    "task-rpms/tmp-distribution-beaker-long-task-RPM-1.0-1.noarch.rpm"
+                )
             )
         )
         b.find_element_by_xpath('//button[text()="Upload"]').click()
@@ -154,9 +158,10 @@ class TestSubmitTask(WebDriverTestCase):
         b = self.browser
         b.get(get_server_base() + "tasks/new")
         b.find_element_by_id("task_rpm").send_keys(
-            pkg_resources.resource_filename(
-                "bkr.inttest.server",
-                "task-rpms/tmp-distribution-beaker----redundant_slashes-1.0-0.noarch.rpm",
+            str(
+                files("bkr.inttest.server").joinpath(
+                    "task-rpms/tmp-distribution-beaker----redundant_slashes-1.0-0.noarch.rpm"
+                )
             )
         )
         b.find_element_by_xpath('//button[text()="Upload"]').click()
@@ -170,9 +175,10 @@ class TestSubmitTask(WebDriverTestCase):
         b = self.browser
         b.get(get_server_base() + "tasks/new")
         b.find_element_by_id("task_rpm").send_keys(
-            pkg_resources.resource_filename(
-                "bkr.inttest.server",
-                "task-rpms/tmp-distribution-beaker-trailing_slash--1.0-0.noarch.rpm",
+            str(
+                files("bkr.inttest.server").joinpath(
+                    "task-rpms/tmp-distribution-beaker-trailing_slash--1.0-0.noarch.rpm"
+                )
             )
         )
         b.find_element_by_xpath('//button[text()="Upload"]').click()
@@ -184,13 +190,15 @@ class TestSubmitTask(WebDriverTestCase):
     def test_upload_duplicate_task_version_is_rejected(self):
         b = self.browser
         b.get(get_server_base() + "tasks/new")
-        rpm1_path = pkg_resources.resource_filename(
-            "bkr.inttest.server",
-            "task-rpms/tmp-test-cannot-add-same-version-WebUI-tasks-1.1.4-0.noarch.rpm",
+        rpm1_path = str(
+            files("bkr.inttest.server").joinpath(
+                "task-rpms/tmp-test-cannot-add-same-version-WebUI-tasks-1.1.4-0.noarch.rpm"
+            )
         )
-        same_version_rpm = pkg_resources.resource_filename(
-            "bkr.inttest.server",
-            "task-rpms/tmp-test-cannot-add-same-version-WebUI-1-tasks-1.1.4-0.noarch.rpm",
+        same_version_rpm = str(
+            files("bkr.inttest.server").joinpath(
+                "task-rpms/tmp-test-cannot-add-same-version-WebUI-1-tasks-1.1.4-0.noarch.rpm"
+            )
         )
         b.find_element_by_id("task_rpm").send_keys(rpm1_path)
         b.find_element_by_xpath('//button[text()="Upload"]').click()

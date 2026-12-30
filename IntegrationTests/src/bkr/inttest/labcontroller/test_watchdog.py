@@ -7,9 +7,8 @@ import os
 import os.path
 import time
 import unittest
+from importlib.resources import files
 from unittest.mock import patch
-
-import pkg_resources
 
 from bkr.common.helpers import ensure_binary, makedirs_ignore
 from bkr.inttest import data_setup
@@ -450,8 +449,10 @@ class ExternalWatchdogScriptTest(LabControllerTestCase):
 
 class AnacondaFailureSamplesTest(unittest.TestCase):
     def check_anaconda_failure_sample(self, filename):
-        log = pkg_resources.resource_string(
-            "bkr.inttest.labcontroller", "install-failure-logs/" + filename
+        log = (
+            files("bkr.inttest.labcontroller")
+            .joinpath("install-failure-logs/" + filename)
+            .read_bytes()
         )
         detector = InstallFailureDetector()
         for line in log.splitlines():
@@ -469,8 +470,8 @@ def add_anaconda_failure_sample(filename):
     setattr(AnacondaFailureSamplesTest, case.__name__, case)
 
 
-for filename in pkg_resources.resource_listdir("bkr.inttest.labcontroller", "install-failure-logs"):
-    add_anaconda_failure_sample(filename)
+for log in files("bkr.inttest.labcontroller").joinpath("install-failure-logs").iterdir():
+    add_anaconda_failure_sample(log.name)
 
 
 # https://bugzilla.redhat.com/show_bug.cgi?id=1040794

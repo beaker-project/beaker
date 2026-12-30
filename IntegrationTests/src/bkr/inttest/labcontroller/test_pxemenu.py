@@ -2,8 +2,7 @@ import os
 import shutil
 import sys
 import tempfile
-
-import pkg_resources
+from importlib.resources import files
 
 from bkr.inttest import Process
 from bkr.inttest.labcontroller import LabControllerTestCase
@@ -28,7 +27,7 @@ class PxemenuTest(LabControllerTestCase):
             "http_server.py",
             args=[
                 sys.executable,
-                pkg_resources.resource_filename("bkr.inttest", "http_server.py"),
+                str(files("bkr.inttest").joinpath("http_server.py")),
                 "--base",
                 cls.distro_dir,
             ],

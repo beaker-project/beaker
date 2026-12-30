@@ -5,9 +5,9 @@
 
 import difflib
 import urllib.parse
+from importlib.resources import files
 
 import jinja2
-import pkg_resources
 from sqlalchemy.orm.exc import NoResultFound
 
 from bkr.common.helpers import ensure_str
@@ -90,7 +90,7 @@ def create_rhel62_server_x86_64(lab_controller):
 
 def compare_expected(name, recipe_id, actual):
     expected = ensure_str(
-        pkg_resources.resource_string("bkr.inttest", "server/kickstarts/%s.expected" % name)
+        files("bkr.inttest").joinpath("server/kickstarts/%s.expected" % name).read_bytes()
     )
     # Unfortunately there are a few things that vary for each test run,
     # so we have to substitute them:
@@ -105,9 +105,7 @@ def compare_expected(name, recipe_id, actual):
     expected = expected.rstrip("\n")
     actual = actual.rstrip("\n")
     if expected != actual:
-        expected_path = pkg_resources.resource_filename(
-            "bkr.inttest", "server/kickstarts/%s.expected" % name
-        )
+        expected_path = str(files("bkr.inttest").joinpath("server/kickstarts/%s.expected" % name))
         diff = "".join(difflib.ndiff(expected.splitlines(True), actual.splitlines(True)))
         raise AssertionError(
             "Actual kickstart does not match expected %s\n%s" % (expected_path, diff)

@@ -12,9 +12,9 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from importlib.resources import files
 
 import lxml.etree
-import pkg_resources
 from passlib.hash import md5_crypt
 
 from bkr.common.helpers import ensure_binary, ensure_str
@@ -46,8 +46,8 @@ from bkr.server.model.distrolibrary import DistroTreeImage, KernelType
 from bkr.server.model.types import ImageType
 from bkr.server.rpc.jobs import Jobs
 
-_snippets_dir = pkg_resources.resource_filename("bkr.server", "snippets")
-_http_server = pkg_resources.resource_filename("bkr.inttest", "http_server.py")
+_snippets_dir = str(files("bkr.server").joinpath("snippets"))
+_http_server = str(files("bkr.inttest").joinpath("http_server.py"))
 
 
 class HTTPKickstartTest(unittest.TestCase):
