@@ -29,14 +29,10 @@ def get_engine():
 
 def _make_session():
     bind_metadata()
-    return create_session()
+    return create_session(bind=metadata.bind)
 
 
 session = scoped_session(_make_session)
-
-
-def session_connection(mapper):
-    return session.connection(bind_arguments={"mapper": mapper})
 
 
 def query_with_lockmode(query, mode):
