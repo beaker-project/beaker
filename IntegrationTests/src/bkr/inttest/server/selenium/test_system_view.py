@@ -317,7 +317,8 @@ class SystemViewTestWD(WebDriverTestCase):
             system = data_setup.create_system()
             pool = data_setup.create_system_pool()
             system.pools.append(pool)
-            orig_date_modified = system.date_modified
+            orig_date_modified = datetime.datetime(2020, 1, 1)
+            system.date_modified = orig_date_modified
         b = self.browser
         login(b)
         self.go_to_system_view(system=system, tab='Pools')
