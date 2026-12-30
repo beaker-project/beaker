@@ -337,6 +337,6 @@ class SystemsController:
             query = query.filter(Distro._tags.any(DistroTag.tag.in_(tags)))
         query = query.join(DistroTree.arch).distinct()
         result = {}
-        for osmajor, arch in query.values(OSMajor.osmajor, Arch.arch):
+        for osmajor, arch in query.with_entities(OSMajor.osmajor, Arch.arch):
             result.setdefault(osmajor, []).append(arch)
         return result

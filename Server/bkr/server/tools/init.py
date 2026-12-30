@@ -23,8 +23,7 @@ from sqlalchemy.orm.exc import NoResultFound
 from bkr.common import __version__
 from bkr.common.helpers import ensure_text
 from bkr.log import log_to_stream, log_to_syslog
-from bkr.server.database import metadata as tg_metadata
-from bkr.server.database import session
+from bkr.server.database import get_engine, metadata, session
 from bkr.server.model import (
     Arch,
     ConfigItem,
@@ -48,13 +47,13 @@ PIDFILE = "/var/run/beaker-init.pid"
 logger = logging.getLogger(__name__)
 
 
-def check_db(metadata, target_version):
+def check_db(engine, target_version):
     """
     Returns True if the current database schema version matches the target
     version (does not need any upgrades/downgrades).
     """
-    env_context = create_alembic_env_context(metadata)
-    with metadata.bind.connect() as connection:
+    env_context = create_alembic_env_context()
+    with engine.connect() as connection:
         env_context.configure(connection=connection, target_metadata=metadata)
         current = env_context.get_context().get_current_revision()
         target_version = beaker_version_to_schema_version(target_version)
@@ -65,11 +64,9 @@ def check_db(metadata, target_version):
     return True
 
 
-def init_db(metadata):
+def init_db(engine):
     logger.info("Creating tables in empty database")
-    if metadata != tg_metadata:
-        metadata.tables = type(tg_metadata.tables)(tg_metadata.tables)
-    metadata.create_all()
+    metadata.create_all(engine)
 
     logger.info('Stamping database with Alembic "head" revision')
 
@@ -82,12 +79,12 @@ def init_db(metadata):
             context._update_current_rev(current, head.revision)
             return []
 
-    run_alembic_operation(metadata, stamp)
+    run_alembic_operation(engine, stamp)
 
     # Also mark all data migrations as done, because there is no data to
     # migrate. This avoids beakerd wasting time trying to run them all when it
     # first starts up.
-    with Session(metadata.bind) as session, session.begin():
+    with Session(engine) as session, session.begin():
         for migration_name in DataMigration.all_names():
             logger.info("Marking data migration %s finished", migration_name)
             session.add(DataMigration(name=migration_name, finish_time=datetime.datetime.utcnow()))
@@ -282,7 +279,7 @@ def populate_db(user_name=None, password=None, user_display_name=None, user_emai
     logger.info("Pre-defined values populated")
 
 
-def upgrade_db(metadata):
+def upgrade_db(engine):
     logger.info("Upgrading schema to head revision")
 
     def upgrade(rev, context):
@@ -328,7 +325,7 @@ def upgrade_db(metadata):
                 pass
         return context.script._upgrade_revs("head", rev)
 
-    run_alembic_operation(metadata, upgrade)
+    run_alembic_operation(engine, upgrade)
     logger.info("Upgrade completed")
 
 
@@ -371,33 +368,33 @@ def beaker_version_to_schema_version(version):
     return version
 
 
-def downgrade_db(metadata, version):
+def downgrade_db(engine, version):
     version = beaker_version_to_schema_version(version)
     logger.info("Downgrading schema to version %s", version)
 
     def downgrade(rev, context):
         return context.script._downgrade_revs(version, rev)
 
-    run_alembic_operation(metadata, downgrade)
+    run_alembic_operation(engine, downgrade)
     logger.info("Downgrade completed")
 
 
-def create_alembic_env_context(metadata, func=None):
+def create_alembic_env_context(func=None):
     config = alembic.config.Config()
     config.set_main_option("script_location", "bkr.server:alembic")
     script = alembic.script.ScriptDirectory.from_config(config)
     return alembic.environment.EnvironmentContext(config=config, script=script, fn=func)
 
 
-def run_alembic_operation(metadata, func):
+def run_alembic_operation(engine, func):
     # We intentionally *don't* run inside the normal Alembic env.py so that we
-    # can force the use of the SA metadata we are given, rather than using the
-    # normal global TurboGears metadata instance. Ultimately this is to make
+    # can force the use of the engine we are given. Ultimately this is to make
     # the migration testable.
-    env_context = create_alembic_env_context(metadata, func)
-    with metadata.bind.connect() as connection:
+    env_context = create_alembic_env_context(func)
+    with engine.connect() as connection:
         env_context.configure(connection=connection, target_metadata=metadata)
-        env_context.run_migrations()
+        with env_context.begin_transaction():
+            env_context.run_migrations()
 
 
 def get_parser():
@@ -505,19 +502,17 @@ def main():
 
 
 @log_traceback(logger)
-def doit(opts, metadata=None):
-    if not metadata:
-        from bkr.server.database import bind_metadata, metadata
-
-        bind_metadata()
+def doit(opts, engine=None):
+    if engine is None:
+        engine = get_engine()
 
     if opts.check:
         version = opts.downgrade or "head"
-        return 0 if check_db(metadata, version) else 1
+        return 0 if check_db(engine, version) else 1
     if opts.downgrade:
-        downgrade_db(metadata, opts.downgrade)
+        downgrade_db(engine, opts.downgrade)
     else:
-        table_names = inspect(metadata.bind).get_table_names()
+        table_names = inspect(engine).get_table_names()
         # if database is empty then initialize it
         # python-alembic-0.6.5-3 will autocreate the alembic_version table
         # when checking an empty database. This is fixed in newer alembic
@@ -530,10 +525,10 @@ def doit(opts, metadata=None):
             if not opts.user_name:
                 logger.error("Database is empty, you must pass --user to create an admin user")
                 return 1
-            init_db(metadata)
+            init_db(engine)
         else:
             # upgrade to the latest DB version
-            upgrade_db(metadata)
+            upgrade_db(engine)
         populate_db(opts.user_name, opts.password, opts.display_name, opts.email_address)
     logger.info("Exiting")
     return 0

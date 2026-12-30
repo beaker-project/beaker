@@ -572,7 +572,7 @@ def groups_typeahead():
             "display_name": group.display_name,
             "tokens": [group.group_name],
         }
-        for group in groups.values(Group.group_name, Group.display_name)
+        for group in groups.with_entities(Group.group_name, Group.display_name)
     ]
     return jsonify(data=data)
 

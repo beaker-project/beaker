@@ -71,7 +71,7 @@ class MigrationTest(DatabaseTestCase):
         if not config.get("beaker.migration_test_dburi"):
             raise unittest.SkipTest("beaker.migration_test_dburi is not set")
         self.migration_engine = sqlalchemy.create_engine(config.get("beaker.migration_test_dburi"))
-        self.migration_metadata = sqlalchemy.MetaData(bind=self.migration_engine)
+        self.migration_metadata = sqlalchemy.MetaData()
         self.migration_session = Session(
             self.migration_engine, autoflush=False, expire_on_commit=False
         )
@@ -93,10 +93,10 @@ class MigrationTest(DatabaseTestCase):
     def test_check_db(self):
         with self.migration_engine.begin() as connection:
             connection.exec_driver_sql(sql_dump("database-dumps/21.sql"))
-        self.assertTrue(check_db(self.migration_metadata, "171c07fb4970"))
-        self.assertFalse(check_db(self.migration_metadata, "head"))
-        upgrade_db(self.migration_metadata)
-        self.assertTrue(check_db(self.migration_metadata, "head"))
+        self.assertTrue(check_db(self.migration_engine, "171c07fb4970"))
+        self.assertFalse(check_db(self.migration_engine, "head"))
+        upgrade_db(self.migration_engine)
+        self.assertTrue(check_db(self.migration_engine, "head"))
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1350302
     def test_empty_check_and_create(self):
@@ -106,9 +106,9 @@ class MigrationTest(DatabaseTestCase):
         )
 
         opts = EmptyOpt._make(["empty", "empty", "Empty DB Test", "empty@example.com", True, False])
-        doit(opts, self.migration_metadata)
+        doit(opts, self.migration_engine)
         try:
-            doit(opts._replace(check=False), self.migration_metadata)
+            doit(opts._replace(check=False), self.migration_engine)
         except sqlalchemy.exc.NoSuchTableError:
             # Without the fix in doit() for bug 1350302, an exception will be thrown
             self.fail(
@@ -122,14 +122,14 @@ class MigrationTest(DatabaseTestCase):
         # are already on the right version.
         with self.migration_engine.begin() as connection:
             connection.exec_driver_sql(sql_dump("database-dumps/21.sql"))
-        downgrade_db(self.migration_metadata, "21")
-        self.assertTrue(check_db(self.migration_metadata, "171c07fb4970"))
+        downgrade_db(self.migration_engine, "21")
+        self.assertTrue(check_db(self.migration_engine, "171c07fb4970"))
         # Should also accept minor versions
-        downgrade_db(self.migration_metadata, "21.1")
-        self.assertTrue(check_db(self.migration_metadata, "171c07fb4970"))
+        downgrade_db(self.migration_engine, "21.1")
+        self.assertTrue(check_db(self.migration_engine, "171c07fb4970"))
         # Should also accept RPM version-releases, this makes our playbooks simpler
-        downgrade_db(self.migration_metadata, "21.1-1.el6eng")
-        self.assertTrue(check_db(self.migration_metadata, "171c07fb4970"))
+        downgrade_db(self.migration_engine, "21.1-1.el6eng")
+        self.assertTrue(check_db(self.migration_engine, "171c07fb4970"))
 
     def test_can_downgrade_to_current_version(self):
         # Downgrading to the current version should just be a no-op.
@@ -167,16 +167,16 @@ class MigrationTest(DatabaseTestCase):
             )
         with self.migration_engine.begin() as connection:
             connection.exec_driver_sql(sql_dump(dump_filename))
-        downgrade_db(self.migration_metadata, major_version_to_test)
+        downgrade_db(self.migration_engine, major_version_to_test)
         # The dump is frozen at its release revision, so the schema only
         # matches the model once the later migrations have been applied.
-        upgrade_db(self.migration_metadata)
+        upgrade_db(self.migration_engine)
         self.check_migrated_schema()
 
     def test_full_upgrade(self):
         with self.migration_engine.begin() as connection:
             connection.exec_driver_sql(sql_dump("database-dumps/0.11.sql"))
-        upgrade_db(self.migration_metadata)
+        upgrade_db(self.migration_engine)
         self.check_migrated_schema()
 
     def test_full_downgrade_then_upgrade(self):
@@ -184,107 +184,107 @@ class MigrationTest(DatabaseTestCase):
         # by then upgrading again and making sure we still have a correct schema.
         with self.migration_engine.begin() as connection:
             connection.exec_driver_sql(sql_dump("database-dumps/0.11.sql"))
-        upgrade_db(self.migration_metadata)
-        downgrade_db(self.migration_metadata, "base")
-        upgrade_db(self.migration_metadata)
+        upgrade_db(self.migration_engine)
+        downgrade_db(self.migration_engine, "base")
+        upgrade_db(self.migration_engine)
         self.check_migrated_schema()
 
     def test_from_012(self):
         with self.migration_engine.begin() as connection:
             connection.exec_driver_sql(sql_dump("database-dumps/0.12.sql"))
-        upgrade_db(self.migration_metadata)
+        upgrade_db(self.migration_engine)
         self.check_migrated_schema()
 
     def test_from_013(self):
         with self.migration_engine.begin() as connection:
             connection.exec_driver_sql(sql_dump("database-dumps/0.13.sql"))
-        upgrade_db(self.migration_metadata)
+        upgrade_db(self.migration_engine)
         self.check_migrated_schema()
 
     def test_from_014(self):
         with self.migration_engine.begin() as connection:
             connection.exec_driver_sql(sql_dump("database-dumps/0.14.sql"))
-        upgrade_db(self.migration_metadata)
+        upgrade_db(self.migration_engine)
         self.check_migrated_schema()
 
     def test_from_015(self):
         with self.migration_engine.begin() as connection:
             connection.exec_driver_sql(sql_dump("database-dumps/0.15.sql"))
-        upgrade_db(self.migration_metadata)
+        upgrade_db(self.migration_engine)
         self.check_migrated_schema()
 
     def test_from_016(self):
         with self.migration_engine.begin() as connection:
             connection.exec_driver_sql(sql_dump("database-dumps/0.16.sql"))
-        upgrade_db(self.migration_metadata)
+        upgrade_db(self.migration_engine)
         self.check_migrated_schema()
 
     def test_from_017(self):
         with self.migration_engine.begin() as connection:
             connection.exec_driver_sql(sql_dump("database-dumps/0.17.sql"))
-        upgrade_db(self.migration_metadata)
+        upgrade_db(self.migration_engine)
         self.check_migrated_schema()
 
     def test_from_19(self):
         with self.migration_engine.begin() as connection:
             connection.exec_driver_sql(sql_dump("database-dumps/19.sql"))
-        upgrade_db(self.migration_metadata)
+        upgrade_db(self.migration_engine)
         self.check_migrated_schema()
 
     def test_from_20(self):
         with self.migration_engine.begin() as connection:
             connection.exec_driver_sql(sql_dump("database-dumps/20.sql"))
-        upgrade_db(self.migration_metadata)
+        upgrade_db(self.migration_engine)
         self.check_migrated_schema()
 
     def test_from_21(self):
         with self.migration_engine.begin() as connection:
             connection.exec_driver_sql(sql_dump("database-dumps/21.sql"))
-        upgrade_db(self.migration_metadata)
+        upgrade_db(self.migration_engine)
         self.check_migrated_schema()
 
     def test_from_22(self):
         with self.migration_engine.begin() as connection:
             connection.exec_driver_sql(sql_dump("database-dumps/22.sql"))
-        upgrade_db(self.migration_metadata)
+        upgrade_db(self.migration_engine)
         self.check_migrated_schema()
 
     def test_from_23(self):
         with self.migration_engine.begin() as connection:
             connection.exec_driver_sql(sql_dump("database-dumps/23.sql"))
-        upgrade_db(self.migration_metadata)
+        upgrade_db(self.migration_engine)
         self.check_migrated_schema()
 
     def test_from_24(self):
         with self.migration_engine.begin() as connection:
             connection.exec_driver_sql(sql_dump("database-dumps/24.sql"))
-        upgrade_db(self.migration_metadata)
+        upgrade_db(self.migration_engine)
         self.check_migrated_schema()
 
     def test_from_25(self):
         with self.migration_engine.begin() as connection:
             connection.exec_driver_sql(sql_dump("database-dumps/25.sql"))
-        upgrade_db(self.migration_metadata)
+        upgrade_db(self.migration_engine)
         self.check_migrated_schema()
 
     def test_from_26(self):
         with self.migration_engine.begin() as connection:
             connection.exec_driver_sql(sql_dump("database-dumps/26.sql"))
-        upgrade_db(self.migration_metadata)
+        upgrade_db(self.migration_engine)
         self.check_migrated_schema()
 
     def test_from_27(self):
         with self.migration_engine.begin() as connection:
             connection.exec_driver_sql(sql_dump("database-dumps/27.sql"))
-        upgrade_db(self.migration_metadata)
+        upgrade_db(self.migration_engine)
         self.check_migrated_schema()
 
     def test_already_upgraded(self):
         with self.migration_engine.begin() as connection:
             connection.exec_driver_sql(sql_dump("database-dumps/0.17.sql"))
-        upgrade_db(self.migration_metadata)
+        upgrade_db(self.migration_engine)
         # Upgrading an already-upgraded database should be a no-op.
-        upgrade_db(self.migration_metadata)
+        upgrade_db(self.migration_engine)
         self.check_migrated_schema()
 
     # These schema dumps are derived from actual dumps from the Red Hat
@@ -295,23 +295,23 @@ class MigrationTest(DatabaseTestCase):
     def test_redhat_production_20160120(self):
         with self.migration_engine.begin() as connection:
             connection.exec_driver_sql(sql_dump("database-dumps/redhat-production-20160120.sql"))
-        upgrade_db(self.migration_metadata)
+        upgrade_db(self.migration_engine)
         self.check_migrated_schema()
-        downgrade_db(self.migration_metadata, "base")
+        downgrade_db(self.migration_engine, "base")
 
     def test_redhat_production_20140820(self):
         with self.migration_engine.begin() as connection:
             connection.exec_driver_sql(sql_dump("database-dumps/redhat-production-20140820.sql"))
-        upgrade_db(self.migration_metadata)
+        upgrade_db(self.migration_engine)
         self.check_migrated_schema()
-        downgrade_db(self.migration_metadata, "base")
+        downgrade_db(self.migration_engine, "base")
 
     def test_redhat_production_20130304(self):
         with self.migration_engine.begin() as connection:
             connection.exec_driver_sql(sql_dump("database-dumps/redhat-production-20130304.sql"))
-        upgrade_db(self.migration_metadata)
+        upgrade_db(self.migration_engine)
         self.check_migrated_schema()
-        downgrade_db(self.migration_metadata, "base")
+        downgrade_db(self.migration_engine, "base")
 
     def test_redhat_production_20120216(self):
         with self.migration_engine.begin() as connection:
@@ -319,9 +319,9 @@ class MigrationTest(DatabaseTestCase):
         raise unittest.SkipTest(
             "Database migrations are not implemented far enough into the past yet"
         )
-        upgrade_db(self.migration_metadata)
+        upgrade_db(self.migration_engine)
         self.check_migrated_schema()
-        downgrade_db(self.migration_metadata, "base")
+        downgrade_db(self.migration_engine, "base")
 
     def check_migrated_schema(self):
         """
@@ -329,7 +329,7 @@ class MigrationTest(DatabaseTestCase):
         against the fresh one which was populated for this test run (global TG
         metadata).
         """
-        self.migration_metadata.reflect()
+        self.migration_metadata.reflect(self.migration_engine)
         # The upgraded schema will not be *completely identical* to the fresh
         # one. There are some exceptions because the migrations intentionally
         # leave behind some structures to avoid destroying data in case the
@@ -586,7 +586,7 @@ class MigrationTest(DatabaseTestCase):
             connection.execute(text("INSERT INTO system_group(system_id, group_id) VALUES (3, 4)"))
 
         # Migrate to system pools
-        upgrade_db(self.migration_metadata)
+        upgrade_db(self.migration_engine)
 
         # check data for system_pool
         created_pools = self.migration_session.query(SystemPool).all()
@@ -654,7 +654,7 @@ class MigrationTest(DatabaseTestCase):
             )
 
         # Migrate
-        upgrade_db(self.migration_metadata)
+        upgrade_db(self.migration_engine)
 
         # check the data has been migrated successfully
         systems = self.migration_session.query(System).all()
@@ -669,11 +669,11 @@ class MigrationTest(DatabaseTestCase):
 
         self.migration_session.close()
         # downgrade test
-        downgrade_db(self.migration_metadata, "1c444555ea3d")
+        downgrade_db(self.migration_engine, "1c444555ea3d")
         # XXX self.metadata.reflect() isn't for some reason detecting
         # the schema changes
-        migration_metadata = sqlalchemy.MetaData(bind=self.migration_engine)
-        migration_metadata.reflect()
+        migration_metadata = sqlalchemy.MetaData()
+        migration_metadata.reflect(self.migration_engine)
         self.assertIn("system_id", migration_metadata.tables["system_access_policy"].columns.keys())
         self.assertNotIn(
             "system_access_policy_id", migration_metadata.tables["system_pool"].columns.keys()
@@ -710,7 +710,7 @@ class MigrationTest(DatabaseTestCase):
                 )
             )
         # run migration
-        upgrade_db(self.migration_metadata)
+        upgrade_db(self.migration_engine)
         # check that access policy 2 has been deleted
         self.assertEqual(
             self.migration_session.query(SystemAccessPolicy).filter_by(id=2).count(), 0
@@ -742,7 +742,7 @@ class MigrationTest(DatabaseTestCase):
                 )
             )
         # run migration
-        upgrade_db(self.migration_metadata)
+        upgrade_db(self.migration_engine)
         # check that there is only one row per osmajor-arch combination
         row_counts = self.migration_session.query(
             OSMajorInstallOptions.osmajor_id, OSMajorInstallOptions.arch_id, func.count()
@@ -785,7 +785,7 @@ class MigrationTest(DatabaseTestCase):
                 text("INSERT INTO user_group (user_id, group_id, is_owner) VALUES (2, 3, 1)")
             )
         # run migration
-        upgrade_db(self.migration_metadata)
+        upgrade_db(self.migration_engine)
         colonel = self.migration_session.query(Group).get(3)
         # check that bob is removed from the group
         bob = self.migration_session.query(User).get(2)
@@ -838,7 +838,7 @@ class MigrationTest(DatabaseTestCase):
                 )
             )
         # run migration
-        upgrade_db(self.migration_metadata)
+        upgrade_db(self.migration_engine)
         # check that fred is removed from the system access policy
         system = self.migration_session.query(System).get(1)
         self.assertEqual([], system.custom_access_policy.rules)
@@ -866,7 +866,7 @@ class MigrationTest(DatabaseTestCase):
                 text("INSERT INTO tg_group (group_name, ldap) VALUES ('%s', 1)" % group_name)
             )
         # run migration
-        upgrade_db(self.migration_metadata)
+        upgrade_db(self.migration_engine)
         # check that the group row was created
         group = self.migration_session.query(Group).filter(Group.group_name == group_name).one()
         self.assertEqual(group.group_name, group_name)
@@ -892,7 +892,7 @@ class MigrationTest(DatabaseTestCase):
             )
             connection.execute(text("INSERT INTO system_activity (id, system_id) VALUES (1, 1)"))
         # run migration
-        upgrade_db(self.migration_metadata)
+        upgrade_db(self.migration_engine)
         # check that systtem activity and activity have been deleted
         self.assertEqual(self.migration_session.query(SystemActivity).filter_by(id=1).count(), 0)
 
@@ -919,7 +919,7 @@ class MigrationTest(DatabaseTestCase):
                 )
             )
         # run migration
-        upgrade_db(self.migration_metadata)
+        upgrade_db(self.migration_engine)
         # check that the comment row was created
         comments = self.migration_session.query(RecipeSetComment).all()
         self.assertEqual(len(comments), 1)
@@ -960,7 +960,7 @@ class MigrationTest(DatabaseTestCase):
                 )
             )
         # run migration
-        upgrade_db(self.migration_metadata)
+        upgrade_db(self.migration_engine)
         # check that the recipe is marked as reviewed by admin
         recipe = self.migration_session.query(Recipe).get(1)
         self.assertEqual(recipe.get_reviewed_state(User.by_user_name("admin")), True)
@@ -973,7 +973,7 @@ class MigrationTest(DatabaseTestCase):
             # Populate test data for migration
             connection.exec_driver_sql(sql_dump("bz991245-migration-setup.sql"))
         # Run migration
-        upgrade_db(self.migration_metadata)
+        upgrade_db(self.migration_engine)
         # Check that installation has been populated for recipe 1 (system_resource)
         recipe = self.migration_session.query(Recipe).get(1)
         self.assertEqual(recipe.installation.distro_tree.distro.name, "distro")
@@ -994,9 +994,9 @@ class MigrationTest(DatabaseTestCase):
         self.migration_session.close()
         # Run online data migration (two batches)
         migration = DataMigration(name="commands-for-recipe-installations")
-        finished = migration.migrate_one_batch(self.migration_metadata.bind)
+        finished = migration.migrate_one_batch(self.migration_engine)
         self.assertFalse(finished)
-        finished = migration.migrate_one_batch(self.migration_metadata.bind)
+        finished = migration.migrate_one_batch(self.migration_engine)
         self.assertTrue(finished)
         # Check that commands have been associated with their installation
         recipe = self.migration_session.query(Recipe).get(1)
@@ -1040,7 +1040,7 @@ class MigrationTest(DatabaseTestCase):
             # populate test jobs
             connection.exec_driver_sql(sql_dump("bz1322700-and-bz1337790-migration-setup.sql"))
         # run migration
-        upgrade_db(self.migration_metadata)
+        upgrade_db(self.migration_engine)
         # Job one's recipe task results should not be deleted
         self.assertEqual(
             self.migration_session.query(RecipeTaskResult).filter_by(recipe_task_id=1).count(), 1
@@ -1069,7 +1069,7 @@ class MigrationTest(DatabaseTestCase):
         with self.migration_engine.begin() as connection:
             # populate empty database
             connection.exec_driver_sql(sql_dump("database-dumps/22.sql"))
-        upgrade_db(self.migration_metadata)
+        upgrade_db(self.migration_engine)
         with self.migration_engine.begin() as connection:
             # create a job in Installing state
             connection.execute(
@@ -1091,7 +1091,7 @@ class MigrationTest(DatabaseTestCase):
                 )
             )
         # run the downgrade
-        downgrade_db(self.migration_metadata, "22")
+        downgrade_db(self.migration_engine, "22")
         # status should be Running so that it works with 22.x
         with self.migration_engine.begin() as connection:
             self.assertEqual(
@@ -1142,7 +1142,7 @@ class MigrationTest(DatabaseTestCase):
             )
             connection.execute(text("INSERT INTO system_activity (id, system_id) VALUES (2, 1)"))
         # run migration
-        upgrade_db(self.migration_metadata)
+        upgrade_db(self.migration_engine)
         # command should be correctly populated
         cmd = self.migration_session.query(Command).get(1)
         self.assertEqual(cmd.user_id, 1)
@@ -1177,7 +1177,7 @@ class MigrationTest(DatabaseTestCase):
             self.migration_session.flush()
             self.assertEqual(new_command.id, 2)
         # downgrade back to 23
-        downgrade_db(self.migration_metadata, "23")
+        downgrade_db(self.migration_engine, "23")
         # old activity and command_queue should be correctly populated
         with self.migration_engine.begin() as connection:
             activity_rows = connection.execute(
@@ -1239,7 +1239,7 @@ class MigrationTest(DatabaseTestCase):
             )
 
         # run migration
-        upgrade_db(self.migration_metadata)
+        upgrade_db(self.migration_engine)
         # check notifications have been set for bob
         user = self.migration_session.query(User).all()
 
@@ -1278,7 +1278,7 @@ class MigrationTest(DatabaseTestCase):
                 text("INSERT INTO recipe_reservation (id, recipe_id, duration) VALUES (1, 1, 300)")
             )
         # run migration
-        upgrade_db(self.migration_metadata)
+        upgrade_db(self.migration_engine)
         # condition should be set to 'always' by default
         with self.migration_engine.begin() as connection:
             self.assertEqual(
@@ -1317,7 +1317,7 @@ class MigrationTest(DatabaseTestCase):
                 )
             )
 
-        upgrade_db(self.migration_metadata)
+        upgrade_db(self.migration_engine)
 
         with self.migration_engine.begin() as connection:
             # we test the case of orphaned on both sides, non-orphaned preserved
@@ -1334,7 +1334,7 @@ class MigrationTest(DatabaseTestCase):
             connection.exec_driver_sql(sql_dump("database-dumps/23.sql"))
             connection.exec_driver_sql(sql_dump("bz1362371-migration-setup.sql"))
 
-        upgrade_db(self.migration_metadata)
+        upgrade_db(self.migration_engine)
 
         self.assertEqual(self.migration_session.query(Command).filter_by(system_id=1).count(), 4)
 
@@ -1359,7 +1359,7 @@ class MigrationTest(DatabaseTestCase):
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1404054
     def test_marks_all_migrations_as_finished_on_fresh_db(self):
-        init_db(self.migration_metadata)
+        init_db(self.migration_engine)
         with self.migration_session.begin():
             for name in DataMigration.all_names():
                 migration = (
@@ -1386,7 +1386,7 @@ class MigrationTest(DatabaseTestCase):
                 )
             )
 
-        upgrade_db(self.migration_metadata)
+        upgrade_db(self.migration_engine)
 
         # check ipxe_image_id binary value after upgrade
         with self.migration_engine.begin() as connection:
@@ -1397,7 +1397,7 @@ class MigrationTest(DatabaseTestCase):
                 b"\xde\xad\xbe\xef\xde\xad\xbe\xef\xde\xad\xbe\xef\xde\xad\xbe\xef",
             )
 
-        downgrade_db(self.migration_metadata, "f18df089261")
+        downgrade_db(self.migration_engine, "f18df089261")
 
         # check ipxe_image_id varchar value after downgrade
         with self.migration_engine.begin() as connection:
@@ -1421,7 +1421,7 @@ class MigrationTest(DatabaseTestCase):
                     "VALUES (1, 1, '', '', '2017-07-27 14:28:20')"
                 )
             )
-        upgrade_db(self.migration_metadata)
+        upgrade_db(self.migration_engine)
         job = self.migration_session.query(Job).get(1)
         self.assertEqual(job.purged, datetime.datetime(2017, 7, 27, 14, 28, 20))
         self.assertEqual(job.deleted, datetime.datetime(2017, 7, 27, 14, 28, 20))
@@ -1457,10 +1457,10 @@ class MigrationTest(DatabaseTestCase):
                 text("INSERT INTO log_recipe (recipe_id, filename) VALUES (1, 'console.log')")
             )
         # Do the schema upgrades
-        upgrade_db(self.migration_metadata)
+        upgrade_db(self.migration_engine)
         # Do the data migration
         migration = DataMigration(name="re-purge-old-jobs-with-logs")
-        finished = migration.migrate_one_batch(self.migration_metadata.bind)
+        finished = migration.migrate_one_batch(self.migration_engine)
         self.assertTrue(finished)
         # Job should be deleted, but not purged, so that beaker-log-delete will purge it again
         job = self.migration_session.query(Job).get(1)
@@ -1475,7 +1475,7 @@ class MigrationTest(DatabaseTestCase):
                 text("INSERT INTO osmajor (osmajor) VALUES ('Fedora26'), ('Fedora27'), ('CentOS7')")
             )
         # Upgrade to 25
-        upgrade_db(self.migration_metadata)
+        upgrade_db(self.migration_engine)
         # We have a task which is exclusive to Fedora26
         with self.migration_engine.begin() as connection:
             connection.execute(
@@ -1490,7 +1490,7 @@ class MigrationTest(DatabaseTestCase):
                 text("INSERT INTO task_exclusive_osmajor (task_id, osmajor_id) VALUES (1, 1)")
             )
         # Downgrade back to 24
-        downgrade_db(self.migration_metadata, "24")
+        downgrade_db(self.migration_engine, "24")
         # Now the task should have excluded all other releases
         with self.migration_engine.begin() as connection:
             osmajor_ids = connection.execute(
@@ -1502,7 +1502,7 @@ class MigrationTest(DatabaseTestCase):
         with self.migration_engine.begin() as connection:
             connection.exec_driver_sql(sql_dump("database-dumps/24.sql"))
         # Upgrade to 25
-        upgrade_db(self.migration_metadata)
+        upgrade_db(self.migration_engine)
         # We have a task which is exclusive to s390(x)
         with self.migration_engine.begin() as connection:
             connection.execute(
@@ -1520,7 +1520,7 @@ class MigrationTest(DatabaseTestCase):
                 )
             )
         # Downgrade back to 24
-        downgrade_db(self.migration_metadata, "24")
+        downgrade_db(self.migration_engine, "24")
         # Now the task should have excluded all other arches
         with self.migration_engine.begin() as connection:
             arches = connection.execute(
@@ -1591,7 +1591,7 @@ class MigrationTest(DatabaseTestCase):
                 )
             )
         # Do the schema upgrades
-        upgrade_db(self.migration_metadata)
+        upgrade_db(self.migration_engine)
         # Job should be deleted, but not purged, so that beaker-log-delete will purge it again
         systems = self.migration_session.query(System).order_by(System.id).all()
         # Removed system should be 'idle', we don't want the scheduler to bother looking at it.
@@ -1661,7 +1661,7 @@ class MigrationTest(DatabaseTestCase):
                 )
             )
         # Do the schema upgrades
-        upgrade_db(self.migration_metadata)
+        upgrade_db(self.migration_engine)
         self.assertEqual(4, self.migration_session.query(Recipe).count())
         for recipe in self.migration_session.query(Recipe).all():
             self.assertIsNotNone(recipe.installation)
@@ -1684,7 +1684,7 @@ class MigrationTest(DatabaseTestCase):
                     "VALUES (41, 'queue_admin', 'queue_admin', 'normal', '2010-05-17 17:23:47')"
                 )
             )
-        upgrade_db(self.migration_metadata)
+        upgrade_db(self.migration_engine)
         group = self.migration_session.query(Group).get(41)
         change_prio = (
             self.migration_session.query(Permission).filter_by(permission_name="change_prio").one()
@@ -1693,7 +1693,7 @@ class MigrationTest(DatabaseTestCase):
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1550361
     def test_downgrading_upgrading_distro_element_will_not_leave_NULL_columns(self):
-        init_db(self.migration_metadata)
+        init_db(self.migration_engine)
         with self.migration_engine.begin() as connection:
             connection.execute(
                 text(
@@ -1749,8 +1749,8 @@ class MigrationTest(DatabaseTestCase):
                     "VALUES (1, '2018-03-02 05:21:45', 1, 'http://download.test/Fedora-27/os', 'initrd.img', 'vmlinuz', 'Fedora27', 2)"
                 )
             )
-        downgrade_db(self.migration_metadata, "24.5")
-        upgrade_db(self.migration_metadata)
+        downgrade_db(self.migration_engine, "24.5")
+        upgrade_db(self.migration_engine)
         installation = self.migration_session.query(Installation).get(1)
         self.assertEqual("http://download.test/Fedora-27/os", installation.tree_url)
         self.assertEqual(datetime.datetime(2018, 3, 2, 5, 21, 45), installation.created)
@@ -1809,11 +1809,11 @@ class MigrationTest(DatabaseTestCase):
                 )
             )
         # Do the schema upgrades
-        upgrade_db(self.migration_metadata)
+        upgrade_db(self.migration_engine)
         # Scenario: An error occurred so lets downgrade again to the last stable version
-        downgrade_db(self.migration_metadata, "24.5")
+        downgrade_db(self.migration_engine, "24.5")
         # All is fixed upgrade again
-        upgrade_db(self.migration_metadata)
+        upgrade_db(self.migration_engine)
         with self.migration_engine.begin() as connection:
             self.assertEqual(3, connection.scalar(text("SELECT count(*) FROM installation;")))
 
@@ -1867,12 +1867,12 @@ class MigrationTest(DatabaseTestCase):
 
         # This migration has become a NOOP
         migration = DataMigration(name="insert-installation-row-for-scheduled-recipes-before-25")
-        finished = migration.migrate_one_batch(self.migration_metadata.bind)
+        finished = migration.migrate_one_batch(self.migration_engine)
         self.assertTrue(finished)
 
         # This is the right data migration
         migration = DataMigration(name="insert-installation-row-for-recipes-before-25-take-2")
-        finished = migration.migrate_one_batch(self.migration_metadata.bind)
+        finished = migration.migrate_one_batch(self.migration_engine)
         self.assertTrue(finished)
 
         recipe = self.migration_session.query(Recipe).get(1)
@@ -1992,7 +1992,7 @@ class MigrationTest(DatabaseTestCase):
         self.migration_session.close()
 
         migration = DataMigration(name="insert-installation-row-for-recipes-before-25-take-2")
-        finished = migration.migrate_one_batch(self.migration_metadata.bind)
+        finished = migration.migrate_one_batch(self.migration_engine)
         self.assertTrue(finished)
 
         for recipe in self.migration_session.query(Recipe).all():

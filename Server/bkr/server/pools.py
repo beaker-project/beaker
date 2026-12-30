@@ -102,7 +102,7 @@ def pools_typeahead():
         pools = SystemPool.query
     data = [
         {"name": pool.name, "tokens": _typeahead_split_pattern.split(pool.name.strip())}
-        for pool in pools.values(SystemPool.name)
+        for pool in pools.with_entities(SystemPool.name)
     ]
     return jsonify(data=data)
 

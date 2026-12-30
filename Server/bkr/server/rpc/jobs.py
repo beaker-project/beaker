@@ -199,7 +199,7 @@ class Jobs:
             limit = int(limit)
             jobs = jobs.limit(limit)
 
-        jobs = jobs.values(Job.id)
+        jobs = jobs.with_entities(Job.id)
 
         return_value = ["J:%s" % j[0] for j in jobs]
         return return_value

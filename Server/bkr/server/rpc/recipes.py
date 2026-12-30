@@ -67,7 +67,7 @@ class Recipes:
             .filter(Recipe.log_server == server)
             .limit(limit)
         )
-        return [recipe_id for (recipe_id,) in recipes.values(Recipe.id)]
+        return [recipe_id for (recipe_id,) in recipes.with_entities(Recipe.id)]
 
     @expose
     @identity.require(identity.not_anonymous())

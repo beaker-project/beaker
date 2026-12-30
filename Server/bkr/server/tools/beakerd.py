@@ -102,7 +102,7 @@ def update_dirty_jobs():
     work_done = False
     with session.begin():
         dirty_jobs = Job.query.filter(Job.is_dirty)
-        job_ids = [job_id for (job_id,) in dirty_jobs.values(Job.id)]
+        job_ids = [job_id for (job_id,) in dirty_jobs.with_entities(Job.id)]
     if job_ids:
         log.debug(
             "Updating dirty jobs [%s ... %s] (%d total)", job_ids[0], job_ids[-1], len(job_ids)
@@ -137,7 +137,7 @@ def process_new_recipes(*args):
             .join(RecipeSet.job)
             .filter(Recipe.status == TaskStatus.new)
         )
-        recipe_ids = [recipe_id for (recipe_id,) in recipes.values(MachineRecipe.id)]
+        recipe_ids = [recipe_id for (recipe_id,) in recipes.with_entities(MachineRecipe.id)]
     if recipe_ids:
         log.debug(
             "Processing new recipes [%s ... %s] (%d total)",
@@ -222,7 +222,7 @@ def queue_processed_recipesets(*args):
             .order_by(RecipeSet.priority.desc())
             .order_by(RecipeSet.id)
         )
-        recipeset_ids = [rs_id for (rs_id,) in recipesets.values(RecipeSet.id)]
+        recipeset_ids = [rs_id for (rs_id,) in recipesets.with_entities(RecipeSet.id)]
     if recipeset_ids:
         log.debug(
             "Queuing processed recipe sets [%s ... %s] (%d total)",
@@ -422,7 +422,7 @@ def abort_dead_recipes(*args):
             .filter(or_(DistroTree.id.isnot(None), System.status == SystemStatus.broken))
             .filter(or_(*filters))
         )
-        recipe_ids = [recipe_id for (recipe_id,) in recipes.values(MachineRecipe.id)]
+        recipe_ids = [recipe_id for (recipe_id,) in recipes.with_entities(MachineRecipe.id)]
     if recipe_ids:
         log.debug(
             "Aborting dead recipes [%s ... %s] (%d total)",
@@ -466,7 +466,7 @@ def schedule_pending_systems():
             .filter(LabController.disabled == False)
             .filter(System.scheduler_status == SystemSchedulerStatus.pending)
         )
-        system_ids = [system_id for (system_id,) in systems.values(System.id)]
+        system_ids = [system_id for (system_id,) in systems.with_entities(System.id)]
     if system_ids:
         log.debug("Scheduling pending systems (%d total)", len(system_ids))
     for system_id in system_ids:
@@ -559,7 +559,7 @@ def provision_virt_recipes(*args):
             )
             .order_by(RecipeSet.priority.desc(), Recipe.id.asc())
         )
-        recipe_ids = [recipe_id for (recipe_id,) in recipes.values(Recipe.id.distinct())]
+        recipe_ids = [recipe_id for (recipe_id,) in recipes.with_entities(Recipe.id.distinct())]
     if recipe_ids:
         log.debug(
             "Provisioning dynamic virt guests for recipes [%s ... %s] (%d total)",
@@ -649,7 +649,7 @@ def provision_scheduled_recipesets(*args):
     work_done = False
     with session.begin():
         recipesets = RecipeSet.by_recipe_status(TaskStatus.scheduled)
-        recipeset_ids = [rs_id for (rs_id,) in recipesets.values(RecipeSet.id)]
+        recipeset_ids = [rs_id for (rs_id,) in recipesets.with_entities(RecipeSet.id)]
     if recipeset_ids:
         log.debug(
             "Provisioning scheduled recipe sets [%s ... %s] (%d total)",

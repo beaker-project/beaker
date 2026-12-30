@@ -18,7 +18,7 @@ from sqlalchemy import text
 from sqlalchemy.orm.exc import NoResultFound
 
 from bkr.server import config, dynamic_virt
-from bkr.server.database import get_engine, metadata, session
+from bkr.server.database import get_engine, session
 from bkr.server.model import (
     Arch,
     CommandStatus,
@@ -104,7 +104,7 @@ def setup_model(override=True):
         connection.invalidate()  # can't reuse this one
         del connection
     log.info("Initialising model")
-    init_db(metadata)
+    init_db(engine)
     populate_db(
         user_name=ADMIN_USER, password=ADMIN_PASSWORD, user_email_address=ADMIN_EMAIL_ADDRESS
     )
