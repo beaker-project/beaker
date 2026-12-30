@@ -243,7 +243,7 @@ class VirtManager:
             try:
                 instance.get()
                 log.debug("%r still deleting, status %s", instance, instance.status)
-            except:
+            except Exception:
                 is_deleted = True
                 break
         if not is_deleted:

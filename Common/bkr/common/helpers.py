@@ -110,7 +110,7 @@ class AtomicFileReplacement:
         f, fd, temp_path = temp_info
         try:
             os.unlink(temp_path)
-        except:
+        except OSError:
             pass
         self._temp_info = None
 

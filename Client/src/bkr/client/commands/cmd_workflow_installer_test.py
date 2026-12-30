@@ -246,7 +246,7 @@ class Workflow_Installer_Test(BeakerWorkflow):
                 # use both upper case and regular case variable names
                 ks_args[name.upper()] = value
                 ks_args[name] = value
-        except:
+        except Exception:
             sys.stderr.write("Every task param has to have a value.")
             sys.exit(1)
 

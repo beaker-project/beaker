@@ -74,7 +74,7 @@ class SystemStatusTest(DatabaseTestCase):
                     self.continue_evt.wait()
                     system_local.mark_broken(reason="Murphy", service="testdata")
                     session.commit()
-                except:
+                except Exception:
                     # We expect one thread to get an exception, don't care which one though.
                     # Catching it here just prevents it spewing onto stderr.
                     log.exception("Exception in MarkBrokenThread (one is expected)")

@@ -267,7 +267,7 @@ class PluginContainer:
             for mod in module_list[:]:
                 try:
                     __import__(module.__name__, {}, {}, [mod])
-                except:
+                except Exception:
                     import sys
 
                     sys.stderr.write(
