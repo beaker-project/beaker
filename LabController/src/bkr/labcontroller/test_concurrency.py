@@ -64,6 +64,20 @@ class SubprocessTest(unittest.TestCase):
         gevent_wait()
         greenlet.get(block=False)
 
+    def test_pipes_are_closed_after_reading(self):
+        def _test():
+            p = MonitoredSubprocess(['echo', 'ok'], stdout=subprocess.PIPE,
+                                    stderr=subprocess.PIPE, timeout=5)
+            p.dead.wait()
+            self.assertEqual(p.stdout_reader.get(), 'ok\n')
+            self.assertEqual(p.stderr_reader.get(), '')
+            self.assertTrue(p.stdout.closed)
+            self.assertTrue(p.stderr.closed)
+
+        greenlet = gevent.spawn(_test)
+        gevent_wait()
+        greenlet.get(block=False)
+
     def test_timeout_is_enforced(self):
         def _test():
             p = MonitoredSubprocess(['sleep', '10'], timeout=1)
