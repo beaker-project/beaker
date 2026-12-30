@@ -209,7 +209,15 @@ def log_traceback(logger):
 
 def run_createrepo(cwd=None, update=False):
     createrepo_command = config.get("beaker.createrepo_command", "createrepo_c")
-    args = [createrepo_command, "-q", "--no-database", "--checksum", "sha256"]
+    args = [
+        createrepo_command,
+        "-q",
+        "--no-database",
+        "--checksum",
+        "sha256",
+        "--general-compress-type",
+        "gz",
+    ]
     if update:
         args.append("--update")
     args.append(".")
