@@ -1,14 +1,8 @@
 # Makefile for Sphinx documentation
 #
 
-# Python 2 default
-ifeq ($(BKR_PY3),)
-	BKR_PY3 :=0
-endif
-
-python_command :=  $(shell if [[ $(BKR_PY3) == 0 ]]; then echo "python2"; else echo "python3"; fi)
-python_path :=  $(shell if [[ $(BKR_PY3) == 0 ]]; then echo "../Common:../Server:../Client/src"; else echo "../Common:../Client/src"; fi)
-bkr_path_injected :=  $(shell if [[ $(BKR_PY3) == 0 ]]; then echo \"../Common/bkr\", \"../Server/bkr\", \"../Client/src/bkr\"; else echo \"../Common/bkr\", \"../Client/src/bkr\"; fi)
+python_path := ../Common:../Client/src
+bkr_path_injected := "../Common/bkr", "../Client/src/bkr"
 ifeq ($(BKR_SERVER),1)
 python_path := ../Common:../Server:../Client/src
 bkr_path_injected := "../Common/bkr", "../Server/bkr", "../Client/src/bkr"
@@ -42,18 +36,8 @@ BKR_PATH_INJECTED = $(bkr_path_injected)
 
 # You can set these variables from the command line.
 SPHINXOPTS    =
-ifeq ($(BKR_PY3),0)
-SPHINXREQUIRES = "Sphinx >= 1.0",
-ifeq (0,$(shell $(python_command) -c '__requires__ = ["CherryPy < 3.0"]; import pkg_resources' &>/dev/null ; echo $$?))
-    SPHINXREQUIRES += "CherryPy < 3.0",
-endif
-SPHINXBUILD  := $(python_command) -c '__requires__ = [$(SPHINXREQUIRES)]; import pkg_resources; \
-    import bkr; bkr.__path__ = [$(BKR_PATH_INJECTED)]; \
+SPHINXBUILD  := python3 -c 'import bkr; bkr.__path__ = [$(BKR_PATH_INJECTED)]; \
     exec(open("$(SPHINXBUILD)").read())'
-else
-SPHINXBUILD  := $(python_command) -c 'import bkr; bkr.__path__ = [$(BKR_PATH_INJECTED)]; \
-    exec(open("$(SPHINXBUILD)").read())'
-endif
 PAPER         =
 BUILDDIR      = _build
 

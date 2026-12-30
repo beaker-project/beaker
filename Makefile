@@ -4,17 +4,10 @@
 # the Free Software # Foundation, either version 2 of the License, or
 # (at your option) any later version.
 
-# Python 2 default
-BKR_PY3 ?= 0
-DEPCMD := yum-builddep
-SUBDIRS := Common Server IntegrationTests
+SUBDIRS := Common Client documentation LabController
 
-ifeq ($(BKR_PY3),1)
-	DEPCMD := dnf builddep
-	SUBDIRS := Common Client documentation LabController
 ifeq ($(BKR_SERVER),1)
 	SUBDIRS += Server IntegrationTests
-endif
 endif
 
 
@@ -38,7 +31,7 @@ devel: build
 	set -e; for i in $(SUBDIRS); do $(MAKE) -C $$i devel; done
 
 deps:
-	sudo $(DEPCMD) -y beaker.spec
+	sudo dnf builddep -y beaker.spec
 
 submods:
 	git submodules init

@@ -29,20 +29,6 @@ jobs:
     identifier: fedora
     osh_diff_scan_after_copr_build: false
 
-  - &copr_rhel_7
-    job: copr_build
-    trigger: pull_request
-    targets:
-      epel-7-x86_64:
-        additional_repos:
-          - https://beaker-project.org/yum/server/RedHatEnterpriseLinux7/
-          - https://vault.centos.org/centos/7/extras/x86_64/
-    identifier: rhel_7
-    actions:
-      post-upstream-clone:
-        # Use gevent from base repositories during packit builds
-        # gevent112 is our custom build with some backports to improve socket management
-        - sed -i 's/python2-gevent112/python-gevent/g' beaker.spec
   - <<: *copr_rhel_9_10
     trigger: commit
     branch: python-3
@@ -50,8 +36,3 @@ jobs:
   - <<: *copr_fedora
     trigger: commit
     branch: python-3
-
-  - <<: *copr_rhel_7
-    trigger: commit
-    branch: python-3
-

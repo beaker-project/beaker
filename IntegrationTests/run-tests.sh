@@ -19,20 +19,7 @@ set -x
 
 # We need to set BEAKER_CONFIG_FILE here, so that our unit tests in bkr.server don't try and
 # load their own config (subsequent calls to update_config() don't seem to work...)
-if [[ -z ${BKR_PY3} ]] || [[ ${BKR_PY3} != 1 ]]; then
-    env BEAKER_CONFIG_FILE='server-test.cfg' \
-        DISCARD_SUBPROCESS_OUTPUT=${DISCARD_SUBPROCESS_OUTPUT:-0} \
-        PYTHONPATH=../Common:../Server:../LabController/src:../Client/src:../IntegrationTests/src${PYTHONPATH:+:$PYTHONPATH} \
-        python2 -c 'from nose.core import main; main()' \
-        ${*:--v bkr.inttest}
-else
-    if command -v pytest-3 >/dev/null 2>&1; then
-        pytest=pytest-3
-    else
-        pytest=pytest
-    fi
-    env BEAKER_CONFIG_FILE='server-test.cfg' \
-        DISCARD_SUBPROCESS_OUTPUT=${DISCARD_SUBPROCESS_OUTPUT:-0} \
-        PYTHONPATH=../Common:../Server:../LabController/src:../Client/src:../IntegrationTests/src${PYTHONPATH:+:$PYTHONPATH} \
-        $pytest --pyargs ${*:--v bkr.inttest}
-fi
+env BEAKER_CONFIG_FILE='server-test.cfg' \
+    DISCARD_SUBPROCESS_OUTPUT=${DISCARD_SUBPROCESS_OUTPUT:-0} \
+    PYTHONPATH=../Common:../Server:../LabController/src:../Client/src:../IntegrationTests/src${PYTHONPATH:+:$PYTHONPATH} \
+    python3 -m pytest --pyargs ${*:--v bkr.inttest}
