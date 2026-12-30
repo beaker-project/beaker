@@ -6,7 +6,6 @@
 
 import glob
 import hashlib
-import io
 import json
 import os
 import posixpath
@@ -190,7 +189,7 @@ def _find(source_dir, patterns):
 
 
 def _read(source_dir, path):
-    with io.open(os.path.join(source_dir, path), encoding='utf8') as f:
+    with open(os.path.join(source_dir, path), encoding='utf8') as f:
         return f.read()
 
 

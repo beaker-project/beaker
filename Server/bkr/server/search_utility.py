@@ -213,7 +213,7 @@ class MyColumn:
     def __init__(self,relations=None, col_type=None,
             column_name=None, column=None, eagerload=True, aliased=True,
             hidden=False, **kw):
-            if type(col_type) != type(''):
+            if type(col_type) != str:
                 raise TypeError('col_type var passed to %s must be string' % self.__class__.__name__)
 
             self._column = column

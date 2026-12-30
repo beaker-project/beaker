@@ -11,7 +11,6 @@ e-mails sent by Beaker and assert their contents.
 See bkr.server.test.selenium.test_systems for an example of how to use this.
 """
 
-import sys
 import threading
 import smtpd  # TODO: Removed in Python 3.12
 import asyncore  # TODO: Removed in Python 3.12
@@ -29,10 +28,7 @@ class CapturingSMTPServer(smtpd.SMTPServer):
         # For now this works because we don't have any other threads using asyncore
         # in our tests.
         assert not asyncore.socket_map, asyncore.socket_map
-        if sys.version_info[0] >= 3:
-            smtpd.SMTPServer.__init__(self, localaddr, remoteaddr, decode_data=True)
-        else:
-            smtpd.SMTPServer.__init__(self, localaddr, remoteaddr)
+        smtpd.SMTPServer.__init__(self, localaddr, remoteaddr, decode_data=True)
         self._running = True
         # If the fake server is "running" but not "capturing" that means it
         # will just discard any received mails.

@@ -1,6 +1,4 @@
-from __future__ import print_function
 
-# encoding: utf8
 
 # Copyright (c) 2006 Red Hat, Inc.
 #

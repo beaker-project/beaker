@@ -11,7 +11,6 @@ import json
 import logging
 import os
 import pprint
-import socket
 import sys
 import time
 import urllib.error
