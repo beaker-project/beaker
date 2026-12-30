@@ -943,7 +943,7 @@ class Makefile:
                 self.unknown += "\n" + line
 
         # parse name & email
-        m = re.search(r"(.*)\s+<(.*)>", options.opt.owner)
+        m = re.search(r"(.*)\s+<(.*)>", options.opt.owner or "")
         if m:
             options.opt.author = m.group(1)
             options.opt.email = m.group(2)

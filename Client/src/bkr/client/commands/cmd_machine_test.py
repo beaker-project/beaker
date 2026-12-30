@@ -179,7 +179,7 @@ class Machine_Test(BeakerWorkflow):
                 submitted_jobs.append(self.hub.jobs.upload(jobxml))
             except Exception as ex:
                 failed = True
-                sys.stderr.write(ex)
+                sys.stderr.write("%s\n" % ex)
         if not dryrun:
             print("Submitted: %s" % submitted_jobs)
             if wait:
