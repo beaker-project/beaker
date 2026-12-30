@@ -92,12 +92,20 @@ def _import_row(data, log):
         raise ValueError("Invalid csv_type %s or missing required fields" % data["csv_type"])
 
 
+def _reject_nul(lines):
+    """Yield the given lines, or raise csv.Error if one contains a NUL byte."""
+    for line in lines:
+        if "\0" in line:
+            raise csv.Error("line contains NUL")
+        yield line
+
+
 def import_csv(csv_file):
     """Import rows from the given file and return a list of errors."""
     log = []
     try:
         missing = object()
-        reader = csv.DictReader(csv_file, restkey=missing, restval=missing)
+        reader = csv.DictReader(_reject_nul(csv_file), restkey=missing, restval=missing)
         is_empty = True
 
         for data in reader:
