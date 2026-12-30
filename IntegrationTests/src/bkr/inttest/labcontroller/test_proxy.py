@@ -1060,6 +1060,11 @@ class LogUploadTest(LabControllerTestCase):
         response.raise_for_status()
         self.assertEqual(response.text, "aaaaaaaaaabbbbbbbbbb")
 
+    def test_PUT_recipe_log_without_range_start_and_end(self):
+        upload_url = "%srecipes/%s/logs/PUT-recipe-log" % (self.get_proxy_url(), self.recipe.id)
+        response = requests.put(upload_url, data="a" * 10, headers={"Content-Range": "bytes */20"})
+        self.assertEqual(response.status_code, 400)
+
     # https://bugzilla.redhat.com/show_bug.cgi?id=962253
     def test_PUT_recipe_log_after_finished(self):
         with session.begin():
