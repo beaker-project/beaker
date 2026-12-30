@@ -44,16 +44,16 @@ class TimeoutHTTPProxyConnection(TimeoutHTTPConnection):
     def __init__(self, host, proxy, port=None, proxy_user=None, proxy_password=None, **kwargs):
         TimeoutHTTPConnection.__init__(self, proxy, **kwargs)
         self.proxy, self.proxy_port = self.host, self.port
-        self.set_host_and_port(host, port)
+        TimeoutHTTPConnection.__init__(self, host, port, **kwargs)
         self.real_host, self.real_port = self.host, self.port
         self.proxy_user = proxy_user
         self.proxy_password = proxy_password
 
     def connect(self):
         # Connect to the proxy
-        self.set_host_and_port(self.proxy, self.proxy_port)
+        self.host, self.port = self.proxy, self.proxy_port
         httplib.HTTPConnection.connect(self)
-        self.set_host_and_port(self.real_host, self.real_port)
+        self.host, self.port = self.real_host, self.real_port
         timeout = getattr(self, "_timeout", 0)
         if timeout:
             self.sock.settimeout(timeout)
@@ -72,9 +72,6 @@ class TimeoutHTTPProxyConnection(TimeoutHTTPConnection):
         userpass = "%s:%s" % (self.proxy_user, self.proxy_password)
         enc_userpass = base64.b64encode(userpass.encode()).decode()
         self.putheader("Proxy-Authorization", "Basic %s" % enc_userpass)
-
-    def set_host_and_port(self, host, port):
-        (self.host, self.port) = self._get_hostport(host, port)
 
 
 class TimeoutHTTPSProxyConnection(TimeoutHTTPProxyConnection):
@@ -108,7 +105,7 @@ class TimeoutHTTPSProxyConnection(TimeoutHTTPProxyConnection):
         class MyHTTPSResponse(httplib.HTTPResponse):
             def begin(self):
                 httplib.HTTPResponse.begin(self)
-                self.will_close = 0
+                self.will_close = False
 
         response_class = self.response_class
         self.response_class = MyHTTPSResponse
@@ -149,21 +146,6 @@ class TimeoutProxyHTTPS(TimeoutHTTPSProxyConnection):
         )
 
 
-class CookieResponse:
-    """
-    Fake response class for cookie extraction.
-    """
-
-    def __init__(self, headers):
-        self.headers = headers
-
-    def info(self):
-        """
-        Pass response headers to cookie jar.
-        """
-        return self.headers
-
-
 class CookieTransport(xmlrpclib.Transport):
     """
     Cookie enabled XML-RPC transport.
@@ -177,24 +159,17 @@ class CookieTransport(xmlrpclib.Transport):
     """
 
     scheme = "http"
+    cookie_request: request.Request
 
     def __init__(self, *args, **kwargs):
-        cookiejar = kwargs.pop("cookiejar", None)
         self.timeout = kwargs.pop("timeout", 0)
         self.proxy_config = self._get_proxy(**kwargs)
         self.no_proxy = os.environ.get("no_proxy", "").lower().split(",")
-        self.verbose = 0
-        self.cookie_request = None
+        self.verbose = False
 
         xmlrpclib.Transport.__init__(self, *args, **kwargs)
 
-        self.cookiejar = cookiejar or cookielib.CookieJar()
-
-        if hasattr(self.cookiejar, "load"):
-            if not os.path.exists(self.cookiejar.filename):
-                if hasattr(self.cookiejar, "save"):
-                    self.cookiejar.save(self.cookiejar.filename)
-            self.cookiejar.load(self.cookiejar.filename)
+        self.cookiejar = cookielib.CookieJar()
 
     def _get_proxy(self, **kwargs):
         """
@@ -292,12 +267,6 @@ class CookieTransport(xmlrpclib.Transport):
 
         self.send_cookies(connection)
 
-    def _save_cookies(self, headers, cookie_request):
-        cookie_response = CookieResponse(headers)
-        self.cookiejar.extract_cookies(cookie_response, cookie_request)
-        if hasattr(self.cookiejar, "save"):
-            self.cookiejar.save(self.cookiejar.filename)
-
     @staticmethod
     def _kerberos_client_request(host, handler, errcode, errmsg, headers):
         """Kerberos auth - create a client request string"""
@@ -362,7 +331,7 @@ class CookieTransport(xmlrpclib.Transport):
             errmsg = "KERBEROS: Could not clean-up GSSAPI"
             raise xmlrpclib.ProtocolError(host + handler, errcode, errmsg, headers)
 
-    def single_request(self, host, handler, request_body, verbose=0):
+    def single_request(self, host, handler, request_body, verbose=False):
         # issue XML-RPC request
 
         request_url = "%s://%s/" % (self.scheme, host)
@@ -393,7 +362,7 @@ class CookieTransport(xmlrpclib.Transport):
 
             if response.status == 200:
                 self.verbose = verbose
-                self._save_cookies(response.msg, self.cookie_request)
+                self.cookiejar.extract_cookies(response, self.cookie_request)
                 return self.parse_response(response)
         except xmlrpclib.Fault:
             raise
@@ -408,7 +377,7 @@ class CookieTransport(xmlrpclib.Transport):
         if response.getheader("content-length", 0):
             response.read()
         raise xmlrpclib.ProtocolError(
-            host + handler, response.status, response.reason, response.msg
+            host + handler, response.status, response.reason, dict(response.getheaders())
         )
 
 

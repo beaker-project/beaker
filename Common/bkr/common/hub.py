@@ -11,6 +11,7 @@ import urllib.parse as urlparse
 import xmlrpc.client
 
 import gssapi
+import gssapi.exceptions
 
 from bkr.common.pyconfig import ImproperlyConfigured, PyConfigParser
 from bkr.common.xmlrpc3 import CookieTransport, SafeCookieTransport, retry_request_decorator
@@ -38,7 +39,6 @@ class HubProxy:
         **kwargs,
     ):
         self._conf = PyConfigParser()
-        self._hub = None
 
         # load default config
         default_config = os.path.abspath(os.path.join(os.path.dirname(__file__), "default.conf"))
@@ -73,7 +73,7 @@ class HubProxy:
             "%s/%s/" % (self._hub_url, self._client_type),
             allow_none=True,
             transport=self._transport,
-            verbose=self._conf.get("DEBUG_XMLRPC"),
+            verbose=bool(self._conf.get("DEBUG_XMLRPC")),
         )
         if auto_login:
             self._login()
@@ -204,20 +204,21 @@ class HubProxy:
         target_name = gssapi.Name(get_server_principal(service, realm))
 
         try:
-            res = gssapi.raw.init_sec_context(
-                target_name,
-                creds,
+            token = gssapi.SecurityContext(
+                name=target_name,
+                creds=creds,
                 mech=gssapi.MechType.kerberos,
                 flags=(
                     gssapi.RequirementFlag.out_of_sequence_detection
                     | gssapi.RequirementFlag.replay_detection
                 ),
-            )
-        except gssapi.raw.GSSError as ex:
+                usage="initiate",
+            ).step()
+        except gssapi.exceptions.GSSError as ex:
             if ex.min_code == krb5kdc_err_s_principal_unknown:  # pylint: disable=no-member
                 message = str(ex)
                 message += ". Make sure you correctly set KRB_REALM (current value: %s)." % realm
                 ex.args = (message,)
             raise ex
-        req_enc = base64.encodebytes(res.token).decode("utf-8")
+        req_enc = base64.encodebytes(token).decode("utf-8")
         self._hub.auth.login_krbv(req_enc, proxyuser)

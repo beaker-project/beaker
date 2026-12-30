@@ -5,6 +5,7 @@
 
 import socket
 import unittest
+from unittest import mock
 
 from bkr.common import xmlrpc3 as xmlrpc_interface
 
@@ -71,11 +72,10 @@ class RetryTransportTestCase(RetryTransportMixin, unittest.TestCase):
 class RetryTransportLoggingTestCase(RetryTransportMixin, unittest.TestCase):
     # Check we're logging the right things
     def setUp(self):
-        self.orig_logger = xmlrpc_interface.logger
-        self.logger = xmlrpc_interface.logger = DummyLogger()
-
-    def tearDown(self):
-        xmlrpc_interface.logger = self.orig_logger
+        self.logger = DummyLogger()
+        patcher = mock.patch.object(xmlrpc_interface, "logger", self.logger)
+        patcher.start()
+        self.addCleanup(patcher.stop)
 
     def test_immediate_success(self):
         transport = self.make_transport()
@@ -107,7 +107,6 @@ class ProxyAuthenticationTest(unittest.TestCase):
         connection = xmlrpc_interface.TimeoutHTTPProxyConnection(
             "beaker.example.com", "proxy.example.com", proxy_user="user", proxy_password="secret"
         )
-        headers = []
-        connection.putheader = lambda *args: headers.append(args)
-        connection._add_auth_proxy_header()
-        self.assertEqual(headers, [("Proxy-Authorization", "Basic dXNlcjpzZWNyZXQ=")])
+        with mock.patch.object(connection, "putheader") as putheader:
+            connection._add_auth_proxy_header()
+        putheader.assert_called_once_with("Proxy-Authorization", "Basic dXNlcjpzZWNyZXQ=")

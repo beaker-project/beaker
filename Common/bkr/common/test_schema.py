@@ -11,23 +11,23 @@ from bkr.common.resources import resource_stream
 
 
 class SchemaTestBase(unittest.TestCase):
-    schema_doc = None  # filled by setUpClass
+    schema: lxml.etree.RelaxNG
 
     def assert_valid(self, xml):
-        schema = lxml.etree.RelaxNG(self.schema_doc)
-        schema.assertValid(lxml.etree.fromstring(xml))
+        self.schema.assertValid(lxml.etree.fromstring(xml))
 
     def assert_not_valid(self, xml, error_message):
-        schema = lxml.etree.RelaxNG(self.schema_doc)
-        self.assertTrue(not schema.validate(lxml.etree.fromstring(xml)))
-        messages = [str(e.message) for e in schema.error_log]
+        self.assertTrue(not self.schema.validate(lxml.etree.fromstring(xml)))
+        messages = [str(e.message) for e in self.schema.error_log]
         self.assertTrue(error_message in messages, messages)
 
 
 class TaskSchemaTest(SchemaTestBase):
     @classmethod
     def setUpClass(cls):
-        cls.schema_doc = lxml.etree.parse(resource_stream("bkr.common", "schema/beaker-task.rng"))
+        cls.schema = lxml.etree.RelaxNG(
+            lxml.etree.parse(resource_stream("bkr.common", "schema/beaker-task.rng"))
+        )
 
     def test_minimal_task(self):
         self.assert_valid("""
@@ -85,7 +85,9 @@ class TaskSchemaTest(SchemaTestBase):
 class JobSchemaTest(SchemaTestBase):
     @classmethod
     def setUpClass(cls):
-        cls.schema_doc = lxml.etree.parse(resource_stream("bkr.common", "schema/beaker-job.rng"))
+        cls.schema = lxml.etree.RelaxNG(
+            lxml.etree.parse(resource_stream("bkr.common", "schema/beaker-job.rng"))
+        )
 
     def test_minimal_job(self):
         self.assert_valid("""

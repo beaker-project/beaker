@@ -136,33 +136,17 @@ atomically_replaced_file = AtomicFileReplacement
 
 
 def atomic_link(source, dest):
-    temp_path = tempfile.mktemp(prefix=os.path.basename(dest), dir=os.path.dirname(dest))
-    os.link(source, temp_path)
-    try:
+    with tempfile.TemporaryDirectory(dir=os.path.dirname(dest)) as temp_dir:
+        temp_path = os.path.join(temp_dir, os.path.basename(dest))
+        os.link(source, temp_path)
         os.rename(temp_path, dest)
-    except:
-        # Clean up the temp file, but suppress any exception if the cleaning fails
-        try:
-            os.unlink(temp_path)
-        finally:
-            pass
-        # Now re-raise the original exception
-        raise
 
 
 def atomic_symlink(source, dest):
-    temp_path = tempfile.mktemp(prefix=os.path.basename(dest), dir=os.path.dirname(dest))
-    os.symlink(source, temp_path)
-    try:
+    with tempfile.TemporaryDirectory(dir=os.path.dirname(dest)) as temp_dir:
+        temp_path = os.path.join(temp_dir, os.path.basename(dest))
+        os.symlink(source, temp_path)
         os.rename(temp_path, dest)
-    except:
-        # Clean up the temp file, but suppress any exception if the cleaning fails
-        try:
-            os.unlink(temp_path)
-        finally:
-            pass
-        # Now re-raise the original exception
-        raise
 
 
 def makedirs_ignore(path, mode):
@@ -220,6 +204,8 @@ class Flock:
 
 def load_source(name, path):
     spec = spec_from_file_location(name, path)
+    if spec is None or spec.loader is None:
+        raise ImportError("Cannot load %s from %s" % (name, path))
     module = module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
