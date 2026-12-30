@@ -66,9 +66,8 @@ BuildRequires:  python-setuptools
 BuildRequires:  python-nose >= 0.10
 BuildRequires:  python-mock
 BuildRequires:  python2-devel
-BuildRequires:  python-docutils >= 0.6
-BuildRequires:  python-sphinx >= 1.0
-BuildRequires:  python-sphinxcontrib-httpdomain
+BuildRequires:  python-gssapi
+BuildRequires:  python-six
 %endif
 
 %package common
@@ -77,13 +76,13 @@ Group:          Applications/Internet
 Provides:       %{name} = %{version}-%{release}
 Obsoletes:      %{name} < 0.17.0-1
 
+%if %{with python3}
 %package client
 Summary:        Command-line client for interacting with Beaker
 Group:          Applications/Internet
 Requires:       %{name}-common = %{version}-%{release}
 # setup.py uses pkg-config to find the right installation paths
 BuildRequires:  pkgconfig(bash-completion)
-%if %{with python3}
 # These client dependencies are needed in build because of sphinx
 BuildRequires:  python3-gssapi
 BuildRequires:  python3-lxml
@@ -98,27 +97,9 @@ Requires:       python3-requests
 Requires:       python3-libxml2
 Requires:       python3-prettytable
 Requires:       python3-jinja2
-%else
-# old style Python package names
-# These client dependencies are needed in build because of sphinx
-BuildRequires:  python-gssapi
-BuildRequires:  python-lxml
-BuildRequires:  libxslt-python
-BuildRequires:  python-prettytable
-BuildRequires:  python-six
-Requires:       python-six
-Requires:       python
-Requires:       python-setuptools
-Requires:       python-gssapi
-Requires:       python-lxml
-Requires:       python-requests
-Requires:       libxslt-python
-Requires:       libxml2-python
-Requires:       python-prettytable
-Requires:       python-jinja2
-%endif
 # beaker-wizard was moved from rhts-devel to here in 4.52
 Conflicts:      rhts-devel < 4.52
+%endif
 
 %if %{with python3}
 %if 0%{?rhel} >= 9
@@ -146,6 +127,9 @@ BuildRequires:  python3-jinja2
 BuildRequires:  python3-gssapi
 BuildRequires:  python3-configobj
 BuildRequires:  python3-formencode
+%endif
+%if %{with server}
+BuildRequires:  python3-sphinxcontrib-httpdomain
 %endif
 %endif
 
@@ -374,9 +358,11 @@ the ability to manage a globally distributed network of test labs.
 %description common
 Python modules which are used by other Beaker packages.
 
+%if %{with python3}
 %description client
 The bkr client is a command-line tool for interacting with Beaker servers. You
 can use it to submit Beaker jobs, fetch results, and perform many other tasks.
+%endif
 
 %if %{with server}
 %description server
@@ -517,7 +503,9 @@ chmod go-w %{_localstatedir}/log/%{name}/*.log >/dev/null 2>&1 || :
 %if %{with server}
 %files server
 %dir %{_sysconfdir}/%{name}
+%if %{with python3}
 %doc documentation/_build/text/whats-new/
+%endif
 %{server_sitelib}/bkr/server/
 %{server_sitelib}/beaker_server-*.egg-info/
 %{_bindir}/beaker-init
@@ -529,11 +517,13 @@ chmod go-w %{_localstatedir}/log/%{name}/*.log >/dev/null 2>&1 || :
 %{_bindir}/beaker-refresh-ldap
 %{_bindir}/beaker-create-kickstart
 %{_bindir}/beaker-create-ipxe-image
+%if %{with python3}
 %{_mandir}/man8/beaker-create-ipxe-image.8.gz
 %{_mandir}/man8/beaker-create-kickstart.8.gz
 %{_mandir}/man8/beaker-init.8.gz
 %{_mandir}/man8/beaker-repo-update.8.gz
 %{_mandir}/man8/beaker-usage-reminder.8.gz
+%endif
 
 %{_unitdir}/beakerd.service
 %attr(0644,apache,apache) %{_tmpfilesdir}/beaker-server.conf
@@ -564,22 +554,19 @@ chmod go-w %{_localstatedir}/log/%{name}/*.log >/dev/null 2>&1 || :
 %{_datadir}/beaker-integration-tests
 %endif
 
+%if %{with python3}
 %files client
 %dir %{_sysconfdir}/%{name}
 %doc Client/client.conf.example
-%if %{with python3}
 %{python3_sitelib}/bkr/client/
 %{python3_sitelib}/%{name}_client-*.egg-info/
-%else
-%{python2_sitelib}/bkr/client/
-%{python2_sitelib}/beaker_client-*.egg-info/
-%endif
 %{_bindir}/beaker-wizard
 %{_bindir}/bkr
 %{_mandir}/man1/beaker-wizard.1.gz
 %{_mandir}/man1/bkr.1.gz
 %{_mandir}/man1/bkr-*.1.gz
 %{_datadir}/bash-completion
+%endif
 
 %files lab-controller
 %dir %{_sysconfdir}/%{name}
@@ -594,7 +581,9 @@ chmod go-w %{_localstatedir}/log/%{name}/*.log >/dev/null 2>&1 || :
 %{_bindir}/beaker-pxemenu
 %{_bindir}/beaker-expire-distros
 %{_bindir}/beaker-clear-netboot
+%if %{with python3}
 %{_mandir}/man8/beaker-import.8.gz
+%endif
 %config(noreplace) %{_sysconfdir}/httpd/conf.d/beaker-lab-controller.conf
 %attr(-,apache,root) %dir %{_datadir}/bkr
 %attr(-,apache,root) %{_datadir}/bkr/lab-controller
