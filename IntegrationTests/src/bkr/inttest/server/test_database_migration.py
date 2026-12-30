@@ -790,9 +790,9 @@ class MigrationTest(DatabaseTestCase):
             )
         # run migration
         upgrade_db(self.migration_engine)
-        colonel = self.migration_session.query(Group).get(3)
+        colonel = self.migration_session.get(Group, 3)
         # check that bob is removed from the group
-        bob = self.migration_session.query(User).get(2)
+        bob = self.migration_session.get(User, 2)
         self.assertNotIn(colonel, bob.groups)
         self.assertNotIn(bob, colonel.users)
         self.assertEqual(colonel.activity[0].field_name, "User")
@@ -844,7 +844,7 @@ class MigrationTest(DatabaseTestCase):
         # run migration
         upgrade_db(self.migration_engine)
         # check that fred is removed from the system access policy
-        system = self.migration_session.query(System).get(1)
+        system = self.migration_session.get(System, 1)
         self.assertEqual([], system.custom_access_policy.rules)
         self.assertEqual(system.activity[0].field_name, "Access Policy Rule")
         self.assertEqual(system.activity[0].action, "Removed")
@@ -852,7 +852,7 @@ class MigrationTest(DatabaseTestCase):
         self.assertEqual(system.activity[0].service, "Migration")
         self.assertEqual(system.activity[0].user.user_name, "admin")
         # check that fred is removed from the pool access policy
-        pool = self.migration_session.query(SystemPool).get(1)
+        pool = self.migration_session.get(SystemPool, 1)
         self.assertEqual([], pool.access_policy.rules)
         self.assertEqual(pool.activity[0].field_name, "Access Policy Rule")
         self.assertEqual(pool.activity[0].action, "Removed")
@@ -966,7 +966,7 @@ class MigrationTest(DatabaseTestCase):
         # run migration
         upgrade_db(self.migration_engine)
         # check that the recipe is marked as reviewed by admin
-        recipe = self.migration_session.query(Recipe).get(1)
+        recipe = self.migration_session.get(Recipe, 1)
         self.assertEqual(recipe.get_reviewed_state(User.by_user_name("admin")), True)
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=991245
@@ -979,7 +979,7 @@ class MigrationTest(DatabaseTestCase):
         # Run migration
         upgrade_db(self.migration_engine)
         # Check that installation has been populated for recipe 1 (system_resource)
-        recipe = self.migration_session.query(Recipe).get(1)
+        recipe = self.migration_session.get(Recipe, 1)
         self.assertEqual(recipe.installation.distro_tree.distro.name, "distro")
         self.assertEqual(recipe.installation.kernel_options, "")  # populated below
         self.assertEqual(recipe.installation.rendered_kickstart.kickstart, "lol")
@@ -1003,16 +1003,16 @@ class MigrationTest(DatabaseTestCase):
         finished = migration.migrate_one_batch(self.migration_engine)
         self.assertTrue(finished)
         # Check that commands have been associated with their installation
-        recipe = self.migration_session.query(Recipe).get(1)
+        recipe = self.migration_session.get(Recipe, 1)
         self.assertEqual(recipe.installation.kernel_options, "ks=lol")
-        installation_cmd = self.migration_session.query(Command).get(1)
+        installation_cmd = self.migration_session.get(Command, 1)
         self.assertEqual(installation_cmd.installation, recipe.installation)
-        manual_cmd = self.migration_session.query(Command).get(2)
+        manual_cmd = self.migration_session.get(Command, 2)
         self.assertEqual(manual_cmd.installation, None)
-        reprovision_cmd = self.migration_session.query(Command).get(3)
+        reprovision_cmd = self.migration_session.get(Command, 3)
         self.assertEqual(reprovision_cmd.installation, None)
         # Check that installation has been populated for recipe 2 (guest_resource)
-        recipe = self.migration_session.query(Recipe).get(2)
+        recipe = self.migration_session.get(Recipe, 2)
         self.assertEqual(recipe.installation.distro_tree.distro.name, "distro")
         self.assertEqual(recipe.installation.kernel_options, "")
         self.assertEqual(recipe.installation.rendered_kickstart.kickstart, "lol2")
@@ -1030,9 +1030,9 @@ class MigrationTest(DatabaseTestCase):
         self.assertEqual(recipe.installation.created, datetime.datetime(2016, 2, 16, 1, 0, 0))
         # Check that installation has been populated for recipes 3 and 4
         # (host and guest that never started)
-        recipe = self.migration_session.query(Recipe).get(3)
+        recipe = self.migration_session.get(Recipe, 3)
         self.assertEqual(recipe.installation.created, datetime.datetime(2016, 2, 17, 0, 0, 0))
-        recipe = self.migration_session.query(Recipe).get(4)
+        recipe = self.migration_session.get(Recipe, 4)
         self.assertEqual(recipe.installation.created, datetime.datetime(2016, 2, 17, 0, 0, 0))
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1322700
@@ -1148,7 +1148,7 @@ class MigrationTest(DatabaseTestCase):
         # run migration
         upgrade_db(self.migration_engine)
         # command should be correctly populated
-        cmd = self.migration_session.query(Command).get(1)
+        cmd = self.migration_session.get(Command, 1)
         self.assertEqual(cmd.user_id, 1)
         self.assertEqual(cmd.service, "Scheduler")
         self.assertEqual(cmd.system_id, 1)
@@ -1358,7 +1358,7 @@ class MigrationTest(DatabaseTestCase):
             1,
         )
 
-        cmd = self.migration_session.query(Command).get(9)
+        cmd = self.migration_session.get(Command, 9)
         self.assertEqual(cmd.status, CommandStatus.failed)
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1404054
@@ -1426,7 +1426,7 @@ class MigrationTest(DatabaseTestCase):
                 )
             )
         upgrade_db(self.migration_engine)
-        job = self.migration_session.query(Job).get(1)
+        job = self.migration_session.get(Job, 1)
         self.assertEqual(job.purged, datetime.datetime(2017, 7, 27, 14, 28, 20))
         self.assertEqual(job.deleted, datetime.datetime(2017, 7, 27, 14, 28, 20))
 
@@ -1467,7 +1467,7 @@ class MigrationTest(DatabaseTestCase):
         finished = migration.migrate_one_batch(self.migration_engine)
         self.assertTrue(finished)
         # Job should be deleted, but not purged, so that beaker-log-delete will purge it again
-        job = self.migration_session.query(Job).get(1)
+        job = self.migration_session.get(Job, 1)
         self.assertEqual(job.purged, None)
         self.assertEqual(job.deleted, datetime.datetime(2017, 7, 27, 14, 28, 20))
 
@@ -1689,7 +1689,7 @@ class MigrationTest(DatabaseTestCase):
                 )
             )
         upgrade_db(self.migration_engine)
-        group = self.migration_session.query(Group).get(41)
+        group = self.migration_session.get(Group, 41)
         change_prio = (
             self.migration_session.query(Permission).filter_by(permission_name="change_prio").one()
         )
@@ -1755,7 +1755,7 @@ class MigrationTest(DatabaseTestCase):
             )
         downgrade_db(self.migration_engine, "24.5")
         upgrade_db(self.migration_engine)
-        installation = self.migration_session.query(Installation).get(1)
+        installation = self.migration_session.get(Installation, 1)
         self.assertEqual("http://download.test/Fedora-27/os", installation.tree_url)
         self.assertEqual(datetime.datetime(2018, 3, 2, 5, 21, 45), installation.created)
         self.assertEqual("initrd.img", installation.initrd_path)
@@ -1860,7 +1860,7 @@ class MigrationTest(DatabaseTestCase):
                     "VALUES ('machine_recipe', 1, 1, 'Scheduled', FALSE)"
                 )
             )
-        recipe = self.migration_session.query(Recipe).get(1)
+        recipe = self.migration_session.get(Recipe, 1)
         # Recipe has been missed by past migration and has no installation row
         row_count = self.migration_session.execute(
             text("SELECT COUNT(*) FROM installation WHERE recipe_id = :recipe_id"),
@@ -1879,7 +1879,7 @@ class MigrationTest(DatabaseTestCase):
         finished = migration.migrate_one_batch(self.migration_engine)
         self.assertTrue(finished)
 
-        recipe = self.migration_session.query(Recipe).get(1)
+        recipe = self.migration_session.get(Recipe, 1)
         row = self.migration_session.execute(
             text("""SELECT
             i.distro_tree_id,

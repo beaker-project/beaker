@@ -33,7 +33,7 @@ class BeakerInitTest(DatabaseTestCase):
         run_command("init.py", "beaker-init", ["--user", existing_user.user_name])
         with session.begin():
             admin_group = Group.by_name("admin")
-            existing_user = User.query.get(existing_user.user_id)
+            existing_user = session.get(User, existing_user.user_id)
             self.assertIn(admin_group, existing_user.groups)
         # run the same thing again, should have no effect but should not break
         run_command("init.py", "beaker-init", ["--user", existing_user.user_name])
