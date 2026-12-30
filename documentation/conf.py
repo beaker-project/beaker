@@ -2,7 +2,8 @@ import os
 import six
 extensions = ['sphinx.ext.autodoc', 'sphinx.ext.intersphinx', 'sphinx.ext.todo',
     'sphinx.ext.extlinks']
-if six.PY2:
+with_server = six.PY2 or os.environ.get('BKR_SERVER') == '1'
+if with_server:
     extensions += ['sphinxcontrib.httpdomain', 'sphinxcontrib.autohttp.flask']
 master_doc = 'index'
 project = u'Beaker'
@@ -51,7 +52,7 @@ man_server_pages = [
      'Send Beaker usage reminder',
      [u'The Beaker team <beaker-devel@lists.fedorahosted.org>'], 8),
 ]
-if six.PY2 or os.environ.get('BKR_SERVER') == '1':
+if with_server:
     man_pages += man_server_pages
 man_show_urls = True
 
@@ -69,7 +70,7 @@ extlinks = {
     'issue': ('https://bugzilla.redhat.com/show_bug.cgi?id=%s', '#%s'),
 }
 
-if six.PY3:
+if not with_server:
     exclude_patterns = ['server-api/*.rst']
 
 # This config is also a Sphinx extension with some Beaker-specific customisations:

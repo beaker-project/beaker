@@ -9,6 +9,10 @@ endif
 python_command :=  $(shell if [[ $(BKR_PY3) == 0 ]]; then echo "python2"; else echo "python3"; fi)
 python_path :=  $(shell if [[ $(BKR_PY3) == 0 ]]; then echo "../Common:../Server:../Client/src"; else echo "../Common:../Client/src"; fi)
 bkr_path_injected :=  $(shell if [[ $(BKR_PY3) == 0 ]]; then echo \"../Common/bkr\", \"../Server/bkr\", \"../Client/src/bkr\"; else echo \"../Common/bkr\", \"../Client/src/bkr\"; fi)
+ifeq ($(BKR_SERVER),1)
+python_path := ../Common:../Server:../Client/src
+bkr_path_injected := "../Common/bkr", "../Server/bkr", "../Client/src/bkr"
+endif
 SHELL = /bin/bash
 export PYTHONPATH=$(python_path)
 SPHINXBUILD ?= $(firstword $(shell command -v sphinx-1.0-build sphinx-build))

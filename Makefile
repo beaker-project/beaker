@@ -7,7 +7,7 @@
 # Python 2 default
 BKR_PY3 ?= 0
 DEPCMD := yum-builddep
-SUBDIRS := Common Client documentation Server LabController IntegrationTests
+SUBDIRS := Common Server LabController IntegrationTests
 
 ifeq ($(BKR_PY3),1)
 	DEPCMD := dnf builddep

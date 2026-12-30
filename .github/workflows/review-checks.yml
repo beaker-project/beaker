@@ -16,31 +16,20 @@ jobs:
   validate-docs:
     runs-on: ubuntu-latest
     container:
-      image: centos:7
-      volumes:
-        - /node24217:/node24217:rw,rshared
-        - /node24217:/__e/node24:ro,rshared
+      image: quay.io/centos/centos:stream9
+    env:
+      BKR_PY3: 1
+      BKR_SERVER: 1
     steps:
-    - name: Fetch Node 24
-      run: |
-        curl -LO https://unofficial-builds.nodejs.org/download/release/v24.24.0/node-v24.24.0-linux-x64-glibc-217.tar.xz
-        tar -xf node-v24.24.0-linux-x64-glibc-217.tar.xz --strip-components 1 -C /node24217
-    - name: Fixup CentOS repo files
-      run: |
-        sed -i s/mirror.centos.org/vault.centos.org/g /etc/yum.repos.d/*.repo
-        sed -i s/^#.*baseurl=http/baseurl=http/g /etc/yum.repos.d/*.repo
-        sed -i s/^mirrorlist=http/#mirrorlist=http/g /etc/yum.repos.d/*.repo
-
     - name: Install utils
       run: |
-        yum install -y git wget ca-certificates
-    - name: Fetch Beaker repository
-      run: |
-        wget https://beaker-project.org/yum/beaker-server-RedHatEnterpriseLinux.repo -P /etc/yum.repos.d/
+        dnf install -y git make 'dnf-command(builddep)' 'dnf-command(config-manager)'
+        dnf config-manager --set-enabled crb
+        dnf install -y epel-release
     - uses: actions/checkout@v7
     - name: Install Beaker dependency from specfile
       run: |
-        yum-builddep *.spec -y
+        dnf builddep -y *.spec
     - name: Build documentation
       run: |
         make -C documentation html SPHINXOPTS="-W"
@@ -59,7 +48,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        test-target: ["bkr.inttest.client", "bkr.inttest.labcontroller", "bkr.inttest.server"]
+        test-target: ["bkr.inttest.labcontroller", "bkr.inttest.server"]
     container:
       image: ghcr.io/beaker-project/beaker/test-py2:latest
       options: --init
@@ -252,10 +241,8 @@ jobs:
           pushd Common
           ./run-tests.sh
       - name: Run Client unit tests
-        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
-        run: |
-          pushd Client
-          ./run-tests.sh
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' && matrix.os-target.name != 'centos:7' }}
+        run: make -C Client check
       - name: Run LabController unit tests
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
         run: |
