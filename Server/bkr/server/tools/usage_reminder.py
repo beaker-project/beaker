@@ -152,7 +152,7 @@ class BeakerUsage:
                 )
             )
             .group_by(Job.id)
-            .values(func.min(RecipeSet.queue_time), Job.id)
+            .with_entities(func.min(RecipeSet.queue_time), Job.id)
         )
         return [(queue_time, absolute_url("/jobs/%s" % job_id)) for queue_time, job_id in query]
 

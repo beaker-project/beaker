@@ -179,7 +179,6 @@ class User(DeclarativeMappedObject, ActivityMixin):
     jobs = relationship(
         "Job",
         back_populates="owner",
-        cascade_backrefs=False,
         primaryjoin="Job.owner_id == User.user_id",
     )
     tasks = relationship("Task", back_populates="uploader")
@@ -612,7 +611,7 @@ class Group(DeclarativeMappedObject, ActivityMixin):
     system_access_policy_rules = relationship(
         "SystemAccessPolicyRule", back_populates="group", cascade="all, delete, delete-orphan"
     )
-    jobs = relationship("Job", back_populates="group", cascade_backrefs=False)
+    jobs = relationship("Job", back_populates="group")
     system_pools = relationship("SystemPool", back_populates="owning_group")
 
     activity_type = GroupActivity

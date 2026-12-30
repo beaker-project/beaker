@@ -11,6 +11,7 @@ from sqlalchemy.sql import and_
 
 from bkr.server import identity
 from bkr.server.bexceptions import BX
+from bkr.server.database import session
 
 from .base import DeclarativeMappedObject
 
@@ -85,7 +86,7 @@ class ConfigItem(DeclarativeMappedObject):
         if valid_from:
             if valid_from < datetime.utcnow():
                 raise BX("%s is in the past" % valid_from)
-        self.value_class(self, value, user, valid_from)
+        session.add(self.value_class(self, value, user, valid_from))
 
 
 class ConfigValueString(DeclarativeMappedObject):

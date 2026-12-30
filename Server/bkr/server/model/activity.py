@@ -10,6 +10,7 @@ from sqlalchemy import Column, DateTime, ForeignKey, Integer, Unicode
 from sqlalchemy.orm import object_mapper, relationship
 
 from bkr.server import identity
+from bkr.server.database import session
 
 from .base import DeclarativeMappedObject
 
@@ -156,6 +157,7 @@ class ActivityMixin:
             new_value=new,
             object=self,
         )
+        session.add(entry)
         log_details = dict(
             kind=self.activity_type.__name__,
             user=user,
@@ -181,7 +183,7 @@ class ActivityMixin:
     def _record_bulk_activity_inner(
         cls, query, service, field, action="Changed", old=None, new=None, user=None
     ):
-        for (object_id,) in query.values(cls.id):
+        for (object_id,) in query.with_entities(cls.id):
             entry = cls.activity_type(
                 user,
                 service,
@@ -191,6 +193,7 @@ class ActivityMixin:
                 new_value=new,
                 object_id=object_id,
             )
+            session.add(entry)
             log_details = dict(
                 kind=cls.activity_type.__name__,
                 user=user,

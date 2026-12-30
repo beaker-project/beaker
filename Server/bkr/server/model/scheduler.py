@@ -1068,6 +1068,7 @@ class Job(TaskBase, ActivityMixin):
         if dryrun:
             session.rollback()
         else:
+            session.add(job)
             system.hardware_scan_recipes.append(recipe)
             session.flush()
         return job_xml
@@ -1404,7 +1405,7 @@ class Product(DeclarativeMappedObject):
     id = Column(Integer, autoincrement=True, primary_key=True)
     name = Column(Unicode(100), unique=True, index=True, nullable=False)
     created = Column(DateTime, nullable=False, default=datetime.utcnow)
-    jobs = relationship(Job, back_populates="product", cascade_backrefs=False)
+    jobs = relationship(Job, back_populates="product")
 
     @validates("name")
     def validate_name(self, key, value):
@@ -1476,7 +1477,7 @@ class RetentionTag(BeakerTag):
     expire_in_days = Column(Integer, default=0, nullable=False)
     needs_product = Column(Boolean, default=False, nullable=False)
     __mapper_args__ = {"polymorphic_identity": "retention_tag"}
-    jobs = relationship(Job, back_populates="retention_tag", cascade_backrefs=False)
+    jobs = relationship(Job, back_populates="retention_tag")
 
     def __init__(self, tag, is_default=False, **kwargs):
         super().__init__(tag=tag, **kwargs)
@@ -1964,7 +1965,7 @@ class Recipe(TaskBase, ActivityMixin):
     recipe_set_id = Column(Integer, ForeignKey("recipe_set.id"), nullable=False)
     recipeset = relationship(RecipeSet, back_populates="recipes")
     distro_tree_id = Column(Integer, ForeignKey("distro_tree.id"))
-    distro_tree = relationship(DistroTree, back_populates="recipes")
+    distro_tree = relationship(DistroTree)
     installation = relationship(Installation, uselist=False, back_populates="recipe")
     result = Column(TaskResult.db_type(), nullable=False, default=TaskResult.new, index=True)
     status = Column(TaskStatus.db_type(), nullable=False, default=TaskStatus.new, index=True)
@@ -3246,7 +3247,7 @@ class MachineRecipe(Recipe):
         query = (
             recipes.filter(cls.status.in_(active_statuses))
             .group_by(cls.status)
-            .values(cls.status, func.count(cls.id))
+            .with_entities(cls.status, func.count(cls.id))
         )
         result = dict((status.name, 0) for status in active_statuses)
         result.update((status.name, count) for status, count in query)

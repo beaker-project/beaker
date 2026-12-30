@@ -144,7 +144,7 @@ class Command(DeclarativeMappedObject):
         query = (
             query.filter(cls.status.in_(active_statuses))
             .group_by(cls.status)
-            .values(cls.status, func.count(cls.id))
+            .with_entities(cls.status, func.count(cls.id))
         )
         result = dict((status.name, 0) for status in active_statuses)
         result.update((status.name, count) for status, count in query)
@@ -1945,6 +1945,7 @@ class System(DeclarativeMappedObject, ActivityMixin):
             activity.quiescent_period = quiescent_period
         if delay:
             activity.delay_until = datetime.utcnow() + timedelta(seconds=delay)
+        session.add(activity)
         session.flush()
         # Force the 'command_queue' attribute to be re-loaded from the db if
         # anything else accesses it later, since SQLAlchemy will have put the
@@ -2008,12 +2009,12 @@ class System(DeclarativeMappedObject, ActivityMixin):
                     SystemActivity.action == "Changed",
                 )
             )
-            .subquery()
+            .scalar_subquery()
         )
         nonsuspicious_aborted_recipe_subquery = (
             self.dyn_recipes.filter(not_(Recipe.is_suspiciously_aborted))
             .with_entities(func.max(Recipe.finish_time))
-            .subquery()
+            .scalar_subquery()
         )
         count = (
             self.dyn_recipes.join(Recipe.distro_tree)
@@ -2021,13 +2022,12 @@ class System(DeclarativeMappedObject, ActivityMixin):
             .filter(
                 and_(
                     Distro.tags.contains(ensure_text(reliable_distro_tag)),
-                    Recipe.start_time
-                    > func.ifnull(status_change_subquery.as_scalar(), self.date_added),
-                    Recipe.finish_time
-                    > nonsuspicious_aborted_recipe_subquery.as_scalar().correlate(None),
+                    Recipe.start_time > func.ifnull(status_change_subquery, self.date_added),
+                    Recipe.finish_time > nonsuspicious_aborted_recipe_subquery.correlate(None),
                 )
             )
-            .value(func.count(DistroTree.id.distinct()))
+            .with_entities(func.count(DistroTree.id.distinct()))
+            .scalar()
         )
         if count >= 2:
             # Broken!

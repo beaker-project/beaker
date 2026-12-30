@@ -785,10 +785,12 @@ class KickstartTest(unittest.TestCase):
             )
 
             atomic_osmajor = cls.atomic_x86_64.distro.osversion.osmajor
-            OSMajorInstallOptions(
-                osmajor=atomic_osmajor,
-                arch=cls.atomic_x86_64.arch,
-                ks_meta="has_rpmostree bootloader_type=extlinux",
+            session.add(
+                OSMajorInstallOptions(
+                    osmajor=atomic_osmajor,
+                    arch=cls.atomic_x86_64.arch,
+                    ks_meta="has_rpmostree bootloader_type=extlinux",
+                )
             )
 
             cls.rhvh = data_setup.create_distro(name="RHVH 4.0", osmajor="RHVH4", osminor="0")
@@ -801,8 +803,10 @@ class KickstartTest(unittest.TestCase):
             )
 
             rhvh_osmajor = cls.rhvh_x86_64.distro.osversion.osmajor
-            OSMajorInstallOptions(
-                osmajor=rhvh_osmajor, arch=cls.rhvh_x86_64.arch, ks_meta="autopart_type=thinp"
+            session.add(
+                OSMajorInstallOptions(
+                    osmajor=rhvh_osmajor, arch=cls.rhvh_x86_64.arch, ks_meta="autopart_type=thinp"
+                )
             )
 
         # This forces any subsequent access of the above ORM objects to retrieve

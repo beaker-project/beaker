@@ -70,10 +70,12 @@ class MigrationTest(DatabaseTestCase):
         # that is already created and populated at the start of the test run.
         if not config.get("beaker.migration_test_dburi"):
             raise unittest.SkipTest("beaker.migration_test_dburi is not set")
-        self.migration_engine = sqlalchemy.create_engine(config.get("beaker.migration_test_dburi"))
+        self.migration_engine = sqlalchemy.create_engine(
+            config.get("beaker.migration_test_dburi"), future=True
+        )
         self.migration_metadata = sqlalchemy.MetaData()
         self.migration_session = Session(
-            self.migration_engine, autoflush=False, expire_on_commit=False
+            self.migration_engine, future=True, autoflush=False, expire_on_commit=False
         )
         with self.migration_engine.connect() as connection:
             db_name = self.migration_engine.url.database
@@ -494,6 +496,8 @@ class MigrationTest(DatabaseTestCase):
                 "Actual type was TINYINT which is equivalent to Boolean, "
                 "but expected type was %r" % expected.type,
             )
+        elif isinstance(actual.type, sqlalchemy.Enum):
+            self.assertIsInstance(expected.type, sqlalchemy.Enum)
         else:
             self.assertTrue(
                 actual.type._compare_type_affinity(expected.type),
@@ -1892,12 +1896,12 @@ class MigrationTest(DatabaseTestCase):
         ).fetchone()
 
         self.assertIsNotNone(row)
-        self.assertEqual(row["distro_tree_id"], 1)
-        self.assertEqual(row["arch"], "i386")
-        self.assertEqual(row["variant"], "Server")
-        self.assertEqual(row["distro_name"], "RHEL6")
-        self.assertEqual(row["osmajor"], "RedHatEnterpriseLinux6")
-        self.assertEqual(row["osminor"], "9")
+        self.assertEqual(row.distro_tree_id, 1)
+        self.assertEqual(row.arch, "i386")
+        self.assertEqual(row.variant, "Server")
+        self.assertEqual(row.distro_name, "RHEL6")
+        self.assertEqual(row.osmajor, "RedHatEnterpriseLinux6")
+        self.assertEqual(row.osminor, "9")
         with self.migration_engine.begin() as connection:
             self.assertEqual(1, connection.scalar(text("SELECT count(*) FROM installation;")))
 
@@ -2014,11 +2018,11 @@ class MigrationTest(DatabaseTestCase):
                 row,
                 "Installation row for recipeid %s (%s) should exist" % (recipe.id, recipe.status),
             )
-            self.assertEqual(row["distro_tree_id"], 1)
-            self.assertEqual(row["arch"], "i386")
-            self.assertEqual(row["variant"], "Server")
-            self.assertEqual(row["distro_name"], "RHEL6")
-            self.assertEqual(row["osmajor"], "RedHatEnterpriseLinux6")
-            self.assertEqual(row["osminor"], "9")
+            self.assertEqual(row.distro_tree_id, 1)
+            self.assertEqual(row.arch, "i386")
+            self.assertEqual(row.variant, "Server")
+            self.assertEqual(row.distro_name, "RHEL6")
+            self.assertEqual(row.osmajor, "RedHatEnterpriseLinux6")
+            self.assertEqual(row.osminor, "9")
         with self.migration_engine.begin() as connection:
             self.assertEqual(6, connection.scalar(text("SELECT count(*) FROM installation;")))

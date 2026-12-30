@@ -9,8 +9,7 @@ import time
 
 from sqlalchemy import util
 from sqlalchemy.exc import OperationalError
-from sqlalchemy.ext.declarative import declarative_base
-from sqlalchemy.orm import ColumnProperty, class_mapper, object_mapper
+from sqlalchemy.orm import ColumnProperty, class_mapper, declarative_base, object_mapper
 from sqlalchemy.sql import and_
 
 from bkr.server.database import metadata, query_with_lockmode, session

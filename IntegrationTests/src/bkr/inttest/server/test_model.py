@@ -152,6 +152,7 @@ class TestSystem(DatabaseTestCase):
             lab_controller=data_setup.create_labcontroller(),
             owner=owner,
         )
+        session.add(new_system)
         session.flush()
         self.assertEqual(new_system.fqdn, "test-fqdn")
         self.assertEqual(new_system.contact, "test@email.com")
@@ -179,7 +180,9 @@ class TestSystem(DatabaseTestCase):
     def test_install_options_override(self):
         distro_tree = data_setup.create_distro_tree()
         osmajor = distro_tree.distro.osversion.osmajor
-        OSMajorInstallOptions(osmajor=osmajor, arch=distro_tree.arch, kernel_options="serial")
+        session.add(
+            OSMajorInstallOptions(osmajor=osmajor, arch=distro_tree.arch, kernel_options="serial")
+        )
         system = data_setup.create_system()
         system.provisions[distro_tree.arch] = Provision(
             arch=distro_tree.arch, kernel_options="console=ttyS0 ksdevice=eth0 vnc"
@@ -1080,8 +1083,8 @@ class TestJob(DatabaseTestCase):
         job = data_setup.create_job()
         session.flush()
         session.execute(
-            JobCc.__table__.insert(
-                values={"job_id": job.id, "email_address": "person@nowhere.example.com"}
+            JobCc.__table__.insert().values(
+                job_id=job.id, email_address="person@nowhere.example.com"
             )
         )
         session.refresh(job)
@@ -1555,8 +1558,8 @@ class OSMajorTest(DatabaseTestCase):
     def test_install_options(self):
         o = OSMajor.lazy_create(osmajor="BlueShoeLinux6")
         ia64 = Arch.lazy_create(arch="ia64")
-        OSMajorInstallOptions(osmajor=o, arch=None, ks_meta="one=two")
-        OSMajorInstallOptions(osmajor=o, arch=ia64, kernel_options="serial")
+        session.add(OSMajorInstallOptions(osmajor=o, arch=None, ks_meta="one=two"))
+        session.add(OSMajorInstallOptions(osmajor=o, arch=ia64, kernel_options="serial"))
         session.flush()
         self.assertEqual(
             set(o.install_options_by_arch.keys()), set([None, ia64]), o.install_options_by_arch

@@ -718,7 +718,6 @@ class DistroTree(DeclarativeMappedObject, ActivityMixin):
     images = relationship(
         "DistroTreeImage", back_populates="distro_tree", cascade="all, delete-orphan"
     )
-    recipes = relationship("Recipe", back_populates="distro_tree", cascade_backrefs=False)
 
     activity_type = DistroTreeActivity
 

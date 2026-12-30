@@ -21,12 +21,12 @@ def get_engine():
             if "sqlalchemy" in key:
                 engine_args[key.rsplit(".", 1)[-1]] = value
         dburi = engine_args.pop("dburi")
-        _engine = create_engine(dburi, **engine_args)
+        _engine = create_engine(dburi, future=True, **engine_args)
     return _engine
 
 
 def _make_session():
-    return Session(get_engine(), autoflush=False, expire_on_commit=False)
+    return Session(get_engine(), future=True, autoflush=False, expire_on_commit=False)
 
 
 session = scoped_session(_make_session)
