@@ -5,13 +5,14 @@
 
 import logging
 import urllib.parse
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import update
 from sqlalchemy.orm import contains_eager
 from sqlalchemy.orm.exc import NoResultFound
 
 from bkr.common.bexceptions import BX
+from bkr.common.helpers import utcnow
 from bkr.server import config, identity
 from bkr.server.database import get_engine, session
 from bkr.server.model import (
@@ -70,10 +71,12 @@ class LabControllers:
         if "tags" in new_distro:
             for tag in new_distro["tags"]:
                 distro.add_tag(tag)
-        distro.date_created = datetime.utcfromtimestamp(float(new_distro["tree_build_time"]))
+        build_time = datetime.fromtimestamp(float(new_distro["tree_build_time"]), UTC)
+        build_time = build_time.replace(tzinfo=None)
+        distro.date_created = build_time
 
         distro_tree = DistroTree.lazy_create(distro=distro, variant=variant, arch=arch)
-        distro_tree.date_created = datetime.utcfromtimestamp(float(new_distro["tree_build_time"]))
+        distro_tree.date_created = build_time
 
         if "repos" in new_distro:
             for repo in new_distro["repos"]:
@@ -170,7 +173,7 @@ class LabControllers:
                 "quiescent_period": cmd.quiescent_period,
             }
             if cmd.delay_until:
-                d["delay"] = max(0, (cmd.delay_until - datetime.utcnow()).total_seconds())
+                d["delay"] = max(0, (cmd.delay_until - utcnow()).total_seconds())
             # Fill in details specific to the type of command
             if cmd.action in ("on", "off", "reboot", "interrupt"):
                 if not cmd.system.power:
@@ -291,7 +294,7 @@ class LabControllers:
             raise ValueError("Command %s not running" % command_id)
         cmd.change_status(CommandStatus.completed)
         if cmd.action == "on" and cmd.installation:
-            cmd.installation.rebooted = datetime.utcnow()
+            cmd.installation.rebooted = utcnow()
             recipe = cmd.installation.recipe
             if recipe:
                 recipe.initial_watchdog()
@@ -306,7 +309,7 @@ class LabControllers:
         user = identity.current.user
         system = System.by_fqdn(fqdn, user)
         cmd = Command(user=user, service="XMLRPC", action=action, status=CommandStatus.completed)
-        cmd.start_time = cmd.finish_time = datetime.utcnow()
+        cmd.start_time = cmd.finish_time = utcnow()
         system.command_queue.append(cmd)
         session.flush()  # Populates cmd.system (needed for next call)
         cmd.log_to_system_history()
@@ -389,7 +392,7 @@ class LabControllers:
             purged = connection.execute(
                 update(Command)
                 .where(Command.status == CommandStatus.running)
-                .where(Command.queue_time < datetime.utcnow() - timedelta(days=1))
+                .where(Command.queue_time < utcnow() - timedelta(days=1))
                 .values(status=CommandStatus.aborted)
             )
         if purged.rowcount:

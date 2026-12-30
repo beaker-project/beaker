@@ -6,7 +6,7 @@
 import datetime
 import xmlrpc.client
 
-from bkr.common.helpers import ensure_str
+from bkr.common.helpers import ensure_str, utcnow
 from bkr.inttest import data_setup
 from bkr.inttest.server.rpc import XmlRpcTestCase
 from bkr.server.database import session
@@ -83,7 +83,7 @@ class JobUploadTest(XmlRpcTestCase):
                 90, user=User.by_user_name(data_setup.ADMIN_USER)
             )
             self.user.root_password = "donttellanyone"
-            self.user.rootpw_changed = datetime.datetime.utcnow() - datetime.timedelta(days=99)
+            self.user.rootpw_changed = utcnow() - datetime.timedelta(days=99)
         job_xml = """
             <job>
                 <whiteboard>job for user with expired password</whiteboard>

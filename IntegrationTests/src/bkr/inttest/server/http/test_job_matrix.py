@@ -3,10 +3,10 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-from datetime import datetime
 
 import requests
 
+from bkr.common.helpers import utcnow
 from bkr.inttest import DatabaseTestCase, data_setup, get_server_base
 from bkr.server.model import Job, TaskResult, session
 
@@ -93,7 +93,7 @@ class JobMatrixHTTPTest(DatabaseTestCase):
 
     def test_skips_deleted_jobs(self):
         with session.begin():
-            self.job.deleted = datetime.utcnow()
+            self.job.deleted = utcnow()
         empty = {"job_ids": [], "job_count": 0, "entries": []}
         self.assertEqual(empty, self.get_matrix(job_id=self.job.id))
         self.assertEqual(empty, self.get_matrix(whiteboard=self.whiteboard))

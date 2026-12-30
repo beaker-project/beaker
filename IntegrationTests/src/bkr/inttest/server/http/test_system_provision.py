@@ -7,6 +7,7 @@ import datetime
 
 import requests
 
+from bkr.common.helpers import utcnow
 from bkr.inttest import DatabaseTestCase, data_setup, get_server_base, with_transaction
 from bkr.inttest.server.requests_utils import login as requests_login
 from bkr.inttest.server.requests_utils import post_json
@@ -78,7 +79,7 @@ class ManualProvisionHTTPTest(DatabaseTestCase):
     def test_provision_rejected_with_expired_root_password(self):
         with session.begin():
             self.user.root_password = "MothersMaidenName"
-            self.user.rootpw_changed = datetime.datetime.utcnow() - datetime.timedelta(days=35)
+            self.user.rootpw_changed = utcnow() - datetime.timedelta(days=35)
             ConfigItem.by_name("root_password_validity").set(
                 30, user=User.by_user_name(data_setup.ADMIN_USER)
             )

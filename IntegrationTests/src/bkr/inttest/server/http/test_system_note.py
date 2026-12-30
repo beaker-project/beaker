@@ -7,6 +7,7 @@ import datetime
 
 import requests
 
+from bkr.common.helpers import utcnow
 from bkr.inttest import DatabaseTestCase, data_setup, get_server_base
 from bkr.inttest.assertions import assert_datetime_within
 from bkr.inttest.server.requests_utils import login as requests_login
@@ -41,7 +42,7 @@ class SystemNoteHTTPTest(DatabaseTestCase):
             self.assertEqual(self.system.notes[0].text, note_text)
             assert_datetime_within(
                 self.system.notes[0].created,
-                reference=datetime.datetime.utcnow(),
+                reference=utcnow(),
                 tolerance=datetime.timedelta(seconds=10),
             )
 
@@ -88,14 +89,14 @@ class SystemNoteHTTPTest(DatabaseTestCase):
         self.assertEqual(response.json()["id"], note_id)
         assert_datetime_within(
             datetime.datetime.strptime(response.json()["deleted"], "%Y-%m-%d %H:%M:%S"),
-            reference=datetime.datetime.utcnow(),
+            reference=utcnow(),
             tolerance=datetime.timedelta(seconds=10),
         )
         with session.begin():
             session.refresh(self.system.notes[0])
             assert_datetime_within(
                 self.system.notes[0].deleted,
-                reference=datetime.datetime.utcnow(),
+                reference=utcnow(),
                 tolerance=datetime.timedelta(seconds=10),
             )
 

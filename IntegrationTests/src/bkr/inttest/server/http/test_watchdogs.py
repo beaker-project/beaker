@@ -3,17 +3,18 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-from datetime import datetime, timedelta
+from datetime import timedelta
 
 import requests
 
+from bkr.common.helpers import utcnow
 from bkr.inttest import DatabaseTestCase, data_setup, get_server_base
 from bkr.server.database import session
 
 
 class WatchdogsHTTPTest(DatabaseTestCase):
     def setUp(self):
-        self.kill_time = datetime.utcnow().replace(microsecond=0) + timedelta(days=2)
+        self.kill_time = utcnow().replace(microsecond=0) + timedelta(days=2)
         with session.begin():
             self.lc = data_setup.create_labcontroller()
             self.running = self.create_recipe(data_setup.mark_recipe_running)
@@ -72,7 +73,7 @@ class WatchdogsHTTPTest(DatabaseTestCase):
 
     def test_leaves_out_expired_watchdogs(self):
         with session.begin():
-            self.running.watchdog.kill_time = datetime.utcnow() - timedelta(days=1)
+            self.running.watchdog.kill_time = utcnow() - timedelta(days=1)
         self.assertEqual([self.installing.id], self.get_recipe_ids())
 
     def test_filters_by_every_field(self):

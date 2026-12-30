@@ -8,6 +8,7 @@ import datetime
 import lxml.etree
 import requests
 
+from bkr.common.helpers import utcnow
 from bkr.inttest import DatabaseTestCase, data_setup, get_server_base
 from bkr.inttest.server.requests_utils import login as requests_login
 from bkr.inttest.server.requests_utils import patch_json, post_json
@@ -389,7 +390,7 @@ class JobHTTPTest(DatabaseTestCase):
     def test_cannot_delete_already_deleted_job(self):
         with session.begin():
             data_setup.mark_job_complete(self.job)
-            self.job.deleted = datetime.datetime.utcnow()
+            self.job.deleted = utcnow()
         s = requests.Session()
         requests_login(s, user=self.owner, password="theowner")
         response = s.delete(get_server_base() + "jobs/%s" % self.job.id)
@@ -981,7 +982,7 @@ class JobListHTTPTest(DatabaseTestCase):
     def test_deleted_jobs_are_left_out(self):
         with session.begin():
             job = data_setup.create_completed_job()
-            job.deleted = datetime.datetime.utcnow()
+            job.deleted = utcnow()
         self.assertEqual(self.get_ids(q="id:%s" % job.id), [])
 
     def test_my_jobs(self):

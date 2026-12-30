@@ -3,7 +3,6 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-import datetime
 import inspect
 import itertools
 import logging
@@ -17,6 +16,7 @@ import netaddr
 from sqlalchemy import text
 from sqlalchemy.orm.exc import NoResultFound
 
+from bkr.common.helpers import utcnow
 from bkr.server import config, dynamic_virt
 from bkr.server.database import get_engine, session
 from bkr.server.model import (
@@ -487,7 +487,7 @@ def create_system(
         system.hypervisor = Hypervisor.by_name(hypervisor)
     if kernel_type:
         system.kernel_type = KernelType.by_name(kernel_type)
-    system.date_modified = datetime.datetime.utcnow()
+    system.date_modified = utcnow()
     log.debug("Created system %r", system)
     return system
 
@@ -552,7 +552,7 @@ def create_system_status_history(system, statuses):
         ssd.finish_time = start_time
         system.status_durations.append(ssd)
         ssd = SystemStatusDuration(status=status, start_time=start_time)
-    ssd.finish_time = datetime.datetime.utcnow()
+    ssd.finish_time = utcnow()
     system.status_durations.append(ssd)
     # last one should be its current status
     system.status_durations.append(
@@ -862,7 +862,7 @@ def mark_recipe_complete(
         recipe.extend(0)
         recipe.recipeset.job.update_status()
     if isinstance(recipe.resource, VirtResource):
-        recipe.resource.instance_deleted = datetime.datetime.utcnow()
+        recipe.resource.instance_deleted = utcnow()
     if hasattr(recipe.resource, "system"):
         # Similar to the hack in mark_recipe_waiting, we do not want beaker-provision
         # to try and run the power commands that were just enqueued.
@@ -888,8 +888,8 @@ def mark_recipe_tasks_finished(
 
     # we accept result=None to mean: don't add any results to recipetasks
     assert result is None or result in TaskResult
-    start_time = start_time or datetime.datetime.utcnow()
-    finish_time = finish_time or datetime.datetime.utcnow()
+    start_time = start_time or utcnow()
+    finish_time = finish_time or utcnow()
     if not only:
         mark_recipe_running(recipe, start_time=start_time, task_start_time=start_time, **kwargs)
 
@@ -994,7 +994,7 @@ def mark_recipe_scheduled(
                 recipe.resource = VirtResource(
                     instance_id, network_id, subnet_id, router_id, floating_ip, lab_controller
                 )
-                recipe.resource.instance_created = datetime.datetime.utcnow()
+                recipe.resource.instance_created = utcnow()
                 recipe.recipeset.lab_controller = lab_controller
             else:
                 if not system:
@@ -1005,7 +1005,7 @@ def mark_recipe_scheduled(
                     )
                 recipe.resource = SystemResource(system=system)
                 recipe.resource.allocate()
-                recipe.resource.reservation.start_time = start_time or datetime.datetime.utcnow()
+                recipe.resource.reservation.start_time = start_time or utcnow()
                 recipe.recipeset.lab_controller = system.lab_controller
         elif isinstance(recipe, GuestRecipe):
             recipe.resource = GuestResource()
@@ -1028,7 +1028,7 @@ def mark_job_scheduled(job, **kwargs):
 
 def mark_recipe_waiting(recipe, start_time=None, only=False, **kwargs):
     if start_time is None:
-        start_time = datetime.datetime.utcnow()
+        start_time = utcnow()
     if not only:
         mark_recipe_scheduled(recipe, start_time=start_time, **kwargs)
     recipe.start_time = start_time
@@ -1069,7 +1069,7 @@ def mark_job_installing(job, **kwargs):
 
 def mark_recipe_installing(recipe, only=False, install_started=None, **kwargs):
     if install_started is None:
-        install_started = datetime.datetime.utcnow()
+        install_started = utcnow()
     if not only:
         mark_recipe_waiting(recipe, **kwargs)
     if recipe.installation.commands:
@@ -1089,8 +1089,8 @@ def mark_recipe_installation_finished(
         if fqdn is None:
             fqdn = "%s-for-recipe-%s" % (recipe.resource.__class__.__name__, recipe.id)
         recipe.resource.fqdn = fqdn
-    recipe.installation.install_finished = install_finished or datetime.datetime.utcnow()
-    recipe.installation.postinstall_finished = postinstall_finished or datetime.datetime.utcnow()
+    recipe.installation.install_finished = install_finished or utcnow()
+    recipe.installation.postinstall_finished = postinstall_finished or utcnow()
     recipe.recipeset.job.update_status()
     log.debug("Finished installation for %s", recipe.t_id)
 
@@ -1100,7 +1100,7 @@ def mark_recipe_running(recipe, only=False, task_start_time=None, **kwargs):
         mark_recipe_installing(recipe, **kwargs)
         mark_recipe_installation_finished(recipe, **kwargs)
     recipe.tasks[0].start()
-    recipe.tasks[0].start_time = task_start_time or datetime.datetime.utcnow()
+    recipe.tasks[0].start_time = task_start_time or utcnow()
     recipe.recipeset.job.update_status()
     assert recipe.status == TaskStatus.running
     log.debug("Started %s", recipe.tasks[0].t_id)
@@ -1149,7 +1149,7 @@ def playback_job_results(job, xmljob):
 
 def create_manual_reservation(system, start=None, finish=None, user=None):
     if start is None:
-        start = datetime.datetime.utcnow()
+        start = utcnow()
     if user is None:
         user = create_user()
     system.reservations.append(
@@ -1182,7 +1182,7 @@ def create_manual_reservation(system, start=None, finish=None, user=None):
 
 def unreserve_manual(system, finish=None):
     if finish is None:
-        finish = datetime.datetime.utcnow()
+        finish = utcnow()
     user = system.open_reservation.user
     activity = SystemActivity(
         user=user,

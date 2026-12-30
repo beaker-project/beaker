@@ -9,6 +9,7 @@ import uuid
 
 import requests
 
+from bkr.common.helpers import utcnow
 from bkr.inttest import DatabaseTestCase, assertions, data_setup, get_server_base
 from bkr.inttest.server.requests_utils import login as requests_login
 from bkr.inttest.server.requests_utils import patch_json, post_json
@@ -532,7 +533,7 @@ class SystemHTTPTest(DatabaseTestCase):
         with session.begin():
             system = data_setup.create_system()
             deleted_user = data_setup.create_user()
-            deleted_user.removed = datetime.datetime.utcnow()
+            deleted_user.removed = utcnow()
         s = requests.Session()
         requests_login(s)
         response = patch_json(
@@ -644,7 +645,7 @@ class SystemHTTPTest(DatabaseTestCase):
             assertions.assert_datetime_within(
                 self.system.status_durations[0].start_time,
                 tolerance=datetime.timedelta(seconds=60),
-                reference=datetime.datetime.utcnow(),
+                reference=utcnow(),
             )
             self.assertIsNone(self.system.status_durations[0].finish_time)
             self.assertIsNotNone(self.system.status_durations[1].finish_time)

@@ -21,7 +21,7 @@ import lxml.etree
 import lxml.html
 import requests
 
-from bkr.common.helpers import ensure_binary
+from bkr.common.helpers import ensure_binary, utcnow
 from bkr.inttest import data_setup
 from bkr.inttest.assertions import assert_datetime_within
 from bkr.inttest.labcontroller import (
@@ -316,7 +316,7 @@ class TaskResultTest(LabControllerTestCase):
                             "result": TaskResult.pass_,
                             "path": "test-bz1293007",
                             "score": i,
-                            "start_time": datetime.datetime.utcnow(),
+                            "start_time": utcnow(),
                         }
                         for i in range(7500)
                     ]
@@ -588,7 +588,7 @@ class UpdateTaskTest(LabControllerTestCase):
             assert_datetime_within(
                 self.recipe.watchdog.kill_time,
                 tolerance=datetime.timedelta(seconds=10),
-                reference=datetime.datetime.utcnow() + datetime.timedelta(seconds=3000),
+                reference=utcnow() + datetime.timedelta(seconds=3000),
             )
 
 
@@ -640,7 +640,7 @@ class WatchdogTest(LabControllerTestCase):
             assert_datetime_within(
                 self.recipe.watchdog.kill_time,
                 tolerance=datetime.timedelta(seconds=10),
-                reference=datetime.datetime.utcnow() + datetime.timedelta(seconds=600),
+                reference=utcnow() + datetime.timedelta(seconds=600),
             )
 
     def test_GET_watchdog(self):
@@ -660,7 +660,7 @@ class WatchdogTest(LabControllerTestCase):
             assert_datetime_within(
                 self.recipe.watchdog.kill_time,
                 tolerance=datetime.timedelta(seconds=10),
-                reference=datetime.datetime.utcnow() + datetime.timedelta(seconds=600),
+                reference=utcnow() + datetime.timedelta(seconds=600),
             )
 
 
@@ -702,12 +702,12 @@ class InstallStartTest(LabControllerTestCase):
             assert_datetime_within(
                 self.recipe.installation.install_started,
                 tolerance=datetime.timedelta(seconds=10),
-                reference=datetime.datetime.utcnow(),
+                reference=utcnow(),
             )
             assert_datetime_within(
                 self.recipe.watchdog.kill_time,
                 tolerance=datetime.timedelta(seconds=10),
-                reference=datetime.datetime.utcnow() + datetime.timedelta(hours=3),
+                reference=utcnow() + datetime.timedelta(hours=3),
             )
 
     def test_install_start_GET(self):
@@ -718,12 +718,12 @@ class InstallStartTest(LabControllerTestCase):
             assert_datetime_within(
                 self.recipe.installation.install_started,
                 tolerance=datetime.timedelta(seconds=10),
-                reference=datetime.datetime.utcnow(),
+                reference=utcnow(),
             )
             assert_datetime_within(
                 self.recipe.watchdog.kill_time,
                 tolerance=datetime.timedelta(seconds=10),
-                reference=datetime.datetime.utcnow() + datetime.timedelta(hours=3),
+                reference=utcnow() + datetime.timedelta(hours=3),
             )
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=954219
@@ -1334,7 +1334,7 @@ class LogUploadTest(LabControllerTestCase):
                             "recipe_task_id": task.id,
                             "path": "/",
                             "filename": "bz1293007.log",
-                            "start_time": datetime.datetime.utcnow(),
+                            "start_time": utcnow(),
                         }
                         for i in range(4000)
                     ]
@@ -1349,7 +1349,7 @@ class LogUploadTest(LabControllerTestCase):
                             "recipe_task_result_id": result.id,
                             "path": "/",
                             "filename": "bz1293007.log",
-                            "start_time": datetime.datetime.utcnow(),
+                            "start_time": utcnow(),
                         }
                         for i in range(3500)
                     ]

@@ -15,7 +15,7 @@ import urllib.parse
 import uuid
 import xml.dom.minidom
 from collections import defaultdict
-from datetime import datetime, timedelta
+from datetime import timedelta
 from itertools import chain
 
 import netaddr
@@ -53,6 +53,7 @@ from sqlalchemy.orm.attributes import flag_modified
 from sqlalchemy.orm.exc import NoResultFound
 from sqlalchemy.sql import and_, delete, func, literal, not_, or_, select, union
 
+from bkr.common.helpers import utcnow
 from bkr.server import identity, mail, metrics
 from bkr.server.bexceptions import BX, BeakerException, StaleTaskStatusException
 from bkr.server.config import get
@@ -308,7 +309,7 @@ class Watchdog(DeclarativeMappedObject):
         any_recipe_has_active_watchdog = (
             select(Watchdog.id)
             .join(Watchdog.recipe)
-            .where(Watchdog.kill_time > datetime.utcnow())
+            .where(Watchdog.kill_time > utcnow())
             .where(Recipe.recipe_set_id == RecipeSet.id)
             .correlate(RecipeSet)
             .exists()
@@ -364,7 +365,7 @@ class Log(DeclarativeMappedObject):
     id = Column(Integer, primary_key=True)
     path = Column(UnicodeText())
     filename = Column(UnicodeText(), nullable=False)
-    start_time = Column(DateTime, default=datetime.utcnow)
+    start_time = Column(DateTime, default=utcnow)
     server = Column(UnicodeText)
     basepath = Column(UnicodeText)
 
@@ -782,7 +783,7 @@ class Job(TaskBase, ActivityMixin):
         # that case we look at RecipeSet.queue_time instead.
         if not self.is_finished():
             return False
-        cutoff = datetime.utcnow() - timedelta(days=n)
+        cutoff = utcnow() - timedelta(days=n)
         for rs in self.recipesets:
             for recipe in rs.recipes:
                 finish_time = recipe.finish_time or rs.queue_time
@@ -1129,7 +1130,7 @@ class Job(TaskBase, ActivityMixin):
             raise RuntimeError("Attempted to purge %r which is not deleted" % self)
         for rs in self.recipesets:
             rs.purge()
-        self.purged = datetime.utcnow()
+        self.purged = utcnow()
 
     def set_waived(self, waived):
         for rs in self.recipesets:
@@ -1393,7 +1394,7 @@ class Product(DeclarativeMappedObject):
     __table_args__ = {"mysql_engine": "InnoDB"}
     id = Column(Integer, autoincrement=True, primary_key=True)
     name = Column(Unicode(100), unique=True, index=True, nullable=False)
-    created = Column(DateTime, nullable=False, default=datetime.utcnow)
+    created = Column(DateTime, nullable=False, default=utcnow)
     jobs = relationship(Job, back_populates="product")
 
     @validates("name")
@@ -1551,7 +1552,7 @@ class RecipeSet(TaskBase, ActivityMixin):
     priority = Column(
         TaskPriority.db_type(), nullable=False, default=TaskPriority.default_priority(), index=True
     )
-    queue_time = Column(DateTime, nullable=False, default=datetime.utcnow)
+    queue_time = Column(DateTime, nullable=False, default=utcnow)
     result = Column(TaskResult.db_type(), nullable=False, default=TaskResult.new, index=True)
     status = Column(TaskStatus.db_type(), nullable=False, default=TaskStatus.new, index=True)
     lab_controller_id = Column(Integer, ForeignKey("lab_controller.id"))
@@ -2439,7 +2440,7 @@ class Recipe(TaskBase, ActivityMixin):
     def _time_remaining(self):
         duration = None
         if self.watchdog and self.watchdog.kill_time:
-            delta = self.watchdog.kill_time - datetime.utcnow().replace(microsecond=0)
+            delta = self.watchdog.kill_time - utcnow().replace(microsecond=0)
             duration = delta
         return duration
 
@@ -2542,11 +2543,11 @@ class Recipe(TaskBase, ActivityMixin):
             elif self.first_task.start_time:
                 self.start_time = self.first_task.start_time
             else:
-                self.start_time = datetime.utcnow()
+                self.start_time = utcnow()
 
         if self.start_time and not self.finish_time and self.is_finished():
             # Record the completion of this Recipe.
-            self.finish_time = datetime.utcnow()
+            self.finish_time = utcnow()
 
         if status_changed:
             send_scheduler_update(self)
@@ -2736,7 +2737,7 @@ class Recipe(TaskBase, ActivityMixin):
 
             manager = dynamic_virt.VirtManager(self.recipeset.job.owner)
             manager.start_vm(self.resource.instance_id)
-            self.installation.rebooted = datetime.utcnow()
+            self.installation.rebooted = utcnow()
             self.initial_watchdog()
 
     def cleanup(self):
@@ -2790,11 +2791,11 @@ class Recipe(TaskBase, ActivityMixin):
         if not isinstance(kill_time, numbers.Number):
             raise TypeError("Pass number of seconds to extend the watchdog by")
         if kill_time:
-            self.watchdog.kill_time = datetime.utcnow() + timedelta(seconds=kill_time)
+            self.watchdog.kill_time = utcnow() + timedelta(seconds=kill_time)
         else:
             # kill_time of zero is a special case, it means someone wants to
             # end the recipe right now.
-            self.watchdog.kill_time = datetime.utcnow()
+            self.watchdog.kill_time = utcnow()
             # We need to mark the job as dirty so that update_status will take
             # notice and finish the recipe. beaker-watchdog won't be monitoring
             # this recipe since it's no longer active, from its point of view.
@@ -2806,7 +2807,7 @@ class Recipe(TaskBase, ActivityMixin):
         Return the number of seconds left on the current watchdog if it exists.
         """
         if self.watchdog and self.watchdog.kill_time:
-            delta = self.watchdog.kill_time - datetime.utcnow()
+            delta = self.watchdog.kill_time - utcnow()
             return delta.seconds + (86400 * delta.days)
         return False
 
@@ -3623,7 +3624,7 @@ class RecipeTask(TaskBase):
         if self.finish_time and self.start_time:
             duration = self.finish_time - self.start_time
         elif self.start_time and self.watchdog and self.watchdog.kill_time:
-            delta = self.watchdog.kill_time - datetime.utcnow().replace(microsecond=0)
+            delta = self.watchdog.kill_time - utcnow().replace(microsecond=0)
             duration = "Time Remaining %s" % delta
         return duration
 
@@ -3676,7 +3677,7 @@ class RecipeTask(TaskBase):
         if not self.recipe.watchdog:
             raise BX("No watchdog exists for recipe %s" % self.recipe.id)
         if not self.start_time:
-            self.start_time = datetime.utcnow()
+            self.start_time = utcnow()
         self._change_status(TaskStatus.running)
         self.recipe.watchdog.recipetask = self
         if watchdog_override:
@@ -3684,9 +3685,7 @@ class RecipeTask(TaskBase):
         else:
             task_time = self.task.avg_time if self.task else 0
             # add in 30 minutes at a minimum
-            self.recipe.watchdog.kill_time = datetime.utcnow() + timedelta(
-                seconds=(task_time + 1800)
-            )
+            self.recipe.watchdog.kill_time = utcnow() + timedelta(seconds=(task_time + 1800))
         self.recipe.recipeset.job._mark_dirty()
         return True
 
@@ -3713,7 +3712,7 @@ class RecipeTask(TaskBase):
         if self.is_finished():
             raise ValueError("Cannot change status for finished task %s" % self.t_id)
         if self.start_time and not self.finish_time:
-            self.finish_time = datetime.utcnow()
+            self.finish_time = utcnow()
         self._change_status(TaskStatus.completed)
         self.recipe.recipeset.job._mark_dirty()
         return True
@@ -3743,7 +3742,7 @@ class RecipeTask(TaskBase):
         abort  = Auto instigated
         """
         if self.start_time:
-            self.finish_time = datetime.utcnow()
+            self.finish_time = utcnow()
         self._change_status(status)
         self.results.append(RecipeTaskResult(path="/", result=TaskResult.warn, score=0, log=msg))
 
@@ -3991,7 +3990,7 @@ class RecipeTaskResult(TaskBase):
     result = Column(TaskResult.db_type(), nullable=False, default=TaskResult.new)
     score = Column(Numeric(10, 0))
     log = Column(UnicodeText)
-    start_time = Column(DateTime, default=datetime.utcnow)
+    start_time = Column(DateTime, default=utcnow)
     logs = relationship(LogRecipeTaskResult, back_populates="parent", cascade="all, delete-orphan")
     comments = relationship("RecipeTaskResultComment", back_populates="recipetaskresult")
 
@@ -4383,7 +4382,7 @@ class VirtResource(RecipeResource):
 
             manager = dynamic_virt.VirtManager(self.recipe.recipeset.job.owner)
             manager.destroy_vm(self)
-            self.instance_deleted = datetime.utcnow()
+            self.instance_deleted = utcnow()
         except Exception:
             log.exception("Failed to destroy vm %s, leaked!", self.instance_id)
             # suppress exception, nothing more we can do now

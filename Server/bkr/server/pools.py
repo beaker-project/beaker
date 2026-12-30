@@ -3,13 +3,13 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-import datetime
 import re
 
 from flask import jsonify, render_template, request
 from sqlalchemy.orm import contains_eager
 from sqlalchemy.orm.exc import NoResultFound
 
+from bkr.common.helpers import utcnow
 from bkr.server import identity
 from bkr.server.app import app
 from bkr.server.bexceptions import DatabaseLookupError
@@ -299,7 +299,7 @@ def add_system_to_pool(pool_name):
                 user=u, service="HTTP", action="Added", field="Pool", old=None, new=str(pool)
             )
             system.pools.append(pool)
-            system.date_modified = datetime.datetime.utcnow()
+            system.date_modified = utcnow()
             pool.record_activity(
                 user=u, service="HTTP", action="Added", field="System", old=None, new=str(system)
             )
@@ -346,7 +346,7 @@ def remove_system_from_pool(pool_name):
             system.record_activity(
                 user=u, service="HTTP", action="Removed", field="Pool", old=str(pool), new=None
             )
-            system.date_modified = datetime.datetime.utcnow()
+            system.date_modified = utcnow()
             pool.record_activity(
                 user=u, service="HTTP", action="Removed", field="System", old=str(system), new=None
             )

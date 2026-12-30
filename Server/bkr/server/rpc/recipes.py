@@ -6,7 +6,7 @@
 import logging
 import os
 import urllib.parse
-from datetime import datetime, timedelta
+from datetime import timedelta
 
 from lxml import etree
 from sqlalchemy import not_
@@ -14,7 +14,7 @@ from sqlalchemy.exc import InvalidRequestError
 from sqlalchemy.orm.exc import NoResultFound
 
 from bkr.common.bexceptions import BX
-from bkr.common.helpers import ensure_str
+from bkr.common.helpers import ensure_str, utcnow
 from bkr.server import dynamic_virt, identity
 from bkr.server.model import (
     Job,
@@ -57,7 +57,7 @@ class Recipes:
         excludes recently completed recipe sets, since the system may continue
         uploading logs for a short while until beaker-provision powers it off.
         """
-        finish_threshold = datetime.utcnow() - timedelta(minutes=2)
+        finish_threshold = utcnow() - timedelta(minutes=2)
         recipes = (
             Recipe.query.join(Recipe.recipeset)
             .join(RecipeSet.job)
@@ -212,7 +212,7 @@ class Recipes:
 
         installation = recipe.installation
         if not installation.install_started:
-            installation.install_started = datetime.utcnow()
+            installation.install_started = utcnow()
             # extend watchdog by 3 hours 60 * 60 * 3
             kill_time = 10800
             logger.debug("Extending watchdog for %s", recipe.t_id)
@@ -248,7 +248,7 @@ class Recipes:
             raise BX("Invalid Recipe ID %s" % recipe_id)
         if not recipe.installation:
             raise BX("Recipe %s not provisioned yet" % recipe_id)
-        recipe.installation.postinstall_finished = datetime.utcnow()
+        recipe.installation.postinstall_finished = utcnow()
         return True
 
     @expose
@@ -267,7 +267,7 @@ class Recipes:
         if not recipe.installation:
             raise BX("Recipe %s not provisioned yet" % recipe_id)
 
-        recipe.installation.install_finished = datetime.utcnow()
+        recipe.installation.install_finished = utcnow()
         # We don't want to change an existing FQDN, just set it
         # if it hasn't been set already (see BZ#879146)
         configured = recipe.resource.fqdn

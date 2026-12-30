@@ -3,10 +3,10 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-import datetime
 
 from selenium.webdriver.common.by import By
 
+from bkr.common.helpers import utcnow
 from bkr.inttest import data_setup, get_server_base, with_transaction
 from bkr.inttest.server.selenium import WebDriverTestCase
 from bkr.inttest.server.webdriver_utils import login
@@ -87,7 +87,7 @@ class SystemNoteTests(WebDriverTestCase):
         note_text = "something-deleted"
         with session.begin():
             self.system.notes.append(Note(text=note_text, user=self.owner))
-            self.system.notes[0].deleted = datetime.datetime.utcnow()
+            self.system.notes[0].deleted = utcnow()
         pane = self.go_to_notes_tab()
         # Test existing deleted notes are hidden
         deleted_div = pane.find_element(By.XPATH, 'div[@class="deleted-system-notes"]')

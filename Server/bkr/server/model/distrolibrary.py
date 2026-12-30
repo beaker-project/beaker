@@ -6,7 +6,6 @@
 import re
 import urllib.parse
 import xml.dom.minidom
-from datetime import datetime
 from operator import attrgetter
 
 import lxml.etree
@@ -28,6 +27,7 @@ from sqlalchemy.orm.collections import mapped_collection
 from sqlalchemy.orm.exc import NoResultFound
 from sqlalchemy.sql import or_, select
 
+from bkr.common.helpers import utcnow
 from bkr.server import identity
 from bkr.server.database import session
 from bkr.server.installopts import InstallOptions, global_install_options
@@ -607,7 +607,7 @@ class Distro(DeclarativeMappedObject, ActivityMixin):
     name = Column(Unicode(255), nullable=False, unique=True)
     osversion_id = Column(Integer, ForeignKey("osversion.id"), nullable=False)
     osversion = relationship(OSVersion, back_populates="distros")
-    date_created = Column(DateTime, nullable=False, default=datetime.utcnow)
+    date_created = Column(DateTime, nullable=False, default=utcnow)
     _tags = relationship("DistroTag", secondary=distro_tag_map, back_populates="distros")
     activity = relationship(
         DistroActivity,
@@ -689,7 +689,7 @@ class DistroTree(DeclarativeMappedObject, ActivityMixin):
     ks_meta = Column("ks_meta", UnicodeText)
     kernel_options = Column("kernel_options", UnicodeText)
     kernel_options_post = Column("kernel_options_post", UnicodeText)
-    date_created = Column("date_created", DateTime, nullable=False, default=datetime.utcnow)
+    date_created = Column("date_created", DateTime, nullable=False, default=utcnow)
     distro = relationship(Distro, back_populates="trees")
     arch = relationship(Arch, back_populates="distro_trees")
     lab_controller_assocs = relationship(

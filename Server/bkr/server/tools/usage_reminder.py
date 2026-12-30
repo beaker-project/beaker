@@ -5,12 +5,13 @@
 
 import logging
 import sys
-from datetime import datetime, timedelta
+from datetime import timedelta
 from optparse import OptionParser
 
 from sqlalchemy.sql import and_, func, or_
 
 from bkr.common import __version__
+from bkr.common.helpers import utcnow
 from bkr.log import log_to_stream
 from bkr.server import mail
 from bkr.server.model import (
@@ -92,9 +93,7 @@ class BeakerUsage:
             .join(Watchdog.recipetask)
             .join(Recipe.resource)
             .filter(or_(RecipeTask.task == tasks, Recipe.status == TaskStatus.reserved))
-            .filter(
-                Watchdog.kill_time <= (datetime.utcnow() + timedelta(hours=self.reservation_expiry))
-            )
+            .filter(Watchdog.kill_time <= (utcnow() + timedelta(hours=self.reservation_expiry)))
             .with_entities(Watchdog.kill_time, RecipeResource.fqdn)
         )
         return list(query)
@@ -108,10 +107,7 @@ class BeakerUsage:
             System.query.join(System.queued_recipes)
             .filter(Recipe.status == TaskStatus.queued)
             .join(Recipe.recipeset)
-            .filter(
-                RecipeSet.queue_time
-                <= (datetime.utcnow() - timedelta(hours=self.waiting_recipe_age))
-            )
+            .filter(RecipeSet.queue_time <= (utcnow() - timedelta(hours=self.waiting_recipe_age)))
             .with_entities(System.id, func.count(System.id).label("waiting_recipes_count"))
             .group_by(System.id)
             .subquery()
@@ -120,10 +116,7 @@ class BeakerUsage:
             Reservation.query.filter(Reservation.user == self.user)
             .join(Reservation.system)
             .join(waiting_recipes, Reservation.system_id == waiting_recipes.c.id)
-            .filter(
-                Reservation.start_time
-                <= (datetime.utcnow() - timedelta(days=self.reservation_length))
-            )
+            .filter(Reservation.start_time <= (utcnow() - timedelta(days=self.reservation_length)))
             .filter(Reservation.finish_time == None)
             .with_entities(
                 Reservation.start_time, waiting_recipes.c.waiting_recipes_count, System.fqdn
@@ -132,7 +125,7 @@ class BeakerUsage:
 
         reservations = []
         for start_time, count, fqdn in query:
-            duration = (datetime.utcnow() - start_time).days
+            duration = (utcnow() - start_time).days
             reservations.append((duration, count, fqdn))
         # TODO: Open Loans
         return reservations
@@ -146,8 +139,7 @@ class BeakerUsage:
             .join(Job.recipesets)
             .filter(
                 and_(
-                    RecipeSet.queue_time
-                    <= (datetime.utcnow() - timedelta(days=self.delayed_job_age)),
+                    RecipeSet.queue_time <= (utcnow() - timedelta(days=self.delayed_job_age)),
                     RecipeSet.status == TaskStatus.queued,
                 )
             )
@@ -181,7 +173,7 @@ def main(*args):
         if expiring_reservations or open_in_demand_systems or delayed_jobs:
             data = {
                 "user_name": user.user_name,
-                "current_date": datetime.utcnow().strftime("%Y-%m-%d"),
+                "current_date": utcnow().strftime("%Y-%m-%d"),
                 "beaker_fqdn": absolute_url("/"),
                 "reservation_expiry": reservation_expiry,
                 "reservation_length": reservation_length,

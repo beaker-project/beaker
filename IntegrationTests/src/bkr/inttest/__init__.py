@@ -3,7 +3,6 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-import datetime
 import logging
 import logging.config
 import os
@@ -18,6 +17,8 @@ import threading
 import time
 import unittest
 from importlib.resources import files
+
+from bkr.common.helpers import utcnow
 
 try:
     import glanceclient.v2.client
@@ -375,7 +376,7 @@ def setup_openstack():
         # tracking instances back to the test run which created them.
         admin_user = User.by_user_name(data_setup.ADMIN_USER)
         guest_name_prefix = "beaker-testsuite-%s-%s-" % (
-            datetime.datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%S"),
+            utcnow().strftime("%Y-%m-%dT%H:%M:%S"),
             socket.gethostname(),
         )
         ConfigItem.by_name("guest_name_prefix").set(guest_name_prefix, user=admin_user)

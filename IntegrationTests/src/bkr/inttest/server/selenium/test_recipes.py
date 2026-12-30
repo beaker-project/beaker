@@ -12,6 +12,7 @@ import urllib.parse
 
 from selenium.webdriver.common.by import By
 
+from bkr.common.helpers import utcnow
 from bkr.inttest import data_setup, get_server_base, mail_capture_thread
 from bkr.inttest.assertions import assert_datetime_within, assert_sorted
 from bkr.inttest.server.selenium import WebDriverTestCase
@@ -177,7 +178,7 @@ class TestRecipeView(WebDriverTestCase):
         with session.begin():
             job = data_setup.create_job(owner=self.user, distro_tree=self.distro_tree)
             recipe = job.recipesets[0].recipes[0]
-            start_time = datetime.datetime.utcnow()
+            start_time = utcnow()
             finish_time = start_time + datetime.timedelta(seconds=1)
             system = data_setup.create_system(
                 arch="x86_64", fqdn="snoopy.example.com", lab_controller=self.lab_controller
@@ -225,7 +226,7 @@ class TestRecipeView(WebDriverTestCase):
         # intermediate steps here, but jumping straight to a finished recipe
         # still lets us check that all the pieces are updating themselves).
         with session.begin():
-            start_time = datetime.datetime.utcnow()
+            start_time = utcnow()
             finish_time = start_time + datetime.timedelta(seconds=1)
             system = data_setup.create_system(
                 arch="x86_64",
@@ -337,7 +338,7 @@ class TestRecipeView(WebDriverTestCase):
             recipe = data_setup.create_recipe()
             job = data_setup.create_job_for_recipes([recipe])
             recipetask = recipe.tasks[0]
-            job.deleted = datetime.datetime.utcnow()
+            job.deleted = utcnow()
         b = self.browser
         b.get(get_server_base() + "recipes/%s#task%s" % (recipe.id, recipe.tasks[0].id))
         self.assertIn(
@@ -533,16 +534,12 @@ class TestRecipeView(WebDriverTestCase):
             recipe = data_setup.create_recipe()
             job = data_setup.create_job_for_recipes([recipe], owner=self.user)
             data_setup.mark_job_running(job)
-            recipe.watchdog.kill_time = datetime.datetime.utcnow() + datetime.timedelta(
-                seconds=83 * 60 + 30
-            )
+            recipe.watchdog.kill_time = utcnow() + datetime.timedelta(seconds=83 * 60 + 30)
         go_to_recipe_view(b, recipe)
         duration = b.find_element(By.CLASS_NAME, "recipe-watchdog-time-remaining")
         self.assertRegex(duration.text, r"^Remaining watchdog time: 01:\d\d:\d\d")
         with session.begin():
-            recipe.watchdog.kill_time = datetime.datetime.utcnow() + datetime.timedelta(
-                days=2, seconds=83 * 60 + 30
-            )
+            recipe.watchdog.kill_time = utcnow() + datetime.timedelta(days=2, seconds=83 * 60 + 30)
         go_to_recipe_view(b, recipe)
         duration = b.find_element(By.CLASS_NAME, "recipe-watchdog-time-remaining")
         self.assertRegex(duration.text, r"^Remaining watchdog time: 49:\d\d:\d\d")
@@ -860,7 +857,7 @@ class TestRecipeView(WebDriverTestCase):
     # https://bugzilla.redhat.com/show_bug.cgi?id=1396874
     def test_virt_doesnt_show_OS_link_after_reservation_complete(self):
         with session.begin():
-            start_time = datetime.datetime.utcnow()
+            start_time = utcnow()
             finish_time = start_time + datetime.timedelta(hours=1)
             recipe = data_setup.create_recipe()
             data_setup.create_job_for_recipes([recipe])
@@ -893,7 +890,7 @@ class TestRecipeView(WebDriverTestCase):
     # https://bugzilla.redhat.com/show_bug.cgi?id=1396851
     def test_virt_shows_ip_address_if_the_fqdn_can_not_be_resolved(self):
         with session.begin():
-            start_time = datetime.datetime.utcnow()
+            start_time = utcnow()
             finish_time = start_time + datetime.timedelta(hours=1)
             recipe = data_setup.create_recipe()
             data_setup.create_job_for_recipes([recipe])
@@ -1159,7 +1156,7 @@ class TestRecipeViewReservationTab(WebDriverTestCase):
             assert_datetime_within(
                 self.recipe.watchdog.kill_time,
                 tolerance=datetime.timedelta(seconds=10),
-                reference=datetime.datetime.utcnow() + datetime.timedelta(seconds=600),
+                reference=utcnow() + datetime.timedelta(seconds=600),
             )
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1358619

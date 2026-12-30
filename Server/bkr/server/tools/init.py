@@ -3,7 +3,6 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-import datetime
 import errno
 import logging
 import re
@@ -21,7 +20,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy.orm.exc import NoResultFound
 
 from bkr.common import __version__
-from bkr.common.helpers import ensure_text
+from bkr.common.helpers import ensure_text, utcnow
 from bkr.log import log_to_stream, log_to_syslog
 from bkr.server.database import get_engine, metadata, session
 from bkr.server.model import (
@@ -87,7 +86,7 @@ def init_db(engine):
     with Session(engine, future=True) as session, session.begin():
         for migration_name in DataMigration.all_names():
             logger.info("Marking data migration %s finished", migration_name)
-            session.add(DataMigration(name=migration_name, finish_time=datetime.datetime.utcnow()))
+            session.add(DataMigration(name=migration_name, finish_time=utcnow()))
 
 
 def populate_db(user_name=None, password=None, user_display_name=None, user_email_address=None):

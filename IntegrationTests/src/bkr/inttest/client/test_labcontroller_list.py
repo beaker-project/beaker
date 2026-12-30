@@ -3,8 +3,8 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-from datetime import datetime
 
+from bkr.common.helpers import utcnow
 from bkr.inttest import data_setup, with_transaction
 from bkr.inttest.client import ClientTestCase, run_client
 
@@ -14,7 +14,7 @@ class LabcontrollerListTest(ClientTestCase):
     def setUp(self):
         self.lc = data_setup.create_labcontroller()
         self.removed_lc = data_setup.create_labcontroller()
-        self.removed_lc.removed = datetime.utcnow()
+        self.removed_lc.removed = utcnow()
 
     def test_list_lab_controller(self):
         out = run_client(["bkr", "labcontroller-list"])

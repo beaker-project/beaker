@@ -4,11 +4,11 @@
 # (at your option) any later version.
 
 import logging
-from datetime import datetime
 
 from sqlalchemy import Column, DateTime, ForeignKey, Integer, Unicode
 from sqlalchemy.orm import object_mapper, relationship
 
+from bkr.common.helpers import utcnow
 from bkr.server import identity
 from bkr.server.database import session
 
@@ -23,7 +23,7 @@ class Activity(DeclarativeMappedObject):
     id = Column(Integer, autoincrement=True, primary_key=True)
     user_id = Column(Integer, ForeignKey("tg_user.user_id"), index=True)
     user = relationship("User", back_populates="activity")
-    created = Column(DateTime, nullable=False, default=datetime.utcnow, index=True)
+    created = Column(DateTime, nullable=False, default=utcnow, index=True)
     type = Column(Unicode(40), nullable=False, index=True)
     field_name = Column(Unicode(40), nullable=False, index=True)
     service = Column(Unicode(100), nullable=False, index=True)

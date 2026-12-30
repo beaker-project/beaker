@@ -5,12 +5,12 @@
 
 import logging
 import sys
-from datetime import datetime
 from xmlrpc.client import Fault, dumps, loads
 
 from flask import Response, request
 from formencode.api import Invalid
 
+from bkr.common.helpers import utcnow
 from bkr.server import identity
 from bkr.server.app import app
 from bkr.server.database import session
@@ -41,7 +41,7 @@ def rpc2():
     else:
         description = "%s %s" % (method, str(params)[:50])
     log.debug("Handling %s", description)
-    start = datetime.utcnow()
+    start = utcnow()
     try:
         if method == "RPC2":
             raise AssertionError("method cannot be 'RPC2'")
@@ -65,5 +65,5 @@ def rpc2():
         session.rollback()
         log.exception("Error handling XML-RPC method")
         body = dumps(Fault(1, "%s:%s" % sys.exc_info()[:2]))
-    log.debug("Time: %s %s", datetime.utcnow() - start, description)
+    log.debug("Time: %s %s", utcnow() - start, description)
     return Response(body, content_type="text/xml")

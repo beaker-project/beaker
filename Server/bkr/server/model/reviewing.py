@@ -4,10 +4,11 @@
 # (at your option) any later version.
 
 import logging
-from datetime import datetime
 
 from sqlalchemy import Boolean, Column, DateTime, ForeignKey, Integer, Unicode
 from sqlalchemy.orm import relationship, validates
+
+from bkr.common.helpers import utcnow
 
 from .base import DeclarativeMappedObject
 from .identity import User
@@ -23,7 +24,7 @@ class CommentBase(DeclarativeMappedObject):
     id = 0
     user = None
     comment = ""
-    created = datetime.utcnow()
+    created = utcnow()
 
     def __json__(self):
         return {
@@ -57,7 +58,7 @@ class RecipeSetComment(CommentBase):
     )
     user = relationship(User)
     comment = Column(Unicode(4000), nullable=False)
-    created = Column(DateTime, nullable=False, default=datetime.utcnow)
+    created = Column(DateTime, nullable=False, default=utcnow)
 
 
 class RecipeTaskComment(CommentBase):
@@ -87,7 +88,7 @@ class RecipeTaskComment(CommentBase):
     )
     user = relationship(User)
     comment = Column(Unicode(4000), nullable=False)
-    created = Column(DateTime, nullable=False, default=datetime.utcnow)
+    created = Column(DateTime, nullable=False, default=utcnow)
 
 
 class RecipeTaskResultComment(CommentBase):
@@ -117,7 +118,7 @@ class RecipeTaskResultComment(CommentBase):
     )
     user = relationship(User)
     comment = Column(Unicode(4000), nullable=False)
-    created = Column(DateTime, nullable=False, default=datetime.utcnow)
+    created = Column(DateTime, nullable=False, default=utcnow)
 
 
 class RecipeReviewedState(DeclarativeMappedObject):

@@ -6,6 +6,7 @@
 import datetime
 import re
 
+from bkr.common.helpers import utcnow
 from bkr.inttest import data_setup
 from bkr.inttest.client import ClientTestCase, run_client
 from bkr.server.database import session
@@ -19,7 +20,7 @@ class WatchdogShowTest(ClientTestCase):
             data_setup.mark_recipe_running(r1)
             session.flush()
             t1 = r1.tasks[0]
-            t1.watchdog.kill_time = datetime.datetime.utcnow() + datetime.timedelta(seconds=99)
+            t1.watchdog.kill_time = utcnow() + datetime.timedelta(seconds=99)
         out = run_client(["bkr", "watchdog-show", str(t1.id)])
         # Let's just check it is somewhere between 10-99
         self.assertTrue(re.match(r"%s: \d\d\n" % t1.id, out))

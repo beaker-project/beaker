@@ -6,10 +6,10 @@
 import email
 import re
 import uuid
-from datetime import datetime, timedelta
+from datetime import timedelta
 
 import bkr.server.mail
-from bkr.common.helpers import ensure_str
+from bkr.common.helpers import ensure_str, utcnow
 from bkr.inttest import (
     DatabaseTestCase,
     data_setup,
@@ -477,14 +477,14 @@ Expiry Date              FQDN
         system = data_setup.create_system()
         data_setup.create_manual_reservation(
             system,
-            start=datetime.utcnow() - timedelta(days=self.reservation_length),
+            start=utcnow() - timedelta(days=self.reservation_length),
             user=self.user,
         )
         recipe = data_setup.create_recipe()
         recipe.systems[:] = [system]
         job = data_setup.create_job_for_recipes([recipe])
         data_setup.mark_job_queued(job)
-        job.recipesets[0].queue_time = datetime.utcnow() - timedelta(hours=self.waiting_recipe_age)
+        job.recipesets[0].queue_time = utcnow() - timedelta(hours=self.waiting_recipe_age)
         email_content = """
 The following systems have been allocated to you in %s for more than %s days and have other
 recipes queued for longer than %s hours. Please return them if you are no longer using them.
@@ -495,7 +495,7 @@ Duration                 Waiting                  FQDN
             absolute_url("/"),
             self.reservation_length,
             self.waiting_recipe_age,
-            "%s days" % (datetime.utcnow() - system.reservations[0].start_time).days,
+            "%s days" % (utcnow() - system.reservations[0].start_time).days,
             "1 recipe",
             system.fqdn,
         )
@@ -506,7 +506,7 @@ Duration                 Waiting                  FQDN
         job = data_setup.create_job_for_recipes([recipe])
         job.owner = self.user
         data_setup.mark_job_queued(job)
-        job.recipesets[0].queue_time = datetime.utcnow() - timedelta(days=self.delayed_job_age)
+        job.recipesets[0].queue_time = utcnow() - timedelta(days=self.delayed_job_age)
         email_content = """
 The following jobs you submitted to %s have been queued for more than %s days. Please cancel
 them if they are no longer relevant, or perhaps arrange a loan of an appropriate system or systems
@@ -538,7 +538,7 @@ Start time               Delayed Job
             expiring_reservations = beaker_usage.expiring_reservations()
             open_reservations = beaker_usage.open_in_demand_systems()
             delayed_jobs = beaker_usage.delayed_jobs()
-        current_date = datetime.utcnow().strftime("%Y-%m-%d")
+        current_date = utcnow().strftime("%Y-%m-%d")
         data = {
             "user_name": self.user.user_name,
             "current_date": current_date,

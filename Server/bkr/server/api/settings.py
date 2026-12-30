@@ -3,12 +3,12 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-from datetime import datetime
 
 import isodate
 from flask import jsonify, request
 from sqlalchemy.orm.exc import NoResultFound
 
+from bkr.common.helpers import utcnow
 from bkr.server import identity
 from bkr.server.app import app
 from bkr.server.database import session
@@ -165,7 +165,7 @@ def create_config_value(name):
     valid_from = None
     if data.get("valid_from_at") is not None:
         valid_from = _parse_datetime("valid_from_at", data["valid_from_at"])
-        if valid_from < datetime.utcnow():
+        if valid_from < utcnow():
             raise BadRequest400("valid_from_at is in the past")
     with convert_internal_errors():
         value = item.value_class(item, new_value, identity.current.user, valid_from)
@@ -183,7 +183,7 @@ def create_config_value(name):
 def delete_config_value(name, id):
     item = _get_writable_config_item(name)
     value = _get_config_value(item, id)
-    if value.valid_from <= datetime.utcnow():
+    if value.valid_from <= utcnow():
         raise BadRequest400("Cannot delete a value of %s which is already in effect" % name)
     with convert_internal_errors():
         session.delete(value)

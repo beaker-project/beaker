@@ -10,7 +10,6 @@ import signal
 import sys
 import threading
 import time
-from datetime import datetime
 
 import daemon
 from daemon import pidfile
@@ -19,6 +18,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy.sql.expression import and_, not_, or_
 
 from bkr.common import __version__
+from bkr.common.helpers import utcnow
 from bkr.log import log_to_stream, log_to_syslog
 from bkr.server import config, dynamic_virt, metrics, utilisation
 from bkr.server.database import get_engine, query_with_lockmode, session
@@ -603,7 +603,7 @@ def provision_virt_recipe(recipe_id):
         )
         log.debug("Creating VM named %s as flavor %s", vm_name, flavor)
         vm = manager.create_vm(vm_name, flavor)
-        vm.instance_created = datetime.utcnow()
+        vm.instance_created = utcnow()
         try:
             recipe.createRepo()
             recipe.clear_candidate_systems()

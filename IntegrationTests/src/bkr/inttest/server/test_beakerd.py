@@ -15,6 +15,7 @@ from unittest.mock import patch
 import lxml.etree
 from sqlalchemy.sql import not_
 
+from bkr.common.helpers import utcnow
 from bkr.inttest import DatabaseTestCase, data_setup, fix_beakerd_repodata_perms
 from bkr.inttest.assertions import (
     assert_datetime_within,
@@ -189,8 +190,8 @@ class TestBeakerd(DatabaseTestCase):
 
             older_dt = data_setup.create_distro_tree()
             newer_dt = data_setup.create_distro_tree(lab_controllers=[host_lab_controller2])
-            newer_dt.date_created = datetime.datetime.utcnow()
-            older_dt.date_created = datetime.datetime.utcnow() - datetime.timedelta(hours=10)
+            newer_dt.date_created = utcnow()
+            older_dt.date_created = utcnow() - datetime.timedelta(hours=10)
 
         guest_recipe1 = j1.recipesets[0].recipes[1]
         guest_recipe2 = j1.recipesets[0].recipes[2]
@@ -233,8 +234,8 @@ class TestBeakerd(DatabaseTestCase):
             # Just to make sure that this distro is a bit newer
             another_lab_controller = data_setup.create_labcontroller()
             newer_dt = data_setup.create_distro_tree(lab_controllers=[another_lab_controller])
-            newer_dt.date_created = datetime.datetime.utcnow()
-            older_dt.date_created = datetime.datetime.utcnow() - datetime.timedelta(hours=10)
+            newer_dt.date_created = utcnow()
+            older_dt.date_created = utcnow() - datetime.timedelta(hours=10)
 
         guest_recipe1 = j1.recipesets[0].recipes[1]
         guest_recipe2 = j1.recipesets[0].recipes[2]
@@ -567,7 +568,7 @@ class TestBeakerd(DatabaseTestCase):
             assert_datetime_within(
                 system.reservations[0].start_time,
                 tolerance=datetime.timedelta(seconds=60),
-                reference=datetime.datetime.utcnow(),
+                reference=utcnow(),
             )
             self.assertTrue(system.reservations[0].finish_time is None)
             assert_durations_not_overlapping(system.reservations)
@@ -1623,7 +1624,7 @@ class TestBeakerd(DatabaseTestCase):
             assert_datetime_within(
                 job.recipesets[0].recipes[0].watchdog.kill_time,
                 tolerance=datetime.timedelta(seconds=10),
-                reference=datetime.datetime.utcnow() + datetime.timedelta(seconds=3600),
+                reference=utcnow() + datetime.timedelta(seconds=3600),
             )
 
         # return the reservation
@@ -2096,7 +2097,7 @@ class TestProvisionVirtRecipes(DatabaseTestCase):
             assert_datetime_within(
                 recipe.watchdog.kill_time,
                 tolerance=datetime.timedelta(seconds=10),
-                reference=datetime.datetime.utcnow() + datetime.timedelta(seconds=3000),
+                reference=utcnow() + datetime.timedelta(seconds=3000),
             )
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1397649

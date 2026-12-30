@@ -3,12 +3,12 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-import datetime
 import time
 
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import Select
 
+from bkr.common.helpers import utcnow
 from bkr.inttest import data_setup, get_server_base, with_transaction
 from bkr.inttest.server.selenium import WebDriverTestCase
 from bkr.inttest.server.webdriver_utils import is_text_present, login
@@ -100,7 +100,7 @@ class TestJobMatrixWebDriver(WebDriverTestCase):
 
         # Now delete the only job with that whiteboard
         with session.begin():
-            self.passed_job.deleted = datetime.datetime.utcnow()
+            self.passed_job.deleted = utcnow()
 
         # Confirm it is no longer there
         b.get(get_server_base() + "matrix")
@@ -133,7 +133,7 @@ class TestJobMatrixWebDriver(WebDriverTestCase):
 
         # Delete Job
         with session.begin():
-            self.passed_job.deleted = datetime.datetime.utcnow()
+            self.passed_job.deleted = utcnow()
 
         # Assert it is no longer there
         b.get(get_server_base() + "matrix")

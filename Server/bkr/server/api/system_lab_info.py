@@ -3,11 +3,11 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-from datetime import datetime
 from decimal import Decimal
 
 from flask import jsonify, request
 
+from bkr.common.helpers import utcnow
 from bkr.server import identity
 from bkr.server.api.systems import get_editable_system, get_system_by_fqdn
 from bkr.server.app import app
@@ -82,5 +82,5 @@ def update_system_lab_info(fqdn):
             old=str(old) if old is not None else None,
             new=str(new) if new is not None else None,
         )
-        system.date_modified = datetime.utcnow()
+        system.date_modified = utcnow()
     return jsonify(describe_lab_info(system))

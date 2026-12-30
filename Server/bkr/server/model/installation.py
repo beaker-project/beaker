@@ -3,12 +3,12 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-import datetime
 
 from lxml.builder import E
 from sqlalchemy import Column, DateTime, ForeignKey, Integer, UnicodeText
 from sqlalchemy.orm import relationship
 
+from bkr.common.helpers import utcnow
 from bkr.server.util import absolute_url
 
 from .base import DeclarativeMappedObject
@@ -39,7 +39,7 @@ class Installation(DeclarativeMappedObject):
         ),
     )
     rendered_kickstart = relationship("RenderedKickstart")
-    created = Column(DateTime, nullable=False, default=datetime.datetime.utcnow)
+    created = Column(DateTime, nullable=False, default=utcnow)
     rebooted = Column(DateTime)
     install_started = Column(DateTime)
     install_finished = Column(DateTime)

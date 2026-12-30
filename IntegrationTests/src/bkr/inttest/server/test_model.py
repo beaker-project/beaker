@@ -23,6 +23,7 @@ import sqlalchemy
 from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.sql import not_, text
 
+from bkr.common.helpers import utcnow
 from bkr.inttest import DatabaseTestCase, data_setup, get_server_base
 from bkr.server import config, model
 from bkr.server.bexceptions import BeakerException
@@ -1155,24 +1156,22 @@ class TestJob(DatabaseTestCase):
 
     def test_completed_n_days_ago(self):
         old_completed_job = data_setup.create_completed_job(
-            finish_time=datetime.datetime.utcnow() - datetime.timedelta(days=90)
+            finish_time=utcnow() - datetime.timedelta(days=90)
         )
-        recently_completed_job = data_setup.create_completed_job(
-            finish_time=datetime.datetime.utcnow()
-        )
+        recently_completed_job = data_setup.create_completed_job(finish_time=utcnow())
         old_running_job = data_setup.create_running_job(
-            queue_time=datetime.datetime.utcnow() - datetime.timedelta(days=92),
-            start_time=datetime.datetime.utcnow() - datetime.timedelta(days=91),
+            queue_time=utcnow() - datetime.timedelta(days=92),
+            start_time=utcnow() - datetime.timedelta(days=91),
         )
         partially_complete_job = data_setup.create_running_job(
             num_recipes=2,
-            queue_time=datetime.datetime.utcnow() - datetime.timedelta(days=92),
-            start_time=datetime.datetime.utcnow() - datetime.timedelta(days=91),
+            queue_time=utcnow() - datetime.timedelta(days=92),
+            start_time=utcnow() - datetime.timedelta(days=91),
         )
         data_setup.mark_recipe_complete(
             partially_complete_job.recipesets[0].recipes[0],
             only=True,
-            finish_time=datetime.datetime.utcnow() - datetime.timedelta(days=90),
+            finish_time=utcnow() - datetime.timedelta(days=90),
         )
 
         self.assertTrue(old_completed_job.completed_n_days_ago(30))
@@ -1188,19 +1187,19 @@ class TestJob(DatabaseTestCase):
 
     def test_is_expired(self):
         job_already_deleted = data_setup.create_completed_job()
-        job_already_deleted.deleted = datetime.datetime.utcnow()
+        job_already_deleted.deleted = utcnow()
         expired_job = data_setup.create_completed_job(
             retention_tag="60days",
-            finish_time=datetime.datetime.utcnow() - datetime.timedelta(days=61),
+            finish_time=utcnow() - datetime.timedelta(days=61),
         )
         unexpired_job = data_setup.create_completed_job(
             retention_tag="60days",
-            finish_time=datetime.datetime.utcnow() - datetime.timedelta(days=59),
+            finish_time=utcnow() - datetime.timedelta(days=59),
         )
         archived_job = data_setup.create_completed_job(
             retention_tag="audit",
             product=data_setup.create_product(),
-            finish_time=datetime.datetime.utcnow() - datetime.timedelta(days=600),
+            finish_time=utcnow() - datetime.timedelta(days=600),
         )
 
         self.assertFalse(job_already_deleted.is_expired)
@@ -1367,8 +1366,8 @@ class WatchdogTest(DatabaseTestCase):
         guestrecipe = job.recipesets[0].recipes[0].guests[0]
         data_setup.mark_recipe_complete(hostrecipe, only=True)
         hostrecipe.extend(0)
-        self.assertLess(hostrecipe.watchdog.kill_time, datetime.datetime.utcnow())
-        self.assertGreater(guestrecipe.watchdog.kill_time, datetime.datetime.utcnow())
+        self.assertLess(hostrecipe.watchdog.kill_time, utcnow())
+        self.assertGreater(guestrecipe.watchdog.kill_time, utcnow())
         session.flush()
         active_watchdogs = Watchdog.by_status(status="active").all()
         self.assertIn(hostrecipe.watchdog, active_watchdogs)

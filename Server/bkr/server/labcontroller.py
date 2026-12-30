@@ -4,11 +4,11 @@
 # (at your option) any later version.
 
 import logging
-from datetime import datetime
 
 from flask import jsonify, render_template, request
 from sqlalchemy.orm.exc import NoResultFound
 
+from bkr.common.helpers import utcnow
 from bkr.server import identity
 from bkr.server.app import app
 from bkr.server.database import session
@@ -75,7 +75,7 @@ def remove_labcontroller(labcontroller):
     """
     Disables and marks a lab controller as removed.
     """
-    labcontroller.removed = datetime.utcnow()
+    labcontroller.removed = utcnow()
     systems = System.query.filter(System.lab_controller == labcontroller)
 
     # Record systems set to status=broken. Trigger any event listener listening

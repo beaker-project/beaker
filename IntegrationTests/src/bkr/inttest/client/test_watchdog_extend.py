@@ -5,6 +5,7 @@
 
 import datetime
 
+from bkr.common.helpers import utcnow
 from bkr.inttest import data_setup
 from bkr.inttest.assertions import assert_datetime_within
 from bkr.inttest.client import ClientError, ClientTestCase, run_client
@@ -69,7 +70,7 @@ class WatchdogExtend(ClientTestCase):
             assert_datetime_within(
                 recipe.watchdog.kill_time,
                 tolerance=datetime.timedelta(seconds=10),
-                reference=datetime.datetime.utcnow() + datetime.timedelta(seconds=600),
+                reference=utcnow() + datetime.timedelta(seconds=600),
             )
         # nonexistent fqdn
         try:
@@ -87,7 +88,7 @@ class WatchdogExtend(ClientTestCase):
             assert_datetime_within(
                 self.recipe.watchdog.kill_time,
                 tolerance=datetime.timedelta(seconds=10),
-                reference=datetime.datetime.utcnow() + datetime.timedelta(seconds=600),
+                reference=utcnow() + datetime.timedelta(seconds=600),
             )
         # nonexistent recipe
         try:
@@ -103,7 +104,7 @@ class WatchdogExtend(ClientTestCase):
             assert_datetime_within(
                 self.recipe.watchdog.kill_time,
                 tolerance=datetime.timedelta(seconds=10),
-                reference=datetime.datetime.utcnow() + datetime.timedelta(seconds=600),
+                reference=utcnow() + datetime.timedelta(seconds=600),
             )
 
     def test_watchdog_extend_by_plain_task_id(self):
@@ -113,5 +114,5 @@ class WatchdogExtend(ClientTestCase):
             assert_datetime_within(
                 self.recipe.watchdog.kill_time,
                 tolerance=datetime.timedelta(seconds=10),
-                reference=datetime.datetime.utcnow() + datetime.timedelta(seconds=600),
+                reference=utcnow() + datetime.timedelta(seconds=600),
             )
