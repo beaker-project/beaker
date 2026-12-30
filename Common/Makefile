@@ -6,22 +6,16 @@
 
 .PHONY: build
 build:
-	python3 setup.py build
-	# Workaround for https://bitbucket.org/pypa/setuptools/issue/2/
-	# See adjacent setup.py for more details
-	echo bkr > build/namespace_packages.txt
+	rm -rf build
+	python3 -m pip wheel --no-deps --no-build-isolation --no-cache-dir --wheel-dir build .
 
 .PHONY: install
 install: build
-	python3 setup.py install -O1 --skip-build --root $(DESTDIR)
-	# Workaround for https://bitbucket.org/pypa/setuptools/issue/2/
-	# See adjacent setup.py for more details
-	install -m0644 build/namespace_packages.txt \
-	  $(DESTDIR)/usr/lib/python*/site-packages/beaker_common-*.egg-info
+	python3 -m pip install --no-deps --no-index --no-warn-script-location --ignore-installed \
+	    --root $(DESTDIR) --prefix /usr --find-links build beaker-common
 
 .PHONY: clean
 clean:
-	python3 setup.py clean
 	rm -rf build
 
 .PHONY: check
