@@ -433,6 +433,26 @@ class CommandQueueXmlRpcTest(XmlRpcTestCase):
             self.assertIsNone(command.finish_time)
             self.assertEqual(other_command.status, CommandStatus.running)
 
+    def test_stale_running_command_in_own_lab_aborts_its_recipe(self):
+        with session.begin():
+            job = data_setup.create_job()
+            recipe = job.recipesets[0].recipes[0]
+            system = data_setup.create_system(lab_controller=self.lc)
+            data_setup.mark_recipe_waiting(recipe, system=system)
+            command = Command(
+                user=None, service="testdata", action="on", status=CommandStatus.running
+            )
+            command.installation = recipe.installation
+            command.queue_time = datetime.datetime.utcnow() - datetime.timedelta(days=1, minutes=1)
+            system.command_queue.append(command)
+
+        self.server.labcontrollers.clear_running_commands("Staleness")
+        with session.begin():
+            session.expire_all()
+            self.assertEqual(command.status, CommandStatus.aborted)
+            self.assertEqual(command.error_message, "Staleness")
+            self.assertEqual(recipe.tasks[0].status, TaskStatus.aborted)
+
     def test_purge_stale_running_commands(self):
         with session.begin():
             distro_tree = data_setup.create_distro_tree(osmajor="Fedora20")

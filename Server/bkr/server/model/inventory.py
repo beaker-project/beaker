@@ -42,7 +42,7 @@ from sqlalchemy.orm import (
 from sqlalchemy.orm.attributes import NEVER_SET
 from sqlalchemy.orm.collections import attribute_mapped_collection
 from sqlalchemy.orm.exc import NoResultFound
-from sqlalchemy.sql import and_, case, exists, func, not_, or_, select, true
+from sqlalchemy.sql import and_, case, exists, func, not_, or_, select, true, update
 
 from bkr.common.helpers import ensure_binary, ensure_str, ensure_text
 from bkr.server import config, identity, mail, metrics
@@ -193,17 +193,13 @@ class Command(DeclarativeMappedObject):
 
     def change_status(self, new_status):
         current_status = self.status
-        if (
-            session.connection()
-            .execute(
-                Command.__table__.update(
-                    and_(Command.__table__.c.id == self.id, Command.status == current_status)
-                ),
-                status=new_status,
-            )
-            .rowcount
-            != 1
-        ):
+        updated = session.execute(
+            update(Command)
+            .where(Command.id == self.id, Command.status == current_status)
+            .values(status=new_status)
+            .execution_options(synchronize_session=False)
+        )
+        if updated.rowcount != 1:
             raise StaleCommandStatusException(
                 "Status for command %s updated in another transaction" % self.id
             )
@@ -2063,15 +2059,13 @@ class System(DeclarativeMappedObject, ActivityMixin):
     def _reserve(self, service, user, reservation_type):
         # Atomic operation to reserve the system
         session.flush()
-        if (
-            session.connection()
-            .execute(
-                System.__table__.update(and_(System.id == self.id, System.user_id == None)),
-                user_id=user.user_id,
-            )
-            .rowcount
-            != 1
-        ):
+        updated = session.execute(
+            update(System)
+            .where(System.id == self.id, System.user_id == None)
+            .values(user_id=user.user_id)
+            .execution_options(synchronize_session=False)
+        )
+        if updated.rowcount != 1:
             raise StaleSystemUserException("System %r is already reserved" % self)
         self.user = user  # do it here too, so that the ORM is aware
         self.scheduler_status = SystemSchedulerStatus.reserved
@@ -2102,18 +2096,13 @@ class System(DeclarativeMappedObject, ActivityMixin):
 
         # Update reservation atomically first, to avoid races
         session.flush()
-        my_reservation_id = reservation.id
-        if (
-            session.connection()
-            .execute(
-                Reservation.__table__.update(
-                    and_(Reservation.id == my_reservation_id, Reservation.finish_time == None)
-                ),
-                finish_time=datetime.utcnow(),
-            )
-            .rowcount
-            != 1
-        ):
+        updated = session.execute(
+            update(Reservation)
+            .where(Reservation.id == reservation.id, Reservation.finish_time == None)
+            .values(finish_time=datetime.utcnow())
+            .execution_options(synchronize_session=False)
+        )
+        if updated.rowcount != 1:
             raise BX("System does not have an open reservation")
         session.expire(reservation, ["finish_time"])
         old_user = self.user

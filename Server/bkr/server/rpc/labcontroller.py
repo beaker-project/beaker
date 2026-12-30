@@ -7,12 +7,13 @@ import logging
 import urllib.parse
 from datetime import datetime, timedelta
 
+from sqlalchemy import update
 from sqlalchemy.orm import contains_eager
 from sqlalchemy.orm.exc import NoResultFound
 
 from bkr.common.bexceptions import BX
 from bkr.server import config, identity
-from bkr.server.database import session
+from bkr.server.database import get_engine, session
 from bkr.server.model import (
     Arch,
     Command,
@@ -378,21 +379,22 @@ class LabControllers:
         # https://bugzilla.redhat.com/show_bug.cgi?id=974352 for more
         # details.
         lab_controller = identity.current.user.lab_controller
-        purged = (
-            Command.__table__.update()
-            .where(Command.status == CommandStatus.running)
-            .where(Command.queue_time < datetime.utcnow() - timedelta(days=1))
-            .values(status=CommandStatus.aborted)
-            .execute()
-        )
-        if purged.rowcount:
-            msg = "Aborted %d stale commands before aborting recent running commands for %s"
-            log.warning(msg, purged.rowcount, lab_controller.fqdn)
         running_commands = (
             Command.query.join(Command.system)
             .filter(System.lab_controller == lab_controller)
             .filter(Command.status == CommandStatus.running)
+            .all()
         )
+        with get_engine().begin() as connection:
+            purged = connection.execute(
+                update(Command)
+                .where(Command.status == CommandStatus.running)
+                .where(Command.queue_time < datetime.utcnow() - timedelta(days=1))
+                .values(status=CommandStatus.aborted)
+            )
+        if purged.rowcount:
+            msg = "Aborted %d stale commands before aborting recent running commands for %s"
+            log.warning(msg, purged.rowcount, lab_controller.fqdn)
         for cmd in running_commands:
             cmd.abort(message)
         return True
