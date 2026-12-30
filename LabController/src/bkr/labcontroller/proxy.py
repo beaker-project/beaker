@@ -897,6 +897,8 @@ class ProxyHTTP:
         content_range = parse_content_range_header(req.headers.get("Content-Range"))
         if content_range:
             # a few sanity checks
+            if content_range.start is None or content_range.stop is None:
+                raise BadRequest("Content range has no start and end")
             if req.content_length != (content_range.stop - content_range.start):
                 raise BadRequest("Content length does not match range length")
             if content_range.length and content_range.length < content_range.stop:
