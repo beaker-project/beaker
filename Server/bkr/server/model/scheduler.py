@@ -3,7 +3,6 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-import crypt
 import decimal
 import logging
 import numbers
@@ -22,6 +21,7 @@ from itertools import chain
 import netaddr
 from lxml import etree
 from lxml.builder import E
+from passlib.hash import md5_crypt
 from sqlalchemy import (
     Boolean,
     Column,
@@ -2060,7 +2060,7 @@ class Recipe(TaskBase, ActivityMixin):
                     salt = "".join(
                         random.choice(string.digits + string.ascii_letters) for i in range(8)
                     )
-                    return crypt.crypt(group_pw, "$1$%s$" % salt)
+                    return md5_crypt.using(salt=salt).hash(group_pw)
                 return group_pw
         # if it is not a group job or the group password is not set
         return self.owner.root_password
