@@ -68,6 +68,7 @@ jobs:
       fail-fast: false
       matrix:
         test-target: ["bkr.inttest.server", "bkr.inttest.client", "bkr.inttest.labcontroller"]
+        sqlalchemy: ["1.4", "2.0"]
     container:
       image: ghcr.io/beaker-project/beaker/test-py3:latest
       options: --init
@@ -109,6 +110,14 @@ jobs:
           current_version=$(grep -oE "__version__ = '[^']+'" Common/bkr/common/__init__.py | cut -d "'" -f 2)
           new_version="$current_version.git.${GITHUB_SHA::7}"
           sed -i "s/__version__ = '$current_version'/__version__ = '$new_version'/" Common/bkr/common/__init__.py
+      - uses: astral-sh/setup-uv@v10.4.2
+        if: matrix.sqlalchemy == '2.0'
+      - name: Install SQLAlchemy 2.0
+        if: matrix.sqlalchemy == '2.0'
+        run: |
+          uv pip install --target /tmp/sqlalchemy --no-deps sqlalchemy==2.0.26 typing-extensions==4.16.0
+          echo "PYTHONPATH=/tmp/sqlalchemy" >> "$GITHUB_ENV"
+          PYTHONPATH=/tmp/sqlalchemy python3 -c 'import sqlalchemy; assert sqlalchemy.__version__ == "2.0.26"'
       - name: Run integration tests for ${{ matrix.test-target }}
         run: |
           pushd IntegrationTests
