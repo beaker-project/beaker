@@ -29,9 +29,9 @@ def serialize_openstack_instance(resource):
     if not isinstance(resource, VirtResource):
         return None
     return {
-        'id': str(resource.instance_id),
-        'floating_ip': str(resource.floating_ip),
-        'url': resource.href,
+        "id": str(resource.instance_id),
+        "floating_ip": str(resource.floating_ip),
+        "url": resource.href,
     }
 
 
@@ -42,23 +42,23 @@ def _serialize_watchdog(watchdog):
     task = watchdog.recipetask
     kill_time = watchdog.kill_time.replace(microsecond=0, tzinfo=isodate.UTC)
     return {
-        'id': watchdog.id,
-        'job_id': recipe.recipeset.job_id,
-        'recipe_id': recipe.id,
-        'system': resource.fqdn if resource else None,
-        'system_type': resource.type if resource else None,
-        'openstack_instance': serialize_openstack_instance(resource),
-        'lab_controller': lab_controller.fqdn if lab_controller else None,
-        'task': task.name if task else None,
-        'task_id': task.task_id if task else None,
-        'kill_time': isodate.datetime_isoformat(kill_time),
+        "id": watchdog.id,
+        "job_id": recipe.recipeset.job_id,
+        "recipe_id": recipe.id,
+        "system": resource.fqdn if resource else None,
+        "system_type": resource.type if resource else None,
+        "openstack_instance": serialize_openstack_instance(resource),
+        "lab_controller": lab_controller.fqdn if lab_controller else None,
+        "task": task.name if task else None,
+        "task_id": task.task_id if task else None,
+        "kill_time": isodate.datetime_isoformat(kill_time),
     }
 
 
 def list_watchdogs():
     """Return one page of active watchdogs, filtered and sorted by the query string."""
     query = (
-        Watchdog.by_status(status='active')
+        Watchdog.by_status(status="active")
         .join(RecipeSet.job)
         .outerjoin(RecipeSet.lab_controller)
         .outerjoin(Recipe.resource)
@@ -72,29 +72,32 @@ def list_watchdogs():
         )
         .order_by(Job.id, Recipe.id)
     )
-    result = json_collection(query, columns={
-        'id': Watchdog.id,
-        'job_id': Job.id,
-        'recipe_id': Recipe.id,
-        'system': RecipeResource.fqdn,
-        'lab_controller': LabController.fqdn,
-        'task': RecipeTask.name,
-        'kill_time': Watchdog.kill_time,
-    })
-    result['entries'] = [_serialize_watchdog(watchdog) for watchdog in result['entries']]
+    result = json_collection(
+        query,
+        columns={
+            "id": Watchdog.id,
+            "job_id": Job.id,
+            "recipe_id": Recipe.id,
+            "system": RecipeResource.fqdn,
+            "lab_controller": LabController.fqdn,
+            "task": RecipeTask.name,
+            "kill_time": Watchdog.kill_time,
+        },
+    )
+    result["entries"] = [_serialize_watchdog(watchdog) for watchdog in result["entries"]]
     return result
 
 
-@app.route('/watchdogs/', methods=['GET'], strict_slashes=False)
+@app.route("/watchdogs/", methods=["GET"], strict_slashes=False)
 def get_watchdogs():
     result = list_watchdogs()
     if request_wants_json():
         return jsonify(result)
     return render_template(
-        'backgrid.html',
-        title='Watchdogs',
-        grid_collection_type='Watchdogs',
+        "backgrid.html",
+        title="Watchdogs",
+        grid_collection_type="Watchdogs",
         grid_collection_data=result,
-        grid_collection_url=url('/watchdogs/'),
-        grid_view_type='WatchdogsView',
+        grid_collection_url=url("/watchdogs/"),
+        grid_view_type="WatchdogsView",
     )

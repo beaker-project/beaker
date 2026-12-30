@@ -21,13 +21,32 @@ from itertools import chain
 import netaddr
 from lxml import etree
 from lxml.builder import E
-from sqlalchemy import (Table, Column, ForeignKey, UniqueConstraint, Index,
-                        Integer, Unicode, DateTime, Boolean, UnicodeText, String, Numeric,
-                        event)
+from sqlalchemy import (
+    Table,
+    Column,
+    ForeignKey,
+    UniqueConstraint,
+    Index,
+    Integer,
+    Unicode,
+    DateTime,
+    Boolean,
+    UnicodeText,
+    String,
+    Numeric,
+    event,
+)
 from sqlalchemy.exc import InvalidRequestError
 from sqlalchemy.ext.associationproxy import association_proxy
-from sqlalchemy.orm import (relationship, object_mapper,
-                            dynamic_loader, validates, synonym, contains_eager, aliased)
+from sqlalchemy.orm import (
+    relationship,
+    object_mapper,
+    dynamic_loader,
+    validates,
+    synonym,
+    contains_eager,
+    aliased,
+)
 from sqlalchemy.orm.attributes import flag_modified
 from sqlalchemy.orm.exc import NoResultFound
 from sqlalchemy.sql import select, union, and_, or_, not_, func, exists, delete
@@ -44,16 +63,35 @@ from bkr.server.messaging import send_scheduler_update
 from bkr.server.util import absolute_url, ensure_str
 from .activity import Activity, ActivityMixin
 from .base import DeclarativeMappedObject
-from .distrolibrary import (OSMajor, OSVersion, Distro, DistroTree,
-                            LabControllerDistroTree, install_options_for_distro, KernelType)
+from .distrolibrary import (
+    OSMajor,
+    OSVersion,
+    Distro,
+    DistroTree,
+    LabControllerDistroTree,
+    install_options_for_distro,
+    KernelType,
+)
 from .identity import User, Group
 from .installation import Installation
 from .inventory import System, Reservation
 from .lab import LabController
 from .tasklibrary import Task, TaskPackage
-from .types import (UUID, MACAddress, IPAddress, TaskResult, TaskStatus, TaskPriority,
-                    ResourceType, RecipeVirtStatus, mac_unix_padded_dialect, SystemStatus,
-                    RecipeReservationCondition, SystemSchedulerStatus, ImageType)
+from .types import (
+    UUID,
+    MACAddress,
+    IPAddress,
+    TaskResult,
+    TaskStatus,
+    TaskPriority,
+    ResourceType,
+    RecipeVirtStatus,
+    mac_unix_padded_dialect,
+    SystemStatus,
+    RecipeReservationCondition,
+    SystemSchedulerStatus,
+    ImageType,
+)
 import urllib.parse
 
 
@@ -69,151 +107,185 @@ def node(element, value):
 
 
 class RecipeActivity(Activity):
-    __tablename__ = 'recipe_activity'
-    __table_args__ = {'mysql_engine': 'InnoDB'}
-    id = Column(Integer, ForeignKey('activity.id',
-                                    name='recipe_activity_id_fk'), primary_key=True)
-    recipe_id = Column(Integer, ForeignKey('recipe.id',
-                                           name='recipe_activity_recipe_id_fk'), nullable=False)
-    object_id = synonym('recipe_id')
-    object = relationship('Recipe', back_populates='activity')
-    __mapper_args__ = {'polymorphic_identity': 'recipe_activity'}
+    __tablename__ = "recipe_activity"
+    __table_args__ = {"mysql_engine": "InnoDB"}
+    id = Column(Integer, ForeignKey("activity.id", name="recipe_activity_id_fk"), primary_key=True)
+    recipe_id = Column(
+        Integer, ForeignKey("recipe.id", name="recipe_activity_recipe_id_fk"), nullable=False
+    )
+    object_id = synonym("recipe_id")
+    object = relationship("Recipe", back_populates="activity")
+    __mapper_args__ = {"polymorphic_identity": "recipe_activity"}
 
     def object_name(self):
         return "Recipe: %s" % self.object.id
 
     def __json__(self):
         result = super().__json__()
-        result['recipe'] = {
-            'id': self.object.id,
-            't_id': self.object.t_id,
-            'whiteboard': self.object.whiteboard,
-            'recipeset': {
-                'id': self.object.recipeset.id,
-                't_id': self.object.recipeset.t_id,
+        result["recipe"] = {
+            "id": self.object.id,
+            "t_id": self.object.t_id,
+            "whiteboard": self.object.whiteboard,
+            "recipeset": {
+                "id": self.object.recipeset.id,
+                "t_id": self.object.recipeset.t_id,
             },
         }
         return result
 
 
 class RecipeSetActivity(Activity):
-    __tablename__ = 'recipeset_activity'
-    __table_args__ = {'mysql_engine': 'InnoDB'}
-    id = Column(Integer, ForeignKey('activity.id'), primary_key=True)
-    recipeset_id = Column(Integer, ForeignKey('recipe_set.id'), nullable=False)
-    object_id = synonym('recipeset_id')
-    object = relationship('RecipeSet', back_populates='activity')
-    __mapper_args__ = {'polymorphic_identity': 'recipeset_activity'}
+    __tablename__ = "recipeset_activity"
+    __table_args__ = {"mysql_engine": "InnoDB"}
+    id = Column(Integer, ForeignKey("activity.id"), primary_key=True)
+    recipeset_id = Column(Integer, ForeignKey("recipe_set.id"), nullable=False)
+    object_id = synonym("recipeset_id")
+    object = relationship("RecipeSet", back_populates="activity")
+    __mapper_args__ = {"polymorphic_identity": "recipeset_activity"}
 
     def object_name(self):
         return "RecipeSet: %s" % self.object.id
 
     def __json__(self):
         result = super().__json__()
-        result['recipeset'] = {
-            'id': self.object.id,
-            't_id': self.object.t_id,
-            'job': {
-                'id': self.object.job.id,
-                't_id': self.object.job.t_id,
+        result["recipeset"] = {
+            "id": self.object.id,
+            "t_id": self.object.t_id,
+            "job": {
+                "id": self.object.job.id,
+                "t_id": self.object.job.t_id,
             },
         }
         return result
 
 
-machine_guest_map = Table('machine_guest_map', DeclarativeMappedObject.metadata,
-                          Column('machine_recipe_id', Integer,
-                                 ForeignKey('machine_recipe.id', onupdate='CASCADE',
-                                            ondelete='CASCADE'),
-                                 primary_key=True),
-                          Column('guest_recipe_id', Integer,
-                                 ForeignKey('recipe.id', onupdate='CASCADE', ondelete='CASCADE'),
-                                 primary_key=True),
-                          mysql_engine='InnoDB',
-                          )
+machine_guest_map = Table(
+    "machine_guest_map",
+    DeclarativeMappedObject.metadata,
+    Column(
+        "machine_recipe_id",
+        Integer,
+        ForeignKey("machine_recipe.id", onupdate="CASCADE", ondelete="CASCADE"),
+        primary_key=True,
+    ),
+    Column(
+        "guest_recipe_id",
+        Integer,
+        ForeignKey("recipe.id", onupdate="CASCADE", ondelete="CASCADE"),
+        primary_key=True,
+    ),
+    mysql_engine="InnoDB",
+)
 
-system_recipe_map = Table('system_recipe_map', DeclarativeMappedObject.metadata,
-                          Column('system_id', Integer,
-                                 ForeignKey('system.id', onupdate='CASCADE', ondelete='CASCADE'),
-                                 primary_key=True),
-                          Column('recipe_id', Integer,
-                                 ForeignKey('recipe.id', onupdate='CASCADE', ondelete='CASCADE'),
-                                 primary_key=True),
-                          mysql_engine='InnoDB',
-                          )
+system_recipe_map = Table(
+    "system_recipe_map",
+    DeclarativeMappedObject.metadata,
+    Column(
+        "system_id",
+        Integer,
+        ForeignKey("system.id", onupdate="CASCADE", ondelete="CASCADE"),
+        primary_key=True,
+    ),
+    Column(
+        "recipe_id",
+        Integer,
+        ForeignKey("recipe.id", onupdate="CASCADE", ondelete="CASCADE"),
+        primary_key=True,
+    ),
+    mysql_engine="InnoDB",
+)
 
-system_hardware_scan_recipe_map = Table('system_hardware_scan_recipe_map',
-                                        DeclarativeMappedObject.metadata,
-                                        Column('system_id', Integer,
-                                               ForeignKey('system.id', onupdate='CASCADE',
-                                                          ondelete='CASCADE'),
-                                               primary_key=True),
-                                        Column('recipe_id', Integer,
-                                               ForeignKey('recipe.id', onupdate='CASCADE',
-                                                          ondelete='CASCADE'),
-                                               primary_key=True),
-                                        mysql_engine='InnoDB',
-                                        )
+system_hardware_scan_recipe_map = Table(
+    "system_hardware_scan_recipe_map",
+    DeclarativeMappedObject.metadata,
+    Column(
+        "system_id",
+        Integer,
+        ForeignKey("system.id", onupdate="CASCADE", ondelete="CASCADE"),
+        primary_key=True,
+    ),
+    Column(
+        "recipe_id",
+        Integer,
+        ForeignKey("recipe.id", onupdate="CASCADE", ondelete="CASCADE"),
+        primary_key=True,
+    ),
+    mysql_engine="InnoDB",
+)
 
-recipe_tag_map = Table('recipe_tag_map', DeclarativeMappedObject.metadata,
-                       Column('tag_id', Integer,
-                              ForeignKey('recipe_tag.id', onupdate='CASCADE', ondelete='CASCADE'),
-                              primary_key=True),
-                       Column('recipe_id', Integer,
-                              ForeignKey('recipe.id', onupdate='CASCADE', ondelete='CASCADE'),
-                              primary_key=True),
-                       mysql_engine='InnoDB',
-                       )
+recipe_tag_map = Table(
+    "recipe_tag_map",
+    DeclarativeMappedObject.metadata,
+    Column(
+        "tag_id",
+        Integer,
+        ForeignKey("recipe_tag.id", onupdate="CASCADE", ondelete="CASCADE"),
+        primary_key=True,
+    ),
+    Column(
+        "recipe_id",
+        Integer,
+        ForeignKey("recipe.id", onupdate="CASCADE", ondelete="CASCADE"),
+        primary_key=True,
+    ),
+    mysql_engine="InnoDB",
+)
 
-task_packages_custom_map = Table('task_packages_custom_map', DeclarativeMappedObject.metadata,
-                                 Column('recipe_id', Integer,
-                                        ForeignKey('recipe.id', onupdate='CASCADE',
-                                                   ondelete='CASCADE'), primary_key=True),
-                                 Column('package_id', Integer, ForeignKey('task_package.id',
-                                                                          onupdate='CASCADE',
-                                                                          ondelete='CASCADE'),
-                                        primary_key=True),
-                                 mysql_engine='InnoDB',
-                                 )
+task_packages_custom_map = Table(
+    "task_packages_custom_map",
+    DeclarativeMappedObject.metadata,
+    Column(
+        "recipe_id",
+        Integer,
+        ForeignKey("recipe.id", onupdate="CASCADE", ondelete="CASCADE"),
+        primary_key=True,
+    ),
+    Column(
+        "package_id",
+        Integer,
+        ForeignKey("task_package.id", onupdate="CASCADE", ondelete="CASCADE"),
+        primary_key=True,
+    ),
+    mysql_engine="InnoDB",
+)
 
 
 class JobActivity(Activity):
-    __tablename__ = 'job_activity'
-    __table_args__ = {'mysql_engine': 'InnoDB'}
-    id = Column(Integer, ForeignKey('activity.id'), primary_key=True)
-    job_id = Column(Integer, ForeignKey('job.id'), nullable=False)
-    object_id = synonym('job_id')
-    object = relationship('Job', back_populates='activity')
-    __mapper_args__ = {'polymorphic_identity': 'job_activity'}
+    __tablename__ = "job_activity"
+    __table_args__ = {"mysql_engine": "InnoDB"}
+    id = Column(Integer, ForeignKey("activity.id"), primary_key=True)
+    job_id = Column(Integer, ForeignKey("job.id"), nullable=False)
+    object_id = synonym("job_id")
+    object = relationship("Job", back_populates="activity")
+    __mapper_args__ = {"polymorphic_identity": "job_activity"}
 
     def object_name(self):
         return "Job: %s" % self.object.id
 
     def __json__(self):
         result = super().__json__()
-        result['job'] = {'id': self.object.id, 't_id': self.object.t_id}
+        result["job"] = {"id": self.object.id, "t_id": self.object.t_id}
         return result
 
 
 class Watchdog(DeclarativeMappedObject):
-    """ Every running task has a corresponding watchdog which will
-        Return the system if it runs too long
+    """Every running task has a corresponding watchdog which will
+    Return the system if it runs too long
     """
 
-    __tablename__ = 'watchdog'
-    __table_args__ = {'mysql_engine': 'InnoDB'}
+    __tablename__ = "watchdog"
+    __table_args__ = {"mysql_engine": "InnoDB"}
     id = Column(Integer, autoincrement=True, primary_key=True)
-    recipe_id = Column(Integer, ForeignKey('recipe.id'), nullable=False)
-    recipe = relationship('Recipe')
-    recipetask_id = Column(Integer, ForeignKey('recipe_task.id'))
-    recipetask = relationship('RecipeTask')
+    recipe_id = Column(Integer, ForeignKey("recipe.id"), nullable=False)
+    recipe = relationship("Recipe")
+    recipetask_id = Column(Integer, ForeignKey("recipe_task.id"))
+    recipetask = relationship("RecipeTask")
     subtask = Column(Unicode(255))
     kill_time = Column(DateTime)
 
     @classmethod
     def by_system(cls, system):
-        """ Find a watchdog based on the system name
-        """
+        """Find a watchdog based on the system name"""
         return cls.query.filter_by(system=system).one()
 
     @classmethod
@@ -235,30 +307,38 @@ class Watchdog(DeclarativeMappedObject):
         This appears to be a bug in sqlalchemy 0.6.8, but is no longer an issue
         in 0.8.3 (and perhaps versions in between, although currently untested).
         """
-        any_recipe_has_active_watchdog = exists(select([1],
-                                                       from_obj=Recipe.__table__.join(
-                                                           Watchdog.__table__)) \
-                                                .where(Watchdog.kill_time > datetime.utcnow()) \
-                                                .where(Recipe.recipe_set_id == RecipeSet.id) \
-                                                .correlate(RecipeSet.__table__))
-        watchdog_query = cls.query.join(Watchdog.recipe).join(Recipe.recipeset) \
+        any_recipe_has_active_watchdog = exists(
+            select([1], from_obj=Recipe.__table__.join(Watchdog.__table__))
+            .where(Watchdog.kill_time > datetime.utcnow())
+            .where(Recipe.recipe_set_id == RecipeSet.id)
+            .correlate(RecipeSet.__table__)
+        )
+        watchdog_query = (
+            cls.query.join(Watchdog.recipe)
+            .join(Recipe.recipeset)
             .filter(Watchdog.kill_time != None)
+        )
         if labcontroller is not None:
-            watchdog_query = watchdog_query.filter(
-                RecipeSet.lab_controller == labcontroller)
-        if status == 'active':
+            watchdog_query = watchdog_query.filter(RecipeSet.lab_controller == labcontroller)
+        if status == "active":
             watchdog_query = watchdog_query.filter(any_recipe_has_active_watchdog)
-        elif status == 'expired':
-            watchdog_query = watchdog_query.join(RecipeSet.job) \
-                .filter(not_(Job.is_dirty)) \
+        elif status == "expired":
+            watchdog_query = (
+                watchdog_query.join(RecipeSet.job)
+                .filter(not_(Job.is_dirty))
                 .filter(not_(any_recipe_has_active_watchdog))
+            )
         else:
             return None
         return watchdog_query
 
     def __repr__(self):
-        return '%s(id=%r, recipe_id=%r, kill_time=%r)' % (self.__class__.__name__,
-                                                          self.id, self.recipe_id, self.kill_time)
+        return "%s(id=%r, recipe_id=%r, kill_time=%r)" % (
+            self.__class__.__name__,
+            self.id,
+            self.recipe_id,
+            self.kill_time,
+        )
 
 
 class Log(DeclarativeMappedObject):
@@ -299,14 +379,13 @@ class Log(DeclarativeMappedObject):
         Also by convention we use '/' rather than empty string to mean "no
         subdirectory". It's all a bit weird...
         """
-        return re.sub(r'/+', '/', path or '') or '/'
+        return re.sub(r"/+", "/", path or "") or "/"
 
     @classmethod
     def lazy_create(cls, path=None, **kwargs):
         return super().lazy_create(path=cls._normalized_path(path), **kwargs)
 
-    def __init__(self, path=None, filename=None,
-                 server=None, basepath=None, parent=None):
+    def __init__(self, path=None, filename=None, server=None, basepath=None, parent=None):
         super().__init__()
         self.parent = parent
         self.path = self._normalized_path(path)
@@ -315,9 +394,13 @@ class Log(DeclarativeMappedObject):
         self.basepath = basepath
 
     def __repr__(self):
-        return '%s(path=%r, filename=%r, server=%r, basepath=%r)' % (
-            self.__class__.__name__, self.path, self.filename,
-            self.server, self.basepath)
+        return "%s(path=%r, filename=%r, server=%r, basepath=%r)" % (
+            self.__class__.__name__,
+            self.path,
+            self.filename,
+            self.server,
+            self.basepath,
+        )
 
     def result(self):
         return self.parent.result
@@ -327,12 +410,12 @@ class Log(DeclarativeMappedObject):
     @property
     def combined_path(self):
         """Combines path (which is really the "subdir" of sorts) with filename:
-                      , log.txt => log.txt
-                /     , log.txt => log.txt
-                /debug, log.txt => debug/log.txt
-                debug , log.txt => debug/log.txt
+              , log.txt => log.txt
+        /     , log.txt => log.txt
+        /debug, log.txt => debug/log.txt
+        debug , log.txt => debug/log.txt
         """
-        return os.path.join((self.path or '').lstrip('/'), self.filename)
+        return os.path.join((self.path or "").lstrip("/"), self.filename)
 
     @property
     def full_path(self):
@@ -343,8 +426,7 @@ class Log(DeclarativeMappedObject):
         if self.server:
             return self.absolute_url
         else:
-            return os.path.join(self.parent.logspath, self.parent.filepath,
-                                self.combined_path)
+            return os.path.join(self.parent.logspath, self.parent.filepath, self.combined_path)
 
     @property
     def absolute_url(self):
@@ -352,25 +434,26 @@ class Log(DeclarativeMappedObject):
             # self.server points at a directory so it should end in
             # a trailing slash, but older versions of the code didn't do that
             url = self.server
-            if not url.endswith('/'):
-                url += '/'
-            return '%s%s' % (url, self.combined_path)
+            if not url.endswith("/"):
+                url += "/"
+            return "%s%s" % (url, self.combined_path)
         else:
-            return urllib.parse.urljoin(absolute_url('/'),
-                                    os.path.join('/logs', self.parent.filepath, self.combined_path))
+            return urllib.parse.urljoin(
+                absolute_url("/"), os.path.join("/logs", self.parent.filepath, self.combined_path)
+            )
 
     @property
     def dict(self):
-        """ Return a dict describing this log
-        """
-        return dict(server=self.server,
-                    path=self.path,
-                    filename=self.filename,
-                    tid='%s:%s' % (self.type, self.id),
-                    filepath=self.parent.filepath,
-                    basepath=self.basepath,
-                    url=absolute_url(self.href),
-                    )
+        """Return a dict describing this log"""
+        return dict(
+            server=self.server,
+            path=self.path,
+            filename=self.filename,
+            tid="%s:%s" % (self.type, self.id),
+            filepath=self.parent.filepath,
+            basepath=self.basepath,
+            url=absolute_url(self.href),
+        )
 
     def to_xml(self):
         return E.log(href=absolute_url(self.href), name=self.combined_path)
@@ -380,11 +463,10 @@ class Log(DeclarativeMappedObject):
         return cls.query.filter_by(id=id).one()
 
     def __cmp__(self, other):
-        """ Used to compare logs that are already stored. Log(path,filename) in Recipe.logs  == True
-        """
-        if hasattr(other, 'path'):
+        """Used to compare logs that are already stored. Log(path,filename) in Recipe.logs  == True"""
+        if hasattr(other, "path"):
             path = other.path
-        if hasattr(other, 'filename'):
+        if hasattr(other, "filename"):
             filename = other.filename
         if "%s/%s" % (self.path, self.filename) == "%s/%s" % (path, filename):
             return 0
@@ -393,68 +475,68 @@ class Log(DeclarativeMappedObject):
 
     def __json__(self):
         return {
-            'id': self.id,
-            'start_time': self.start_time,
-            'path': self.combined_path,
-            'href': url(self.href),
+            "id": self.id,
+            "start_time": self.start_time,
+            "path": self.combined_path,
+            "href": url(self.href),
         }
 
 
 class LogRecipe(Log):
-    type = 'R'
+    type = "R"
 
-    __tablename__ = 'log_recipe'
-    __table_args__ = {'mysql_engine': 'InnoDB'}
+    __tablename__ = "log_recipe"
+    __table_args__ = {"mysql_engine": "InnoDB"}
     # common column definitions are inherited from Log
-    recipe_id = Column(Integer, ForeignKey('recipe.id'), nullable=False)
-    parent = relationship('Recipe', back_populates='logs')
+    recipe_id = Column(Integer, ForeignKey("recipe.id"), nullable=False)
+    parent = relationship("Recipe", back_populates="logs")
 
     @property
     def href(self):
-        return '/recipes/%s/logs/%s' % (self.parent.id, self.combined_path)
+        return "/recipes/%s/logs/%s" % (self.parent.id, self.combined_path)
 
 
 class LogRecipeTask(Log):
-    type = 'T'
+    type = "T"
 
-    __tablename__ = 'log_recipe_task'
-    __table_args__ = {'mysql_engine': 'InnoDB'}
+    __tablename__ = "log_recipe_task"
+    __table_args__ = {"mysql_engine": "InnoDB"}
     # common column definitions are inherited from Log
-    recipe_task_id = Column(Integer, ForeignKey('recipe_task.id'),
-                            nullable=False)
-    parent = relationship('RecipeTask', back_populates='logs')
+    recipe_task_id = Column(Integer, ForeignKey("recipe_task.id"), nullable=False)
+    parent = relationship("RecipeTask", back_populates="logs")
 
     @property
     def href(self):
-        return '/recipes/%s/tasks/%s/logs/%s' % (self.parent.recipe.id,
-                                                 self.parent.id, self.combined_path)
+        return "/recipes/%s/tasks/%s/logs/%s" % (
+            self.parent.recipe.id,
+            self.parent.id,
+            self.combined_path,
+        )
 
 
 class LogRecipeTaskResult(Log):
-    type = 'E'
+    type = "E"
 
-    __tablename__ = 'log_recipe_task_result'
-    __table_args__ = {'mysql_engine': 'InnoDB'}
+    __tablename__ = "log_recipe_task_result"
+    __table_args__ = {"mysql_engine": "InnoDB"}
     # common column definitions are inherited from Log
-    recipe_task_result_id = Column(Integer,
-                                   ForeignKey('recipe_task_result.id'), nullable=False)
-    parent = relationship('RecipeTaskResult', back_populates='logs')
+    recipe_task_result_id = Column(Integer, ForeignKey("recipe_task_result.id"), nullable=False)
+    parent = relationship("RecipeTaskResult", back_populates="logs")
 
     @property
     def href(self):
-        return '/recipes/%s/tasks/%s/results/%s/logs/%s' % (
-            self.parent.recipetask.recipe.id, self.parent.recipetask.id,
-            self.parent.id, self.combined_path)
+        return "/recipes/%s/tasks/%s/results/%s/logs/%s" % (
+            self.parent.recipetask.recipe.id,
+            self.parent.recipetask.id,
+            self.parent.id,
+            self.combined_path,
+        )
 
 
 class TaskBase(DeclarativeMappedObject):
     __abstract__ = True
 
-    t_id_types = dict(T='RecipeTask',
-                      TR='RecipeTaskResult',
-                      R='Recipe',
-                      RS='RecipeSet',
-                      J='Job')
+    t_id_types = dict(T="RecipeTask", TR="RecipeTaskResult", R="Recipe", RS="RecipeSet", J="Job")
 
     # Defined on subclasses
     id = 0
@@ -469,7 +551,7 @@ class TaskBase(DeclarativeMappedObject):
 
     @property
     def logspath(self):
-        return get('basepath.logs')
+        return get("basepath.logs")
 
     @classmethod
     def get_by_t_id(cls, t_id, *args, **kw):
@@ -481,13 +563,13 @@ class TaskBase(DeclarativeMappedObject):
         try:
             class_str = cls.t_id_types[task_type]
         except KeyError:
-            raise BeakerException('You have specified an invalid task type:%s' % task_type)
+            raise BeakerException("You have specified an invalid task type:%s" % task_type)
 
         class_ref = globals()[class_str]
         try:
             obj_ref = class_ref.by_id(id)
         except InvalidRequestError:
-            raise BeakerException('%s is not a valid %s id' % (id, class_str))
+            raise BeakerException("%s is not a valid %s id" % (id, class_str))
 
         return obj_ref
 
@@ -499,22 +581,27 @@ class TaskBase(DeclarativeMappedObject):
         current_status = self.status  # pylint: disable=E0203
         if current_status != new_status:
             # Sanity check to make sure the status never goes backwards.
-            if (isinstance(self, (Recipe, RecipeTask))
-                    and ((new_status.queued and not current_status.queued)
-                         or (not new_status.finished and current_status.finished))):
-                raise ValueError('Invalid state transition for %s: %s -> %s'
-                                 % (self.t_id, current_status, new_status))
+            if isinstance(self, (Recipe, RecipeTask)) and (
+                (new_status.queued and not current_status.queued)
+                or (not new_status.finished and current_status.finished)
+            ):
+                raise ValueError(
+                    "Invalid state transition for %s: %s -> %s"
+                    % (self.t_id, current_status, new_status)
+                )
             # Use a conditional UPDATE to make sure we are really working from
             # the latest database state.
             # The .base_mapper bit here is so we can get from MachineRecipe to
             # Recipe, which is needed due to the limitations of .update()
-            if session.query(object_mapper(self).base_mapper) \
-                    .filter_by(id=self.id, status=current_status) \
-                    .update({'status': new_status}, synchronize_session=False) \
-                    != 1:
+            if (
+                session.query(object_mapper(self).base_mapper)
+                .filter_by(id=self.id, status=current_status)
+                .update({"status": new_status}, synchronize_session=False)
+                != 1
+            ):
                 raise StaleTaskStatusException(
-                    'Status for %s updated in another transaction'
-                    % self.t_id)
+                    "Status for %s updated in another transaction" % self.t_id
+                )
             # update the ORM session state as well
             self.status = new_status
             return True
@@ -543,18 +630,14 @@ class TaskBase(DeclarativeMappedObject):
         """
         Return True if the task has failed
         """
-        return (self.result in [TaskResult.warn,
-                                TaskResult.fail,
-                                TaskResult.panic])
+        return self.result in [TaskResult.warn, TaskResult.fail, TaskResult.panic]
 
     @is_failed.expression
     def is_failed(cls):  # pylint: disable=E0213
         """
         Return SQL expression that is true if the task has failed
         """
-        return cls.result.in_([TaskResult.warn,
-                               TaskResult.fail,
-                               TaskResult.panic])
+        return cls.result.in_([TaskResult.warn, TaskResult.fail, TaskResult.panic])
 
     @hybrid_property
     def is_suspiciously_aborted(self):
@@ -572,7 +655,7 @@ class TaskBase(DeclarativeMappedObject):
     def t_id(self):
         for t, class_ in self.t_id_types.items():
             if self.__class__.__name__ == class_:
-                return '%s:%s' % (t, self.id)
+                return "%s:%s" % (t, self.id)
 
     t_id = property(t_id)
 
@@ -582,30 +665,24 @@ class Job(TaskBase, ActivityMixin):
     Container to hold like recipe sets.
     """
 
-    __tablename__ = 'job'
-    __table_args__ = {'mysql_engine': 'InnoDB'}
+    __tablename__ = "job"
+    __table_args__ = {"mysql_engine": "InnoDB"}
     id = Column(Integer, primary_key=True)
     is_dirty = Column(Boolean, nullable=False, index=True)
-    owner_id = Column(Integer, ForeignKey('tg_user.user_id'), index=True)
-    owner = relationship(User, back_populates='jobs',
-                         primaryjoin=owner_id == User.user_id)
-    submitter_id = Column(Integer,
-                          ForeignKey('tg_user.user_id', name='job_submitter_id_fk'))
+    owner_id = Column(Integer, ForeignKey("tg_user.user_id"), index=True)
+    owner = relationship(User, back_populates="jobs", primaryjoin=owner_id == User.user_id)
+    submitter_id = Column(Integer, ForeignKey("tg_user.user_id", name="job_submitter_id_fk"))
     submitter = relationship(User, primaryjoin=submitter_id == User.user_id)
-    group_id = Column(Integer,
-                      ForeignKey('tg_group.group_id', name='job_group_id_fk'))
-    group = relationship(Group, back_populates='jobs')
+    group_id = Column(Integer, ForeignKey("tg_group.group_id", name="job_group_id_fk"))
+    group = relationship(Group, back_populates="jobs")
     whiteboard = Column(Unicode(4096))
     extra_xml = Column(UnicodeText, nullable=True)
-    retention_tag_id = Column(Integer, ForeignKey('retention_tag.id'),
-                              nullable=False)
-    retention_tag = relationship('RetentionTag', back_populates='jobs')
-    product_id = Column(Integer, ForeignKey('product.id'), nullable=True)
-    product = relationship('Product', back_populates='jobs')
-    result = Column(TaskResult.db_type(), nullable=False,
-                    default=TaskResult.new, index=True)
-    status = Column(TaskStatus.db_type(), nullable=False,
-                    default=TaskStatus.new, index=True)
+    retention_tag_id = Column(Integer, ForeignKey("retention_tag.id"), nullable=False)
+    retention_tag = relationship("RetentionTag", back_populates="jobs")
+    product_id = Column(Integer, ForeignKey("product.id"), nullable=True)
+    product = relationship("Product", back_populates="jobs")
+    result = Column(TaskResult.db_type(), nullable=False, default=TaskResult.new, index=True)
+    status = Column(TaskStatus.db_type(), nullable=False, default=TaskStatus.new, index=True)
     purged = Column(DateTime, default=None, index=True)
     deleted = Column(DateTime, default=None, index=True)
     # Total tasks
@@ -620,17 +697,27 @@ class Job(TaskBase, ActivityMixin):
     ftasks = Column(Integer, default=0)
     # Total Panic tasks
     ktasks = Column(Integer, default=0)
-    recipesets = relationship('RecipeSet', back_populates='job')
-    _job_ccs = relationship('JobCc', back_populates='job',
-                            cascade='all, delete-orphan')
+    recipesets = relationship("RecipeSet", back_populates="job")
+    _job_ccs = relationship("JobCc", back_populates="job", cascade="all, delete-orphan")
 
-    activity = relationship(JobActivity, back_populates='object',
-                            cascade='all, delete-orphan',
-                            order_by=[JobActivity.__table__.c.id.desc()])
+    activity = relationship(
+        JobActivity,
+        back_populates="object",
+        cascade="all, delete-orphan",
+        order_by=[JobActivity.__table__.c.id.desc()],
+    )
     activity_type = JobActivity
 
-    def __init__(self, ttasks=0, owner=None, whiteboard=None,
-                 retention_tag=None, product=None, group=None, submitter=None):
+    def __init__(
+        self,
+        ttasks=0,
+        owner=None,
+        whiteboard=None,
+        retention_tag=None,
+        product=None,
+        group=None,
+        submitter=None,
+    ):
         super().__init__()
         self.ttasks = ttasks
         self.owner = owner
@@ -644,7 +731,7 @@ class Job(TaskBase, ActivityMixin):
         self.product = product
         self.is_dirty = False
 
-    stop_types = ['abort', 'cancel']
+    stop_types = ["abort", "cancel"]
     max_by_whiteboard = 20
 
     def __json__(self):
@@ -654,49 +741,49 @@ class Job(TaskBase, ActivityMixin):
         data = self.minimal_json_content()
         if identity.current.user:
             u = identity.current.user
-            data['can_change_retention_tag'] = self.can_change_retention_tag(u)
-            if data['can_change_retention_tag']:
-                data['possible_retention_tags'] = RetentionTag.query.all()
-            data['can_change_product'] = self.can_change_product(u)
-            if data['can_change_product']:
-                data['possible_products'] = Product.query.all()
-            data['can_cancel'] = self.can_cancel(u)
-            data['can_delete'] = self.can_delete(u)
-            data['can_edit'] = self.can_edit(u)
+            data["can_change_retention_tag"] = self.can_change_retention_tag(u)
+            if data["can_change_retention_tag"]:
+                data["possible_retention_tags"] = RetentionTag.query.all()
+            data["can_change_product"] = self.can_change_product(u)
+            if data["can_change_product"]:
+                data["possible_products"] = Product.query.all()
+            data["can_cancel"] = self.can_cancel(u)
+            data["can_delete"] = self.can_delete(u)
+            data["can_edit"] = self.can_edit(u)
         else:
-            data['can_change_retention_tag'] = False
-            data['can_change_product'] = False
-            data['can_cancel'] = False
-            data['can_delete'] = False
-            data['can_edit'] = False
+            data["can_change_retention_tag"] = False
+            data["can_change_product"] = False
+            data["can_cancel"] = False
+            data["can_delete"] = False
+            data["can_edit"] = False
         if include_recipesets:
-            data['recipesets'] = self.recipesets
+            data["recipesets"] = self.recipesets
         return data
 
     def minimal_json_content(self):
         return {
-            'id': self.id,
-            't_id': self.t_id,
-            'submitter': self.submitter or self.owner,  # submitter may be NULL prior to Beaker 0.14
-            'owner': self.owner,
-            'group': self.group,
-            'status': self.status,
-            'is_finished': self.is_finished(),
-            'is_deleted': self.is_deleted,
-            'result': self.result,
-            'whiteboard': self.whiteboard,
-            'cc': [cc.email_address for cc in self._job_ccs],
-            'submitted_time': self.recipesets[0].queue_time,
-            'retention_tag': self.retention_tag.tag,
-            'product': self.product.name if self.product else None,
-            'ntasks': self.ntasks,
-            'ptasks': self.ptasks,
-            'wtasks': self.wtasks,
-            'ftasks': self.ftasks,
-            'ktasks': self.ktasks,
-            'ttasks': self.ttasks,
-            'recipe_count': self.recipe_count,
-            'clone_href': self.clone_link(),
+            "id": self.id,
+            "t_id": self.t_id,
+            "submitter": self.submitter or self.owner,  # submitter may be NULL prior to Beaker 0.14
+            "owner": self.owner,
+            "group": self.group,
+            "status": self.status,
+            "is_finished": self.is_finished(),
+            "is_deleted": self.is_deleted,
+            "result": self.result,
+            "whiteboard": self.whiteboard,
+            "cc": [cc.email_address for cc in self._job_ccs],
+            "submitted_time": self.recipesets[0].queue_time,
+            "retention_tag": self.retention_tag.tag,
+            "product": self.product.name if self.product else None,
+            "ntasks": self.ntasks,
+            "ptasks": self.ptasks,
+            "wtasks": self.wtasks,
+            "ftasks": self.ftasks,
+            "ktasks": self.ktasks,
+            "ttasks": self.ttasks,
+            "recipe_count": self.recipe_count,
+            "clone_href": self.clone_link(),
         }
 
     @hybrid_method
@@ -724,10 +811,16 @@ class Job(TaskBase, ActivityMixin):
         cutoff = func.adddate(func.utc_timestamp(), -n)
         return and_(
             cls.is_finished(),
-            not_(exists([1], from_obj=Recipe.__table__.join(RecipeSet.__table__),
-                        whereclause=and_(RecipeSet.job_id == Job.id,
-                                         func.coalesce(Recipe.finish_time,
-                                                       RecipeSet.queue_time) >= cutoff)))
+            not_(
+                exists(
+                    [1],
+                    from_obj=Recipe.__table__.join(RecipeSet.__table__),
+                    whereclause=and_(
+                        RecipeSet.job_id == Job.id,
+                        func.coalesce(Recipe.finish_time, RecipeSet.queue_time) >= cutoff,
+                    ),
+                )
+            ),
         )
 
     @hybrid_property
@@ -754,21 +847,34 @@ class Job(TaskBase, ActivityMixin):
         # and then the caller accidentally forgot to do the join, this clause
         # would silently result in EVERY JOB being expired which would be
         # a huge disaster.
-        expire_in_days_subquery = select([RetentionTag.expire_in_days]) \
-            .where(RetentionTag.jobs).correlate(Job).label('expire_in_days')
+        expire_in_days_subquery = (
+            select([RetentionTag.expire_in_days])
+            .where(RetentionTag.jobs)
+            .correlate(Job)
+            .label("expire_in_days")
+        )
         return and_(
             Job.deleted == None,
             expire_in_days_subquery > 0,
-            Job.completed_n_days_ago(expire_in_days_subquery)
+            Job.completed_n_days_ago(expire_in_days_subquery),
         )
 
     @classmethod
     def has_family(cls, family, query=None, **kw):
         if query is None:
             query = cls.query
-        query = query.join(cls.recipesets, RecipeSet.recipes, Recipe.distro_tree, DistroTree.distro,
-                           Distro.osversion, OSVersion.osmajor).filter(
-            OSMajor.osmajor == family).reset_joinpoint()
+        query = (
+            query.join(
+                cls.recipesets,
+                RecipeSet.recipes,
+                Recipe.distro_tree,
+                DistroTree.distro,
+                Distro.osversion,
+                OSVersion.osmajor,
+            )
+            .filter(OSMajor.osmajor == family)
+            .reset_joinpoint()
+        )
         return query
 
     @classmethod
@@ -789,7 +895,7 @@ class Job(TaskBase, ActivityMixin):
             product = [product]
         product_query = cls.product_id.in_([Product.by_name(p).id for p in product])
 
-        return query.join('product').filter(product_query)
+        return query.join("product").filter(product_query)
 
     @classmethod
     def by_owner(cls, owner, query=None):
@@ -800,10 +906,10 @@ class Job(TaskBase, ActivityMixin):
         # by_user_name() returns None for non-existent users
         for o in owner:
             if User.by_user_name(o) is None:
-                raise NoResultFound('Owner %s is invalid' % o)
+                raise NoResultFound("Owner %s is invalid" % o)
         owner_query = cls.owner_id.in_([User.by_user_name(o).id for o in owner])
 
-        return query.join('owner').filter(owner_query)
+        return query.join("owner").filter(owner_query)
 
     @classmethod
     def by_groups(cls, groups, query=None):
@@ -812,7 +918,7 @@ class Job(TaskBase, ActivityMixin):
         if isinstance(groups, str):
             groups = [groups]
         groups_query = cls.group_id.in_([Group.by_name(g).id for g in groups])
-        return query.join('group').filter(groups_query)
+        return query.join("group").filter(groups_query)
 
     @classmethod
     def by_whiteboard(cls, desc, like=False):
@@ -821,27 +927,28 @@ class Job(TaskBase, ActivityMixin):
         if type(desc) is list:
             if like:
                 if len(desc) > 1:
-                    raise ValueError('Cannot perform a like operation with multiple values')
+                    raise ValueError("Cannot perform a like operation with multiple values")
                 else:
-                    query = Job.query.filter(Job.whiteboard.like('%%%s%%' % desc.pop()))
+                    query = Job.query.filter(Job.whiteboard.like("%%%s%%" % desc.pop()))
             else:
                 query = Job.query.filter(Job.whiteboard.in_(desc))
         else:
             if like:
-                query = Job.query.filter(Job.whiteboard.like('%%%s%%' % desc))
+                query = Job.query.filter(Job.whiteboard.like("%%%s%%" % desc))
             else:
                 query = Job.query.filter_by(whiteboard=desc)
         return query
 
     @classmethod
-    def provision_system_job(cls, distro_trees, pick='auto', **kw):
-        """ Create a new reserve job, if system_id is defined schedule it too """
+    def provision_system_job(cls, distro_trees, pick="auto", **kw):
+        """Create a new reserve job, if system_id is defined schedule it too"""
         job = Job(ttasks=0, owner=identity.current.user, retention_tag=RetentionTag.get_default())
-        if kw.get('whiteboard'):
-            job.whiteboard = kw.get('whiteboard')
+        if kw.get("whiteboard"):
+            job.whiteboard = kw.get("whiteboard")
         if job.owner.rootpw_expired:
             raise BX(
-                "Your root password has expired, please change or clear it in order to submit jobs.")
+                "Your root password has expired, please change or clear it in order to submit jobs."
+            )
 
         for distro_tree in distro_trees:
             recipeSet = RecipeSet(ttasks=2)
@@ -851,65 +958,64 @@ class Job(TaskBase, ActivityMixin):
             recipe.distro_tree = distro_tree
             recipe.installation = recipe.distro_tree.create_installation_from_tree()
             # Don't report panic's for reserve workflow.
-            recipe.panic = 'ignore'
-            if pick == 'fqdn':
-                system = kw.get('system')
+            recipe.panic = "ignore"
+            if pick == "fqdn":
+                system = kw.get("system")
                 # Some extra sanity checks, to help out the user
                 if system.status == SystemStatus.removed:
-                    raise BX('%s is removed' % system)
+                    raise BX("%s is removed" % system)
                 if not system.can_reserve(job.owner):
-                    raise BX('You do not have access to reserve %s' % system)
+                    raise BX("You do not have access to reserve %s" % system)
                 if not system.in_lab_with_distro_tree(distro_tree):
-                    raise BX('%s is not available on %s'
-                               % (distro_tree, system.lab_controller))
+                    raise BX("%s is not available on %s" % (distro_tree, system.lab_controller))
                 if not system.compatible_with_distro_tree(
-                        arch=distro_tree.arch,
-                        osmajor=distro_tree.distro.osversion.osmajor.osmajor,
-                        osminor=distro_tree.distro.osversion.osminor):
-                    raise BX('%s does not support %s' % (system, distro_tree))
+                    arch=distro_tree.arch,
+                    osmajor=distro_tree.distro.osversion.osmajor.osmajor,
+                    osminor=distro_tree.distro.osversion.osminor,
+                ):
+                    raise BX("%s does not support %s" % (system, distro_tree))
                 # Inlcude the XML definition so that cloning this job will act as expected.
                 recipe.host_requires = '<hostRequires force="%s" />' % system.fqdn
                 recipe.systems.append(system)
-            elif pick == 'lab':
-                lab_controller = kw.get('lab')
+            elif pick == "lab":
+                lab_controller = kw.get("lab")
                 if not distro_tree.url_in_lab(lab_controller):
-                    raise BX('%s is not available on %s'
-                               % (distro_tree, lab_controller))
-                if not MachineRecipe.hypothetical_candidate_systems(job.owner,
-                                                                    distro_tree=distro_tree,
-                                                                    lab_controller=lab_controller).count():
-                    raise BX('No available systems compatible with %s on %s'
-                               % (distro_tree, lab_controller))
-                recipe.host_requires = ('<hostRequires>'
-                                        '<labcontroller op="=" value="%s" />'
-                                        '<system_type op="=" value="Machine" />'
-                                        '</hostRequires>'
-                                        % lab_controller.fqdn)
+                    raise BX("%s is not available on %s" % (distro_tree, lab_controller))
+                if not MachineRecipe.hypothetical_candidate_systems(
+                    job.owner, distro_tree=distro_tree, lab_controller=lab_controller
+                ).count():
+                    raise BX(
+                        "No available systems compatible with %s on %s"
+                        % (distro_tree, lab_controller)
+                    )
+                recipe.host_requires = (
+                    "<hostRequires>"
+                    '<labcontroller op="=" value="%s" />'
+                    '<system_type op="=" value="Machine" />'
+                    "</hostRequires>" % lab_controller.fqdn
+                )
                 recipeSet.lab_controller = lab_controller
             else:
-                if not MachineRecipe.hypothetical_candidate_systems(job.owner,
-                                                                    distro_tree=distro_tree).count():
-                    raise BX('No available systems compatible with %s'
-                               % distro_tree)
+                if not MachineRecipe.hypothetical_candidate_systems(
+                    job.owner, distro_tree=distro_tree
+                ).count():
+                    raise BX("No available systems compatible with %s" % distro_tree)
                 pass  # leave hostrequires completely unset
-            if kw.get('ks_meta'):
-                recipe.ks_meta = kw.get('ks_meta')
-            if kw.get('koptions'):
-                recipe.kernel_options = kw.get('koptions')
-            if kw.get('koptions_post'):
-                recipe.kernel_options_post = kw.get('koptions_post')
+            if kw.get("ks_meta"):
+                recipe.ks_meta = kw.get("ks_meta")
+            if kw.get("koptions"):
+                recipe.kernel_options = kw.get("koptions")
+            if kw.get("koptions_post"):
+                recipe.kernel_options_post = kw.get("koptions_post")
             # Eventually we will want the option to add more tasks.
             # Add Install task
-            recipe.tasks.append(RecipeTask.from_task(
-                Task.by_name('/distribution/check-install')))
+            recipe.tasks.append(RecipeTask.from_task(Task.by_name("/distribution/check-install")))
             # Add Reserve task
-            reserveTask = RecipeTask.from_task(
-                Task.by_name('/distribution/reservesys'))
-            if kw.get('reservetime'):
-                reserveTask.params.append(RecipeTaskParam(name='RESERVETIME',
-                                                          value=kw.get('reservetime')
-                                                          )
-                                          )
+            reserveTask = RecipeTask.from_task(Task.by_name("/distribution/reservesys"))
+            if kw.get("reservetime"):
+                reserveTask.params.append(
+                    RecipeTaskParam(name="RESERVETIME", value=kw.get("reservetime"))
+                )
             recipe.tasks.append(reserveTask)
             recipeSet.recipes.append(recipe)
             job.recipesets.append(recipeSet)
@@ -920,46 +1026,50 @@ class Job(TaskBase, ActivityMixin):
 
     @classmethod
     def inventory_system_job(cls, distro_tree, dryrun=False, **kw):
-        """ Create a new inventory job and return the job XML.
+        """Create a new inventory job and return the job XML.
         If this is not a dry run, then also submit the job
         """
-        if not kw.get('owner'):
+        if not kw.get("owner"):
             owner = identity.current.user
         else:
-            owner = kw.get('owner')
+            owner = kw.get("owner")
         job = Job(ttasks=0, owner=owner, retention_tag=RetentionTag.get_default())
-        if kw.get('whiteboard'):
-            job.whiteboard = kw.get('whiteboard')
+        if kw.get("whiteboard"):
+            job.whiteboard = kw.get("whiteboard")
         if job.owner.rootpw_expired:
-            raise ValueError('Your root password has expired,'
-                             'please change or clear it in order to submit jobs.')
+            raise ValueError(
+                "Your root password has expired,please change or clear it in order to submit jobs."
+            )
         recipeSet = RecipeSet(ttasks=2)
         recipe = MachineRecipe(ttasks=2)
 
-        if kw.get('whiteboard'):
-            recipe.whiteboard = kw.get('whiteboard')
+        if kw.get("whiteboard"):
+            recipe.whiteboard = kw.get("whiteboard")
 
         # Include the XML definition so that cloning this job will act as expected.
         recipe.distro_requires = etree.tostring(distro_tree.to_xml(), encoding=str)
         recipe.distro_tree = distro_tree
-        system = kw.get('system')
-        recipe.installation = Installation(distro_tree=recipe.distro_tree, arch=distro_tree.arch,
-                                           distro_name=distro_tree.distro.name,
-                                           osmajor=distro_tree.distro.osversion.osmajor.osmajor,
-                                           osminor=distro_tree.distro.osversion.osminor,
-                                           variant=distro_tree.variant)
+        system = kw.get("system")
+        recipe.installation = Installation(
+            distro_tree=recipe.distro_tree,
+            arch=distro_tree.arch,
+            distro_name=distro_tree.distro.name,
+            osmajor=distro_tree.distro.osversion.osmajor.osmajor,
+            osminor=distro_tree.distro.osversion.osminor,
+            variant=distro_tree.variant,
+        )
         # Some extra sanity checks, to help out the user
         if system.status == SystemStatus.removed:
-            raise ValueError('%s is removed' % system)
+            raise ValueError("%s is removed" % system)
         if not system.can_reserve(job.owner):
-            raise ValueError('You do not have access to reserve %s' % system)
+            raise ValueError("You do not have access to reserve %s" % system)
         recipe.host_requires = '<hostRequires force="%s" />' % system.fqdn
         recipe.systems.append(system)
         # Add Install task
-        install_task = RecipeTask.from_task(Task.by_name('/distribution/check-install'))
+        install_task = RecipeTask.from_task(Task.by_name("/distribution/check-install"))
         recipe.tasks.append(install_task)
         # Add inventory task
-        inventory_task = RecipeTask.from_task(Task.by_name('/distribution/inventory'))
+        inventory_task = RecipeTask.from_task(Task.by_name("/distribution/inventory"))
         recipe.tasks.append(inventory_task)
         recipeSet.recipes.append(recipe)
         job.recipesets.append(recipeSet)
@@ -974,8 +1084,9 @@ class Job(TaskBase, ActivityMixin):
         return job_xml
 
     @classmethod
-    def find_jobs(cls, query=None, tag=None, complete_days=None, family=None,
-                  product=None, owner=None, **kw):
+    def find_jobs(
+        cls, query=None, tag=None, complete_days=None, family=None, product=None, owner=None, **kw
+    ):
         """Return a filtered job query
 
         Does what it says. Also helps searching for expired jobs
@@ -990,7 +1101,7 @@ class Job(TaskBase, ActivityMixin):
             try:
                 OSMajor.by_name(family)
             except NoResultFound:
-                err_msg = 'Family is invalid: %s' % family
+                err_msg = "Family is invalid: %s" % family
                 log.exception(err_msg)
                 raise BX(err_msg)
 
@@ -1001,7 +1112,7 @@ class Job(TaskBase, ActivityMixin):
             try:
                 query = cls.by_tag(tag, query)
             except NoResultFound:
-                err_msg = 'Tag is invalid: %s' % tag
+                err_msg = "Tag is invalid: %s" % tag
                 log.exception(err_msg)
                 raise BX(err_msg)
 
@@ -1011,22 +1122,23 @@ class Job(TaskBase, ActivityMixin):
             try:
                 query = cls.by_product(product, query)
             except NoResultFound:
-                err_msg = 'Product is invalid: %s' % product
+                err_msg = "Product is invalid: %s" % product
                 log.exception(err_msg)
                 raise BX(err_msg)
         if owner:
             try:
                 query = cls.by_owner(owner, query)
             except NoResultFound:
-                err_msg = 'Owner is invalid: %s' % owner
+                err_msg = "Owner is invalid: %s" % owner
                 log.exception(err_msg)
                 raise BX(err_msg)
         return query
 
     @classmethod
     def cancel_jobs_by_user(cls, user, msg=None):
-        jobs = Job.query.filter(and_(Job.owner == user,
-                                     Job.status.in_([s for s in TaskStatus if not s.finished])))
+        jobs = Job.query.filter(
+            and_(Job.owner == user, Job.status.in_([s for s in TaskStatus if not s.finished]))
+        )
         for job in jobs:
             job.cancel(msg=msg)
 
@@ -1035,7 +1147,7 @@ class Job(TaskBase, ActivityMixin):
         Purges all results and logs for a deleted job.
         """
         if not self.deleted:
-            raise RuntimeError('Attempted to purge %r which is not deleted' % self)
+            raise RuntimeError("Attempted to purge %r which is not deleted" % self)
         for rs in self.recipesets:
             rs.purge()
         self.purged = datetime.utcnow()
@@ -1051,8 +1163,7 @@ class Job(TaskBase, ActivityMixin):
         """
         Returns an iterator of all logs in this job.
         """
-        return (log for rs in self.recipesets
-                for log in rs.all_logs(load_parent=load_parent))
+        return (log for rs in self.recipesets for log in rs.all_logs(load_parent=load_parent))
 
     @property
     def all_activity(self):
@@ -1062,17 +1173,18 @@ class Job(TaskBase, ActivityMixin):
         """
         return sorted(
             sum((rs.activity for rs in self.recipesets), self.activity),
-            key=lambda a: a.created, reverse=True)
+            key=lambda a: a.created,
+            reverse=True,
+        )
 
     def clone_link(self):
-        """ return link to clone this job
-        """
+        """return link to clone this job"""
         return url("/jobs/clone?job_id=%s" % self.id)
 
     @property
     def href(self):
         """Returns a relative URL for job's page."""
-        return urllib.parse.quote('/jobs/%s' % self.id)
+        return urllib.parse.quote("/jobs/%s" % self.id)
 
     def is_owner(self, user):
         if self.owner == user:
@@ -1097,18 +1209,18 @@ class Job(TaskBase, ActivityMixin):
             job.set("result", "%s" % self.result)
             job.set("status", "%s" % self.status)
         if self.cc:
-            notify = etree.Element('notify')
+            notify = etree.Element("notify")
             for email_address in self.cc:
-                notify.append(node('cc', email_address))
+                notify.append(node("cc", email_address))
             job.append(notify)
         job.set("retention_tag", "%s" % self.retention_tag.tag)
         if self.group:
             job.set("group", "%s" % self.group.group_name)
         if self.product:
             job.set("product", "%s" % self.product.name)
-        job.append(node("whiteboard", self.whiteboard or ''))
+        job.append(node("whiteboard", self.whiteboard or ""))
         if self.extra_xml:
-            job.extend(etree.fromstring('<dummy>%s</dummy>' % self.extra_xml).getchildren())
+            job.extend(etree.fromstring("<dummy>%s</dummy>" % self.extra_xml).getchildren())
         return job
 
     def to_xml(self, clone=False, include_enclosing_job=True, **kwargs):
@@ -1149,7 +1261,7 @@ class Job(TaskBase, ActivityMixin):
             is_failed=self.is_failed(),
             owner="{}".format(self.owner),
             submitter="{}".format(self.submitter),
-            group="{}".format(self.group)
+            group="{}".format(self.group),
         )
 
     def all_recipes(self):
@@ -1175,15 +1287,14 @@ class Job(TaskBase, ActivityMixin):
             # though the tests were expecting it to be dirty. That's a real bug
             # which needs fixing in whatever happened before this point.
             # For example: https://bugzilla.redhat.com/show_bug.cgi?id=991245#c15
-            raise RuntimeError('Invoked update_status on '
-                               'job %s which was not dirty' % self.id)
+            raise RuntimeError("Invoked update_status on job %s which was not dirty" % self.id)
 
         self._update_status()
         self._mark_clean()
 
     def _mark_dirty(self):
         self.is_dirty = True
-        flag_modified(self, 'is_dirty')
+        flag_modified(self, "is_dirty")
 
     def _mark_clean(self):
         # NOTE: this is only race-free if the transaction issued a SELECT...FOR UPDATE
@@ -1228,7 +1339,7 @@ class Job(TaskBase, ActivityMixin):
         """Return True iff the given user can stop the job"""
         can_stop = self._can_administer(user)
         if not can_stop and user:
-            can_stop = user.has_permission('stop_task')
+            can_stop = user.has_permission("stop_task")
         return can_stop
 
     def can_edit(self, user=None):
@@ -1239,7 +1350,7 @@ class Job(TaskBase, ActivityMixin):
         """Return True iff the given user can change the priority"""
         can_change = self._can_administer(user)
         if not can_change and user:
-            can_change = user.has_permission('change_prio')
+            can_change = user.has_permission("change_prio")
         return can_change
 
     def can_change_product(self, user=None):
@@ -1279,18 +1390,18 @@ class Job(TaskBase, ActivityMixin):
         if self.group:
             if self.group in user.groups:
                 return True
-        return self.is_owner(user) or user.is_admin() or \
-               self.submitter == user
+        return self.is_owner(user) or user.is_admin() or self.submitter == user
 
-    cc = association_proxy('_job_ccs', 'email_address')
+    cc = association_proxy("_job_ccs", "email_address")
 
 
 class JobCc(DeclarativeMappedObject):
-    __tablename__ = 'job_cc'
-    __table_args__ = {'mysql_engine': 'InnoDB'}
-    job_id = Column(Integer, ForeignKey('job.id', ondelete='CASCADE',
-                                        onupdate='CASCADE'), primary_key=True)
-    job = relationship(Job, back_populates='_job_ccs')
+    __tablename__ = "job_cc"
+    __table_args__ = {"mysql_engine": "InnoDB"}
+    job_id = Column(
+        Integer, ForeignKey("job.id", ondelete="CASCADE", onupdate="CASCADE"), primary_key=True
+    )
+    job = relationship(Job, back_populates="_job_ccs")
     email_address = Column(Unicode(255), primary_key=True, index=True)
 
     def __init__(self, email_address):
@@ -1299,17 +1410,17 @@ class JobCc(DeclarativeMappedObject):
 
 
 class Product(DeclarativeMappedObject):
-    __tablename__ = 'product'
-    __table_args__ = {'mysql_engine': 'InnoDB'}
+    __tablename__ = "product"
+    __table_args__ = {"mysql_engine": "InnoDB"}
     id = Column(Integer, autoincrement=True, primary_key=True)
     name = Column(Unicode(100), unique=True, index=True, nullable=False)
     created = Column(DateTime, nullable=False, default=datetime.utcnow)
-    jobs = relationship(Job, back_populates='product', cascade_backrefs=False)
+    jobs = relationship(Job, back_populates="product", cascade_backrefs=False)
 
-    @validates('name')
+    @validates("name")
     def validate_name(self, key, value):
         if not value:
-            raise ValueError('Product name must not be empty')
+            raise ValueError("Product name must not be empty")
         return value
 
     def __init__(self, name):
@@ -1317,7 +1428,7 @@ class Product(DeclarativeMappedObject):
         self.name = name
 
     def __repr__(self):
-        return '%s(%r)' % (self.__class__.__name__, self.name)
+        return "%s(%r)" % (self.__class__.__name__, self.name)
 
     def __unicode__(self):
         return self.name
@@ -1326,7 +1437,7 @@ class Product(DeclarativeMappedObject):
         return ensure_str(self.__unicode__())
 
     def __json__(self):
-        return {'name': self.name}
+        return {"name": self.name}
 
     @classmethod
     def by_id(cls, id):
@@ -1337,19 +1448,16 @@ class Product(DeclarativeMappedObject):
         try:
             return cls.query.filter(cls.name == name).one()
         except NoResultFound:
-            raise ValueError('No such product %r' % name)
+            raise ValueError("No such product %r" % name)
 
 
 class BeakerTag(DeclarativeMappedObject):
-    __tablename__ = 'beaker_tag'
-    __table_args__ = (
-        UniqueConstraint('tag', 'type'),
-        {'mysql_engine': 'InnoDB'}
-    )
+    __tablename__ = "beaker_tag"
+    __table_args__ = (UniqueConstraint("tag", "type"), {"mysql_engine": "InnoDB"})
     id = Column(Integer, primary_key=True, nullable=False)
     tag = Column(Unicode(20), nullable=False)
     type = Column(Unicode(40), nullable=False)
-    __mapper_args__ = {'polymorphic_on': type, 'polymorphic_identity': 'tag'}
+    __mapper_args__ = {"polymorphic_on": type, "polymorphic_identity": "tag"}
 
     def can_delete(self):
         raise NotImplementedError("Please implement 'can_delete'  on %s" % self.__class__.__name__)
@@ -1368,15 +1476,18 @@ class BeakerTag(DeclarativeMappedObject):
 
 
 class RetentionTag(BeakerTag):
-    __tablename__ = 'retention_tag'
-    __table_args__ = {'mysql_engine': 'InnoDB'}
-    id = Column(Integer, ForeignKey('beaker_tag.id', onupdate='CASCADE',
-                                    ondelete='CASCADE'), primary_key=True)
-    is_default = Column('default_', Boolean(create_constraint=False))
+    __tablename__ = "retention_tag"
+    __table_args__ = {"mysql_engine": "InnoDB"}
+    id = Column(
+        Integer,
+        ForeignKey("beaker_tag.id", onupdate="CASCADE", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    is_default = Column("default_", Boolean(create_constraint=False))
     expire_in_days = Column(Integer, default=0, nullable=False)
     needs_product = Column(Boolean, default=False, nullable=False)
-    __mapper_args__ = {'polymorphic_identity': 'retention_tag'}
-    jobs = relationship(Job, back_populates='retention_tag', cascade_backrefs=False)
+    __mapper_args__ = {"polymorphic_identity": "retention_tag"}
+    jobs = relationship(Job, back_populates="retention_tag", cascade_backrefs=False)
 
     def __init__(self, tag, is_default=False, **kwargs):
         super().__init__(tag=tag, **kwargs)
@@ -1387,7 +1498,7 @@ class RetentionTag(BeakerTag):
         try:
             return cls.query.filter_by(tag=tag).one()
         except NoResultFound:
-            raise ValueError('No such retention tag %r' % tag)
+            raise ValueError("No such retention tag %r" % tag)
 
     def can_delete(self):
         if self.is_default:
@@ -1424,9 +1535,9 @@ class RetentionTag(BeakerTag):
     @classmethod
     def list_by_tag(cls, tag, anywhere=True, *args, **kw):
         if anywhere is True:
-            q = cls.query.filter(cls.tag.like('%%%s%%' % tag))
+            q = cls.query.filter(cls.tag.like("%%%s%%" % tag))
         else:
-            q = cls.query.filter(cls.tag.like('%s%%' % tag))
+            q = cls.query.filter(cls.tag.like("%s%%" % tag))
         return q
 
     @classmethod
@@ -1434,9 +1545,12 @@ class RetentionTag(BeakerTag):
         return cls.query.filter(cls.expire_in_days != 0).all()
 
     def __repr__(self):
-        return '%s(tag=%r, needs_product=%r, expire_in_days=%r)' % (
-            self.__class__.__name__, self.tag, self.needs_product,
-            self.expire_in_days)
+        return "%s(tag=%r, needs_product=%r, expire_in_days=%r)" % (
+            self.__class__.__name__,
+            self.tag,
+            self.needs_product,
+            self.expire_in_days,
+        )
 
     def __unicode__(self):
         return self.tag
@@ -1446,8 +1560,8 @@ class RetentionTag(BeakerTag):
 
     def __json__(self):
         return {
-            'tag': self.tag,
-            'needs_product': self.needs_product,
+            "tag": self.tag,
+            "needs_product": self.needs_product,
         }
 
 
@@ -1456,19 +1570,18 @@ class RecipeSet(TaskBase, ActivityMixin):
     A Collection of Recipes that must be executed at the same time.
     """
 
-    __tablename__ = 'recipe_set'
-    __table_args__ = {'mysql_engine': 'InnoDB'}
+    __tablename__ = "recipe_set"
+    __table_args__ = {"mysql_engine": "InnoDB"}
     id = Column(Integer, primary_key=True)
-    job_id = Column(Integer, ForeignKey('job.id'), nullable=False)
-    job = relationship(Job, back_populates='recipesets')
-    priority = Column(TaskPriority.db_type(), nullable=False,
-                      default=TaskPriority.default_priority(), index=True)
+    job_id = Column(Integer, ForeignKey("job.id"), nullable=False)
+    job = relationship(Job, back_populates="recipesets")
+    priority = Column(
+        TaskPriority.db_type(), nullable=False, default=TaskPriority.default_priority(), index=True
+    )
     queue_time = Column(DateTime, nullable=False, default=datetime.utcnow)
-    result = Column(TaskResult.db_type(), nullable=False,
-                    default=TaskResult.new, index=True)
-    status = Column(TaskStatus.db_type(), nullable=False,
-                    default=TaskStatus.new, index=True)
-    lab_controller_id = Column(Integer, ForeignKey('lab_controller.id'))
+    result = Column(TaskResult.db_type(), nullable=False, default=TaskResult.new, index=True)
+    status = Column(TaskStatus.db_type(), nullable=False, default=TaskStatus.new, index=True)
+    lab_controller_id = Column(Integer, ForeignKey("lab_controller.id"))
     lab_controller = relationship(LabController)
     # Total tasks
     ttasks = Column(Integer, default=0)
@@ -1482,16 +1595,18 @@ class RecipeSet(TaskBase, ActivityMixin):
     ftasks = Column(Integer, default=0)
     # Total Panic tasks
     ktasks = Column(Integer, default=0)
-    recipes = relationship('Recipe', back_populates='recipeset')
-    activity = relationship(RecipeSetActivity, back_populates='object',
-                            order_by=[RecipeSetActivity.created.desc(),
-                                      RecipeSetActivity.id.desc()])
+    recipes = relationship("Recipe", back_populates="recipeset")
+    activity = relationship(
+        RecipeSetActivity,
+        back_populates="object",
+        order_by=[RecipeSetActivity.created.desc(), RecipeSetActivity.id.desc()],
+    )
     waived = Column(Boolean, nullable=False, default=False)
-    comments = relationship('RecipeSetComment', cascade='all, delete-orphan')
+    comments = relationship("RecipeSetComment", cascade="all, delete-orphan")
 
     activity_type = RecipeSetActivity
 
-    stop_types = ['abort', 'cancel']
+    stop_types = ["abort", "cancel"]
 
     def __init__(self, ttasks=0, priority=None):
         super().__init__()
@@ -1503,60 +1618,62 @@ class RecipeSet(TaskBase, ActivityMixin):
 
     def to_json(self, include_job=False, include_recipes=True):
         data = self.minimal_json_content()
-        data.update({
-            'possible_priorities': list(TaskPriority),
-            'comments': self.comments
-        })
+        data.update({"possible_priorities": list(TaskPriority), "comments": self.comments})
 
         if identity.current.user:
             u = identity.current.user
-            data['can_change_priority'] = self.can_change_priority(u)
-            data['allowed_priorities'] = self.allowed_priorities(u)
-            data['can_cancel'] = self.can_cancel(u)
-            data['can_comment'] = self.can_comment(u)
-            data['can_waive'] = self.can_waive(u)
+            data["can_change_priority"] = self.can_change_priority(u)
+            data["allowed_priorities"] = self.allowed_priorities(u)
+            data["can_cancel"] = self.can_cancel(u)
+            data["can_comment"] = self.can_comment(u)
+            data["can_waive"] = self.can_waive(u)
         else:
-            data['can_change_priority'] = False
-            data['allowed_priorities'] = []
-            data['can_cancel'] = False
-            data['can_comment'] = False
-            data['can_waive'] = False
+            data["can_change_priority"] = False
+            data["allowed_priorities"] = []
+            data["can_cancel"] = False
+            data["can_comment"] = False
+            data["can_waive"] = False
         if include_job:
-            data['job'] = self.job.to_json(include_recipesets=False)
+            data["job"] = self.job.to_json(include_recipesets=False)
         if include_recipes:
-            data['machine_recipes'] = [recipe.to_json(include_results=False)
-                                       for recipe in self.machine_recipes]
+            data["machine_recipes"] = [
+                recipe.to_json(include_results=False) for recipe in self.machine_recipes
+            ]
         return data
 
     def minimal_json_content(self):
         return {
-            'id': self.id,
-            't_id': self.t_id,
-            'status': self.status,
-            'is_finished': self.is_finished(),
-            'ntasks': self.ntasks,
-            'ptasks': self.ptasks,
-            'wtasks': self.wtasks,
-            'ftasks': self.ftasks,
-            'ktasks': self.ktasks,
-            'ttasks': self.ttasks,
-            'priority': self.priority,
-            'waived': self.waived,
-            'clone_href': self.clone_link(),
-            'queue_time': self.queue_time,
+            "id": self.id,
+            "t_id": self.t_id,
+            "status": self.status,
+            "is_finished": self.is_finished(),
+            "ntasks": self.ntasks,
+            "ptasks": self.ptasks,
+            "wtasks": self.wtasks,
+            "ftasks": self.ftasks,
+            "ktasks": self.ktasks,
+            "ttasks": self.ttasks,
+            "priority": self.priority,
+            "waived": self.waived,
+            "clone_href": self.clone_link(),
+            "queue_time": self.queue_time,
         }
 
     def all_logs(self, load_parent=True):
         """
         Returns an iterator of all logs in this recipeset.
         """
-        return (log for recipe in self.recipes
-                for log in recipe.all_logs(load_parent=load_parent))
+        return (log for recipe in self.recipes for log in recipe.all_logs(load_parent=load_parent))
 
     def set_waived(self, waived):
-        self.record_activity(user=identity.current.user, service='XMLRPC',
-                             field='Waived', action='Changed',
-                             old=str(self.waived), new=str(waived))
+        self.record_activity(
+            user=identity.current.user,
+            service="XMLRPC",
+            field="Waived",
+            action="Changed",
+            old=str(self.waived),
+            new=str(waived),
+        )
         self.waived = waived
 
     def is_owner(self, user):
@@ -1595,16 +1712,16 @@ class RecipeSet(TaskBase, ActivityMixin):
 
     def to_xml(self, clone=False, include_enclosing_job=False, **kwargs):
         recipeSet = etree.Element("recipeSet")
-        recipeSet.set('priority', str(self.priority))
+        recipeSet.set("priority", str(self.priority))
         return_node = recipeSet
 
         if not clone:
             # For backwards compatibility, we still use
             # response="ack" and response="nak" in the <recipeSet/> element
             if self.waived:
-                recipeSet.set('response', 'nak')
+                recipeSet.set("response", "nak")
             else:
-                recipeSet.set('response', 'ack')
+                recipeSet.set("response", "ack")
 
         if not clone:
             recipeSet.set("id", "%s" % self.id)
@@ -1614,10 +1731,15 @@ class RecipeSet(TaskBase, ActivityMixin):
 
         if not clone:
             if self.comments:
-                comments = etree.Element('comments')
+                comments = etree.Element("comments")
                 for c in self.comments:
-                    comments.append(E.comment(c.comment, user=c.user.user_name,
-                                              created=c.created.strftime('%Y-%m-%d %H:%M:%S')))
+                    comments.append(
+                        E.comment(
+                            c.comment,
+                            user=c.user.user_name,
+                            created=c.created.strftime("%Y-%m-%d %H:%M:%S"),
+                        )
+                    )
                 recipeSet.append(comments)
 
         if include_enclosing_job:
@@ -1640,11 +1762,12 @@ class RecipeSet(TaskBase, ActivityMixin):
     def allowed_priorities_initial(cls, user):
         if not user:
             return
-        if user.is_admin() or user.has_permission('change_prio'):
+        if user.is_admin() or user.has_permission("change_prio"):
             return [pri for pri in TaskPriority]
         default = TaskPriority.default_priority()
-        return [pri for pri in TaskPriority
-                if TaskPriority.index(pri) < TaskPriority.index(default)]
+        return [
+            pri for pri in TaskPriority if TaskPriority.index(pri) < TaskPriority.index(default)
+        ]
 
     @classmethod
     def by_tag(cls, tag, query=None):
@@ -1669,7 +1792,7 @@ class RecipeSet(TaskBase, ActivityMixin):
 
     @classmethod
     def by_job_id(cls, job_id):
-        queri = RecipeSet.query.outerjoin('job').filter(Job.id == job_id)
+        queri = RecipeSet.query.outerjoin("job").filter(Job.id == job_id)
         return queri
 
     @classmethod
@@ -1683,15 +1806,19 @@ class RecipeSet(TaskBase, ActivityMixin):
         """
         # Previously we used a NOT EXISTS for this but it was too slow because
         # MySQL did not pick the recipe.status index. bz1573081
-        all_recipes = aliased(Recipe, name='all_recipes')
-        matching_recipes = aliased(Recipe, name='matching_recipes')
-        return RecipeSet.query \
-            .join(all_recipes) \
-            .join(matching_recipes,
-                  and_(matching_recipes.recipeset, matching_recipes.status == status)) \
-            .group_by(RecipeSet.id) \
+        all_recipes = aliased(Recipe, name="all_recipes")
+        matching_recipes = aliased(Recipe, name="matching_recipes")
+        return (
+            RecipeSet.query.join(all_recipes)
+            .join(
+                matching_recipes,
+                and_(matching_recipes.recipeset, matching_recipes.status == status),
+            )
+            .group_by(RecipeSet.id)
             .having(
-            func.count(all_recipes.id.distinct()) == func.count(matching_recipes.id.distinct()))
+                func.count(all_recipes.id.distinct()) == func.count(matching_recipes.id.distinct())
+            )
+        )
 
     def cancel(self, msg=None):
         """
@@ -1747,24 +1874,31 @@ class RecipeSet(TaskBase, ActivityMixin):
                 recipe.cleanup()
 
     def machine_recipes_orderby(self, labcontroller):
-        system_count = func.count(System.id).label('count')
-        query = select([Recipe.id, system_count],
-                       from_obj=[Recipe.__table__,
-                                 system_recipe_map,
-                                 System.__table__,
-                                 RecipeSet.__table__,
-                                 LabController.__table__],
-                       whereclause=and_(
-                           Recipe.id == system_recipe_map.c.recipe_id,
-                           System.id == system_recipe_map.c.system_id,
-                           System.lab_controller_id == LabController.id,
-                           RecipeSet.id == Recipe.recipe_set_id,
-                           RecipeSet.id == self.id,
-                           LabController.id == labcontroller.id),
-                       group_by=[Recipe.id],
-                       order_by=system_count)
-        return [MachineRecipe.query.filter_by(id=row[0]).first()
-                for row in session_connection(RecipeSet).execute(query).fetchall()]
+        system_count = func.count(System.id).label("count")
+        query = select(
+            [Recipe.id, system_count],
+            from_obj=[
+                Recipe.__table__,
+                system_recipe_map,
+                System.__table__,
+                RecipeSet.__table__,
+                LabController.__table__,
+            ],
+            whereclause=and_(
+                Recipe.id == system_recipe_map.c.recipe_id,
+                System.id == system_recipe_map.c.system_id,
+                System.lab_controller_id == LabController.id,
+                RecipeSet.id == Recipe.recipe_set_id,
+                RecipeSet.id == self.id,
+                LabController.id == labcontroller.id,
+            ),
+            group_by=[Recipe.id],
+            order_by=system_count,
+        )
+        return [
+            MachineRecipe.query.filter_by(id=row[0]).first()
+            for row in session_connection(RecipeSet).execute(query).fetchall()
+        ]
 
     def task_info(self):
         """
@@ -1787,18 +1921,20 @@ class RecipeSet(TaskBase, ActivityMixin):
     def allowed_priorities(self, user):
         if not user:
             return []
-        if user.is_admin() or user.has_permission('change_prio'):
+        if user.is_admin() or user.has_permission("change_prio"):
             return [pri for pri in TaskPriority]
         elif self.can_change_priority(user):
             # Normal users are only allowed to *reduce* the priority,
             # to prevent unfair queue jumping.
-            return [pri for pri in TaskPriority
-                    if TaskPriority.index(pri) <= TaskPriority.index(self.priority)]
+            return [
+                pri
+                for pri in TaskPriority
+                if TaskPriority.index(pri) <= TaskPriority.index(self.priority)
+            ]
         return []
 
     def clone_link(self):
-        """ return link to clone this recipe
-        """
+        """return link to clone this recipe"""
         return url("/jobs/clone?recipeset_id=%s" % self.id)
 
 
@@ -1806,21 +1942,25 @@ class RecipeReservationRequest(DeclarativeMappedObject):
     """
     Contains a recipe's reservation request if any
     """
-    __tablename__ = 'recipe_reservation'
-    __table_args__ = {'mysql_engine': 'InnoDB'}
+
+    __tablename__ = "recipe_reservation"
+    __table_args__ = {"mysql_engine": "InnoDB"}
 
     id = Column(Integer, primary_key=True)
-    recipe_id = Column(Integer, ForeignKey('recipe.id'), nullable=False)
+    recipe_id = Column(Integer, ForeignKey("recipe.id"), nullable=False)
     duration = Column(Integer, default=86400, nullable=False)
-    when = Column(RecipeReservationCondition.db_type(), nullable=False,
-                  default=RecipeReservationCondition.always)
+    when = Column(
+        RecipeReservationCondition.db_type(),
+        nullable=False,
+        default=RecipeReservationCondition.always,
+    )
 
     def __json__(self):
         return {
-            'id': self.id,
-            'recipe_id': self.recipe_id,
-            'duration': self.duration,
-            'when': str(self.when),
+            "id": self.id,
+            "recipe_id": self.recipe_id,
+            "duration": self.duration,
+            "when": str(self.when),
         }
 
     @classmethod
@@ -1831,10 +1971,10 @@ class RecipeReservationRequest(DeclarativeMappedObject):
         yet.
         """
         return {
-            'id': None,
-            'recipe_id': None,
-            'duration': cls.__table__.c.duration.default.arg,
-            'when': cls.__table__.c.when.default.arg,
+            "id": None,
+            "recipe_id": None,
+            "duration": cls.__table__.c.duration.default.arg,
+            "when": cls.__table__.c.when.default.arg,
         }
 
 
@@ -1844,19 +1984,16 @@ class Recipe(TaskBase, ActivityMixin):
     Also contains what tasks will be executed.
     """
 
-    __tablename__ = 'recipe'
-    __table_args__ = {'mysql_engine': 'InnoDB'}
+    __tablename__ = "recipe"
+    __table_args__ = {"mysql_engine": "InnoDB"}
     id = Column(Integer, primary_key=True)
-    recipe_set_id = Column(Integer, ForeignKey('recipe_set.id'), nullable=False)
-    recipeset = relationship(RecipeSet, back_populates='recipes')
-    distro_tree_id = Column(Integer, ForeignKey('distro_tree.id'))
-    distro_tree = relationship(DistroTree, back_populates='recipes')
-    installation = relationship(Installation, uselist=False,
-                                back_populates='recipe')
-    result = Column(TaskResult.db_type(), nullable=False,
-                    default=TaskResult.new, index=True)
-    status = Column(TaskStatus.db_type(), nullable=False,
-                    default=TaskStatus.new, index=True)
+    recipe_set_id = Column(Integer, ForeignKey("recipe_set.id"), nullable=False)
+    recipeset = relationship(RecipeSet, back_populates="recipes")
+    distro_tree_id = Column(Integer, ForeignKey("distro_tree.id"))
+    distro_tree = relationship(DistroTree, back_populates="recipes")
+    installation = relationship(Installation, uselist=False, back_populates="recipe")
+    result = Column(TaskResult.db_type(), nullable=False, default=TaskResult.new, index=True)
+    status = Column(TaskStatus.db_type(), nullable=False, default=TaskStatus.new, index=True)
     reservation_request = relationship(RecipeReservationRequest, uselist=False)
     start_time = Column(DateTime, index=True)
     finish_time = Column(DateTime)
@@ -1889,33 +2026,34 @@ class Recipe(TaskBase, ActivityMixin):
     _partitions = Column(UnicodeText())
     autopick_random = Column(Boolean, nullable=False, default=False)
     log_server = Column(Unicode(255), index=True)
-    virt_status = Column(RecipeVirtStatus.db_type(), index=True,
-                         nullable=False, default=RecipeVirtStatus.possible)
-    __mapper_args__ = {'polymorphic_on': type, 'polymorphic_identity': 'recipe'}
-    resource = relationship('RecipeResource', uselist=False, back_populates='recipe')
-    watchdog = relationship(Watchdog, uselist=False,
-                            cascade='all, delete, delete-orphan',
-                            overlaps='recipe')
-    systems = relationship(System, secondary=system_recipe_map,
-                           back_populates='queued_recipes')
-    dyn_systems = dynamic_loader(System, secondary=system_recipe_map,
-                                 overlaps='systems,queued_recipes,dyn_queued_recipes')
-    tasks = relationship('RecipeTask', back_populates='recipe')
-    dyn_tasks = relationship('RecipeTask', lazy='dynamic',
-                             overlaps='tasks,recipe')
-    tags = relationship('RecipeTag', secondary=recipe_tag_map,
-                        back_populates='recipes')
-    repos = relationship('RecipeRepo')
-    rpms = relationship('RecipeRpm', back_populates='recipe')
-    logs = relationship(LogRecipe, back_populates='parent', cascade='all, delete-orphan')
-    custom_packages = relationship(TaskPackage,
-                                   secondary=task_packages_custom_map)
-    ks_appends = relationship('RecipeKSAppend')
+    virt_status = Column(
+        RecipeVirtStatus.db_type(), index=True, nullable=False, default=RecipeVirtStatus.possible
+    )
+    __mapper_args__ = {"polymorphic_on": type, "polymorphic_identity": "recipe"}
+    resource = relationship("RecipeResource", uselist=False, back_populates="recipe")
+    watchdog = relationship(
+        Watchdog, uselist=False, cascade="all, delete, delete-orphan", overlaps="recipe"
+    )
+    systems = relationship(System, secondary=system_recipe_map, back_populates="queued_recipes")
+    dyn_systems = dynamic_loader(
+        System, secondary=system_recipe_map, overlaps="systems,queued_recipes,dyn_queued_recipes"
+    )
+    tasks = relationship("RecipeTask", back_populates="recipe")
+    dyn_tasks = relationship("RecipeTask", lazy="dynamic", overlaps="tasks,recipe")
+    tags = relationship("RecipeTag", secondary=recipe_tag_map, back_populates="recipes")
+    repos = relationship("RecipeRepo")
+    rpms = relationship("RecipeRpm", back_populates="recipe")
+    logs = relationship(LogRecipe, back_populates="parent", cascade="all, delete-orphan")
+    custom_packages = relationship(TaskPackage, secondary=task_packages_custom_map)
+    ks_appends = relationship("RecipeKSAppend")
 
-    stop_types = ['abort', 'cancel']
-    activity = relationship(RecipeActivity, back_populates='object',
-                            cascade='all, delete-orphan',
-                            order_by=[RecipeActivity.created.desc(), RecipeActivity.id.desc()])
+    stop_types = ["abort", "cancel"]
+    activity = relationship(
+        RecipeActivity,
+        back_populates="object",
+        cascade="all, delete-orphan",
+        order_by=[RecipeActivity.created.desc(), RecipeActivity.id.desc()],
+    )
     activity_type = RecipeActivity
 
     def __init__(self, ttasks=0):
@@ -1926,9 +2064,10 @@ class Recipe(TaskBase, ActivityMixin):
         if self.recipeset.job.group:
             group_pw = self.recipeset.job.group.root_password
             if group_pw:
-                if len(group_pw.split('$')) != 4:
-                    salt = ''.join(random.choice(string.digits + string.ascii_letters)
-                                   for i in range(8))
+                if len(group_pw.split("$")) != 4:
+                    salt = "".join(
+                        random.choice(string.digits + string.ascii_letters) for i in range(8)
+                    )
                     return crypt.crypt(group_pw, "$1$%s$" % salt)
                 else:
                     return group_pw
@@ -1937,11 +2076,11 @@ class Recipe(TaskBase, ActivityMixin):
 
     @property
     def harnesspath(self):
-        return get('basepath.harness')
+        return get("basepath.harness")
 
     @property
     def repopath(self):
-        return get('basepath.repos')
+        return get("basepath.repos")
 
     def is_owner(self, user):
         return self.recipeset.job.owner == user
@@ -1953,8 +2092,7 @@ class Recipe(TaskBase, ActivityMixin):
         return False
 
     def clone_link(self):
-        """ return link to clone this recipe
-        """
+        """return link to clone this recipe"""
         return url("/jobs/clone?recipeset_id=%s" % self.recipeset.id)
 
     def filepath(self):
@@ -1962,9 +2100,13 @@ class Recipe(TaskBase, ActivityMixin):
         Return file path for this recipe
         """
         job = self.recipeset.job
-        return "%s/%02d/%s/%s/%s" % (self.recipeset.queue_time.year,
-                                     self.recipeset.queue_time.month,
-                                     job.id // Log.MAX_ENTRIES_PER_DIRECTORY, job.id, self.id)
+        return "%s/%02d/%s/%s/%s" % (
+            self.recipeset.queue_time.year,
+            self.recipeset.queue_time.month,
+            job.id // Log.MAX_ENTRIES_PER_DIRECTORY,
+            job.id,
+            self.id,
+        )
 
     filepath = property(filepath)
 
@@ -1990,20 +2132,26 @@ class Recipe(TaskBase, ActivityMixin):
         # Delete all the task result rows as well.
         # We need to delete the logs first because of the foreign key constraint.
         session.flush()
-        task_ids = [task_id for task_id, in
-                    session.query(RecipeTask.id).filter(RecipeTask.recipe_id == self.id)]
+        task_ids = [
+            task_id
+            for (task_id,) in session.query(RecipeTask.id).filter(RecipeTask.recipe_id == self.id)
+        ]
         if task_ids:
-            query = delete(RecipeTaskResult.__table__) \
-                .where(RecipeTaskResult.recipe_task_id.in_(task_ids))
+            query = delete(RecipeTaskResult.__table__).where(
+                RecipeTaskResult.recipe_task_id.in_(task_ids)
+            )
             session_connection(RecipeTaskResult).execute(query)
 
     def task_repo(self):
-        return ('beaker-tasks', absolute_url('/repos/%s' % self.id,
-                                             scheme='http',
-                                             labdomain=True,
-                                             webpath=False,
-                                             )
-                )
+        return (
+            "beaker-tasks",
+            absolute_url(
+                "/repos/%s" % self.id,
+                scheme="http",
+                labdomain=True,
+                webpath=False,
+            ),
+        )
 
     def harness_repo(self):
         """
@@ -2011,30 +2159,30 @@ class Recipe(TaskBase, ActivityMixin):
         """
         osmajor = self.installation.osmajor
         if os.path.exists("%s/%s" % (self.harnesspath, osmajor)):
-            return ('beaker-harness',
-                    absolute_url('/harness/%s/' %
-                                 osmajor,
-                                 scheme='http',
-                                 labdomain=True,
-                                 webpath=False,
-                                 )
-                    )
+            return (
+                "beaker-harness",
+                absolute_url(
+                    "/harness/%s/" % osmajor,
+                    scheme="http",
+                    labdomain=True,
+                    webpath=False,
+                ),
+            )
 
     def generated_install_options(self):
         ks_meta = {
-            'customrepos': [dict(repo_id=r.name, path=r.url) for r in self.repos],
-            'taskrepo': '%s,%s' % self.task_repo(),
-            'partitions': self.partitionsKSMeta,
+            "customrepos": [dict(repo_id=r.name, path=r.url) for r in self.repos],
+            "taskrepo": "%s,%s" % self.task_repo(),
+            "partitions": self.partitionsKSMeta,
         }
 
         harness_repo = self.harness_repo()
         if harness_repo:
-            ks_meta['harnessrepo'] = '%s,%s' % harness_repo
+            ks_meta["harnessrepo"] = "%s,%s" % harness_repo
 
         return InstallOptions(ks_meta, {}, {})
 
-    def to_xml(self, clone=False, include_enclosing_job=True,
-               include_logs=True, **kwargs):
+    def to_xml(self, clone=False, include_enclosing_job=True, include_logs=True, **kwargs):
         recipe = etree.Element(self.xml_element_name)
         if not clone:
             recipe.set("id", "%s" % self.id)
@@ -2043,22 +2191,24 @@ class Recipe(TaskBase, ActivityMixin):
         autopick = etree.Element("autopick")
         autopick.set("random", "%s" % str(self.autopick_random).lower())
         recipe.append(autopick)
-        recipe.set("whiteboard", "%s" % self.whiteboard and self.whiteboard or '')
-        recipe.set("role", "%s" % self.role and self.role or 'RECIPE_MEMBERS')
+        recipe.set("whiteboard", "%s" % self.whiteboard and self.whiteboard or "")
+        recipe.set("role", "%s" % self.role and self.role or "RECIPE_MEMBERS")
         if self.kickstart:
             kickstart = etree.Element("kickstart")
-            kickstart.text = etree.CDATA('%s' % self.kickstart)
+            kickstart.text = etree.CDATA("%s" % self.kickstart)
             recipe.append(kickstart)
         if self.installation and self.installation.rendered_kickstart and not clone:
-            recipe.set('kickstart_url', self.installation.rendered_kickstart.link)
-        recipe.set("ks_meta", "%s" % self.ks_meta and self.ks_meta or '')
-        recipe.set("kernel_options", "%s" % self.kernel_options and self.kernel_options or '')
-        recipe.set("kernel_options_post",
-                   "%s" % self.kernel_options_post and self.kernel_options_post or '')
+            recipe.set("kickstart_url", self.installation.rendered_kickstart.link)
+        recipe.set("ks_meta", "%s" % self.ks_meta and self.ks_meta or "")
+        recipe.set("kernel_options", "%s" % self.kernel_options and self.kernel_options or "")
+        recipe.set(
+            "kernel_options_post",
+            "%s" % self.kernel_options_post and self.kernel_options_post or "",
+        )
         if self.start_time and not clone:
-            recipe.set('start_time', str(self.start_time))
+            recipe.set("start_time", str(self.start_time))
         if self.finish_time and not clone:
-            recipe.set('finish_time', str(self.finish_time))
+            recipe.set("finish_time", str(self.finish_time))
         if self.duration and not clone:
             recipe.set("duration", "%s" % self.duration)
         if self.result and not clone:
@@ -2084,20 +2234,23 @@ class Recipe(TaskBase, ActivityMixin):
         if self.resource and self.resource.fqdn and not clone:
             recipe.set("system", "%s" % self.resource.fqdn)
         if not clone:
-            installation = etree.Element('installation')
+            installation = etree.Element("installation")
             if self.installation:
                 if self.installation.install_started:
-                    installation.set('install_started',
-                                     self.installation.install_started.strftime(
-                                         '%Y-%m-%d %H:%M:%S'))
+                    installation.set(
+                        "install_started",
+                        self.installation.install_started.strftime("%Y-%m-%d %H:%M:%S"),
+                    )
                 if self.installation.install_finished:
-                    installation.set('install_finished',
-                                     self.installation.install_finished.strftime(
-                                         '%Y-%m-%d %H:%M:%S'))
+                    installation.set(
+                        "install_finished",
+                        self.installation.install_finished.strftime("%Y-%m-%d %H:%M:%S"),
+                    )
                 if self.installation.postinstall_finished:
-                    installation.set('postinstall_finished',
-                                     self.installation.postinstall_finished.strftime(
-                                         '%Y-%m-%d %H:%M:%S'))
+                    installation.set(
+                        "postinstall_finished",
+                        self.installation.postinstall_finished.strftime("%Y-%m-%d %H:%M:%S"),
+                    )
             recipe.append(installation)
         packages = etree.Element("packages")
         if self.custom_packages:
@@ -2131,15 +2284,15 @@ class Recipe(TaskBase, ActivityMixin):
         recipe.append(hrs)
         recipe.append(prs)
         if not clone and include_logs:
-            logs = etree.Element('logs')
+            logs = etree.Element("logs")
             logs.extend([log.to_xml() for log in self.logs])
             recipe.append(logs)
         for t in self.tasks:
             recipe.append(t.to_xml(clone=clone, include_logs=include_logs, **kwargs))
         if self.reservation_request:
             reservesys = etree.Element("reservesys")
-            reservesys.set('duration', str(self.reservation_request.duration))
-            reservesys.set('when', str(self.reservation_request.when))
+            reservesys.set("duration", str(self.reservation_request.duration))
+            reservesys.set("when", str(self.reservation_request.when))
             recipe.append(reservesys)
         if include_enclosing_job:
             recipe = self._add_to_job_element(recipe, clone)
@@ -2151,7 +2304,7 @@ class Recipe(TaskBase, ActivityMixin):
         job = etree.Element("job")
         if not clone:
             job.set("owner", "%s" % self.recipeset.job.owner.email_address)
-        job.append(node("whiteboard", self.recipeset.job.whiteboard or ''))
+        job.append(node("whiteboard", self.recipeset.job.whiteboard or ""))
         job.append(recipeSet)
         return job
 
@@ -2165,12 +2318,16 @@ class Recipe(TaskBase, ActivityMixin):
 
     @property
     def task_requirements(self):
-        """ return all packages required by tasks
-        """
-        return (TaskPackage.query
-                .select_from(RecipeTask).join(Task).join(Task.required)
-                .filter(RecipeTask.recipe == self)
-                .order_by(TaskPackage.package).distinct().all())
+        """return all packages required by tasks"""
+        return (
+            TaskPackage.query.select_from(RecipeTask)
+            .join(Task)
+            .join(Task.required)
+            .filter(RecipeTask.recipe == self)
+            .order_by(TaskPackage.package)
+            .distinct()
+            .all()
+        )
 
     def _get_arch(self):
         if self.installation:
@@ -2183,14 +2340,16 @@ class Recipe(TaskBase, ActivityMixin):
         try:
             hrs = etree.fromstring(self._host_requires)
         except ValueError:
-            hrs = etree.Element('hostRequires')
+            hrs = etree.Element("hostRequires")
 
         # If no system_type or system/type is not specified then add default value
-        if (not hrs.findall('.//system_type')
-                and not hrs.findall('.//system/type')
-                and not hrs.get('force')):
-            system_type = etree.Element('system_type')
-            system_type.set('value', str(self.systemtype))
+        if (
+            not hrs.findall(".//system_type")
+            and not hrs.findall(".//system/type")
+            and not hrs.get("force")
+        ):
+            system_type = etree.Element("system_type")
+            system_type.set("value", str(self.systemtype))
             hrs.append(system_type)
 
         return etree.tostring(hrs, encoding=str)
@@ -2201,7 +2360,7 @@ class Recipe(TaskBase, ActivityMixin):
 
     @property
     def partitions(self):
-        """ get _partitions """
+        """get _partitions"""
         try:
             prs = etree.fromstring(self._partitions)
         except ValueError:
@@ -2210,11 +2369,11 @@ class Recipe(TaskBase, ActivityMixin):
 
     @partitions.setter
     def partitions(self, value):
-        """ set _partitions """
+        """set _partitions"""
         self._partitions = value
 
     def _parse_partitions(self):
-        """ Parse partitions xml """
+        """Parse partitions xml"""
         partitions = []
         try:
             prs = xml.dom.minidom.parseString(self.partitions)
@@ -2223,10 +2382,10 @@ class Recipe(TaskBase, ActivityMixin):
         except xml.parsers.expat.ExpatError:
             prs = xmldoc.createElement("partitions")
         for partition in prs.getElementsByTagName("partition"):
-            fs = partition.getAttribute('fs')
-            name = partition.getAttribute('name')
-            type = partition.getAttribute('type') or 'part'
-            size = partition.getAttribute('size') or '5'
+            fs = partition.getAttribute("fs")
+            name = partition.getAttribute("name")
+            type = partition.getAttribute("type") or "part"
+            size = partition.getAttribute("size") or "5"
             if fs:
                 partitions.append(dict(name=name, type=type, size=size, fs=fs))
             else:
@@ -2234,17 +2393,19 @@ class Recipe(TaskBase, ActivityMixin):
         return partitions
 
     def _partitionsKSMeta(self):
-        """ Add partitions into ks_meta variable which cobbler will understand """
+        """Add partitions into ks_meta variable which cobbler will understand"""
         partitions = []
         for partition in self._parse_partitions():
-            if partition.get('fs'):
-                partitions.append('%s:%s:%s:%s' % (partition['name'],
-                                                   partition['type'], partition['size'],
-                                                   partition['fs']))
+            if partition.get("fs"):
+                partitions.append(
+                    "%s:%s:%s:%s"
+                    % (partition["name"], partition["type"], partition["size"], partition["fs"])
+                )
             else:
-                partitions.append('%s:%s:%s' % (partition['name'],
-                                                partition['type'], partition['size']))
-        return ';'.join(partitions)
+                partitions.append(
+                    "%s:%s:%s" % (partition["name"], partition["type"], partition["size"])
+                )
+        return ";".join(partitions)
 
     partitionsKSMeta = property(_partitionsKSMeta)
 
@@ -2289,7 +2450,7 @@ class Recipe(TaskBase, ActivityMixin):
         """
         Done with Repo, destroy it.
         """
-        directory = '%s/%s' % (self.repopath, self.id)
+        directory = "%s/%s" % (self.repopath, self.id)
         if os.path.isdir(directory):
             try:
                 shutil.rmtree(directory)
@@ -2369,11 +2530,13 @@ class Recipe(TaskBase, ActivityMixin):
         max_result = TaskResult.min()
         min_status = TaskStatus.max()
 
-        if self.installation \
-                and (self.installation.rebooted or self.installation.install_started) \
-                and not self.installation.postinstall_finished \
-                and not self.first_task.start_time \
-                and not self.first_task.is_finished():
+        if (
+            self.installation
+            and (self.installation.rebooted or self.installation.install_started)
+            and not self.installation.postinstall_finished
+            and not self.first_task.start_time
+            and not self.first_task.is_finished()
+        ):
             min_status = TaskStatus.installing
 
         # I think this loop could be replaced with some sql which would be more efficient.
@@ -2398,12 +2561,15 @@ class Recipe(TaskBase, ActivityMixin):
             min_status = self._fix_zombie_tasks()
 
         if min_status.finished and min_status != TaskStatus.cancelled:
-            if (self.status in [TaskStatus.installing, TaskStatus.waiting, TaskStatus.running]
-                    and self._should_reserve(min_status, max_result)):
+            if self.status in [
+                TaskStatus.installing,
+                TaskStatus.waiting,
+                TaskStatus.running,
+            ] and self._should_reserve(min_status, max_result):
                 min_status = TaskStatus.reserved
                 self.extend(self.reservation_request.duration)
                 mail.reservesys_notify(self)
-                log.debug('%s moved to Reserved', self.t_id)
+                log.debug("%s moved to Reserved", self.t_id)
             elif self.status == TaskStatus.reserved and self.status_watchdog() > 0:
                 min_status = TaskStatus.reserved
 
@@ -2411,8 +2577,7 @@ class Recipe(TaskBase, ActivityMixin):
         self.result = max_result
 
         # Record the start of this Recipe.
-        if not self.start_time \
-                and self.status in [TaskStatus.installing, TaskStatus.running]:
+        if not self.start_time and self.status in [TaskStatus.installing, TaskStatus.running]:
             if self.installation.rebooted:
                 self.start_time = self.installation.rebooted
             elif self.installation.install_started:  # in case of manual reboot
@@ -2430,27 +2595,28 @@ class Recipe(TaskBase, ActivityMixin):
             send_scheduler_update(self)
 
         if status_changed and self.is_finished():
-            metrics.increment('counters.recipes_%s' % self.status.name)
-            if self.is_suspiciously_aborted and \
-                    getattr(self.resource, 'system', None) and self.distro_tree and \
-                    get('beaker.reliable_distro_tag', None) in self.distro_tree.distro.tags:
+            metrics.increment("counters.recipes_%s" % self.status.name)
+            if (
+                self.is_suspiciously_aborted
+                and getattr(self.resource, "system", None)
+                and self.distro_tree
+                and get("beaker.reliable_distro_tag", None) in self.distro_tree.distro.tags
+            ):
                 self.resource.system.suspicious_abort()
 
         if self.is_finished():
             # If we have any guests which haven't started, kill them now
             # because there is no way they can ever start.
-            for guest in getattr(self, 'guests', []):
-                if (not guest.is_finished() and
-                        guest.watchdog and not guest.watchdog.kill_time):
-                    guest.abort(msg='Aborted: host %s finished but guest never started'
-                                    % self.t_id)
+            for guest in getattr(self, "guests", []):
+                if not guest.is_finished() and guest.watchdog and not guest.watchdog.kill_time:
+                    guest.abort(msg="Aborted: host %s finished but guest never started" % self.t_id)
 
     def _fix_zombie_tasks(self):
         # It's not possible to get into this state in recent version of Beaker,
         # but very old recipes may be finished while still having tasks that
         # are running. We don't want to restart the recipe though, so we need
         # to kill the zombie tasks.
-        log.debug('Fixing zombie tasks in %s', self.t_id)
+        log.debug("Fixing zombie tasks in %s", self.t_id)
         assert self.is_finished()
         assert not self.watchdog
         for task in self.tasks:
@@ -2465,58 +2631,72 @@ class Recipe(TaskBase, ActivityMixin):
         if when == RecipeReservationCondition.always:
             return True
         elif when == RecipeReservationCondition.onabort:
-            return (status == TaskStatus.aborted)
+            return status == TaskStatus.aborted
         elif when == RecipeReservationCondition.onfail:
-            return (status == TaskStatus.aborted or result == TaskResult.fail)
+            return status == TaskStatus.aborted or result == TaskResult.fail
         elif when == RecipeReservationCondition.onwarn:
-            return (status == TaskStatus.aborted or result == TaskResult.fail
-                    or result == TaskResult.warn)
+            return (
+                status == TaskStatus.aborted
+                or result == TaskResult.fail
+                or result == TaskResult.warn
+            )
 
     def reduced_install_options(self):
         sources = []
-        sources.append(install_options_for_distro(
-            self.installation.osmajor,
-            self.installation.osminor,
-            self.installation.variant,
-            self.installation.arch))
+        sources.append(
+            install_options_for_distro(
+                self.installation.osmajor,
+                self.installation.osminor,
+                self.installation.variant,
+                self.installation.arch,
+            )
+        )
         if self.distro_tree:
             sources.append(self.distro_tree.install_options())
         if self.resource:
-            sources.extend(self.resource.install_options(arch=self.installation.arch,
-                                                         osmajor=self.installation.osmajor,
-                                                         osminor=self.installation.osminor))
+            sources.extend(
+                self.resource.install_options(
+                    arch=self.installation.arch,
+                    osmajor=self.installation.osmajor,
+                    osminor=self.installation.osminor,
+                )
+            )
         sources.append(self.generated_install_options())
-        sources.append(InstallOptions.from_strings(self.ks_meta,
-                                                   self.kernel_options, self.kernel_options_post))
+        sources.append(
+            InstallOptions.from_strings(self.ks_meta, self.kernel_options, self.kernel_options_post)
+        )
         return InstallOptions.reduce(sources)
 
     def provision(self):
         from bkr.server.kickstart import generate_kickstart
+
         install_options = self.reduced_install_options()
         if self.distro_tree:
             self.installation.tree_url = self.distro_tree.url_in_lab(
                 lab_controller=self.recipeset.lab_controller,
-                scheme=install_options.ks_meta.get('method', None))
+                scheme=install_options.ks_meta.get("method", None),
+            )
             by_kernel = ImageType.kernel
             by_initrd = ImageType.initrd
-            if getattr(self.resource, 'system', None) and self.resource.system.kernel_type:
+            if getattr(self.resource, "system", None) and self.resource.system.kernel_type:
                 if self.resource.system.kernel_type.uboot:
                     by_kernel = ImageType.uimage
                     by_initrd = ImageType.uinitrd
                 kernel_type = self.resource.system.kernel_type
             else:
-                kernel_type = KernelType.by_name('default')
+                kernel_type = KernelType.by_name("default")
             self.installation.kernel_path = self.distro_tree.image_by_type(
-                by_kernel, kernel_type).path
+                by_kernel, kernel_type
+            ).path
             self.installation.initrd_path = self.distro_tree.image_by_type(
-                by_initrd, kernel_type).path
+                by_initrd, kernel_type
+            ).path
 
-            if 'no_default_harness_repo' not in install_options.ks_meta \
-                    and not self.harness_repo():
-                raise ValueError('Failed to find repo for harness')
-        ks_keyword = install_options.ks_meta.get('ks_keyword', 'inst.ks')
+            if "no_default_harness_repo" not in install_options.ks_meta and not self.harness_repo():
+                raise ValueError("Failed to find repo for harness")
+        ks_keyword = install_options.ks_meta.get("ks_keyword", "inst.ks")
         # Use only user input for kickstart
-        no_ks_template = 'no_ks_template' in install_options.ks_meta
+        no_ks_template = "no_ks_template" in install_options.ks_meta
         ks_appends = None
 
         if ks_keyword in install_options.kernel_options:
@@ -2527,13 +2707,13 @@ class Recipe(TaskBase, ActivityMixin):
                 # add in cobbler packages snippet...
                 packages_slot = 0
                 nopackages = True
-                for line in self.kickstart.split('\n'):
+                for line in self.kickstart.split("\n"):
                     # Add the length of line + newline
                     packages_slot += len(line) + 1
-                    if line.find('%packages') == 0:
+                    if line.find("%packages") == 0:
                         nopackages = False
                         break
-                beforepackages = self.kickstart[:packages_slot - 1]
+                beforepackages = self.kickstart[: packages_slot - 1]
                 afterpackages = self.kickstart[packages_slot:]
                 # if no %packages section then add it
                 if nopackages:
@@ -2555,21 +2735,23 @@ class Recipe(TaskBase, ActivityMixin):
 {%% snippet 'postinstall_done' %%}
                 """
                 kickstart = kicktemplate % dict(
-                    beforepackages=beforepackages,
-                    afterpackages=afterpackages)
+                    beforepackages=beforepackages, afterpackages=afterpackages
+                )
             elif self.kickstart:
                 kickstart = self.kickstart
             else:
                 kickstart = None
                 ks_appends = [ks_append.ks_append for ks_append in self.ks_appends]
-            rendered_kickstart = generate_kickstart(install_options=install_options,
-                                                    distro_tree=self.distro_tree,
-                                                    system=getattr(self.resource, 'system', None),
-                                                    user=self.recipeset.job.owner,
-                                                    recipe=self,
-                                                    ks_appends=ks_appends,
-                                                    kickstart=kickstart,
-                                                    no_template=no_ks_template)
+            rendered_kickstart = generate_kickstart(
+                install_options=install_options,
+                distro_tree=self.distro_tree,
+                system=getattr(self.resource, "system", None),
+                user=self.recipeset.job.owner,
+                recipe=self,
+                ks_appends=ks_appends,
+                kickstart=kickstart,
+                no_template=no_ks_template,
+            )
             install_options.kernel_options[ks_keyword] = rendered_kickstart.link
 
         self.installation.kernel_options = install_options.kernel_options_str
@@ -2577,17 +2759,24 @@ class Recipe(TaskBase, ActivityMixin):
 
         if isinstance(self.resource, SystemResource):
             self.installation.system = self.resource.system
-            self.resource.system.configure_netboot(installation=self.installation,
-                                                   service='Scheduler')
-            self.resource.system.action_power(action='reboot',
-                                              installation=self.installation, service='Scheduler')
-            self.resource.system.record_activity(user=self.recipeset.job.owner,
-                                                 service='Scheduler', action='Provision',
-                                                 field='Distro Tree', old='',
-                                                 new=str(self.distro_tree))
+            self.resource.system.configure_netboot(
+                installation=self.installation, service="Scheduler"
+            )
+            self.resource.system.action_power(
+                action="reboot", installation=self.installation, service="Scheduler"
+            )
+            self.resource.system.record_activity(
+                user=self.recipeset.job.owner,
+                service="Scheduler",
+                action="Provision",
+                field="Distro Tree",
+                old="",
+                new=str(self.distro_tree),
+            )
         elif isinstance(self.resource, VirtResource):
             # Delayed import to avoid circular dependency
             from bkr.server import dynamic_virt
+
             manager = dynamic_virt.VirtManager(self.recipeset.job.owner)
             manager.start_vm(self.resource.instance_id)
             self.installation.rebooted = datetime.utcnow()
@@ -2609,17 +2798,16 @@ class Recipe(TaskBase, ActivityMixin):
         # self.systems = []
         # but that triggers a SELECT of all the rows
         # and then a DELETE of each one indvidually. This is faster.
-        query = delete(system_recipe_map) \
-            .where(system_recipe_map.c.recipe_id == self.id)
+        query = delete(system_recipe_map).where(system_recipe_map.c.recipe_id == self.id)
         session_connection(self.__class__).execute(query)
-        session.expire(self, ['systems'])
+        session.expire(self, ["systems"])
 
     def task_info(self):
         """
         Method for exporting Recipe status for TaskWatcher
         """
         if self.resource:
-            worker = {'name': self.resource.fqdn}
+            worker = {"name": self.resource.fqdn}
         else:
             worker = None
         return dict(
@@ -2641,12 +2829,11 @@ class Recipe(TaskBase, ActivityMixin):
         Extend the watchdog by kill_time seconds
         """
         if not self.watchdog:
-            raise BX('No watchdog exists for recipe %s' % self.id)
+            raise BX("No watchdog exists for recipe %s" % self.id)
         if not isinstance(kill_time, numbers.Number):
-            raise TypeError('Pass number of seconds to extend the watchdog by')
+            raise TypeError("Pass number of seconds to extend the watchdog by")
         if kill_time:
-            self.watchdog.kill_time = datetime.utcnow() + timedelta(
-                seconds=kill_time)
+            self.watchdog.kill_time = datetime.utcnow() + timedelta(seconds=kill_time)
         else:
             # kill_time of zero is a special case, it means someone wants to
             # end the recipe right now.
@@ -2683,22 +2870,24 @@ class Recipe(TaskBase, ActivityMixin):
         """
         # Get all the logs from log_* tables directly to avoid doing N database
         # queries for N results on large recipes.
-        recipe_logs = LogRecipe.query \
-            .filter(LogRecipe.recipe_id == self.id)
-        recipe_task_logs = LogRecipeTask.query \
-            .join(LogRecipeTask.parent) \
-            .join(RecipeTask.recipe) \
+        recipe_logs = LogRecipe.query.filter(LogRecipe.recipe_id == self.id)
+        recipe_task_logs = (
+            LogRecipeTask.query.join(LogRecipeTask.parent)
+            .join(RecipeTask.recipe)
             .filter(Recipe.id == self.id)
+        )
         if load_parent:
             recipe_task_logs = recipe_task_logs.options(contains_eager(LogRecipeTask.parent))
-        recipe_task_result_logs = LogRecipeTaskResult.query \
-            .join(LogRecipeTaskResult.parent) \
-            .join(RecipeTaskResult.recipetask) \
-            .join(RecipeTask.recipe) \
+        recipe_task_result_logs = (
+            LogRecipeTaskResult.query.join(LogRecipeTaskResult.parent)
+            .join(RecipeTaskResult.recipetask)
+            .join(RecipeTask.recipe)
             .filter(Recipe.id == self.id)
+        )
         if load_parent:
-            recipe_task_result_logs = recipe_task_result_logs \
-                .options(contains_eager(LogRecipeTaskResult.parent))
+            recipe_task_result_logs = recipe_task_result_logs.options(
+                contains_eager(LogRecipeTaskResult.parent)
+            )
         return chain(recipe_logs, recipe_task_logs, recipe_task_result_logs)
 
     def peer_roles(self):
@@ -2726,9 +2915,11 @@ class Recipe(TaskBase, ActivityMixin):
         # it's implicit based on insertion order which is then reflected in the
         # id ordering. So the ordinal position of this recipe is really the
         # number of recipes in the job with a lower id than this one, plus 1.
-        recipes_before_self = Recipe.query.join(RecipeSet) \
-            .filter(RecipeSet.job == self.recipeset.job) \
+        recipes_before_self = (
+            Recipe.query.join(RecipeSet)
+            .filter(RecipeSet.job == self.recipeset.job)
             .filter(Recipe.id < self.id)
+        )
         return recipes_before_self.with_entities(func.count(Recipe.id)).scalar() + 1
 
     @property
@@ -2738,7 +2929,7 @@ class Recipe(TaskBase, ActivityMixin):
     @property
     def href(self):
         """Returns a relative URL for recipe's page."""
-        return urllib.parse.quote('/recipes/%s' % self.id)
+        return urllib.parse.quote("/recipes/%s" % self.id)
 
     def can_edit(self, user=None):
         """Returns True iff the given user can edit this recipe"""
@@ -2746,9 +2937,12 @@ class Recipe(TaskBase, ActivityMixin):
 
     def can_update_reservation_request(self, user=None):
         """Returns True iff the given user can update the reservation request"""
-        return self.can_edit(user) and self.status not in (TaskStatus.completed,
-                                                           TaskStatus.cancelled, TaskStatus.aborted,
-                                                           TaskStatus.reserved)
+        return self.can_edit(user) and self.status not in (
+            TaskStatus.completed,
+            TaskStatus.cancelled,
+            TaskStatus.aborted,
+            TaskStatus.reserved,
+        )
 
     def can_comment(self, user):
         """Returns True iff the given user can comment on this recipe."""
@@ -2756,20 +2950,26 @@ class Recipe(TaskBase, ActivityMixin):
 
     def get_reviewed_state(self, user):
         if user is None:
-            raise RuntimeError('Cannot get reviewed state for anonymous')
+            raise RuntimeError("Cannot get reviewed state for anonymous")
         # Delayed import to avoid circular dependency
         from bkr.server.model import RecipeReviewedState
-        rrs = session.object_session(self).query(RecipeReviewedState).filter_by(
-            recipe_id=self.id, user_id=user.user_id).first()
+
+        rrs = (
+            session.object_session(self)
+            .query(RecipeReviewedState)
+            .filter_by(recipe_id=self.id, user_id=user.user_id)
+            .first()
+        )
         if rrs is not None:
             return rrs.reviewed
         return False
 
     def set_reviewed_state(self, user, reviewed):
         if user is None:
-            raise RuntimeError('Cannot set reviewed state for anonymous')
+            raise RuntimeError("Cannot set reviewed state for anonymous")
         # Delayed import to avoid circular dependency
         from bkr.server.model import RecipeReviewedState
+
         RecipeReviewedState.lazy_create(recipe=self, user=user, reviewed=reviewed)
 
     def initial_watchdog(self):
@@ -2784,79 +2984,81 @@ class Recipe(TaskBase, ActivityMixin):
 
     def to_json(self, include_recipeset=False, include_tasks=True, include_results=True):
         data = self.minimal_json_content()
-        data.update({
-            'distro_tree': self.distro_tree,
-            'installation': self.installation,
-            'ks_meta': self.ks_meta,
-            'kernel_options': self.kernel_options,
-            'kernel_options_post': self.kernel_options_post,
-            'packages': [package.package for package in self.custom_packages],
-            'ks_appends': [ks_append.ks_append for ks_append in self.ks_appends],
-            'repos': [{'name': repo.name, 'url': repo.url} for repo in self.repos],
-            'partitions': self._parse_partitions(),
-            'logs': self.logs,
-            'possible_systems': [{'fqdn': system.fqdn} for system in self.systems],
-            'clone_href': self.clone_link(),
-            'position_in_job': self.position_in_job,
-            # for backwards compatibility only:
-            'recipe_id': self.id,
-            'job_id': self.recipeset.job.t_id,
-        })
+        data.update(
+            {
+                "distro_tree": self.distro_tree,
+                "installation": self.installation,
+                "ks_meta": self.ks_meta,
+                "kernel_options": self.kernel_options,
+                "kernel_options_post": self.kernel_options_post,
+                "packages": [package.package for package in self.custom_packages],
+                "ks_appends": [ks_append.ks_append for ks_append in self.ks_appends],
+                "repos": [{"name": repo.name, "url": repo.url} for repo in self.repos],
+                "partitions": self._parse_partitions(),
+                "logs": self.logs,
+                "possible_systems": [{"fqdn": system.fqdn} for system in self.systems],
+                "clone_href": self.clone_link(),
+                "position_in_job": self.position_in_job,
+                # for backwards compatibility only:
+                "recipe_id": self.id,
+                "job_id": self.recipeset.job.t_id,
+            }
+        )
         # watchdog may not have kill time.
         if self.watchdog and self.watchdog.kill_time:
-            data['time_remaining_seconds'] = int(self.time_remaining.total_seconds())
+            data["time_remaining_seconds"] = int(self.time_remaining.total_seconds())
         else:
-            data['time_remaining_seconds'] = None
+            data["time_remaining_seconds"] = None
         if self.reservation_request:
-            data['reservation_request'] = self.reservation_request.__json__()
+            data["reservation_request"] = self.reservation_request.__json__()
         else:
-            data['reservation_request'] = RecipeReservationRequest.empty_json()
+            data["reservation_request"] = RecipeReservationRequest.empty_json()
         if self.is_finished() and not self.recipeset.is_finished():
-            data['reservation_held_by_recipes'] = \
-                [{'id': recipe.id, 't_id': recipe.t_id, 'whiteboard': recipe.whiteboard}
-                 for recipe in self.recipeset.recipes if not recipe.is_finished()]
+            data["reservation_held_by_recipes"] = [
+                {"id": recipe.id, "t_id": recipe.t_id, "whiteboard": recipe.whiteboard}
+                for recipe in self.recipeset.recipes
+                if not recipe.is_finished()
+            ]
         else:
-            data['reservation_held_by_recipes'] = []
+            data["reservation_held_by_recipes"] = []
         if identity.current.user:
             u = identity.current.user
-            data['can_edit'] = self.can_edit(u)
-            data['can_set_reviewed_state'] = True
-            data['can_update_reservation_request'] = self.can_update_reservation_request(u)
-            data['can_comment'] = self.can_comment(u)
-            data['reviewed'] = self.get_reviewed_state(u)
+            data["can_edit"] = self.can_edit(u)
+            data["can_set_reviewed_state"] = True
+            data["can_update_reservation_request"] = self.can_update_reservation_request(u)
+            data["can_comment"] = self.can_comment(u)
+            data["reviewed"] = self.get_reviewed_state(u)
         else:
-            data['can_edit'] = False
-            data['can_set_reviewed_state'] = False
-            data['can_update_reservation_request'] = False
-            data['can_comment'] = False
-            data['reviewed'] = None
+            data["can_edit"] = False
+            data["can_set_reviewed_state"] = False
+            data["can_update_reservation_request"] = False
+            data["can_comment"] = False
+            data["reviewed"] = None
         if include_recipeset:
-            data['recipeset'] = self.recipeset.to_json(
-                include_job=True, include_recipes=False)
+            data["recipeset"] = self.recipeset.to_json(include_job=True, include_recipes=False)
         if include_tasks:
-            data['tasks'] = [task.to_json(include_results=include_results)
-                             for task in self.tasks]
+            data["tasks"] = [task.to_json(include_results=include_results) for task in self.tasks]
         return data
 
     def minimal_json_content(self):
         return {
-            'id': self.id,
-            't_id': self.t_id,
-            'status': self.status,
-            'is_finished': self.is_finished(),
-            'is_deleted': self.is_deleted,
-            'result': self.result,
-            'whiteboard': self.whiteboard,
-            'role': self.role,
-            'resource': self.resource,
-            'ntasks': self.ntasks,
-            'ptasks': self.ptasks,
-            'wtasks': self.wtasks,
-            'ftasks': self.ftasks,
-            'ktasks': self.ktasks,
-            'ttasks': self.ttasks,
-            'start_time': self.start_time,
-            'finish_time': self.finish_time,
+            "id": self.id,
+            "t_id": self.t_id,
+            "status": self.status,
+            "is_finished": self.is_finished(),
+            "is_deleted": self.is_deleted,
+            "result": self.result,
+            "whiteboard": self.whiteboard,
+            "role": self.role,
+            "resource": self.resource,
+            "ntasks": self.ntasks,
+            "ptasks": self.ptasks,
+            "wtasks": self.wtasks,
+            "ftasks": self.ftasks,
+            "ktasks": self.ktasks,
+            "ttasks": self.ttasks,
+            "start_time": self.start_time,
+            "finish_time": self.finish_time,
         }
 
 
@@ -2880,33 +3082,34 @@ def _mark_installation_recipe_dirty(installation, value, oldvalue, initiator):
         installation.recipe.recipeset.job._mark_dirty()
 
 
-event.listen(Installation.rebooted, 'set', _mark_installation_recipe_dirty)
-event.listen(Installation.install_started, 'set', _mark_installation_recipe_dirty)
-event.listen(Installation.install_finished, 'set', _mark_installation_recipe_dirty)
-event.listen(Installation.postinstall_finished, 'set', _mark_installation_recipe_dirty)
+event.listen(Installation.rebooted, "set", _mark_installation_recipe_dirty)
+event.listen(Installation.install_started, "set", _mark_installation_recipe_dirty)
+event.listen(Installation.install_finished, "set", _mark_installation_recipe_dirty)
+event.listen(Installation.postinstall_finished, "set", _mark_installation_recipe_dirty)
 
 
 class GuestRecipe(Recipe):
-    __tablename__ = 'guest_recipe'
-    __table_args__ = {'mysql_engine': 'InnoDB'}
-    id = Column(Integer, ForeignKey('recipe.id'), primary_key=True)
+    __tablename__ = "guest_recipe"
+    __table_args__ = {"mysql_engine": "InnoDB"}
+    id = Column(Integer, ForeignKey("recipe.id"), primary_key=True)
     guestname = Column(UnicodeText)
     guestargs = Column(UnicodeText)
-    __mapper_args__ = {'polymorphic_identity': 'guest_recipe'}
-    hostrecipe = relationship('MachineRecipe', secondary=machine_guest_map,
-                              uselist=False, back_populates='guests')
+    __mapper_args__ = {"polymorphic_identity": "guest_recipe"}
+    hostrecipe = relationship(
+        "MachineRecipe", secondary=machine_guest_map, uselist=False, back_populates="guests"
+    )
 
-    xml_element_name = 'guestrecipe'
-    systemtype = 'Virtual'
+    xml_element_name = "guestrecipe"
+    systemtype = "Virtual"
 
     def to_json(self, include_hostrecipe=True, **kwargs):
         data = super().to_json(**kwargs)
-        data['guestname'] = self.guestname
-        data['guestargs'] = self.guestargs
+        data["guestname"] = self.guestname
+        data["guestargs"] = self.guestargs
         if include_hostrecipe:
-            data['hostrecipe'] = self.hostrecipe.to_json(include_guests=False,
-                                                         include_tasks=False,
-                                                         include_recipeset=False)
+            data["hostrecipe"] = self.hostrecipe.to_json(
+                include_guests=False, include_tasks=False, include_recipeset=False
+            )
         return data
 
     def to_xml(self, clone=False, **kwargs):
@@ -2914,7 +3117,7 @@ class GuestRecipe(Recipe):
         # Note that node may be either a job element or a guestrecipe element,
         # depending on the value of include_enclosing_job kwarg.
         if node.tag != self.xml_element_name:
-            recipe = node.find('.//' + self.xml_element_name)
+            recipe = node.find(".//" + self.xml_element_name)
         else:
             recipe = node
         recipe.set("guestname", "%s" % (self.guestname or ""))
@@ -2923,7 +3126,7 @@ class GuestRecipe(Recipe):
             recipe.set("mac_address", "%s" % self.resource.mac_address)
         if not clone:
             if self.installation and self.installation.tree_url:
-                recipe.set('location', self.installation.tree_url)
+                recipe.set("location", self.installation.tree_url)
             elif self.distro_tree and self.recipeset.lab_controller:
                 # We are producing XML for an old recipe provisioned prior to Beaker 25.
                 # We used to call reduced_install_options() to find the value
@@ -2932,10 +3135,9 @@ class GuestRecipe(Recipe):
                 # old recipes. This is a second-best attempt. Really, people
                 # should not expect the location="" attribute to be reliable
                 # after the guest recipe has completed.
-                installopts = InstallOptions.from_strings(self.ks_meta, '', '')
-                method = installopts.ks_meta.get('method', None)
-                location = self.distro_tree.url_in_lab(
-                    self.recipeset.lab_controller, scheme=method)
+                installopts = InstallOptions.from_strings(self.ks_meta, "", "")
+                method = installopts.ks_meta.get("method", None)
+                location = self.distro_tree.url_in_lab(self.recipeset.lab_controller, scheme=method)
                 if location:
                     recipe.set("location", location)
         if self.distro_tree and self.recipeset.lab_controller and not clone:
@@ -2945,14 +3147,14 @@ class GuestRecipe(Recipe):
                     scheme = urllib.parse.urlparse(lca.url).scheme
                     scheme_locations[scheme] = lca.url
             for scheme, location in sorted(scheme_locations.items()):
-                attr = '%s_location' % re.sub(r'[^a-z0-9]+', '_', scheme.lower())
+                attr = "%s_location" % re.sub(r"[^a-z0-9]+", "_", scheme.lower())
                 recipe.set(attr, location)
         return node
 
     def _add_to_job_element(self, guestrecipe, clone):
-        recipe = etree.Element('recipe')
+        recipe = etree.Element("recipe")
         if self.resource and not clone:
-            recipe.set('system', '%s' % self.hostrecipe.resource.fqdn)
+            recipe.set("system", "%s" % self.hostrecipe.resource.fqdn)
         recipe.append(guestrecipe)
         job = super()._add_to_job_element(recipe, clone)
         return job
@@ -2968,7 +3170,7 @@ class GuestRecipe(Recipe):
         self._distro_requires = value
 
     def t_id(self):
-        return 'R:%s' % self.id
+        return "R:%s" % self.id
 
     t_id = property(t_id)
 
@@ -2981,32 +3183,34 @@ class MachineRecipe(Recipe):
       which will be executed on this system.
     """
 
-    __tablename__ = 'machine_recipe'
-    __table_args__ = {'mysql_engine': 'InnoDB'}
-    id = Column(Integer, ForeignKey('recipe.id'), primary_key=True)
-    __mapper_args__ = {'polymorphic_identity': 'machine_recipe'}
-    guests = relationship(GuestRecipe, secondary=machine_guest_map,
-                          back_populates='hostrecipe')
+    __tablename__ = "machine_recipe"
+    __table_args__ = {"mysql_engine": "InnoDB"}
+    id = Column(Integer, ForeignKey("recipe.id"), primary_key=True)
+    __mapper_args__ = {"polymorphic_identity": "machine_recipe"}
+    guests = relationship(GuestRecipe, secondary=machine_guest_map, back_populates="hostrecipe")
 
-    xml_element_name = 'recipe'
-    systemtype = 'Machine'
+    xml_element_name = "recipe"
+    systemtype = "Machine"
 
     def to_json(self, include_guests=True, **kwargs):
         data = super().to_json(**kwargs)
         if include_guests:
-            data['guest_recipes'] = [g.to_json(include_hostrecipe=False,
-                                               include_recipeset=False,
-                                               include_tasks=kwargs.get('include_tasks', True))
-                                     for g in self.guests]
+            data["guest_recipes"] = [
+                g.to_json(
+                    include_hostrecipe=False,
+                    include_recipeset=False,
+                    include_tasks=kwargs.get("include_tasks", True),
+                )
+                for g in self.guests
+            ]
         return data
 
     def to_xml(self, clone=False, include_enclosing_job=True, **kwargs):
-        recipe = super().to_xml(clone=clone,
-                                                   include_enclosing_job=include_enclosing_job,
-                                                   **kwargs)
+        recipe = super().to_xml(clone=clone, include_enclosing_job=include_enclosing_job, **kwargs)
         # insert <guestrecipe>s at the top above other child elements
-        recipe[0:0] = [guest.to_xml(clone, include_enclosing_job=False, **kwargs)
-                       for guest in self.guests]
+        recipe[0:0] = [
+            guest.to_xml(clone, include_enclosing_job=False, **kwargs) for guest in self.guests
+        ]
         return recipe
 
     def check_virtualisability(self):
@@ -3017,7 +3221,7 @@ class MachineRecipe(Recipe):
         if not self.recipeset.job.owner.openstack_trust_id:
             return RecipeVirtStatus.skipped
         # OpenStack is i386/x86_64 only
-        if self.installation.arch.arch not in ['i386', 'x86_64']:
+        if self.installation.arch.arch not in ["i386", "x86_64"]:
             return RecipeVirtStatus.precluded
         # Can't run VMs in a VM
         if self.guests:
@@ -3027,11 +3231,12 @@ class MachineRecipe(Recipe):
             return RecipeVirtStatus.precluded
         # The distro needs to support DHCP option 26
         install_options = self.reduced_install_options()
-        if 'has_dhcp_mtu_support' not in install_options.ks_meta:
+        if "has_dhcp_mtu_support" not in install_options.ks_meta:
             return RecipeVirtStatus.precluded
         # Check for any host requirements which cannot be virtualised
         # Delayed import to avoid circular dependency
         from bkr.server.needpropertyxml import XmlHost
+
         host_filter = XmlHost.from_string(self.host_requires)
         if not host_filter.virtualisable():
             return RecipeVirtStatus.precluded
@@ -3045,14 +3250,19 @@ class MachineRecipe(Recipe):
         """Check if tree_url can be run as a virt guest"""
         url_compatible = False
         if self.installation.tree_url:
-            url_compatible = urllib.parse.urlparse(self.installation.tree_url).scheme in ['http', 'ftp']
+            url_compatible = urllib.parse.urlparse(self.installation.tree_url).scheme in [
+                "http",
+                "ftp",
+            ]
         elif self.distro_tree and not self.recipeset.lab_controller:
             # No way to determine now
             url_compatible = True
         elif self.distro_tree:
-            url_compatible = bool(self.distro_tree.url_in_lab(self.recipeset.lab_controller,
-                                                              scheme=['http', 'ftp'],
-                                                              required=False))
+            url_compatible = bool(
+                self.distro_tree.url_in_lab(
+                    self.recipeset.lab_controller, scheme=["http", "ftp"], required=False
+                )
+            )
         return url_compatible
 
     @classmethod
@@ -3061,25 +3271,26 @@ class MachineRecipe(Recipe):
         if recipes is None:
             recipes = cls.query
         active_statuses = [s for s in TaskStatus if not s.finished]
-        query = (recipes.filter(cls.status.in_(active_statuses))
-                 .group_by(cls.status)
-                 .values(cls.status, func.count(cls.id)))
+        query = (
+            recipes.filter(cls.status.in_(active_statuses))
+            .group_by(cls.status)
+            .values(cls.status, func.count(cls.id))
+        )
         result = dict((status.name, 0) for status in active_statuses)
         result.update((status.name, count) for status, count in query)
         return result
 
     @classmethod
     def get_queue_stats_by_group(cls, grouping, recipes=None):
-        """Returns a mapping from named groups to dictionaries of status:count pairs for active recipes
-        """
+        """Returns a mapping from named groups to dictionaries of status:count pairs for active recipes"""
         if recipes is None:
             recipes = cls.query
         active_statuses = [s for s in TaskStatus if not s.finished]
-        query = (recipes.with_entities(grouping,
-                                       cls.status,
-                                       func.count(cls.id))
-                 .filter(cls.status.in_(active_statuses))
-                 .group_by(grouping, cls.status))
+        query = (
+            recipes.with_entities(grouping, cls.status, func.count(cls.id))
+            .filter(cls.status.in_(active_statuses))
+            .group_by(grouping, cls.status)
+        )
 
         def init_group_stats():
             return dict((status.name, 0) for status in active_statuses)
@@ -3096,7 +3307,7 @@ class MachineRecipe(Recipe):
         self._distro_requires = value
 
     def t_id(self):
-        return 'R:%s' % self.id
+        return "R:%s" % self.id
 
     t_id = property(t_id)
 
@@ -3110,16 +3321,23 @@ class MachineRecipe(Recipe):
         systems = systems.filter(System.can_reserve(self.recipeset.job.owner))
         # delayed import to avoid circular dependency
         from bkr.server.needpropertyxml import XmlHost
+
         host_filter = XmlHost.from_string(self.host_requires)
         if not host_filter.force:
-            systems = host_filter.apply_filter(systems). \
-                filter(System.status == SystemStatus.automated)
-            systems = systems.filter(System.compatible_with_distro_tree(arch=self.installation.arch,
-                                                                        osmajor=self.installation.osmajor,
-                                                                        osminor=self.installation.osminor))
+            systems = host_filter.apply_filter(systems).filter(
+                System.status == SystemStatus.automated
+            )
+            systems = systems.filter(
+                System.compatible_with_distro_tree(
+                    arch=self.installation.arch,
+                    osmajor=self.installation.osmajor,
+                    osminor=self.installation.osminor,
+                )
+            )
         else:
-            systems = systems.filter(System.fqdn == host_filter.force). \
-                filter(System.status != SystemStatus.removed)
+            systems = systems.filter(System.fqdn == host_filter.force).filter(
+                System.status != SystemStatus.removed
+            )
         # If it's a user-supplied distro, assume we can use any lab.
         if self.distro_tree and only_in_lab:
             systems = systems.filter(System.in_lab_with_distro_tree(self.distro_tree))
@@ -3127,8 +3345,9 @@ class MachineRecipe(Recipe):
         return systems
 
     @classmethod
-    def hypothetical_candidate_systems(cls, user, distro_tree=None, lab_controller=None,
-                                       force=False):
+    def hypothetical_candidate_systems(
+        cls, user, distro_tree=None, lab_controller=None, force=False
+    ):
         """
         If a recipe were constructed according to the given arguments, what
         would its candidate systems be?
@@ -3137,14 +3356,20 @@ class MachineRecipe(Recipe):
         systems = systems.filter(System.can_reserve(user))
         # delayed import to avoid circular dependency
         from bkr.server.needpropertyxml import XmlHost
-        systems = XmlHost.from_string('<hostRequires><system_type value="%s"/></hostRequires>' %
-                                      cls.systemtype).apply_filter(systems)
+
+        systems = XmlHost.from_string(
+            '<hostRequires><system_type value="%s"/></hostRequires>' % cls.systemtype
+        ).apply_filter(systems)
         if not force:
             systems = systems.filter(System.status == SystemStatus.automated)
             if distro_tree:
-                systems = systems.filter(System.compatible_with_distro_tree(arch=distro_tree.arch,
-                                                                            osmajor=distro_tree.distro.osversion.osmajor.osmajor,
-                                                                            osminor=distro_tree.distro.osversion.osminor))
+                systems = systems.filter(
+                    System.compatible_with_distro_tree(
+                        arch=distro_tree.arch,
+                        osmajor=distro_tree.distro.osversion.osmajor.osmajor,
+                        osminor=distro_tree.distro.osversion.osminor,
+                    )
+                )
         else:
             systems = systems.filter(System.status != SystemStatus.removed)
         if distro_tree:
@@ -3164,28 +3389,30 @@ class MachineRecipe(Recipe):
         # The system must be in a lab where this recipe's distro tree is available.
         if self.distro_tree:
             eligible_labcontrollers = set(
-                lca.lab_controller for lca in self.distro_tree.lab_controller_assocs)
+                lca.lab_controller for lca in self.distro_tree.lab_controller_assocs
+            )
         else:
             eligible_labcontrollers = set(LabController.query.filter_by(removed=None).all())
         # This recipe's guest recipes' distro trees must also be in the lab.
         for guestrecipe in self.guests:
             if guestrecipe.distro_tree:
-                eligible_labcontrollers.intersection_update(lca.lab_controller
-                                                            for lca in
-                                                            guestrecipe.distro_tree.lab_controller_assocs)
+                eligible_labcontrollers.intersection_update(
+                    lca.lab_controller for lca in guestrecipe.distro_tree.lab_controller_assocs
+                )
         # Another recipe in the set might have locked us to a specific lab.
         if self.recipeset.lab_controller:
             eligible_labcontrollers.intersection_update([self.recipeset.lab_controller])
         if not eligible_labcontrollers:
             return None
-        return self.dyn_systems \
-            .join(System.lab_controller) \
-            .outerjoin(System.cpu) \
-            .filter(System.user == None) \
-            .filter(System.scheduler_status == SystemSchedulerStatus.idle) \
-            .filter(System.lab_controller_id.in_([lc.id for lc in eligible_labcontrollers])) \
-            .filter(LabController.disabled == False) \
+        return (
+            self.dyn_systems.join(System.lab_controller)
+            .outerjoin(System.cpu)
+            .filter(System.user == None)
+            .filter(System.scheduler_status == SystemSchedulerStatus.idle)
+            .filter(System.lab_controller_id.in_([lc.id for lc in eligible_labcontrollers]))
+            .filter(LabController.disabled == False)
             .filter(or_(System.loaned == None, System.loaned == self.recipeset.job.owner))
+        )
 
     @classmethod
     def runnable_on_system(cls, system):
@@ -3193,37 +3420,51 @@ class MachineRecipe(Recipe):
         Like .matching_systems() but from the other direction.
         Returns a query of Recipes which are ready to be run on the given system.
         """
-        recipes = system.dyn_queued_recipes \
-            .join(Recipe.recipeset) \
-            .join(RecipeSet.job) \
-            .filter(not_(Job.is_deleted)) \
+        recipes = (
+            system.dyn_queued_recipes.join(Recipe.recipeset)
+            .join(RecipeSet.job)
+            .filter(not_(Job.is_deleted))
             .filter(Recipe.status == TaskStatus.queued)
+        )
         # The recipe set might be locked to a specific lab by an earlier recipe in the set.
-        recipes = recipes.filter(or_(
-            RecipeSet.lab_controller == None,
-            RecipeSet.lab_controller == system.lab_controller))
+        recipes = recipes.filter(
+            or_(RecipeSet.lab_controller == None, RecipeSet.lab_controller == system.lab_controller)
+        )
         # The recipe's distro tree must be available in the same lab as the system.
-        recipes = recipes.filter(or_(
-            Recipe.distro_tree_id == None,
-            LabControllerDistroTree.query
-            .filter(LabControllerDistroTree.lab_controller == system.lab_controller)
-            .filter(LabControllerDistroTree.distro_tree_id == Recipe.distro_tree_id)
-            .exists().correlate(Recipe)))
+        recipes = recipes.filter(
+            or_(
+                Recipe.distro_tree_id == None,
+                LabControllerDistroTree.query.filter(
+                    LabControllerDistroTree.lab_controller == system.lab_controller
+                )
+                .filter(LabControllerDistroTree.distro_tree_id == Recipe.distro_tree_id)
+                .exists()
+                .correlate(Recipe),
+            )
+        )
         # All of the recipe's guest recipe's distros must also be available in the lab.
         # We have to use the outer-join-not-NULL trick because we want
         # *all* guests, not *any* guest.
-        guestrecipe = aliased(Recipe, name='guestrecipe')
-        recipes = recipes.filter(not_(exists([1],
-                                             from_obj=machine_guest_map
-                                             .join(Recipe.__table__.alias('guestrecipe'))
-                                             .join(DistroTree.__table__)
-                                             .outerjoin(LabControllerDistroTree.__table__,
-                                                        and_(
-                                                            LabControllerDistroTree.distro_tree_id == DistroTree.id,
-                                                            LabControllerDistroTree.lab_controller == system.lab_controller)))
-                                      .where(machine_guest_map.c.machine_recipe_id == Recipe.id)
-                                      .where(LabControllerDistroTree.id == None)
-                                      .correlate(Recipe)))
+        guestrecipe = aliased(Recipe, name="guestrecipe")
+        recipes = recipes.filter(
+            not_(
+                exists(
+                    [1],
+                    from_obj=machine_guest_map.join(Recipe.__table__.alias("guestrecipe"))
+                    .join(DistroTree.__table__)
+                    .outerjoin(
+                        LabControllerDistroTree.__table__,
+                        and_(
+                            LabControllerDistroTree.distro_tree_id == DistroTree.id,
+                            LabControllerDistroTree.lab_controller == system.lab_controller,
+                        ),
+                    ),
+                )
+                .where(machine_guest_map.c.machine_recipe_id == Recipe.id)
+                .where(LabControllerDistroTree.id == None)
+                .correlate(Recipe)
+            )
+        )
         # If the system is loaned, it can only run recipes belonging to the loanee.
         if system.loaned:
             recipes = recipes.filter(Job.owner == system.loaned)
@@ -3236,11 +3477,11 @@ class RecipeTag(DeclarativeMappedObject):
     executed.  This is helpful when generating reports.
     """
 
-    __tablename__ = 'recipe_tag'
-    __table_args__ = {'mysql_engine': 'InnoDB'}
+    __tablename__ = "recipe_tag"
+    __table_args__ = {"mysql_engine": "InnoDB"}
     id = Column(Integer, primary_key=True)
     tag = Column(Unicode(255))
-    recipes = relationship(Recipe, secondary=recipe_tag_map, back_populates='tags')
+    recipes = relationship(Recipe, secondary=recipe_tag_map, back_populates="tags")
 
 
 class RecipeTask(TaskBase):
@@ -3248,34 +3489,32 @@ class RecipeTask(TaskBase):
     This holds the results/status of the task being executed.
     """
 
-    __tablename__ = 'recipe_task'
-    __table_args__ = {'mysql_engine': 'InnoDB'}
+    __tablename__ = "recipe_task"
+    __table_args__ = {"mysql_engine": "InnoDB"}
     id = Column(Integer, primary_key=True)
-    recipe_id = Column(Integer, ForeignKey('recipe.id'), nullable=False)
-    recipe = relationship(Recipe, back_populates='tasks')
+    recipe_id = Column(Integer, ForeignKey("recipe.id"), nullable=False)
+    recipe = relationship(Recipe, back_populates="tasks")
     name = Column(Unicode(255), nullable=False, index=True)
     version = Column(Unicode(255), index=True)
     # each RecipeTask must have either a fetch_url or a task reference
     fetch_url = Column(Unicode(2048))
-    fetch_subdir = Column(Unicode(2048), nullable=False, default='')
-    task_id = Column(Integer, ForeignKey('task.id'))
+    fetch_subdir = Column(Unicode(2048), nullable=False, default="")
+    task_id = Column(Integer, ForeignKey("task.id"))
     task = relationship(Task)
     start_time = Column(DateTime)
     finish_time = Column(DateTime)
     result = Column(TaskResult.db_type(), nullable=False, default=TaskResult.new)
     status = Column(TaskStatus.db_type(), nullable=False, default=TaskStatus.new)
     role = Column(Unicode(255))
-    results = relationship('RecipeTaskResult', back_populates='recipetask')
-    rpms = relationship('RecipeTaskRpm')
-    comments = relationship('RecipeTaskComment', back_populates='recipetask')
-    params = relationship('RecipeTaskParam')
-    logs = relationship(LogRecipeTask, back_populates='parent',
-                        cascade='all, delete-orphan')
-    watchdog = relationship(Watchdog, uselist=False,
-                            overlaps='recipetask')
+    results = relationship("RecipeTaskResult", back_populates="recipetask")
+    rpms = relationship("RecipeTaskRpm")
+    comments = relationship("RecipeTaskComment", back_populates="recipetask")
+    params = relationship("RecipeTaskParam")
+    logs = relationship(LogRecipeTask, back_populates="parent", cascade="all, delete-orphan")
+    watchdog = relationship(Watchdog, uselist=False, overlaps="recipetask")
 
-    result_types = ['pass_', 'warn', 'fail', 'panic', 'result_none', 'skip']
-    stop_types = ['stop', 'abort', 'cancel']
+    result_types = ["pass_", "warn", "fail", "panic", "result_none", "skip"]
+    stop_types = ["stop", "abort", "cancel"]
 
     def record_activity(self, **kwds):
         """
@@ -3298,21 +3537,21 @@ class RecipeTask(TaskBase):
         """
         if name is None:
             if subdir:
-                name = '%s %s' % (url, subdir)
+                name = "%s %s" % (url, subdir)
             else:
                 name = url
         return cls(name=name, fetch_url=url, fetch_subdir=subdir)
 
-    @validates('task')
+    @validates("task")
     def validate_task(self, key, value):
         if value is not None and self.fetch_url is not None:
-            raise ValueError('RecipeTask cannot have both task and fetch_url')
+            raise ValueError("RecipeTask cannot have both task and fetch_url")
         return value
 
-    @validates('fetch_url')
+    @validates("fetch_url")
     def validate_fetch_url(self, key, value):
         if value is not None and self.task is not None:
-            raise ValueError('RecipeTask cannot have both fetch_url and task')
+            raise ValueError("RecipeTask cannot have both fetch_url and task")
         return value
 
     def __json__(self):
@@ -3320,43 +3559,42 @@ class RecipeTask(TaskBase):
 
     def to_json(self, include_results=True):
         data = self.minimal_json_content()
-        data.update({
-            'distro_tree': self.recipe.distro_tree,
-            'fetch_url': self.fetch_url,
-            'fetch_subdir': self.fetch_subdir,
-            'role': self.role,
-            'params': self.params,
-            'logs': self.logs,
-            'comments': self.comments,
-        })
-        if self.task:
-            data['task'] = {
-                'id': self.task.id,
-                'name': self.task.name
+        data.update(
+            {
+                "distro_tree": self.recipe.distro_tree,
+                "fetch_url": self.fetch_url,
+                "fetch_subdir": self.fetch_subdir,
+                "role": self.role,
+                "params": self.params,
+                "logs": self.logs,
+                "comments": self.comments,
             }
+        )
+        if self.task:
+            data["task"] = {"id": self.task.id, "name": self.task.name}
         else:
-            data['task'] = None
+            data["task"] = None
         if identity.current.user:
             u = identity.current.user
-            data['can_comment'] = self.can_comment(u)
+            data["can_comment"] = self.can_comment(u)
         else:
-            data['can_comment'] = False
+            data["can_comment"] = False
         if include_results:
-            data['results'] = self.results
+            data["results"] = self.results
         return data
 
     def minimal_json_content(self):
         return {
-            'id': self.id,
-            'name': self.name,
-            'version': self.version,
-            'status': str(self.status),
-            'recipe_id': self.recipe_id,
-            't_id': self.t_id,
-            'is_finished': self.is_finished(),
-            'start_time': self.start_time,
-            'finish_time': self.finish_time,
-            'result': self.result,
+            "id": self.id,
+            "name": self.name,
+            "version": self.version,
+            "status": str(self.status),
+            "recipe_id": self.recipe_id,
+            "t_id": self.t_id,
+            "is_finished": self.is_finished(),
+            "start_time": self.start_time,
+            "finish_time": self.finish_time,
+            "result": self.result,
         }
 
     def filepath(self):
@@ -3365,41 +3603,45 @@ class RecipeTask(TaskBase):
         """
         job = self.recipe.recipeset.job
         recipe = self.recipe
-        return "%s/%02d/%s/%s/%s/%s" % (recipe.recipeset.queue_time.year,
-                                        recipe.recipeset.queue_time.month,
-                                        job.id // Log.MAX_ENTRIES_PER_DIRECTORY, job.id,
-                                        recipe.id, self.id)
+        return "%s/%02d/%s/%s/%s/%s" % (
+            recipe.recipeset.queue_time.year,
+            recipe.recipeset.queue_time.month,
+            job.id // Log.MAX_ENTRIES_PER_DIRECTORY,
+            job.id,
+            recipe.id,
+            self.id,
+        )
 
     filepath = property(filepath)
 
     def to_xml(self, clone=False, include_logs=True, **kwargs):
         task = etree.Element("task")
         task.set("name", "%s" % self.name)
-        task.set("role", "%s" % self.role and self.role or 'STANDALONE')
+        task.set("role", "%s" % self.role and self.role or "STANDALONE")
         if not clone:
             if self.version is not None:
-                task.set('version', self.version)
+                task.set("version", self.version)
             task.set("id", "%s" % self.id)
             task.set("result", "%s" % self.result)
             task.set("status", "%s" % self.status)
             if self.task:
                 task.set("avg_time", "%s" % self.task.avg_time)
                 rpm = etree.Element("rpm")
-                name = self.task.rpm[:self.task.rpm.find('-%s' % self.task.version)]
+                name = self.task.rpm[: self.task.rpm.find("-%s" % self.task.version)]
                 rpm.set("name", name)
                 rpm.set("path", "%s" % self.task.path)
                 task.append(rpm)
             if self.start_time:
-                task.set('start_time', str(self.start_time))
+                task.set("start_time", str(self.start_time))
             if self.finish_time:
-                task.set('finish_time', str(self.finish_time))
+                task.set("finish_time", str(self.finish_time))
             if self.duration:
                 task.set("duration", "%s" % self.duration)
         if self.fetch_url:
-            fetch = etree.Element('fetch')
-            fetch.set('url', self.fetch_url)
+            fetch = etree.Element("fetch")
+            fetch.set("url", self.fetch_url)
             if self.fetch_subdir:
-                fetch.set('subdir', self.fetch_subdir)
+                fetch.set("subdir", self.fetch_subdir)
             task.append(fetch)
         if not clone and not self.is_queued():
             roles = etree.Element("roles")
@@ -3412,7 +3654,7 @@ class RecipeTask(TaskBase):
                 params.append(p.to_xml())
             task.append(params)
         if not clone and include_logs:
-            logs = etree.Element('logs')
+            logs = etree.Element("logs")
             logs.extend([log.to_xml() for log in self.logs])
             task.append(logs)
         if self.results and not clone:
@@ -3428,7 +3670,7 @@ class RecipeTask(TaskBase):
             duration = self.finish_time - self.start_time
         elif self.start_time and self.watchdog and self.watchdog.kill_time:
             delta = self.watchdog.kill_time - datetime.utcnow().replace(microsecond=0)
-            duration = 'Time Remaining %s' % delta
+            duration = "Time Remaining %s" % delta
         return duration
 
     duration = property(_get_duration)
@@ -3437,15 +3679,16 @@ class RecipeTask(TaskBase):
         """
         Returns an iterator all logs in this task.
         """
-        recipe_task_logs = LogRecipeTask.query \
-            .filter(LogRecipeTask.recipe_task_id == self.id)
-        recipe_task_result_logs = LogRecipeTaskResult.query \
-            .join(LogRecipeTaskResult.parent) \
-            .join(RecipeTaskResult.recipetask) \
+        recipe_task_logs = LogRecipeTask.query.filter(LogRecipeTask.recipe_task_id == self.id)
+        recipe_task_result_logs = (
+            LogRecipeTaskResult.query.join(LogRecipeTaskResult.parent)
+            .join(RecipeTaskResult.recipetask)
             .filter(RecipeTask.id == self.id)
+        )
         if load_parent:
-            recipe_task_result_logs = recipe_task_result_logs \
-                .options(contains_eager(LogRecipeTaskResult.parent))
+            recipe_task_result_logs = recipe_task_result_logs.options(
+                contains_eager(LogRecipeTaskResult.parent)
+            )
         return chain(recipe_task_logs, recipe_task_result_logs)
 
     @property
@@ -3475,9 +3718,9 @@ class RecipeTask(TaskBase):
          of seconds
         """
         if self.is_finished():
-            raise BX('Cannot restart finished task')
+            raise BX("Cannot restart finished task")
         if not self.recipe.watchdog:
-            raise BX('No watchdog exists for recipe %s' % self.recipe.id)
+            raise BX("No watchdog exists for recipe %s" % self.recipe.id)
         if not self.start_time:
             self.start_time = datetime.utcnow()
         self._change_status(TaskStatus.running)
@@ -3487,8 +3730,9 @@ class RecipeTask(TaskBase):
         else:
             task_time = self.task.avg_time if self.task else 0
             # add in 30 minutes at a minimum
-            self.recipe.watchdog.kill_time = (datetime.utcnow() +
-                                              timedelta(seconds=(task_time + 1800)))
+            self.recipe.watchdog.kill_time = datetime.utcnow() + timedelta(
+                seconds=(task_time + 1800)
+            )
         self.recipe.recipeset.job._mark_dirty()
         return True
 
@@ -3509,11 +3753,11 @@ class RecipeTask(TaskBase):
         Record the completion of this task
         """
         if not self.recipe.watchdog:
-            raise BX('No watchdog exists for recipe %s' % self.recipe.id)
+            raise BX("No watchdog exists for recipe %s" % self.recipe.id)
         if not self.start_time:
-            raise BX('recipe task %s was never started' % self.id)
+            raise BX("recipe task %s was never started" % self.id)
         if self.is_finished():
-            raise ValueError('Cannot change status for finished task %s' % self.t_id)
+            raise ValueError("Cannot change status for finished task %s" % self.t_id)
         if self.start_time and not self.finish_time:
             self.finish_time = datetime.utcnow()
         self._change_status(TaskStatus.completed)
@@ -3547,11 +3791,7 @@ class RecipeTask(TaskBase):
         if self.start_time:
             self.finish_time = datetime.utcnow()
         self._change_status(status)
-        self.results.append(RecipeTaskResult(
-            path='/',
-            result=TaskResult.warn,
-            score=0,
-            log=msg))
+        self.results.append(RecipeTaskResult(path="/", result=TaskResult.warn, score=0, log=msg))
 
     def pass_(self, path, score, summary):
         """
@@ -3588,7 +3828,7 @@ class RecipeTask(TaskBase):
         Record a result
         """
         if self.is_finished():
-            raise ValueError('Cannot record result for finished task %s' % self.t_id)
+            raise ValueError("Cannot record result for finished task %s" % self.t_id)
         # see https://bugzilla.redhat.com/show_bug.cgi?id=1586049
         # and https://bugzilla.redhat.com/show_bug.cgi?id=1600281
         # MySQL 5.x (non-strict) was coercing whatever string passed in to an
@@ -3596,18 +3836,16 @@ class RecipeTask(TaskBase):
         # value, whereas MariaDB (strict) will raise an error. This is a
         # backwards compatible "hack" for the same MySQL 5.x behaviour.
         if isinstance(score, str):
-            number_match = re.match(r'-?\d+(\.\d+)?', score)
+            number_match = re.match(r"-?\d+(\.\d+)?", score)
             if not number_match:
                 score = 0
             else:
                 score = round(decimal.Decimal(number_match.group()))
         if score is not None:
             score = min(score, RecipeTaskResult.max_score)
-        recipeTaskResult = RecipeTaskResult(recipetask=self,
-                                            path=path,
-                                            result=result,
-                                            score=score,
-                                            log=summary)
+        recipeTaskResult = RecipeTaskResult(
+            recipetask=self, path=path, result=result, score=score, log=summary
+        )
         # Flush the result to the DB so we can return the id.
         session.add(recipeTaskResult)
         session.flush()
@@ -3622,7 +3860,7 @@ class RecipeTask(TaskBase):
         Method for exporting Task status for TaskWatcher
         """
         if self.resource:
-            worker = {'name': self.resource.fqdn}
+            worker = {"name": self.resource.fqdn}
         else:
             worker = None
         return dict(
@@ -3673,7 +3911,7 @@ class RecipeTask(TaskBase):
         return self.recipe.can_comment(user)
 
 
-Index('ix_recipe_task_name_version', RecipeTask.name, RecipeTask.version)
+Index("ix_recipe_task_name_version", RecipeTask.name, RecipeTask.version)
 
 
 class RecipeTaskParam(DeclarativeMappedObject):
@@ -3681,10 +3919,10 @@ class RecipeTaskParam(DeclarativeMappedObject):
     Parameters for task execution.
     """
 
-    __tablename__ = 'recipe_task_param'
-    __table_args__ = {'mysql_engine': 'InnoDB'}
+    __tablename__ = "recipe_task_param"
+    __table_args__ = {"mysql_engine": "InnoDB"}
     id = Column(Integer, primary_key=True)
-    recipe_task_id = Column(Integer, ForeignKey('recipe_task.id'), nullable=False)
+    recipe_task_id = Column(Integer, ForeignKey("recipe_task.id"), nullable=False)
     name = Column(Unicode(255))
     value = Column(UnicodeText)
 
@@ -3700,11 +3938,7 @@ class RecipeTaskParam(DeclarativeMappedObject):
         return param
 
     def __json__(self):
-        return {
-            'id': self.id,
-            'name': self.name,
-            'value': self.value
-        }
+        return {"id": self.id, "name": self.name, "value": self.value}
 
 
 class RecipeRepo(DeclarativeMappedObject):
@@ -3712,10 +3946,10 @@ class RecipeRepo(DeclarativeMappedObject):
     Custom repos
     """
 
-    __tablename__ = 'recipe_repo'
-    __table_args__ = {'mysql_engine': 'InnoDB'}
+    __tablename__ = "recipe_repo"
+    __table_args__ = {"mysql_engine": "InnoDB"}
     id = Column(Integer, primary_key=True)
-    recipe_id = Column(Integer, ForeignKey('recipe.id'), nullable=False)
+    recipe_id = Column(Integer, ForeignKey("recipe.id"), nullable=False)
     name = Column(Unicode(255))
     url = Column(Unicode(1024))
 
@@ -3736,10 +3970,10 @@ class RecipeKSAppend(DeclarativeMappedObject):
     Kickstart appends
     """
 
-    __tablename__ = 'recipe_ksappend'
-    __table_args__ = {'mysql_engine': 'InnoDB'}
+    __tablename__ = "recipe_ksappend"
+    __table_args__ = {"mysql_engine": "InnoDB"}
     id = Column(Integer, primary_key=True)
-    recipe_id = Column(Integer, ForeignKey('recipe.id'), nullable=False)
+    recipe_id = Column(Integer, ForeignKey("recipe.id"), nullable=False)
     ks_append = Column(UnicodeText)
 
     def __init__(self, ks_append):
@@ -3748,7 +3982,7 @@ class RecipeKSAppend(DeclarativeMappedObject):
 
     def to_xml(self):
         ks_append = etree.Element("ks_append")
-        ks_append.text = etree.CDATA('%s' % self.ks_append)
+        ks_append.text = etree.CDATA("%s" % self.ks_append)
         return ks_append
 
     def __repr__(self):
@@ -3760,11 +3994,11 @@ class RecipeRpm(DeclarativeMappedObject):
     A list of rpms that were installed at the time.
     """
 
-    __tablename__ = 'recipe_rpm'
-    __table_args__ = {'mysql_engine': 'InnoDB'}
+    __tablename__ = "recipe_rpm"
+    __table_args__ = {"mysql_engine": "InnoDB"}
     id = Column(Integer, primary_key=True)
-    recipe_id = Column(Integer, ForeignKey('recipe.id'), nullable=False)
-    recipe = relationship(Recipe, back_populates='rpms')
+    recipe_id = Column(Integer, ForeignKey("recipe.id"), nullable=False)
+    recipe = relationship(Recipe, back_populates="rpms")
     package = Column(Unicode(255))
     version = Column(Unicode(255))
     release = Column(Unicode(255))
@@ -3778,10 +4012,9 @@ class RecipeTaskRpm(DeclarativeMappedObject):
     the versions of the RPMS listed in the tasks runfor list.
     """
 
-    __tablename__ = 'recipe_task_rpm'
-    __table_args__ = {'mysql_engine': 'InnoDB'}
-    recipe_task_id = Column(Integer, ForeignKey('recipe_task.id'),
-                            primary_key=True)
+    __tablename__ = "recipe_task_rpm"
+    __table_args__ = {"mysql_engine": "InnoDB"}
+    recipe_task_id = Column(Integer, ForeignKey("recipe_task.id"), primary_key=True)
     package = Column(Unicode(255))
     version = Column(Unicode(255))
     release = Column(Unicode(255))
@@ -3795,25 +4028,23 @@ class RecipeTaskResult(TaskBase):
     Each task can report multiple results
     """
 
-    __tablename__ = 'recipe_task_result'
-    __table_args__ = {'mysql_engine': 'InnoDB'}
+    __tablename__ = "recipe_task_result"
+    __table_args__ = {"mysql_engine": "InnoDB"}
     id = Column(Integer, primary_key=True)
-    recipe_task_id = Column(Integer, ForeignKey('recipe_task.id'), nullable=False)
-    recipetask = relationship(RecipeTask, back_populates='results')
+    recipe_task_id = Column(Integer, ForeignKey("recipe_task.id"), nullable=False)
+    recipetask = relationship(RecipeTask, back_populates="results")
     path = Column(Unicode(2048))
     result = Column(TaskResult.db_type(), nullable=False, default=TaskResult.new)
     score = Column(Numeric(10, 0))
     log = Column(UnicodeText)
     start_time = Column(DateTime, default=datetime.utcnow)
-    logs = relationship(LogRecipeTaskResult, back_populates='parent',
-                        cascade='all, delete-orphan')
-    comments = relationship('RecipeTaskResultComment', back_populates='recipetaskresult')
+    logs = relationship(LogRecipeTaskResult, back_populates="parent", cascade="all, delete-orphan")
+    comments = relationship("RecipeTaskResultComment", back_populates="recipetaskresult")
 
     #: Maximum allowable value for the score column.
-    max_score = 10 ** score.type.precision - 1
+    max_score = 10**score.type.precision - 1
 
-    def __init__(self, recipetask=None, path=None, result=None,
-                 score=None, log=None):
+    def __init__(self, recipetask=None, path=None, result=None, score=None, log=None):
         super().__init__()
         self.recipetask = recipetask
         self.path = path
@@ -3828,10 +4059,15 @@ class RecipeTaskResult(TaskBase):
         job = self.recipetask.recipe.recipeset.job
         recipe = self.recipetask.recipe
         task_id = self.recipetask.id
-        return "%s/%02d/%s/%s/%s/%s/%s" % (recipe.recipeset.queue_time.year,
-                                           recipe.recipeset.queue_time.month,
-                                           job.id // Log.MAX_ENTRIES_PER_DIRECTORY, job.id,
-                                           recipe.id, task_id, self.id)
+        return "%s/%02d/%s/%s/%s/%s/%s" % (
+            recipe.recipeset.queue_time.year,
+            recipe.recipeset.queue_time.month,
+            job.id // Log.MAX_ENTRIES_PER_DIRECTORY,
+            job.id,
+            recipe.id,
+            task_id,
+            self.id,
+        )
 
     filepath = property(filepath)
 
@@ -3840,11 +4076,11 @@ class RecipeTaskResult(TaskBase):
         Return result in xml
         """
         result = E.result(str(self.log))
-        result.set('path', str(self.path))
-        result.set('start_time', str(self.start_time))
-        result.set('score', str(self.score))
-        result.set('result', str(self.result))
-        result.set('id', str(self.id))
+        result.set("path", str(self.path))
+        result.set("start_time", str(self.start_time))
+        result.set("score", str(self.score))
+        result.set("result", str(self.result))
+        result.set("id", str(self.id))
         if include_logs and self.logs:
             logs = E.logs()
             logs.extend([log.to_xml() for log in self.logs])
@@ -3869,7 +4105,7 @@ class RecipeTaskResult(TaskBase):
             method="%s" % self.path,
             result="%s" % self.result,
             is_finished=True,
-            is_failed=False
+            is_failed=False,
         )
 
     def t_id(self):
@@ -3905,10 +4141,10 @@ class RecipeTaskResult(TaskBase):
         """
         if not self.path:
             short_path = self.path
-        elif self.path.rstrip('/') == self.recipetask.name:
-            short_path = ''
-        elif self.path.startswith(self.recipetask.name + '/'):
-            short_path = self.path.replace(self.recipetask.name + '/', '', 1)
+        elif self.path.rstrip("/") == self.recipetask.name:
+            short_path = ""
+        elif self.path.startswith(self.recipetask.name + "/"):
+            short_path = self.path.replace(self.recipetask.name + "/", "", 1)
         else:
             short_path = self.path
         return short_path
@@ -3919,9 +4155,9 @@ class RecipeTaskResult(TaskBase):
         Human-friendly label for the result, when shown alongside its parent
         task. The conventions here are basically a historical RHTSism.
         """
-        if not self.path or self.path == '/':
-            return self.log or './'
-        return self.short_path or './'
+        if not self.path or self.path == "/":
+            return self.log or "./"
+        return self.short_path or "./"
 
     def can_comment(self, user):
         """Returns True iff the given user can comment on this recipe task result."""
@@ -3929,20 +4165,20 @@ class RecipeTaskResult(TaskBase):
 
     def __json__(self):
         data = {
-            'id': self.id,
-            'path': self.path,
-            'message': self.log,
-            'result': self.result,
-            'score': self.score,
-            'start_time': self.start_time,
-            'logs': self.logs,
-            'comments': self.comments,
+            "id": self.id,
+            "path": self.path,
+            "message": self.log,
+            "result": self.result,
+            "score": self.score,
+            "start_time": self.start_time,
+            "logs": self.logs,
+            "comments": self.comments,
         }
         if identity.current.user:
             u = identity.current.user
-            data['can_comment'] = self.can_comment(u)
+            data["can_comment"] = self.can_comment(u)
         else:
-            data['can_comment'] = False
+            data["can_comment"] = False
         return data
 
 
@@ -3951,17 +4187,21 @@ class RecipeResource(DeclarativeMappedObject):
     Base class for things on which a recipe can be run.
     """
 
-    __tablename__ = 'recipe_resource'
-    __table_args__ = {'mysql_engine': 'InnoDB'}
+    __tablename__ = "recipe_resource"
+    __table_args__ = {"mysql_engine": "InnoDB"}
     id = Column(Integer, autoincrement=True, primary_key=True)
-    recipe_id = Column(Integer, ForeignKey('recipe.id',
-                                           name='recipe_resource_recipe_id_fk',
-                                           onupdate='CASCADE', ondelete='CASCADE'),
-                       nullable=False, unique=True)
-    recipe = relationship(Recipe, back_populates='resource')
+    recipe_id = Column(
+        Integer,
+        ForeignKey(
+            "recipe.id", name="recipe_resource_recipe_id_fk", onupdate="CASCADE", ondelete="CASCADE"
+        ),
+        nullable=False,
+        unique=True,
+    )
+    recipe = relationship(Recipe, back_populates="resource")
     type = Column(ResourceType.db_type(), nullable=False)
     fqdn = Column(Unicode(255), default=None, index=True)
-    __mapper_args__ = {'polymorphic_on': type, 'polymorphic_identity': None}
+    __mapper_args__ = {"polymorphic_on": type, "polymorphic_identity": None}
 
     def __str__(self):
         return ensure_str(self.__unicode__())
@@ -3971,34 +4211,42 @@ class RecipeResource(DeclarativeMappedObject):
 
     def __json__(self):
         return {
-            'fqdn': self.fqdn,
-            'type': self.type,
+            "fqdn": self.fqdn,
+            "type": self.type,
         }
 
     @staticmethod
     def _lowest_free_mac():
-        base_addr = netaddr.EUI(get('beaker.base_mac_addr', '52:54:00:00:00:00'))
+        base_addr = netaddr.EUI(get("beaker.base_mac_addr", "52:54:00:00:00:00"))
         session.flush()
         # This subquery gives all MAC addresses in use right now
-        guest_mac_query = session.query(GuestResource.mac_address.label('mac_address')) \
-            .select_from(GuestResource) \
-            .filter(GuestResource.mac_address != None) \
-            .join(GuestResource.recipe).join(Recipe.recipeset) \
+        guest_mac_query = (
+            session.query(GuestResource.mac_address.label("mac_address"))
+            .select_from(GuestResource)
+            .filter(GuestResource.mac_address != None)
+            .join(GuestResource.recipe)
+            .join(Recipe.recipeset)
             .filter(not_(RecipeSet.status.in_([s for s in TaskStatus if s.finished])))
+        )
         # This trickery finds "gaps" of unused MAC addresses by filtering for MAC
         # addresses where address + 1 is not in use.
         # We union with base address - 1 to find any gap at the start.
         # Note that this relies on the MACAddress type being represented as
         # BIGINT in the database, which lets us do arithmetic on it.
-        left_side = union(guest_mac_query,
-                          select([int(base_addr) - 1])).alias('left_side')
+        left_side = union(guest_mac_query, select([int(base_addr) - 1])).alias("left_side")
         right_side = guest_mac_query.subquery()
-        free_addr = session.scalar(select([left_side.c.mac_address + 1],
-                                          from_obj=left_side.outerjoin(right_side,
-                                                                       onclause=left_side.c.mac_address + 1 == right_side.c.mac_address)) \
-                                   .where(right_side.c.mac_address == None) \
-                                   .where(left_side.c.mac_address + 1 >= int(base_addr)) \
-                                   .order_by(left_side.c.mac_address).limit(1))
+        free_addr = session.scalar(
+            select(
+                [left_side.c.mac_address + 1],
+                from_obj=left_side.outerjoin(
+                    right_side, onclause=left_side.c.mac_address + 1 == right_side.c.mac_address
+                ),
+            )
+            .where(right_side.c.mac_address == None)
+            .where(left_side.c.mac_address + 1 >= int(base_addr))
+            .order_by(left_side.c.mac_address)
+            .limit(1)
+        )
         # The type of (left_side.c.mac_address + 1) comes out as Integer
         # instead of MACAddress, I think it's a sqlalchemy bug :-(
         return netaddr.EUI(free_addr, dialect=mac_unix_padded_dialect)
@@ -4009,17 +4257,20 @@ class SystemResource(RecipeResource):
     For a recipe which is running on a Beaker system.
     """
 
-    __tablename__ = 'system_resource'
-    __table_args__ = {'mysql_engine': 'InnoDB'}
-    id = Column(Integer, ForeignKey('recipe_resource.id',
-                                    name='system_resource_id_fk'), primary_key=True)
-    system_id = Column(Integer, ForeignKey('system.id',
-                                           name='system_resource_system_id_fk'), nullable=False)
+    __tablename__ = "system_resource"
+    __table_args__ = {"mysql_engine": "InnoDB"}
+    id = Column(
+        Integer, ForeignKey("recipe_resource.id", name="system_resource_id_fk"), primary_key=True
+    )
+    system_id = Column(
+        Integer, ForeignKey("system.id", name="system_resource_system_id_fk"), nullable=False
+    )
     system = relationship(System)
-    reservation_id = Column(Integer, ForeignKey('reservation.id',
-                                                name='system_resource_reservation_id_fk'))
+    reservation_id = Column(
+        Integer, ForeignKey("reservation.id", name="system_resource_reservation_id_fk")
+    )
     reservation = relationship(Reservation)
-    __mapper_args__ = {'polymorphic_identity': ResourceType.system}
+    __mapper_args__ = {"polymorphic_identity": ResourceType.system}
 
     def __init__(self, system):
         super().__init__()
@@ -4027,13 +4278,16 @@ class SystemResource(RecipeResource):
         self.fqdn = system.fqdn
 
     def __repr__(self):
-        return '%s(fqdn=%r, system=%r, reservation=%r)' % (
-            self.__class__.__name__, self.fqdn, self.system,
-            self.reservation)
+        return "%s(fqdn=%r, system=%r, reservation=%r)" % (
+            self.__class__.__name__,
+            self.fqdn,
+            self.system,
+            self.reservation,
+        )
 
     def __json__(self):
         data = super().__json__()
-        data['system'] = self.system
+        data["system"] = self.system
         return data
 
     @property
@@ -4046,10 +4300,10 @@ class SystemResource(RecipeResource):
         return self.system.install_options(arch, osmajor, osminor)
 
     def allocate(self):
-        log.debug('Reserving system %s for recipe %s', self.system, self.recipe.id)
+        log.debug("Reserving system %s for recipe %s", self.system, self.recipe.id)
         self.reservation = self.system.reserve_for_recipe(
-            service='Scheduler',
-            user=self.recipe.recipeset.job.owner)
+            service="Scheduler", user=self.recipe.recipeset.job.owner
+        )
 
     def release(self):
         # Note that this may be called *many* times for a recipe, even when it
@@ -4058,11 +4312,10 @@ class SystemResource(RecipeResource):
         # system_resource rows for very old recipes may have no reservation
         if not self.reservation or self.reservation.finish_time:
             return
-        log.debug('Releasing system %s for recipe %s',
-                  self.system, self.recipe.id)
-        self.system.unreserve(service='Scheduler',
-                              reservation=self.reservation,
-                              user=self.recipe.recipeset.job.owner)
+        log.debug("Releasing system %s for recipe %s", self.system, self.recipe.id)
+        self.system.unreserve(
+            service="Scheduler", reservation=self.reservation, user=self.recipe.recipeset.job.owner
+        )
 
 
 class VirtResource(RecipeResource):
@@ -4070,10 +4323,11 @@ class VirtResource(RecipeResource):
     For a MachineRecipe which is running on an OpenStack instance.
     """
 
-    __tablename__ = 'virt_resource'
-    __table_args__ = {'mysql_engine': 'InnoDB'}
-    id = Column(Integer, ForeignKey('recipe_resource.id',
-                                    name='virt_resource_id_fk'), primary_key=True)
+    __tablename__ = "virt_resource"
+    __table_args__ = {"mysql_engine": "InnoDB"}
+    id = Column(
+        Integer, ForeignKey("recipe_resource.id", name="virt_resource_id_fk"), primary_key=True
+    )
     # OpenStack treats these ids as opaque strings, but we rely on them being
     # 128-bit numbers because we use the SMBIOS UUID field in our iPXE hackery.
     # So we store it as an actual UUID, not an opaque string.
@@ -4084,10 +4338,11 @@ class VirtResource(RecipeResource):
     floating_ip = Column(IPAddress(), nullable=True, default=None)
     instance_created = Column(DateTime, nullable=True, default=None)
     instance_deleted = Column(DateTime, nullable=True, default=None)
-    lab_controller_id = Column(Integer, ForeignKey('lab_controller.id',
-                                                   name='virt_resource_lab_controller_id_fk'))
+    lab_controller_id = Column(
+        Integer, ForeignKey("lab_controller.id", name="virt_resource_lab_controller_id_fk")
+    )
     lab_controller = relationship(LabController)
-    __mapper_args__ = {'polymorphic_identity': ResourceType.virt}
+    __mapper_args__ = {"polymorphic_identity": ResourceType.virt}
 
     @classmethod
     def by_instance_id(cls, instance_id):
@@ -4095,8 +4350,7 @@ class VirtResource(RecipeResource):
             instance_id = uuid.UUID(instance_id)
         return cls.query.filter(cls.instance_id == instance_id).one()
 
-    def __init__(self, instance_id, network_id, subnet_id, router_id, floating_ip,
-                 lab_controller):
+    def __init__(self, instance_id, network_id, subnet_id, router_id, floating_ip, lab_controller):
         super().__init__()
         if isinstance(instance_id, str):
             instance_id = uuid.UUID(instance_id)
@@ -4113,42 +4367,45 @@ class VirtResource(RecipeResource):
         self.floating_ip = floating_ip
         self.lab_controller = lab_controller
 
-    @validates('network_id')
+    @validates("network_id")
     def validate_network_id(self, key, network_id):
         if not network_id:
-            raise ValueError('OpenStack instance must have an associated network')
+            raise ValueError("OpenStack instance must have an associated network")
         return network_id
 
-    @validates('subnet_id')
+    @validates("subnet_id")
     def validate_subnet_id(self, key, subnet_id):
         if not subnet_id:
-            raise ValueError('OpenStack instance must have an associated subnet')
+            raise ValueError("OpenStack instance must have an associated subnet")
         return subnet_id
 
-    @validates('router_id')
+    @validates("router_id")
     def validate_router_id(self, key, router_id):
         if not router_id:
-            raise ValueError('OpenStack instance must have an associated router')
+            raise ValueError("OpenStack instance must have an associated router")
         return router_id
 
-    @validates('floating_ip')
+    @validates("floating_ip")
     def validate_floating_ip(self, key, floating_ip):
         if not floating_ip:
-            raise ValueError('OpenStack instance must have an associated floating ip address')
+            raise ValueError("OpenStack instance must have an associated floating ip address")
         return floating_ip
 
     def __repr__(self):
-        return '%s(fqdn=%r, instance_id=%r, lab_controller=%r)' % (
-            self.__class__.__name__, self.fqdn, self.instance_id,
-            self.lab_controller)
+        return "%s(fqdn=%r, instance_id=%r, lab_controller=%r)" % (
+            self.__class__.__name__,
+            self.fqdn,
+            self.instance_id,
+            self.lab_controller,
+        )
 
     def __json__(self):
         data = super().__json__()
-        data['instance_id'] = str(self.instance_id)
-        data['floating_ip'] = str(self.floating_ip)
-        data['instance_created'] = self.instance_created
-        data['instance_deleted'] = self.instance_deleted
-        data['href'] = self.href
+        data["instance_id"] = str(self.instance_id)
+        data["floating_ip"] = str(self.floating_ip)
+        data["instance_created"] = self.instance_created
+        data["instance_deleted"] = self.instance_deleted
+        data["href"] = self.href
         return data
 
     @property
@@ -4159,12 +4416,14 @@ class VirtResource(RecipeResource):
         # don't hyperlink it if the instance is deleted
         if self.recipe.is_finished():
             return None
-        return urllib.parse.urljoin(get('openstack.dashboard_url'),
-                                'project/instances/%s/' % self.instance_id)
+        return urllib.parse.urljoin(
+            get("openstack.dashboard_url"), "project/instances/%s/" % self.instance_id
+        )
 
     def install_options(self, arch, osmajor, osminor):
-        yield InstallOptions.from_strings('hwclock_is_utc', 'console=tty0 console=ttyS0,115200n8',
-                                          '')
+        yield InstallOptions.from_strings(
+            "hwclock_is_utc", "console=tty0 console=ttyS0,115200n8", ""
+        )
 
     def release(self):
         # Note that this may be called *many* times for a recipe, even when it
@@ -4173,16 +4432,15 @@ class VirtResource(RecipeResource):
         if self.instance_deleted:
             return
         try:
-            log.debug('Releasing vm %s for recipe %s',
-                      self.instance_id, self.recipe.id)
+            log.debug("Releasing vm %s for recipe %s", self.instance_id, self.recipe.id)
             # Delayed import to avoid circular dependency
             from bkr.server import dynamic_virt
+
             manager = dynamic_virt.VirtManager(self.recipe.recipeset.job.owner)
             manager.destroy_vm(self)
             self.instance_deleted = datetime.utcnow()
         except Exception:
-            log.exception('Failed to destroy vm %s, leaked!',
-                          self.instance_id)
+            log.exception("Failed to destroy vm %s, leaked!", self.instance_id)
             # suppress exception, nothing more we can do now
 
 
@@ -4192,26 +4450,30 @@ class GuestResource(RecipeResource):
     MachineRecipe.
     """
 
-    __tablename__ = 'guest_resource'
-    __table_args__ = {'mysql_engine': 'InnoDB'}
-    id = Column(Integer, ForeignKey('recipe_resource.id',
-                                    name='guest_resource_id_fk'), primary_key=True)
+    __tablename__ = "guest_resource"
+    __table_args__ = {"mysql_engine": "InnoDB"}
+    id = Column(
+        Integer, ForeignKey("recipe_resource.id", name="guest_resource_id_fk"), primary_key=True
+    )
     mac_address = Column(MACAddress(), index=True, default=None)
-    __mapper_args__ = {'polymorphic_identity': ResourceType.guest}
+    __mapper_args__ = {"polymorphic_identity": ResourceType.guest}
 
     def __repr__(self):
-        return '%s(fqdn=%r, mac_address=%r)' % (self.__class__.__name__,
-                                                self.fqdn, self.mac_address)
+        return "%s(fqdn=%r, mac_address=%r)" % (
+            self.__class__.__name__,
+            self.fqdn,
+            self.mac_address,
+        )
 
     def install_options(self, arch, osmajor, osminor):
         ks_meta = {
-            'hwclock_is_utc': True,
+            "hwclock_is_utc": True,
         }
         yield InstallOptions(ks_meta, {}, {})
 
     def allocate(self):
         self.mac_address = self._lowest_free_mac()
-        log.debug('Allocated MAC address %s for recipe %s', self.mac_address, self.recipe.id)
+        log.debug("Allocated MAC address %s for recipe %s", self.mac_address, self.recipe.id)
 
     def release(self):
         # Note that this may be called *many* times for a recipe, even when it

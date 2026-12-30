@@ -9,13 +9,11 @@ from bkr.inttest.client import run_client, ClientTestCase
 
 
 class DistrosEditVersionTest(ClientTestCase):
-
     def test_edit_distro_version(self):
         with session.begin():
             distro = data_setup.create_distro()
-        run_client(['bkr', 'distros-edit-version', '--name', distro.name,
-                    'SillyVersion2.1'])
+        run_client(["bkr", "distros-edit-version", "--name", distro.name, "SillyVersion2.1"])
         with session.begin():
             session.refresh(distro)
-            self.assertEqual(distro.osversion.osmajor.osmajor, 'SillyVersion2')
-            self.assertEqual(distro.osversion.osminor, '1')
+            self.assertEqual(distro.osversion.osmajor.osmajor, "SillyVersion2")
+            self.assertEqual(distro.osversion.osminor, "1")

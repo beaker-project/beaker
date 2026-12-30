@@ -15,20 +15,54 @@ from bkr.server.database import session
 from bkr.server import identity, mail
 from bkr.server.app import app
 from bkr.server.bexceptions import DatabaseLookupError
-from bkr.server.flask_util import BadRequest400, Unauthorised401, \
-    Forbidden403, NotFound404, MethodNotAllowed405, \
-    Conflict409, UnsupportedMediaType415, ServiceUnavailable503, \
-    convert_internal_errors, auth_required, read_json_request, \
-    json_collection
+from bkr.server.flask_util import (
+    BadRequest400,
+    Unauthorised401,
+    Forbidden403,
+    NotFound404,
+    MethodNotAllowed405,
+    Conflict409,
+    UnsupportedMediaType415,
+    ServiceUnavailable503,
+    convert_internal_errors,
+    auth_required,
+    read_json_request,
+    json_collection,
+)
 from bkr.server.installopts import InstallOptions
 from bkr.server.kickstart import generate_kickstart
-from bkr.server.model import System, SystemActivity, SystemStatus, SystemPool, \
-    DistroTree, Arch, Distro, User, Group, SystemAccessPolicy, \
-    SystemPermission, SystemAccessPolicyRule, ImageType, KernelType, \
-    VirtResource, Hypervisor, Numa, LabController, SystemType, \
-    Command, Power, PowerType, ReleaseAction, Recipe, RecipeSet, RecipeTask, RecipeResource, Job, \
-    TaskStatus, \
-    Note
+from bkr.server.model import (
+    System,
+    SystemActivity,
+    SystemStatus,
+    SystemPool,
+    DistroTree,
+    Arch,
+    Distro,
+    User,
+    Group,
+    SystemAccessPolicy,
+    SystemPermission,
+    SystemAccessPolicyRule,
+    ImageType,
+    KernelType,
+    VirtResource,
+    Hypervisor,
+    Numa,
+    LabController,
+    SystemType,
+    Command,
+    Power,
+    PowerType,
+    ReleaseAction,
+    Recipe,
+    RecipeSet,
+    RecipeTask,
+    RecipeResource,
+    Job,
+    TaskStatus,
+    Note,
+)
 from bkr.server.util import absolute_url
 
 import urllib.parse
@@ -42,7 +76,7 @@ def _get_system_by_FQDN(fqdn):
     try:
         return System.by_fqdn(fqdn, identity.current.user)
     except DatabaseLookupError:
-        raise NotFound404('System not found')
+        raise NotFound404("System not found")
 
 
 def _update_system(system, data=None):
@@ -52,237 +86,249 @@ def _update_system(system, data=None):
     power_added = False
 
     # helper for recording activity below
-    def record_activity(field, old, new, action='Changed'):
-        system.record_activity(user=identity.current.user, service='HTTP',
-                               action=action, field=field, old=old, new=new)
+    def record_activity(field, old, new, action="Changed"):
+        system.record_activity(
+            user=identity.current.user, service="HTTP", action=action, field=field, old=old, new=new
+        )
 
     with convert_internal_errors():
-        if 'active_access_policy' in data:
+        if "active_access_policy" in data:
             if not system.can_edit_policy(identity.current.user):
-                raise Forbidden403('Cannot edit system access policy')
-            active_access_policy = data.pop('active_access_policy')
+                raise Forbidden403("Cannot edit system access policy")
+            active_access_policy = data.pop("active_access_policy")
             new_policy = None
-            if 'pool_name' in active_access_policy:
-                pool = SystemPool.by_name(active_access_policy['pool_name'])
+            if "pool_name" in active_access_policy:
+                pool = SystemPool.by_name(active_access_policy["pool_name"])
                 if pool not in system.pools:
-                    raise BadRequest400('To use a pool policy, '
-                                        'the system must be in the pool first')
+                    raise BadRequest400(
+                        "To use a pool policy, the system must be in the pool first"
+                    )
                 new_policy = pool.access_policy
-            if 'custom' in active_access_policy:
-                if active_access_policy['custom']:
+            if "custom" in active_access_policy:
+                if active_access_policy["custom"]:
                     new_policy = system.custom_access_policy
                 else:
-                    raise BadRequest400('To use custom access policy, '
-                                        'the custom key must be set to True')
+                    raise BadRequest400(
+                        "To use custom access policy, the custom key must be set to True"
+                    )
             if not new_policy:
-                raise BadRequest400('System access policy not specified')
+                raise BadRequest400("System access policy not specified")
             old_policy = system.active_access_policy
             if old_policy != new_policy:
                 system.active_access_policy = new_policy
-                record_activity('Active Access Policy', old_policy, new_policy)
+                record_activity("Active Access Policy", old_policy, new_policy)
                 changed = True
         if data and not system.can_edit(identity.current.user):
-            raise Forbidden403('Cannot edit system')
-        if 'owner' in data and data['owner'].get('user_name') != system.owner.user_name:
+            raise Forbidden403("Cannot edit system")
+        if "owner" in data and data["owner"].get("user_name") != system.owner.user_name:
             if not system.can_change_owner(identity.current.user):
-                raise Forbidden403('Cannot change owner')
-            new_owner = User.by_user_name(data['owner'].get('user_name'))
+                raise Forbidden403("Cannot change owner")
+            new_owner = User.by_user_name(data["owner"].get("user_name"))
             if new_owner is None:
-                raise BadRequest400('No such user %s' % data['owner'].get('user_name'))
+                raise BadRequest400("No such user %s" % data["owner"].get("user_name"))
             if new_owner.removed:
-                raise BadRequest400('Cannot change owner to deleted user %s'
-                                    % new_owner.user_name)
-            record_activity('Owner', system.owner, new_owner)
+                raise BadRequest400("Cannot change owner to deleted user %s" % new_owner.user_name)
+            record_activity("Owner", system.owner, new_owner)
             system.owner = new_owner
             changed = True
-        if 'lab_controller_id' in data or 'lab_controller' in data:
-            if data.get('lab_controller_id'):
-                new_lc = LabController.by_id(data['lab_controller_id'])
-            elif data.get('lab_controller'):
-                if data['lab_controller'].get('fqdn'):
-                    new_lc = LabController.by_name(data['lab_controller'].get('fqdn'))
+        if "lab_controller_id" in data or "lab_controller" in data:
+            if data.get("lab_controller_id"):
+                new_lc = LabController.by_id(data["lab_controller_id"])
+            elif data.get("lab_controller"):
+                if data["lab_controller"].get("fqdn"):
+                    new_lc = LabController.by_name(data["lab_controller"].get("fqdn"))
             else:
                 new_lc = None
             if new_lc != system.lab_controller:
                 if system.open_reservation is not None:
-                    raise Conflict409('Unable to change lab controller while system '
-                                      'is in use (return the system first)')
-                record_activity('Lab Controller', system.lab_controller, new_lc)
+                    raise Conflict409(
+                        "Unable to change lab controller while system "
+                        "is in use (return the system first)"
+                    )
+                record_activity("Lab Controller", system.lab_controller, new_lc)
                 system.lab_controller = new_lc
                 changed = True
-        if 'status' in data:
-            new_status = SystemStatus.from_string(data['status'])
+        if "status" in data:
+            new_status = SystemStatus.from_string(data["status"])
             if new_status != system.status:
-                record_activity('Status', system.status, new_status)
+                record_activity("Status", system.status, new_status)
                 system.status = new_status
                 if not new_status.bad and system.status_reason:
                     # clear the status reason for "good" statuses
-                    record_activity('Status Reason', system.status_reason, None)
+                    record_activity("Status Reason", system.status_reason, None)
                     system.status_reason = None
                 changed = True
-        if 'status_reason' in data:
-            new_reason = data['status_reason'] or None
+        if "status_reason" in data:
+            new_reason = data["status_reason"] or None
             if new_reason != system.status_reason:
-                record_activity('Status Reason', system.status_reason, new_reason)
+                record_activity("Status Reason", system.status_reason, new_reason)
                 system.status_reason = new_reason
                 changed = True
-        if 'type' in data:
-            new_type = SystemType.from_string(data['type'])
+        if "type" in data:
+            new_type = SystemType.from_string(data["type"])
             if new_type != system.type:
-                record_activity('Type', system.type, new_type)
+                record_activity("Type", system.type, new_type)
                 system.type = new_type
                 changed = True
-        if 'arches' in data:
-            new_arches = [Arch.by_name(a) for a in (data['arches'] or [])]
+        if "arches" in data:
+            new_arches = [Arch.by_name(a) for a in (data["arches"] or [])]
             added_arches = set(new_arches).difference(system.arch)
             removed_arches = set(system.arch).difference(new_arches)
             if added_arches or removed_arches:
                 for added_arch in added_arches:
-                    record_activity('Arch', None, added_arch, 'Added')
+                    record_activity("Arch", None, added_arch, "Added")
                 for removed_arch in removed_arches:
-                    record_activity('Arch', removed_arch, None, 'Removed')
+                    record_activity("Arch", removed_arch, None, "Removed")
                 system.arch[:] = new_arches
                 changed = True
         # If we're given any power-related keys, need to ensure system.power exists
-        if not system.power and set(['power_type', 'power_address', 'power_user',
-                                     'power_password', 'power_id', 'power_quiescent_period']) \
-                .intersection(data.keys()):
+        if not system.power and set(
+            [
+                "power_type",
+                "power_address",
+                "power_user",
+                "power_password",
+                "power_id",
+                "power_quiescent_period",
+            ]
+        ).intersection(data.keys()):
             system.power = Power()
             # If this is the first time power settings have been added, we will
             # record them all in activity (even if they match the pre-filled
             # defaults).
             power_added = True
-        if 'power_type' in data:
-            new_power_type = PowerType.by_name(data['power_type'])
+        if "power_type" in data:
+            new_power_type = PowerType.by_name(data["power_type"])
             if new_power_type != system.power.power_type or power_added:
                 if not system.power.power_type:
-                    old_power_type = ''
+                    old_power_type = ""
                 else:
                     old_power_type = system.power.power_type.name
-                record_activity('power_type', old_power_type, new_power_type.name)
+                record_activity("power_type", old_power_type, new_power_type.name)
                 system.power.power_type = new_power_type
                 changed = True
-        if 'power_address' in data:
-            new_power_address = data['power_address']
+        if "power_address" in data:
+            new_power_address = data["power_address"]
             if new_power_address != system.power.power_address or power_added:
-                record_activity('power_address', system.power.power_address,
-                                data['power_address'])
+                record_activity("power_address", system.power.power_address, data["power_address"])
                 system.power.power_address = new_power_address
                 changed = True
-        if 'power_user' in data:
-            new_power_user = data['power_user'] or ''
-            if new_power_user != (system.power.power_user or '') or power_added:
-                record_activity('power_user', '********', '********')
+        if "power_user" in data:
+            new_power_user = data["power_user"] or ""
+            if new_power_user != (system.power.power_user or "") or power_added:
+                record_activity("power_user", "********", "********")
                 system.power.power_user = new_power_user
                 changed = True
-        if 'power_password' in data:
-            new_power_password = data['power_password'] or ''
-            if new_power_password != (system.power.power_passwd or '') or power_added:
-                record_activity('power_passwd', '********', '********')
+        if "power_password" in data:
+            new_power_password = data["power_password"] or ""
+            if new_power_password != (system.power.power_passwd or "") or power_added:
+                record_activity("power_passwd", "********", "********")
                 system.power.power_passwd = new_power_password
                 changed = True
-        if 'power_id' in data:
-            new_power_id = data['power_id'] or ''
-            if new_power_id != (system.power.power_id or '') or power_added:
-                record_activity('power_id', system.power.power_id, new_power_id)
+        if "power_id" in data:
+            new_power_id = data["power_id"] or ""
+            if new_power_id != (system.power.power_id or "") or power_added:
+                record_activity("power_id", system.power.power_id, new_power_id)
                 system.power.power_id = new_power_id
                 changed = True
-        if 'power_quiescent_period' in data:
-            new_qp = int(data['power_quiescent_period'])
+        if "power_quiescent_period" in data:
+            new_qp = int(data["power_quiescent_period"])
             if new_qp != system.power.power_quiescent_period or power_added:
-                record_activity('power_quiescent_period',
-                                system.power.power_quiescent_period, new_qp)
+                record_activity(
+                    "power_quiescent_period", system.power.power_quiescent_period, new_qp
+                )
                 system.power.power_quiescent_period = new_qp
                 changed = True
-        if 'release_action' in data:
-            new_release_action = ReleaseAction.from_string(data['release_action'])
+        if "release_action" in data:
+            new_release_action = ReleaseAction.from_string(data["release_action"])
             if new_release_action != (system.release_action or ReleaseAction.power_off):
-                record_activity('release_action',
-                                (system.release_action or ReleaseAction.power_off),
-                                new_release_action)
+                record_activity(
+                    "release_action",
+                    (system.release_action or ReleaseAction.power_off),
+                    new_release_action,
+                )
                 system.release_action = new_release_action
                 changed = True
-        if 'reprovision_distro_tree' in data:
-            if (not data['reprovision_distro_tree'] or
-                    'id' not in data['reprovision_distro_tree']):
+        if "reprovision_distro_tree" in data:
+            if not data["reprovision_distro_tree"] or "id" not in data["reprovision_distro_tree"]:
                 new_rpdt = None
             else:
-                new_rpdt = DistroTree.by_id(data['reprovision_distro_tree']['id'])
+                new_rpdt = DistroTree.by_id(data["reprovision_distro_tree"]["id"])
             if new_rpdt != system.reprovision_distro_tree:
-                record_activity('reprovision_distro_tree',
-                                str(system.reprovision_distro_tree),
-                                str(new_rpdt))
+                record_activity(
+                    "reprovision_distro_tree", str(system.reprovision_distro_tree), str(new_rpdt)
+                )
                 system.reprovision_distro_tree = new_rpdt
                 changed = True
-        if 'location' in data:
-            new_location = data['location'] or None
+        if "location" in data:
+            new_location = data["location"] or None
             if new_location != system.location:
-                record_activity('Location', system.location, new_location)
+                record_activity("Location", system.location, new_location)
                 system.location = new_location
                 changed = True
-        if 'lender' in data:
-            new_lender = data['lender'] or None
+        if "lender" in data:
+            new_lender = data["lender"] or None
             if new_lender != system.lender:
-                record_activity('Lender', system.lender, new_lender)
+                record_activity("Lender", system.lender, new_lender)
                 system.lender = new_lender
                 changed = True
-        if 'kernel_type' in data:
-            new_kernel_type = KernelType.by_name(data['kernel_type'])
+        if "kernel_type" in data:
+            new_kernel_type = KernelType.by_name(data["kernel_type"])
             if new_kernel_type != system.kernel_type:
-                record_activity('Kernel Type', system.kernel_type, new_kernel_type)
+                record_activity("Kernel Type", system.kernel_type, new_kernel_type)
                 system.kernel_type = new_kernel_type
                 changed = True
-        if 'hypervisor' in data:
-            if data['hypervisor']:
-                new_hypervisor = Hypervisor.by_name(data['hypervisor'])
+        if "hypervisor" in data:
+            if data["hypervisor"]:
+                new_hypervisor = Hypervisor.by_name(data["hypervisor"])
             else:
                 new_hypervisor = None
             if new_hypervisor != system.hypervisor:
-                record_activity('Hypervisor', system.hypervisor, new_hypervisor)
+                record_activity("Hypervisor", system.hypervisor, new_hypervisor)
                 system.hypervisor = new_hypervisor
                 changed = True
-        if 'vendor' in data:
-            new_vendor = data['vendor'] or None
+        if "vendor" in data:
+            new_vendor = data["vendor"] or None
             if new_vendor != system.vendor:
-                record_activity('Vendor', system.vendor, new_vendor)
+                record_activity("Vendor", system.vendor, new_vendor)
                 system.vendor = new_vendor
                 changed = True
-        if 'model' in data:
-            new_model = data['model'] or None
+        if "model" in data:
+            new_model = data["model"] or None
             if new_model != system.model:
-                record_activity('Model', system.model, new_model)
+                record_activity("Model", system.model, new_model)
                 system.model = new_model
                 changed = True
-        if 'serial_number' in data:
-            new_serial_number = data['serial_number'] or None
+        if "serial_number" in data:
+            new_serial_number = data["serial_number"] or None
             if new_serial_number != system.serial:
-                record_activity('Serial Number', system.serial, new_serial_number)
+                record_activity("Serial Number", system.serial, new_serial_number)
                 system.serial = new_serial_number
                 changed = True
-        if 'mac_address' in data:
-            new_mac_address = data['mac_address'] or None
+        if "mac_address" in data:
+            new_mac_address = data["mac_address"] or None
             if new_mac_address != system.mac_address:
-                record_activity('MAC Address', system.mac_address, new_mac_address)
+                record_activity("MAC Address", system.mac_address, new_mac_address)
                 system.mac_address = new_mac_address
                 changed = True
-        if 'memory' in data:
-            new_memory = int(data['memory']) if data['memory'] else None
+        if "memory" in data:
+            new_memory = int(data["memory"]) if data["memory"] else None
             if new_memory != system.memory:
-                record_activity('Memory', system.memory, new_memory)
+                record_activity("Memory", system.memory, new_memory)
                 system.memory = new_memory
                 changed = True
-        if 'numa_nodes' in data:
-            new_numa_nodes = int(data['numa_nodes']) if data['numa_nodes'] else None
+        if "numa_nodes" in data:
+            new_numa_nodes = int(data["numa_nodes"]) if data["numa_nodes"] else None
             if not system.numa:
                 system.numa = Numa()
             if new_numa_nodes != system.numa.nodes:
-                record_activity('NUMA/Nodes', system.numa.nodes, new_numa_nodes)
+                record_activity("NUMA/Nodes", system.numa.nodes, new_numa_nodes)
                 system.numa.nodes = new_numa_nodes
                 changed = True
     return changed
 
 
-@app.route('/systems/', methods=['POST'])
+@app.route("/systems/", methods=["POST"])
 @auth_required
 def add_system():
     """
@@ -345,27 +391,28 @@ def add_system():
     # We accept JSON or form-encoded for convenience
     # XXX: need to remove form-encoded once the systems page is ported to backgrid.
     if request.json:
-        if 'fqdn' not in request.json:
-            raise BadRequest400('Missing fqdn key')
-        new_fqdn = request.json['fqdn']
+        if "fqdn" not in request.json:
+            raise BadRequest400("Missing fqdn key")
+        new_fqdn = request.json["fqdn"]
         data = read_json_request(request)
     elif request.form:
-        if 'fqdn' not in request.form:
-            raise BadRequest400('Missing fqdn parameter')
-        new_fqdn = request.form['fqdn']
+        if "fqdn" not in request.form:
+            raise BadRequest400("Missing fqdn parameter")
+        new_fqdn = request.form["fqdn"]
         data = {}
     else:
         raise UnsupportedMediaType415
     user = identity.current.user
     with convert_internal_errors():
         if System.query.filter(System.fqdn == new_fqdn).count() != 0:
-            raise Conflict409('System with fqdn %r already exists' % new_fqdn)
+            raise Conflict409("System with fqdn %r already exists" % new_fqdn)
         system = System(fqdn=new_fqdn, owner=user)
         session.add(system)
         # new systems are visible to everybody by default
         system.custom_access_policy = SystemAccessPolicy()
         system.custom_access_policy.rules.append(
-                SystemAccessPolicyRule(permission=SystemPermission.view))
+            SystemAccessPolicyRule(permission=SystemPermission.view)
+        )
         _update_system(system, data)
     # XXX this should be 201 with Location: /systems/FQDN/ but 302 is more
     # convenient because it lets us use a traditional browser form without AJAX
@@ -375,7 +422,7 @@ def add_system():
 
 
 # XXX need to move /view/FQDN to /systems/FQDN/
-@app.route('/systems/<fqdn>/', methods=['GET'])
+@app.route("/systems/<fqdn>/", methods=["GET"])
 def get_system(fqdn):
     """
     Provides detailed information about a system in JSON format. In a future
@@ -388,7 +435,7 @@ def get_system(fqdn):
     return jsonify(system.__json__())
 
 
-@app.route('/systems/<fqdn>/', methods=['PATCH'])
+@app.route("/systems/<fqdn>/", methods=["PATCH"])
 @auth_required
 def update_system(fqdn):
     """
@@ -411,14 +458,19 @@ def update_system(fqdn):
     changed = _update_system(system, data)
     renamed = False
     with convert_internal_errors():
-        if 'fqdn' in data:
-            new_fqdn = data['fqdn'].lower()
+        if "fqdn" in data:
+            new_fqdn = data["fqdn"].lower()
             if new_fqdn != system.fqdn:
                 if System.query.filter(System.fqdn == new_fqdn).count():
-                    raise Conflict409('System %s already exists' % new_fqdn)
-                system.record_activity(user=identity.current.user,
-                                       service='HTTP', action='Changed', field='FQDN',
-                                       old=system.fqdn, new=new_fqdn)
+                    raise Conflict409("System %s already exists" % new_fqdn)
+                system.record_activity(
+                    user=identity.current.user,
+                    service="HTTP",
+                    action="Changed",
+                    field="FQDN",
+                    old=system.fqdn,
+                    new=new_fqdn,
+                )
                 system.fqdn = new_fqdn
                 changed = True
                 renamed = True
@@ -427,46 +479,58 @@ def update_system(fqdn):
         system.date_modified = datetime.datetime.utcnow()
     response = jsonify(system.__json__())
     if renamed:
-        response.headers.add('Location', absolute_url(system.href))
+        response.headers.add("Location", absolute_url(system.href))
     return response
 
 
 # For compat only. Separate function so that it doesn't appear in the docs.
-@app.route('/systems/<fqdn>/', methods=['POST'])
+@app.route("/systems/<fqdn>/", methods=["POST"])
 def update_system_post(fqdn):
     return update_system(fqdn)
 
 
 # Not sure if this is a sane API...
-@app.route('/systems/<fqdn>/cc/<email>', methods=['PUT'])
+@app.route("/systems/<fqdn>/cc/<email>", methods=["PUT"])
 @auth_required
 def add_cc(fqdn, email):
     system = _get_system_by_FQDN(fqdn)
     if not system.can_edit(identity.current.user):
-        raise Forbidden403('Cannot change notify cc')
+        raise Forbidden403("Cannot change notify cc")
     if email not in system.cc:
         system.cc.append(email)
-        system.record_activity(user=identity.current.user, service='HTTP',
-                               action='Added', field='Cc', old=None, new=email)
+        system.record_activity(
+            user=identity.current.user,
+            service="HTTP",
+            action="Added",
+            field="Cc",
+            old=None,
+            new=email,
+        )
         system.date_modified = datetime.datetime.utcnow()
-    return jsonify({'notify_cc': list(system.cc)})
+    return jsonify({"notify_cc": list(system.cc)})
 
 
-@app.route('/systems/<fqdn>/cc/<email>', methods=['DELETE'])
+@app.route("/systems/<fqdn>/cc/<email>", methods=["DELETE"])
 @auth_required
 def remove_cc(fqdn, email):
     system = _get_system_by_FQDN(fqdn)
     if not system.can_edit(identity.current.user):
-        raise Forbidden403('Cannot change notify cc')
+        raise Forbidden403("Cannot change notify cc")
     if email in system.cc:
         system.cc.remove(email)
-        system.record_activity(user=identity.current.user, service='HTTP',
-                               action='Removed', field='Cc', old=email, new=None)
+        system.record_activity(
+            user=identity.current.user,
+            service="HTTP",
+            action="Removed",
+            field="Cc",
+            old=email,
+            new=None,
+        )
         system.date_modified = datetime.datetime.utcnow()
-    return jsonify({'notify_cc': list(system.cc)})
+    return jsonify({"notify_cc": list(system.cc)})
 
 
-@app.route('/systems/<fqdn>/problem-reports/', methods=['POST'])
+@app.route("/systems/<fqdn>/problem-reports/", methods=["POST"])
 @auth_required
 def report_problem(fqdn):
     """
@@ -482,25 +546,26 @@ def report_problem(fqdn):
     """
     system = _get_system_by_FQDN(fqdn)
     data = read_json_request(request)
-    message = (data.get('message') or '').strip()
-    recipe_id = data.get('recipe_id')
+    message = (data.get("message") or "").strip()
+    recipe_id = data.get("recipe_id")
     recipe = None
     if recipe_id is not None:
         if isinstance(recipe_id, bool) or not isinstance(recipe_id, int):
-            raise BadRequest400('recipe_id must be an integer')
+            raise BadRequest400("recipe_id must be an integer")
         try:
             recipe = Recipe.by_id(recipe_id)
         except NoResultFound:
-            raise BadRequest400('Recipe not found')
+            raise BadRequest400("Recipe not found")
     requester = identity.current.user
     mail.system_problem_report(system, message, recipe=recipe, reporter=requester)
-    system.record_activity(user=requester, service='HTTP',
-                           action='Reported problem', field='Status', new=message)
+    system.record_activity(
+        user=requester, service="HTTP", action="Reported problem", field="Status", new=message
+    )
     # if we tracked problem reports we could return the details here
-    return 'Reported', 201
+    return "Reported", 201
 
 
-@app.route('/systems/<fqdn>/reservations/', methods=['POST'])
+@app.route("/systems/<fqdn>/reservations/", methods=["POST"])
 @auth_required
 def reserve(fqdn):
     """
@@ -510,12 +575,11 @@ def reserve(fqdn):
     """
     system = _get_system_by_FQDN(fqdn)
     with convert_internal_errors():
-        reservation = system.reserve_manually(service='HTTP',
-                                              user=identity.current.user)
+        reservation = system.reserve_manually(service="HTTP", user=identity.current.user)
     return jsonify(reservation.__json__())
 
 
-@app.route('/systems/<fqdn>/reservations/+current', methods=['PATCH'])
+@app.route("/systems/<fqdn>/reservations/+current", methods=["PATCH"])
 @auth_required
 def update_reservation(fqdn):
     """
@@ -528,35 +592,36 @@ def update_reservation(fqdn):
     """
     system = _get_system_by_FQDN(fqdn)
     if not system.can_unreserve(identity.current.user):
-        raise Forbidden403('Cannot return system')
+        raise Forbidden403("Cannot return system")
     data = read_json_request(request)
     # This interprets both PATCH and PUT as PATCH
-    finish_time = data.get('finish_time')
+    finish_time = data.get("finish_time")
     with convert_internal_errors():
         if finish_time == "now":
             open_reservation = system.open_reservation
             if not open_reservation:
-                raise BadRequest400('System %s is not currently reserved' % fqdn)
-            if open_reservation.type == 'recipe':
+                raise BadRequest400("System %s is not currently reserved" % fqdn)
+            if open_reservation.type == "recipe":
                 recipe = open_reservation.recipe
                 if recipe.status != TaskStatus.reserved:
-                    raise BadRequest400('Cannot return system with running R:%s' % recipe.id)
+                    raise BadRequest400("Cannot return system with running R:%s" % recipe.id)
                 recipe.return_reservation()
             else:
-                system.unreserve(service='HTTP', reservation=open_reservation,
-                                 user=identity.current.user)
+                system.unreserve(
+                    service="HTTP", reservation=open_reservation, user=identity.current.user
+                )
         else:
-            raise ValueError('Reservation durations are not configurable')
+            raise ValueError("Reservation durations are not configurable")
     return jsonify(open_reservation.__json__())
 
 
 # For compat only. Separate function so that it doesn't appear in the docs.
-@app.route('/systems/<fqdn>/reservations/+current', methods=['PUT'])
+@app.route("/systems/<fqdn>/reservations/+current", methods=["PUT"])
 def update_reservation_put(fqdn):
     return update_reservation(fqdn)
 
 
-@app.route('/systems/<fqdn>/loan-requests/', methods=['POST'])
+@app.route("/systems/<fqdn>/loan-requests/", methods=["POST"])
 @auth_required
 def request_loan(fqdn):
     """
@@ -570,15 +635,15 @@ def request_loan(fqdn):
     """
     system = _get_system_by_FQDN(fqdn)
     data = read_json_request(request)
-    message = (data.get('message') or '').strip()
+    message = (data.get("message") or "").strip()
     requester = identity.current.user
     to = system.owner.email_address
     mail.system_loan_request(system, message, requester, to)
     # if we tracked loan requests we could return the details here
-    return 'Requested', 201
+    return "Requested", 201
 
 
-@app.route('/systems/<fqdn>/loans/', methods=['POST'])
+@app.route("/systems/<fqdn>/loans/", methods=["POST"])
 @auth_required
 def grant_loan(fqdn):
     """
@@ -601,14 +666,14 @@ def grant_loan(fqdn):
     elif isinstance(recipient, str):
         user_name = recipient
     else:
-        user_name = recipient.get('user_name')
+        user_name = recipient.get("user_name")
     comment = data.get("comment")
     with convert_internal_errors():
-        system.grant_loan(user_name, comment, service='HTTP')
+        system.grant_loan(user_name, comment, service="HTTP")
     return jsonify(system.get_loan_details())
 
 
-@app.route('/systems/<fqdn>/loans/+current', methods=['PATCH'])
+@app.route("/systems/<fqdn>/loans/+current", methods=["PATCH"])
 @auth_required
 def update_loan(fqdn):
     """
@@ -625,51 +690,58 @@ def update_loan(fqdn):
     finish = data.get("finish")
     with convert_internal_errors():
         if finish == "now":
-            system.return_loan(service='HTTP')
+            system.return_loan(service="HTTP")
         else:
             raise ValueError("Loan durations are not yet configurable")
     return jsonify(system.get_loan_details())
 
 
 # For compat only. Separate function so that it doesn't appear in the docs.
-@app.route('/systems/<fqdn>/loans/+current', methods=['PUT'])
+@app.route("/systems/<fqdn>/loans/+current", methods=["PUT"])
 def update_loan_put(fqdn):
     return update_loan(fqdn)
 
 
 def filtered_policy(policy):
-    query = SystemAccessPolicyRule.query. \
-        filter(SystemAccessPolicyRule.policy == policy)
+    query = SystemAccessPolicyRule.query.filter(SystemAccessPolicyRule.policy == policy)
 
-    if request.args.get('mine'):
+    if request.args.get("mine"):
         if not identity.current.user:
             raise Unauthorised401("The 'mine' access policy filter requires authentication")
-        query = query.join(SystemAccessPolicyRule.user) \
-            .filter(User.user_name.in_([identity.current.user.user_name]))
-    elif request.args.get('user', None):
-        query = query.join(SystemAccessPolicyRule.user) \
-            .filter(User.user_name.in_(request.args.getlist('user')))
-    elif request.args.get('group', None):
-        query = query.join(SystemAccessPolicyRule.group) \
-            .filter(Group.group_name.in_(request.args.getlist('group')))
+        query = query.join(SystemAccessPolicyRule.user).filter(
+            User.user_name.in_([identity.current.user.user_name])
+        )
+    elif request.args.get("user", None):
+        query = query.join(SystemAccessPolicyRule.user).filter(
+            User.user_name.in_(request.args.getlist("user"))
+        )
+    elif request.args.get("group", None):
+        query = query.join(SystemAccessPolicyRule.group).filter(
+            Group.group_name.in_(request.args.getlist("group"))
+        )
 
-    return jsonify({
-        'id': policy.id,
-        'rules': [
-            {'id': rule.id,
-             'user': rule.user.user_name if rule.user else None,
-             'group': rule.group.group_name if rule.group else None,
-             'everybody': rule.everybody,
-             'permission': str(rule.permission)}
-            for rule in query],
-        'possible_permissions': [
-            {'value': str(permission),
-             'label': str(permission.label)}
-            for permission in SystemPermission],
-    })
+    return jsonify(
+        {
+            "id": policy.id,
+            "rules": [
+                {
+                    "id": rule.id,
+                    "user": rule.user.user_name if rule.user else None,
+                    "group": rule.group.group_name if rule.group else None,
+                    "everybody": rule.everybody,
+                    "permission": str(rule.permission),
+                }
+                for rule in query
+            ],
+            "possible_permissions": [
+                {"value": str(permission), "label": str(permission.label)}
+                for permission in SystemPermission
+            ],
+        }
+    )
 
 
-@app.route('/systems/<fqdn>/access-policy', methods=['GET'])
+@app.route("/systems/<fqdn>/access-policy", methods=["GET"])
 def get_system_access_policy(fqdn):
     """
     Returns the custom access policy for a system, including all the rules making up
@@ -688,7 +760,7 @@ def get_system_access_policy(fqdn):
 
     # filtering, if any
     if len(request.args.keys()) > 1:
-        raise BadRequest400('Only one filtering criteria allowd')
+        raise BadRequest400("Only one filtering criteria allowd")
 
     return filtered_policy(policy)
 
@@ -699,36 +771,38 @@ def _edit_access_policy_rules(object, policy, rules=None):
     # Figure out what is added, what is removed.
     # Rules are immutable, so if it has an id it is unchanged,
     # if it has no id it is new.
-    kept_rule_ids = frozenset(r['id'] for r in rules if 'id' in r)
+    kept_rule_ids = frozenset(r["id"] for r in rules if "id" in r)
     removed = []
     for old_rule in policy.rules:
         if old_rule.id not in kept_rule_ids:
             removed.append(old_rule)
     for old_rule in removed:
-        old_rule.record_deletion(service='HTTP')
+        old_rule.record_deletion(service="HTTP")
         policy.rules.remove(old_rule)
     for rule in rules:
-        if 'id' not in rule:
-            if rule['user']:
-                user = User.by_user_name(rule['user'])
+        if "id" not in rule:
+            if rule["user"]:
+                user = User.by_user_name(rule["user"])
                 if user is None:
-                    raise BadRequest400('No such user %r' % rule['user'])
+                    raise BadRequest400("No such user %r" % rule["user"])
                 if user.removed:
-                    raise BadRequest400('Cannot add deleted user %s to access policy'
-                                        % user.user_name)
+                    raise BadRequest400(
+                        "Cannot add deleted user %s to access policy" % user.user_name
+                    )
             else:
                 user = None
             try:
-                group = Group.by_name(rule['group']) if rule['group'] else None
+                group = Group.by_name(rule["group"]) if rule["group"] else None
             except NoResultFound:
-                raise BadRequest400('No such group %r' % rule['group'])
-            permission = SystemPermission.from_string(rule['permission'])
-            new_rule = policy.add_rule(user=user, group=group,
-                                       everybody=rule['everybody'], permission=permission)
-            new_rule.record_creation(service='HTTP')
+                raise BadRequest400("No such group %r" % rule["group"])
+            permission = SystemPermission.from_string(rule["permission"])
+            new_rule = policy.add_rule(
+                user=user, group=group, everybody=rule["everybody"], permission=permission
+            )
+            new_rule.record_creation(service="HTTP")
 
 
-@app.route('/systems/<fqdn>/access-policy', methods=['POST', 'PUT'])
+@app.route("/systems/<fqdn>/access-policy", methods=["POST", "PUT"])
 @auth_required
 def save_system_access_policy(fqdn):
     """
@@ -741,18 +815,18 @@ def save_system_access_policy(fqdn):
     """
     system = _get_system_by_FQDN(fqdn)
     if not system.can_edit_policy(identity.current.user):
-        raise Forbidden403('Cannot edit system policy')
+        raise Forbidden403("Cannot edit system policy")
     if system.custom_access_policy:
         policy = system.custom_access_policy
     else:
         policy = system.custom_access_policy = SystemAccessPolicy()
     data = read_json_request(request)
-    _edit_access_policy_rules(system, policy, data['rules'])
+    _edit_access_policy_rules(system, policy, data["rules"])
 
     return jsonify(policy.__json__())
 
 
-@app.route('/systems/<fqdn>/access-policy/rules/', methods=['POST'])
+@app.route("/systems/<fqdn>/access-policy/rules/", methods=["POST"])
 @auth_required
 def add_system_access_policy_rule(fqdn):
     """
@@ -774,63 +848,66 @@ def add_system_access_policy_rule(fqdn):
     """
     system = _get_system_by_FQDN(fqdn)
     if not system.can_edit_policy(identity.current.user):
-        raise Forbidden403('Cannot edit system policy')
+        raise Forbidden403("Cannot edit system policy")
     if system.custom_access_policy:
         policy = system.custom_access_policy
     else:
         policy = system.custom_access_policy = SystemAccessPolicy()
     rule = read_json_request(request)
 
-    if rule['user']:
-        user = User.by_user_name(rule['user'])
+    if rule["user"]:
+        user = User.by_user_name(rule["user"])
         if not user:
-            raise BadRequest400("User '%s' does not exist" % rule['user'])
+            raise BadRequest400("User '%s' does not exist" % rule["user"])
         if user.removed:
-            raise BadRequest400('Cannot add deleted user %s to access policy' % user.user_name)
+            raise BadRequest400("Cannot add deleted user %s to access policy" % user.user_name)
     else:
         user = None
 
-    if rule['group']:
+    if rule["group"]:
         try:
-            group = Group.by_name(rule['group'])
+            group = Group.by_name(rule["group"])
         except NoResultFound:
-            raise BadRequest400("Group '%s' does not exist" % rule['group'])
+            raise BadRequest400("Group '%s' does not exist" % rule["group"])
     else:
         group = None
 
     try:
-        permission = SystemPermission.from_string(rule['permission'])
+        permission = SystemPermission.from_string(rule["permission"])
     except ValueError:
         raise BadRequest400
-    new_rule = policy.add_rule(user=user, group=group,
-                               everybody=rule['everybody'], permission=permission)
-    new_rule.record_creation(service='HTTP')
-    return '', 204
+    new_rule = policy.add_rule(
+        user=user, group=group, everybody=rule["everybody"], permission=permission
+    )
+    new_rule.record_creation(service="HTTP")
+    return "", 204
 
 
-@app.route('/systems/<fqdn>/status', methods=['GET'])
+@app.route("/systems/<fqdn>/status", methods=["GET"])
 def get_system_status(fqdn):
     system = _get_system_by_FQDN(fqdn)
-    system_status = {'condition': '%s' % system.status, 'current_loan': None,
-                     'current_reservation': None, }
+    system_status = {
+        "condition": "%s" % system.status,
+        "current_loan": None,
+        "current_reservation": None,
+    }
     if system.loaned:
-        system_status['current_loan'] = system.get_loan_details()
+        system_status["current_loan"] = system.get_loan_details()
     if system.user:
         current_reservation = {
-            'user': system.user,
-            'user_name': system.user.user_name,  # for compat only
+            "user": system.user,
+            "user_name": system.user.user_name,  # for compat only
         }
         open_reservation = system.open_reservation
-        if open_reservation and \
-                open_reservation.type == 'recipe':
+        if open_reservation and open_reservation.type == "recipe":
             system_recipe = open_reservation.recipe
-            current_reservation['recipe_id'] = '%s' % system_recipe.id
-            current_reservation['start_time'] = '%s UTC' % system_recipe.start_time
-        system_status['current_reservation'] = current_reservation
+            current_reservation["recipe_id"] = "%s" % system_recipe.id
+            current_reservation["start_time"] = "%s UTC" % system_recipe.start_time
+        system_status["current_reservation"] = current_reservation
     return jsonify(system_status)
 
 
-@app.route('/systems/<fqdn>/access-policy/rules/', methods=['DELETE'])
+@app.route("/systems/<fqdn>/access-policy/rules/", methods=["DELETE"])
 @auth_required
 def delete_system_access_policy_rules(fqdn):
     """
@@ -849,7 +926,7 @@ def delete_system_access_policy_rules(fqdn):
     """
     system = _get_system_by_FQDN(fqdn)
     if not system.can_edit_policy(identity.current.user):
-        raise Forbidden403('Cannot edit system policy')
+        raise Forbidden403("Cannot edit system policy")
     if system.custom_access_policy:
         policy = system.custom_access_policy
     else:
@@ -857,28 +934,33 @@ def delete_system_access_policy_rules(fqdn):
     # We expect some query string args specifying which rules should be
     # deleted. If those are not present, it's "Method Not Allowed".
     query = SystemAccessPolicyRule.query.filter(SystemAccessPolicyRule.policy == policy)
-    if 'permission' in request.args:
-        query = query.filter(SystemAccessPolicyRule.permission.in_(
-            request.args.getlist('permission', type=SystemPermission.from_string)))
+    if "permission" in request.args:
+        query = query.filter(
+            SystemAccessPolicyRule.permission.in_(
+                request.args.getlist("permission", type=SystemPermission.from_string)
+            )
+        )
     else:
         raise MethodNotAllowed405
-    if 'user' in request.args:
-        query = query.join(SystemAccessPolicyRule.user) \
-            .filter(User.user_name.in_(request.args.getlist('user')))
-    elif 'group' in request.args:
-        query = query.join(SystemAccessPolicyRule.group) \
-            .filter(Group.group_name.in_(request.args.getlist('group')))
-    elif 'everybody' in request.args:
+    if "user" in request.args:
+        query = query.join(SystemAccessPolicyRule.user).filter(
+            User.user_name.in_(request.args.getlist("user"))
+        )
+    elif "group" in request.args:
+        query = query.join(SystemAccessPolicyRule.group).filter(
+            Group.group_name.in_(request.args.getlist("group"))
+        )
+    elif "everybody" in request.args:
         query = query.filter(SystemAccessPolicyRule.everybody)
     else:
         raise MethodNotAllowed405
     for rule in query:
-        rule.record_deletion(service='HTTP')
+        rule.record_deletion(service="HTTP")
         session.delete(rule)
-    return '', 204
+    return "", 204
 
 
-@app.route('/systems/<fqdn>/active-access-policy/', methods=['GET'])
+@app.route("/systems/<fqdn>/active-access-policy/", methods=["GET"])
 def get_active_access_policy(fqdn):
     """
     Returns the active access policy for a system, including all the rules making up
@@ -891,12 +973,12 @@ def get_active_access_policy(fqdn):
     policy = system.active_access_policy
     # filtering, if any
     if len(request.args.keys()) > 1:
-        raise BadRequest400('Only one filtering criteria allowd')
+        raise BadRequest400("Only one filtering criteria allowd")
 
     return filtered_policy(policy)
 
 
-@app.route('/systems/<fqdn>/installations/', methods=['POST'])
+@app.route("/systems/<fqdn>/installations/", methods=["POST"])
 def provision_system(fqdn):
     """
     Instructs Beaker to begin provisioning a system (installing an operating
@@ -916,53 +998,68 @@ def provision_system(fqdn):
     """
     system = _get_system_by_FQDN(fqdn)
     if not system.can_configure_netboot(identity.current.user):
-        raise Forbidden403('Cannot provision system')
+        raise Forbidden403("Cannot provision system")
     data = read_json_request(request)
     with convert_internal_errors():
-        if not data['distro_tree'] or 'id' not in data['distro_tree']:
-            raise BadRequest400('No distro tree specified')
-        distro_tree = DistroTree.by_id(data['distro_tree']['id'])
+        if not data["distro_tree"] or "id" not in data["distro_tree"]:
+            raise BadRequest400("No distro tree specified")
+        distro_tree = DistroTree.by_id(data["distro_tree"]["id"])
         user = identity.current.user
         if user.rootpw_expired:
-            raise Forbidden403('Your root password has expired, you must '
-                               'change or clear it in order to provision.')
-        install_options = system.manual_provision_install_options(distro_tree) \
-            .combined_with(InstallOptions.from_strings(data.get('ks_meta'),
-                                                       data.get('koptions'),
-                                                       data.get('koptions_post')))
+            raise Forbidden403(
+                "Your root password has expired, you must change or clear it in order to provision."
+            )
+        install_options = system.manual_provision_install_options(distro_tree).combined_with(
+            InstallOptions.from_strings(
+                data.get("ks_meta"), data.get("koptions"), data.get("koptions_post")
+            )
+        )
         installation = distro_tree.create_installation_from_tree()
         installation.tree_url = distro_tree.url_in_lab(lab_controller=system.lab_controller)
         installation.system = system
 
-        ks_keyword = install_options.ks_meta.get('ks_keyword', 'inst.ks')
+        ks_keyword = install_options.ks_meta.get("ks_keyword", "inst.ks")
         if ks_keyword not in install_options.kernel_options:
-            kickstart = generate_kickstart(install_options=install_options,
-                                           distro_tree=distro_tree, system=system, user=user,
-                                           installation=installation)
+            kickstart = generate_kickstart(
+                install_options=install_options,
+                distro_tree=distro_tree,
+                system=system,
+                user=user,
+                installation=installation,
+            )
             install_options.kernel_options[ks_keyword] = kickstart.link
         else:
             kickstart = None
-        by_kernel = ImageType.uimage if system.kernel_type and system.kernel_type.uboot \
+        by_kernel = (
+            ImageType.uimage
+            if system.kernel_type and system.kernel_type.uboot
             else ImageType.kernel
-        by_initrd = ImageType.uinitrd if system.kernel_type and system.kernel_type.uboot \
+        )
+        by_initrd = (
+            ImageType.uinitrd
+            if system.kernel_type and system.kernel_type.uboot
             else ImageType.initrd
-        kernel_type = system.kernel_type if system.kernel_type else KernelType.by_name('default')
+        )
+        kernel_type = system.kernel_type if system.kernel_type else KernelType.by_name("default")
         installation.kernel_path = distro_tree.image_by_type(by_kernel, kernel_type).path
         installation.initrd_path = distro_tree.image_by_type(by_initrd, kernel_type).path
         installation.kernel_options = install_options.kernel_options_str
         installation.rendered_kickstart = kickstart
-        system.configure_netboot(installation=installation, service='HTTP')
-        system.record_activity(user=identity.current.user, service='HTTP',
-                               action='Provision', field='Distro Tree',
-                               new=str(distro_tree))
-        if data.get('reboot'):
-            system.action_power(action='reboot', installation=installation,
-                                service='HTTP')
+        system.configure_netboot(installation=installation, service="HTTP")
+        system.record_activity(
+            user=identity.current.user,
+            service="HTTP",
+            action="Provision",
+            field="Distro Tree",
+            new=str(distro_tree),
+        )
+        if data.get("reboot"):
+            system.action_power(action="reboot", installation=installation, service="HTTP")
     session.flush()  # to get an id
     return jsonify(installation.__json__())
 
 
-@app.route('/systems/<fqdn>/commands/', methods=['GET'])
+@app.route("/systems/<fqdn>/commands/", methods=["GET"])
 def get_system_command_queue(fqdn):
     """
     Returns a pageable JSON collection of the power commands for a system.
@@ -1006,26 +1103,28 @@ def get_system_command_queue(fqdn):
     system = _get_system_by_FQDN(fqdn)
     query = system.dyn_command_queue
     # outerjoin user for sorting/filtering and also for eager loading
-    query = query.outerjoin(Command.user) \
-        .options(contains_eager(Command.user))
-    json_result = json_collection(query, columns={
-        'id': Command.id,
-        'user': User.user_name,
-        'user.user_name': User.user_name,
-        'user.email_address': User.email_address,
-        'user.display_name': User.display_name,
-        'service': Command.service,
-        'submitted': Command.queue_time,
-        'start_time': Command.start_time,
-        'finish_time': Command.finish_time,
-        'action': Command.action,
-        'message': Command.error_message,
-        'status': Command.status,
-    })
+    query = query.outerjoin(Command.user).options(contains_eager(Command.user))
+    json_result = json_collection(
+        query,
+        columns={
+            "id": Command.id,
+            "user": User.user_name,
+            "user.user_name": User.user_name,
+            "user.email_address": User.email_address,
+            "user.display_name": User.display_name,
+            "service": Command.service,
+            "submitted": Command.queue_time,
+            "start_time": Command.start_time,
+            "finish_time": Command.finish_time,
+            "action": Command.action,
+            "message": Command.error_message,
+            "status": Command.status,
+        },
+    )
     return jsonify(json_result)
 
 
-@app.route('/systems/<fqdn>/commands/', methods=['POST'])
+@app.route("/systems/<fqdn>/commands/", methods=["POST"])
 @auth_required
 def system_command(fqdn):
     """
@@ -1040,40 +1139,44 @@ def system_command(fqdn):
     """
     system = _get_system_by_FQDN(fqdn)
     if not system.lab_controller:
-        raise BadRequest400('System is not attached to a lab controller')
+        raise BadRequest400("System is not attached to a lab controller")
     if not system.can_power(identity.current.user):
-        raise Forbidden403('You do not have permission to control this system')
+        raise Forbidden403("You do not have permission to control this system")
     # We accept JSON or form-encoded for convenience
     if request.json:
-        if 'only_if_current_user_matches' in request.json:
-            if request.json['only_if_current_user_matches'] and system.user is not None \
-                    and system.user != identity.current.user:
-                raise Forbidden403('You are not the current user of the system')
-        if 'action' not in request.json:
-            raise BadRequest400('Missing action key')
-        action = request.json['action']
+        if "only_if_current_user_matches" in request.json:
+            if (
+                request.json["only_if_current_user_matches"]
+                and system.user is not None
+                and system.user != identity.current.user
+            ):
+                raise Forbidden403("You are not the current user of the system")
+        if "action" not in request.json:
+            raise BadRequest400("Missing action key")
+        action = request.json["action"]
     elif request.form:
-        if 'action' not in request.form:
-            raise BadRequest400('Missing action parameter')
-        action = request.form['action']
+        if "action" not in request.form:
+            raise BadRequest400("Missing action parameter")
+        action = request.form["action"]
     else:
         raise UnsupportedMediaType415
-    if action == 'reboot':
-        raise BadRequest400('"reboot" is not a valid power command, '
-                            'send "off" followed by "on" instead')
-    elif action in ['on', 'off', 'interrupt']:
+    if action == "reboot":
+        raise BadRequest400(
+            '"reboot" is not a valid power command, send "off" followed by "on" instead'
+        )
+    elif action in ["on", "off", "interrupt"]:
         if not system.power:
-            raise BadRequest400('System is not configured for power support')
-        command = system.action_power(service='HTTP', action=action)
-    elif action == 'clear_netboot':
-        command = system.clear_netboot(service='HTTP')
+            raise BadRequest400("System is not configured for power support")
+        command = system.action_power(service="HTTP", action=action)
+    elif action == "clear_netboot":
+        command = system.clear_netboot(service="HTTP")
     else:
-        raise BadRequest400('Unknown action %r' % action)
+        raise BadRequest400("Unknown action %r" % action)
     session.flush()  # for created attribute
     return jsonify(command.__json__())
 
 
-@app.route('/systems/<fqdn>/notes/', methods=['POST'])
+@app.route("/systems/<fqdn>/notes/", methods=["POST"])
 @auth_required
 def add_system_note(fqdn):
     """
@@ -1089,17 +1192,18 @@ def add_system_note(fqdn):
     """
     system = _get_system_by_FQDN(fqdn)
     if not system.can_edit(identity.current.user):
-        raise Forbidden403('You do not have permission to add a note to this system')
+        raise Forbidden403("You do not have permission to add a note to this system")
     if not request.json:
         raise UnsupportedMediaType415
     with convert_internal_errors():
-        note = system.add_note(text=request.json['text'], user=identity.current.user,
-                               service='HTTP')
+        note = system.add_note(
+            text=request.json["text"], user=identity.current.user, service="HTTP"
+        )
         session.flush()  # to populate note.id
         return jsonify(note.__json__())
 
 
-@app.route('/systems/<fqdn>/notes/<id>', methods=['GET'])
+@app.route("/systems/<fqdn>/notes/<id>", methods=["GET"])
 def get_system_note(fqdn, id):
     """
     Returns details of a note recorded against a system.
@@ -1111,13 +1215,13 @@ def get_system_note(fqdn, id):
     try:
         note = Note.by_id(id)
     except (NoResultFound, ValueError):
-        raise NotFound404('Note %s does not exist' % id)
+        raise NotFound404("Note %s does not exist" % id)
     if note not in system.notes:
-        raise NotFound404('Note %s does not exist on %s' % (id, system))
+        raise NotFound404("Note %s does not exist on %s" % (id, system))
     return jsonify(note.__json__())
 
 
-@app.route('/systems/<fqdn>/notes/<id>', methods=['PATCH'])
+@app.route("/systems/<fqdn>/notes/<id>", methods=["PATCH"])
 @auth_required
 def update_system_note(fqdn, id):
     """
@@ -1135,24 +1239,24 @@ def update_system_note(fqdn, id):
     """
     system = _get_system_by_FQDN(fqdn)
     if not system.can_edit(identity.current.user):
-        raise Forbidden403('You do not have permission to update notes for this system')
+        raise Forbidden403("You do not have permission to update notes for this system")
     if not request.json:
         raise UnsupportedMediaType415
     try:
         note = Note.by_id(id)
     except (NoResultFound, ValueError):
-        raise NotFound404('Note %s does not exist' % id)
+        raise NotFound404("Note %s does not exist" % id)
     if note not in system.notes:
-        raise NotFound404('Note %s does not exist on %s' % (id, system))
+        raise NotFound404("Note %s does not exist on %s" % (id, system))
     with convert_internal_errors():
-        if 'deleted' in request.json:
-            if request.json['deleted'] != 'now':
+        if "deleted" in request.json:
+            if request.json["deleted"] != "now":
                 raise ValueError('"deleted" value must be "now"')
             note.deleted = datetime.datetime.utcnow().replace(microsecond=0)
     return jsonify(note.__json__())
 
 
-@app.route('/systems/<fqdn>/activity/', methods=['GET'])
+@app.route("/systems/<fqdn>/activity/", methods=["GET"])
 def get_system_activity(fqdn):
     """
     Returns a pageable JSON collection of the historical activity records for
@@ -1187,25 +1291,27 @@ def get_system_activity(fqdn):
     system = _get_system_by_FQDN(fqdn)
     query = system.dyn_activity
     # outerjoin user for sorting/filtering and also for eager loading
-    query = query.outerjoin(SystemActivity.user) \
-        .options(contains_eager(SystemActivity.user))
-    json_result = json_collection(query, columns={
-        'id': SystemActivity.id,
-        'user': User.user_name,
-        'user.user_name': User.user_name,
-        'user.email_address': User.email_address,
-        'user.display_name': User.display_name,
-        'service': SystemActivity.service,
-        'created': SystemActivity.created,
-        'field_name': SystemActivity.field_name,
-        'action': SystemActivity.action,
-        'old_value': SystemActivity.old_value,
-        'new_value': SystemActivity.new_value,
-    })
+    query = query.outerjoin(SystemActivity.user).options(contains_eager(SystemActivity.user))
+    json_result = json_collection(
+        query,
+        columns={
+            "id": SystemActivity.id,
+            "user": User.user_name,
+            "user.user_name": User.user_name,
+            "user.email_address": User.email_address,
+            "user.display_name": User.display_name,
+            "service": SystemActivity.service,
+            "created": SystemActivity.created,
+            "field_name": SystemActivity.field_name,
+            "action": SystemActivity.action,
+            "old_value": SystemActivity.old_value,
+            "new_value": SystemActivity.new_value,
+        },
+    )
     return jsonify(json_result)
 
 
-@app.route('/systems/<fqdn>/executed-tasks/', methods=['GET'])
+@app.route("/systems/<fqdn>/executed-tasks/", methods=["GET"])
 def get_system_executed_tasks(fqdn):
     """
     Returns a pageable JSON collection of the executed task records for
@@ -1234,80 +1340,94 @@ def get_system_executed_tasks(fqdn):
     ``result``
         The result. Must be Pass, Warn, Fail, or None.
     """
-    query = RecipeTask.query \
-        .filter(RecipeTask.recipe.has(Recipe.recipeset.has(RecipeSet.job.has(
-        not_(Job.is_deleted))))) \
-        .join(RecipeTask.recipe, Recipe.resource) \
-        .filter(RecipeResource.fqdn == fqdn) \
-        .outerjoin(RecipeTask.recipe, Recipe.distro_tree, DistroTree.distro, DistroTree.arch) \
-        .options(contains_eager(RecipeTask.recipe, Recipe.distro_tree, DistroTree.distro),
-                 contains_eager(RecipeTask.recipe, Recipe.distro_tree, DistroTree.arch)) \
+    query = (
+        RecipeTask.query.filter(
+            RecipeTask.recipe.has(Recipe.recipeset.has(RecipeSet.job.has(not_(Job.is_deleted))))
+        )
+        .join(RecipeTask.recipe, Recipe.resource)
+        .filter(RecipeResource.fqdn == fqdn)
+        .outerjoin(RecipeTask.recipe, Recipe.distro_tree, DistroTree.distro, DistroTree.arch)
+        .options(
+            contains_eager(RecipeTask.recipe, Recipe.distro_tree, DistroTree.distro),
+            contains_eager(RecipeTask.recipe, Recipe.distro_tree, DistroTree.arch),
+        )
         .order_by(desc(RecipeTask.id))
-    json_result = json_collection(query, columns={
-        'id': RecipeTask.id,
-        'name': RecipeTask.name,
-        'distro_tree.distro': Distro.name,
-        'distro_tree.distro.name': Distro.name,
-        'distro_tree.variant': DistroTree.variant,
-        'distro_tree.arch': Arch.arch,
-        'start_time': RecipeTask.start_time,
-        'finish_time': RecipeTask.finish_time,
-        'status': RecipeTask.status,
-        'result': RecipeTask.result,
-    }, extra_sort_columns={
-        't_id': RecipeTask.id,
-        'distro_tree': (Distro.name, DistroTree.variant, Arch.arch),
-    })
+    )
+    json_result = json_collection(
+        query,
+        columns={
+            "id": RecipeTask.id,
+            "name": RecipeTask.name,
+            "distro_tree.distro": Distro.name,
+            "distro_tree.distro.name": Distro.name,
+            "distro_tree.variant": DistroTree.variant,
+            "distro_tree.arch": Arch.arch,
+            "start_time": RecipeTask.start_time,
+            "finish_time": RecipeTask.finish_time,
+            "status": RecipeTask.status,
+            "result": RecipeTask.result,
+        },
+        extra_sort_columns={
+            "t_id": RecipeTask.id,
+            "distro_tree": (Distro.name, DistroTree.variant, Arch.arch),
+        },
+    )
     return jsonify(json_result)
 
 
 # This is part of the iPXE-based installation support for OpenStack instances.
-@app.route('/systems/by-uuid/<uuid>/ipxe-script')
+@app.route("/systems/by-uuid/<uuid>/ipxe-script")
 def ipxe_script(uuid):
     try:
         resource = VirtResource.by_instance_id(uuid)
     except (NoResultFound, ValueError):
-        raise NotFound404('Instance is not known to Beaker')
+        raise NotFound404("Instance is not known to Beaker")
     recipe = resource.recipe
     if recipe.installation.kernel_options is None:
         # recipe.provision() hasn't been called yet
         # We need to handle this case because the VM is created and boots up
         # *before* we generate the kickstart etc
-        raise ServiceUnavailable503('Recipe has not been provisioned yet')
+        raise ServiceUnavailable503("Recipe has not been provisioned yet")
     distro_tree = recipe.distro_tree
     if distro_tree:
-        distro_tree_url = distro_tree.url_in_lab(resource.lab_controller,
-                                                 scheme=['http', 'ftp'],
-                                                 required=False)
+        distro_tree_url = distro_tree.url_in_lab(
+            resource.lab_controller, scheme=["http", "ftp"], required=False
+        )
         if not distro_tree_url:
-            raise NotFound404('Lab %s does not provide HTTP or FTP URLs for distro tree: %s'
-                              % (resource.lab_controller.fqdn, distro_tree.id))
+            raise NotFound404(
+                "Lab %s does not provide HTTP or FTP URLs for distro tree: %s"
+                % (resource.lab_controller.fqdn, distro_tree.id)
+            )
     else:
         distro_tree_url = recipe.installation.tree_url
         # This should actually never happen, since we are testing before
         # already for compatibility.
-        if urllib.parse.urlparse(distro_tree_url).scheme not in ['http', 'ftp']:
-            raise NotFound404('Given tree URL %s incompatible with iPXE' % distro_tree_url)
+        if urllib.parse.urlparse(distro_tree_url).scheme not in ["http", "ftp"]:
+            raise NotFound404("Given tree URL %s incompatible with iPXE" % distro_tree_url)
     kernel_url = urllib.parse.urljoin(distro_tree_url, recipe.installation.kernel_path)
     initrd_url = urllib.parse.urljoin(distro_tree_url, recipe.installation.initrd_path)
-    kernel_options = recipe.installation.kernel_options + ' netboot_method=ipxe'
+    kernel_options = recipe.installation.kernel_options + " netboot_method=ipxe"
 
     # strip out netbootloader=.. string since it doesn't make sense for
     # ipxe
-    kernel_options = ' '.join(arg for arg in kernel_options.split()
-                              if not arg.startswith('netbootloader='))
+    kernel_options = " ".join(
+        arg for arg in kernel_options.split() if not arg.startswith("netbootloader=")
+    )
 
-    return ('#!ipxe\nkernel %s %s\ninitrd %s\nboot\n'
-            % (kernel_url, kernel_options, initrd_url),
-            200, [('Content-Type', 'text/plain')])
+    return (
+        "#!ipxe\nkernel %s %s\ninitrd %s\nboot\n" % (kernel_url, kernel_options, initrd_url),
+        200,
+        [("Content-Type", "text/plain")],
+    )
 
 
-@app.route('/systems/+typeahead')
+@app.route("/systems/+typeahead")
 def systems_typeahead():
-    if 'q' in request.args:
-        systems = System.list_by_fqdn(request.args['q'], identity.current.user)
+    if "q" in request.args:
+        systems = System.list_by_fqdn(request.args["q"], identity.current.user)
     else:
         systems = System.all(identity.current.user)
-    data = [{'fqdn': system.fqdn, 'tokens': [system.fqdn]}
-            for system in systems.values(System.fqdn)]
+    data = [
+        {"fqdn": system.fqdn, "tokens": [system.fqdn]} for system in systems.values(System.fqdn)
+    ]
     return jsonify(data=data)

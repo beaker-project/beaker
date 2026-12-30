@@ -1,4 +1,3 @@
-
 # This program is free software; you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation; either version 2 of the License, or
@@ -18,10 +17,10 @@ Synopsis
 Description
 -----------
 
-Prints to stdout the watchdog time remaining for one or more recipe-tasks. The 
+Prints to stdout the watchdog time remaining for one or more recipe-tasks. The
 format of each line of output is ``<task_id>: <seconds>``.
 
-Note that the <task_id> arguments are *not* in the same format as the 
+Note that the <task_id> arguments are *not* in the same format as the
 <taskspec> argument accepted by other Beaker commands.
 
 If the task does not have a watchdog, 'N/A' will be printed.
@@ -29,7 +28,7 @@ If the task does not have a watchdog, 'N/A' will be printed.
 Options
 -------
 
-Common :program:`bkr` options are described in the :ref:`Options 
+Common :program:`bkr` options are described in the :ref:`Options
 <common-options>` section of :manpage:`bkr(1)`.
 
 Exit status
@@ -50,7 +49,6 @@ See also
 :manpage:`bkr(1)`
 """
 
-
 from bkr.client import BeakerCommand
 
 
@@ -58,16 +56,15 @@ class Watchdog_Show(BeakerCommand):
     """
     Display Task's Watchdog
     """
+
     enabled = True
     requires_login = False
 
     def options(self):
         self.parser.usage = "%%prog %s [options] <task_id>..." % self.normalized_name
 
-
     def run(self, *args, **kwargs):
         self.set_hub(**kwargs)
         for task_id in args:
             seconds_left = self.hub.recipes.tasks.watchdog(task_id)
-            print("%s: %s" % (task_id, seconds_left or 'N/A'))
-
+            print("%s: %s" % (task_id, seconds_left or "N/A"))

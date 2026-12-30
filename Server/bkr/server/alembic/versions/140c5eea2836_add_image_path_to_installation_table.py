@@ -16,13 +16,13 @@ import sqlalchemy as sa
 
 
 # revision identifiers, used by Alembic.
-revision = '140c5eea2836'
-down_revision = '4b3a6065eba2'
+revision = "140c5eea2836"
+down_revision = "4b3a6065eba2"
 
 
 def upgrade():
-    op.add_column('installation', sa.Column('image_path', sa.UnicodeText(), nullable=True))
+    op.add_column("installation", sa.Column("image_path", sa.UnicodeText(), nullable=True))
 
 
 def downgrade():
-    op.drop_column('installation', 'image_path')
+    op.drop_column("installation", "image_path")

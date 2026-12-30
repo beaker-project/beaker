@@ -1,4 +1,3 @@
-
 # This program is free software; you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation; either version 2 of the License, or
@@ -9,8 +8,8 @@ from bkr.inttest.server.webdriver_utils import login, click_menu_item
 from bkr.inttest import data_setup, get_server_base
 from bkr.server.database import session
 
+
 class Menu(WebDriverTestCase):
-    
     def setUp(self):
         with session.begin():
             data_setup.create_device(device_class="IDE")
@@ -21,29 +20,29 @@ class Menu(WebDriverTestCase):
         b = self.browser
         b.get(get_server_base())
 
-        click_menu_item(b, 'Systems', 'All')
+        click_menu_item(b, "Systems", "All")
         b.find_element_by_xpath('//title[text()="Systems"]')
-        click_menu_item(b, 'Hello, %s' % data_setup.ADMIN_USER, 'My Systems')
+        click_menu_item(b, "Hello, %s" % data_setup.ADMIN_USER, "My Systems")
         b.find_element_by_xpath('//title[text()="My Systems"]')
-        click_menu_item(b, 'Systems', 'Available')
+        click_menu_item(b, "Systems", "Available")
         b.find_element_by_xpath('//title[text()="Available Systems"]')
-        click_menu_item(b, 'Systems', 'Free')
+        click_menu_item(b, "Systems", "Free")
         b.find_element_by_xpath('//title[text()="Free Systems"]')
-        click_menu_item(b, 'Systems', 'Reserve')
+        click_menu_item(b, "Systems", "Reserve")
         b.find_element_by_xpath('//title[text()="Reserve Workflow"]')
-        click_menu_item(b, 'Devices', 'All')
+        click_menu_item(b, "Devices", "All")
         b.find_element_by_xpath('//title[text()="Devices"]')
-        click_menu_item(b, 'Devices', 'IDE')
+        click_menu_item(b, "Devices", "IDE")
         b.find_element_by_xpath('//title[text()="Devices"]')
-        click_menu_item(b, 'Distros', 'Family')
+        click_menu_item(b, "Distros", "Family")
         b.find_element_by_xpath('//title[text()="OS Versions"]')
-        click_menu_item(b, 'Scheduler', 'New Job')
+        click_menu_item(b, "Scheduler", "New Job")
         b.find_element_by_xpath('//title[text()="New Job"]')
-        click_menu_item(b, 'Scheduler', 'Watchdog')
+        click_menu_item(b, "Scheduler", "Watchdog")
         b.find_element_by_xpath('//title[text()="Watchdogs"]')
-        click_menu_item(b, 'Activity', 'All')
+        click_menu_item(b, "Activity", "All")
         b.find_element_by_xpath('//title[text()="Activity"]')
-        click_menu_item(b, 'Activity', 'Systems')
+        click_menu_item(b, "Activity", "Systems")
         b.find_element_by_xpath('//title[text()="System Activity"]')
-        click_menu_item(b, 'Activity', 'Distros')
+        click_menu_item(b, "Activity", "Distros")
         b.find_element_by_xpath('//title[text()="Distro Activity"]')

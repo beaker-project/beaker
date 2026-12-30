@@ -1,4 +1,3 @@
-
 # This program is free software; you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation; either version 2 of the License, or
@@ -49,7 +48,6 @@ See also
 :manpage:`bkr(1)`
 """
 
-
 from bkr.client import BeakerCommand
 
 
@@ -57,6 +55,7 @@ class Update_Prefs(BeakerCommand):
     """
     Update user preferences
     """
+
     enabled = True
 
     def options(self):
@@ -69,7 +68,7 @@ class Update_Prefs(BeakerCommand):
     def run(self, *args, **kwargs):
         self.set_hub(**kwargs)
 
-        if 'email' not in kwargs:
+        if "email" not in kwargs:
             self.parser.error("Please specify at least one user preferences option")
 
         email_address = kwargs.pop("email", None)

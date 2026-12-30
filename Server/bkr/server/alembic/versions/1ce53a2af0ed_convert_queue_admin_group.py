@@ -11,10 +11,11 @@ Create Date: 2017-10-19 17:52:03.609655
 """
 
 # revision identifiers, used by Alembic.
-revision = '1ce53a2af0ed'
-down_revision = '39885f53180f'
+revision = "1ce53a2af0ed"
+down_revision = "39885f53180f"
 
 from alembic import op
+
 
 def upgrade():
     # Create the permission if it doesn't exist.
@@ -35,5 +36,6 @@ def upgrade():
         WHERE group_name = 'queue_admin'
         """)
 
+
 def downgrade():
-    pass # nothing to roll back as the new permission will be ignored by old code
+    pass  # nothing to roll back as the new permission will be ignored by old code

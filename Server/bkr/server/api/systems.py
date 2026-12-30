@@ -46,15 +46,46 @@ from bkr.server.model import (
 )
 from bkr.server.search_utility import lucene_to_sqlalchemy
 
-_CPU_FIELDS = ('vendor', 'model', 'model_name', 'family', 'stepping', 'speed',
-               'processors', 'cores', 'sockets', 'hyper')
-_DEVICE_FIELDS = ('vendor_id', 'device_id', 'subsys_vendor_id', 'subsys_device_id',
-                  'bus', 'driver', 'description', 'fw_version')
-_DISK_FIELDS = ('model', 'size', 'sector_size', 'phys_sector_size')
-_DEFAULT_SEARCH_FIELDS = ('fqdn', 'vendor', 'model', 'serial', 'location', 'lender',
-                          'status', 'type', 'owner', 'user', 'loaned_to',
-                          'lab_controller', 'arches', 'pools')
-_SCOPES = ('all', 'available', 'free', 'mine', 'removed')
+_CPU_FIELDS = (
+    "vendor",
+    "model",
+    "model_name",
+    "family",
+    "stepping",
+    "speed",
+    "processors",
+    "cores",
+    "sockets",
+    "hyper",
+)
+_DEVICE_FIELDS = (
+    "vendor_id",
+    "device_id",
+    "subsys_vendor_id",
+    "subsys_device_id",
+    "bus",
+    "driver",
+    "description",
+    "fw_version",
+)
+_DISK_FIELDS = ("model", "size", "sector_size", "phys_sector_size")
+_DEFAULT_SEARCH_FIELDS = (
+    "fqdn",
+    "vendor",
+    "model",
+    "serial",
+    "location",
+    "lender",
+    "status",
+    "type",
+    "owner",
+    "user",
+    "loaned_to",
+    "lab_controller",
+    "arches",
+    "pools",
+)
+_SCOPES = ("all", "available", "free", "mine", "removed")
 
 _key_field_pattern = re.compile(r'key\.([^\'"\s:]+):')
 
@@ -84,105 +115,106 @@ def _serialize_system(system):
     reservation = system.open_reservation
     user = identity.current.user
     return {
-        'id': system.id,
-        'fqdn': system.fqdn,
-        'status': system.status.value,
-        'type': system.type.value,
-        'vendor': system.vendor,
-        'model': system.model,
-        'serial': system.serial,
-        'location': system.location,
-        'lender': system.lender,
-        'memory': system.memory,
-        'hypervisor': system.hypervisor.hypervisor if system.hypervisor else None,
-        'numa_nodes': system.numa.nodes if system.numa else None,
-        'arches': [arch.arch for arch in system.arch],
-        'pools': sorted(pool.name for pool in system.pools),
-        'owner': _user_name(system.owner),
-        'user': _user_name(system.user),
-        'loaned_to': _user_name(system.loaned),
-        'loan_comment': system.loan_comment,
-        'lab_controller': system.lab_controller.fqdn if system.lab_controller else None,
-        'power_type': system.power.power_type.name if system.power else None,
-        'notes': [note.text for note in system.notes if not note.deleted],
-        'added_at': _format_datetime(system.date_added),
-        'inventoried_at': _format_datetime(system.date_lastcheckin),
-        'reserved_at': _format_datetime(reservation.start_time) if reservation else None,
-        'is_free': system.is_free(user) if user else None,
-        'cpu': ({name: getattr(system.cpu, name) for name in _CPU_FIELDS}
-                if system.cpu else None),
+        "id": system.id,
+        "fqdn": system.fqdn,
+        "status": system.status.value,
+        "type": system.type.value,
+        "vendor": system.vendor,
+        "model": system.model,
+        "serial": system.serial,
+        "location": system.location,
+        "lender": system.lender,
+        "memory": system.memory,
+        "hypervisor": system.hypervisor.hypervisor if system.hypervisor else None,
+        "numa_nodes": system.numa.nodes if system.numa else None,
+        "arches": [arch.arch for arch in system.arch],
+        "pools": sorted(pool.name for pool in system.pools),
+        "owner": _user_name(system.owner),
+        "user": _user_name(system.user),
+        "loaned_to": _user_name(system.loaned),
+        "loan_comment": system.loan_comment,
+        "lab_controller": system.lab_controller.fqdn if system.lab_controller else None,
+        "power_type": system.power.power_type.name if system.power else None,
+        "notes": [note.text for note in system.notes if not note.deleted],
+        "added_at": _format_datetime(system.date_added),
+        "inventoried_at": _format_datetime(system.date_lastcheckin),
+        "reserved_at": _format_datetime(reservation.start_time) if reservation else None,
+        "is_free": system.is_free(user) if user else None,
+        "cpu": ({name: getattr(system.cpu, name) for name in _CPU_FIELDS} if system.cpu else None),
     }
 
 
 def _search_columns(q):
     columns = {
-        'id': System.id,
-        'fqdn': System.fqdn,
-        'status': System.status,
-        'type': System.type,
-        'vendor': System.vendor,
-        'model': System.model,
-        'serial': System.serial,
-        'location': System.location,
-        'lender': System.lender,
-        'memory': System.memory,
-        'hypervisor': (Related(System.hypervisor.has), Hypervisor.hypervisor),
-        'numa_nodes': (Related(System.numa.has), Numa.nodes),
-        'arches': (System.arch, Arch.arch),
-        'pools': (System.pools, SystemPool.name),
-        'owner': (Related(System.owner.has), User.user_name),
-        'user': (Related(System.user.has), User.user_name),
-        'loaned_to': (Related(System.loaned.has), User.user_name),
-        'loan_comment': System.loan_comment,
-        'lab_controller': (Related(System.lab_controller.has), LabController.fqdn),
-        'power_type': (Related(System.power.has), Related(Power.power_type.has),
-                       PowerType.name),
-        'notes': (Related(System.notes.any, Note.deleted.is_(None)), Note.text),
-        'added_at': System.date_added,
-        'inventoried_at': System.date_lastcheckin,
-        'reserved_at': (Related(System.open_reservation.has), Reservation.start_time),
-        'cpu.flags': (Related(System.cpu.has), Cpu.flags, CpuFlag.flag),
-        'devices.id': (System.devices, Device.id),
-        'devices.class': (System.devices, Related(Device.device_class.has),
-                          DeviceClass.device_class),
+        "id": System.id,
+        "fqdn": System.fqdn,
+        "status": System.status,
+        "type": System.type,
+        "vendor": System.vendor,
+        "model": System.model,
+        "serial": System.serial,
+        "location": System.location,
+        "lender": System.lender,
+        "memory": System.memory,
+        "hypervisor": (Related(System.hypervisor.has), Hypervisor.hypervisor),
+        "numa_nodes": (Related(System.numa.has), Numa.nodes),
+        "arches": (System.arch, Arch.arch),
+        "pools": (System.pools, SystemPool.name),
+        "owner": (Related(System.owner.has), User.user_name),
+        "user": (Related(System.user.has), User.user_name),
+        "loaned_to": (Related(System.loaned.has), User.user_name),
+        "loan_comment": System.loan_comment,
+        "lab_controller": (Related(System.lab_controller.has), LabController.fqdn),
+        "power_type": (Related(System.power.has), Related(Power.power_type.has), PowerType.name),
+        "notes": (Related(System.notes.any, Note.deleted.is_(None)), Note.text),
+        "added_at": System.date_added,
+        "inventoried_at": System.date_lastcheckin,
+        "reserved_at": (Related(System.open_reservation.has), Reservation.start_time),
+        "cpu.flags": (Related(System.cpu.has), Cpu.flags, CpuFlag.flag),
+        "devices.id": (System.devices, Device.id),
+        "devices.class": (
+            System.devices,
+            Related(Device.device_class.has),
+            DeviceClass.device_class,
+        ),
     }
     for name in _CPU_FIELDS:
-        columns['cpu.' + name] = (Related(System.cpu.has), getattr(Cpu, name))
+        columns["cpu." + name] = (Related(System.cpu.has), getattr(Cpu, name))
     for name in _DEVICE_FIELDS:
-        columns['devices.' + name] = (System.devices, getattr(Device, name))
+        columns["devices." + name] = (System.devices, getattr(Device, name))
     for name in _DISK_FIELDS:
-        columns['disks.' + name] = (System.disks, getattr(Disk, name))
+        columns["disks." + name] = (System.disks, getattr(Disk, name))
     for name in set(_key_field_pattern.findall(q)):
         key = Key.query.filter_by(key_name=name).first()
         if key is None:
-            raise BadRequest400('Key %s does not exist' % name)
+            raise BadRequest400("Key %s does not exist" % name)
         if key.numeric:
             relation, values = System.key_values_int, Key_Value_Int
         else:
             relation, values = System.key_values_string, Key_Value_String
-        columns['key.' + name] = (Related(relation.any, values.key_id == key.id),
-                                  values.key_value)
+        columns["key." + name] = (Related(relation.any, values.key_id == key.id), values.key_value)
     return columns
 
 
 def _systems_in_scope(scope):
     user = identity.current.user
     if scope not in _SCOPES:
-        raise BadRequest400('scope must be one of: %s' % ', '.join(_SCOPES))
+        raise BadRequest400("scope must be one of: %s" % ", ".join(_SCOPES))
     query = System.all(user)
-    if scope == 'removed':
+    if scope == "removed":
         return query.filter(System.status == SystemStatus.removed)
-    if scope == 'all':
+    if scope == "all":
         return query.filter(System.status != SystemStatus.removed)
     if user is None:
-        raise Unauthorised401('Authenticated user required')
-    if scope == 'mine':
-        return query.filter(System.status != SystemStatus.removed,
-                            or_(System.user == user, System.loaned == user))
+        raise Unauthorised401("Authenticated user required")
+    if scope == "mine":
+        return query.filter(
+            System.status != SystemStatus.removed, or_(System.user == user, System.loaned == user)
+        )
     query = query.filter(
-        System.can_reserve(user),
-        System.status.in_([SystemStatus.automated, SystemStatus.manual]))
-    if scope == 'free':
+        System.can_reserve(user), System.status.in_([SystemStatus.automated, SystemStatus.manual])
+    )
+    if scope == "free":
         query = query.filter(System.is_free(user))
     return query
 
@@ -191,13 +223,13 @@ def get_system_by_fqdn(fqdn):
     try:
         return System.by_fqdn(fqdn, identity.current.user)
     except DatabaseLookupError:
-        raise NotFound404('System not found')
+        raise NotFound404("System not found")
 
 
 def get_editable_system(fqdn):
     system = get_system_by_fqdn(fqdn)
     if not system.can_edit(identity.current.user):
-        raise Forbidden403('You do not have permission to edit this system')
+        raise Forbidden403("You do not have permission to edit this system")
     return system
 
 
@@ -205,7 +237,7 @@ def _get_distro_tree(id):
     try:
         return DistroTree.by_id(int(id))
     except (NoResultFound, ValueError):
-        raise BadRequest400('Distro tree %s does not exist' % id)
+        raise BadRequest400("Distro tree %s does not exist" % id)
 
 
 def search_systems(scope, q=None, distro_tree_id=None):
@@ -219,21 +251,26 @@ def search_systems(scope, q=None, distro_tree_id=None):
         osversion = distro_tree.distro.osversion
         query = query.filter(
             System.compatible_with_distro_tree(
-                arch=distro_tree.arch, osmajor=osversion.osmajor.osmajor,
-                osminor=osversion.osminor),
-            System.in_lab_with_distro_tree(distro_tree))
+                arch=distro_tree.arch, osmajor=osversion.osmajor.osmajor, osminor=osversion.osminor
+            ),
+            System.in_lab_with_distro_tree(distro_tree),
+        )
     if q:
         columns = _search_columns(q)
-        query = query.filter(lucene_to_sqlalchemy(
-            q, search_columns=columns,
-            default_columns=[columns[name] for name in _DEFAULT_SEARCH_FIELDS]))
+        query = query.filter(
+            lucene_to_sqlalchemy(
+                q,
+                search_columns=columns,
+                default_columns=[columns[name] for name in _DEFAULT_SEARCH_FIELDS],
+            )
+        )
     return query
 
 
 def list_systems(scope, distro_tree_id=None):
     """Return one page of systems, filtered and sorted by the query string."""
     owner, user, loaned = aliased(User), aliased(User), aliased(User)
-    q = request.args.get('q')
+    q = request.args.get("q")
     query = (
         search_systems(scope, q, distro_tree_id)
         .outerjoin(owner, System.owner)
@@ -263,39 +300,42 @@ def list_systems(scope, distro_tree_id=None):
         .order_by(System.fqdn)
     )
     sort_columns = {
-        'id': System.id,
-        'fqdn': System.fqdn,
-        'status': System.status,
-        'type': System.type,
-        'vendor': System.vendor,
-        'model': System.model,
-        'serial': System.serial,
-        'location': System.location,
-        'lender': System.lender,
-        'memory': System.memory,
-        'hypervisor': Hypervisor.hypervisor,
-        'numa_nodes': Numa.nodes,
-        'owner': owner.user_name,
-        'user': user.user_name,
-        'loaned_to': loaned.user_name,
-        'loan_comment': System.loan_comment,
-        'lab_controller': LabController.fqdn,
-        'power_type': PowerType.name,
-        'added_at': System.date_added,
-        'inventoried_at': System.date_lastcheckin,
-        'reserved_at': Reservation.start_time,
+        "id": System.id,
+        "fqdn": System.fqdn,
+        "status": System.status,
+        "type": System.type,
+        "vendor": System.vendor,
+        "model": System.model,
+        "serial": System.serial,
+        "location": System.location,
+        "lender": System.lender,
+        "memory": System.memory,
+        "hypervisor": Hypervisor.hypervisor,
+        "numa_nodes": Numa.nodes,
+        "owner": owner.user_name,
+        "user": user.user_name,
+        "loaned_to": loaned.user_name,
+        "loan_comment": System.loan_comment,
+        "lab_controller": LabController.fqdn,
+        "power_type": PowerType.name,
+        "added_at": System.date_added,
+        "inventoried_at": System.date_lastcheckin,
+        "reserved_at": Reservation.start_time,
     }
     for name in _CPU_FIELDS:
-        sort_columns['cpu.' + name] = getattr(Cpu, name)
-    result = json_collection(query, extra_sort_columns={
-        name: (column, System.fqdn) for name, column in sort_columns.items()})
+        sort_columns["cpu." + name] = getattr(Cpu, name)
+    result = json_collection(
+        query,
+        extra_sort_columns={name: (column, System.fqdn) for name, column in sort_columns.items()},
+    )
     if q:
-        result['q'] = q
-    result['entries'] = [_serialize_system(system) for system in result['entries']]
+        result["q"] = q
+    result["entries"] = [_serialize_system(system) for system in result["entries"]]
     return result
 
 
-@app.route('/systems', methods=['GET'])
+@app.route("/systems", methods=["GET"])
 def get_systems():
-    return jsonify(list_systems(request.args.get('scope', 'all'),
-                                request.args.get('distro_tree_id')))
+    return jsonify(
+        list_systems(request.args.get("scope", "all"), request.args.get("distro_tree_id"))
+    )

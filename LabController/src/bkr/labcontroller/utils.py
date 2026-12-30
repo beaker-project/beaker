@@ -1,4 +1,3 @@
-
 # This program is free software; you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation; either version 2 of the License, or
@@ -23,8 +22,7 @@ def get_console_files(console_logs_directory, system_name):
     :return: List[Tuple[absolute path to log file, name to use for log file]]
     """
     if not os.path.isdir(console_logs_directory):
-        logger.info("Console files directory does not exist: %s",
-                    console_logs_directory)
+        logger.info("Console files directory does not exist: %s", console_logs_directory)
         return []
 
     if not system_name:
@@ -38,9 +36,9 @@ def get_console_files(console_logs_directory, system_name):
             if filename == system_name:
                 logfile_name = "console.log"
             else:
-                description = filename[len(system_name):]
+                description = filename[len(system_name) :]
                 # Remove leading hyphens
-                description = description.lstrip('-')
+                description = description.lstrip("-")
                 logfile_name = "console-{}.log".format(description)
             output.append((full_path, logfile_name))
     return output

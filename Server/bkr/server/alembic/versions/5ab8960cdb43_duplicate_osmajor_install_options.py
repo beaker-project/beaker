@@ -11,10 +11,11 @@ Create Date: 2015-08-21 16:43:35.335744
 """
 
 # revision identifiers, used by Alembic.
-revision = '5ab8960cdb43'
-down_revision = '171c07fb4970'
+revision = "5ab8960cdb43"
+down_revision = "171c07fb4970"
 
 from alembic import op
+
 
 def upgrade():
     op.execute("""
@@ -28,5 +29,6 @@ def upgrade():
             x.id != y.max_id
         """)
 
+
 def downgrade():
-    pass # no downgrade because we are fixing up old data
+    pass  # no downgrade because we are fixing up old data

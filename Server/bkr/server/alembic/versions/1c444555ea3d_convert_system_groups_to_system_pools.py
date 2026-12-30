@@ -12,40 +12,60 @@ Create Date: 2015-02-24 10:34:00.154380
 """
 
 # revision identifiers, used by Alembic.
-revision = '1c444555ea3d'
-down_revision = 'da9939e1007'
+revision = "1c444555ea3d"
+down_revision = "da9939e1007"
 
 from alembic import op
 import sqlalchemy as sa
 
+
 def upgrade():
-    op.create_table('system_pool',
-    sa.Column('id', sa.Integer(), nullable=False),
-    sa.Column('name', sa.Unicode(length=255), nullable=False),
-    sa.Column('description', sa.Unicode(length=4000), nullable=True),
-    sa.Column('owning_group_id', sa.Integer(), nullable=True),
-    sa.Column('owning_user_id', sa.Integer(), nullable=True),
-    sa.ForeignKeyConstraint(['owning_group_id'], ['tg_group.group_id'], ),
-    sa.ForeignKeyConstraint(['owning_user_id'], ['tg_user.user_id'], ),
-    sa.PrimaryKeyConstraint('id'),
-    sa.UniqueConstraint('name'),
-    mysql_engine='InnoDB'
+    op.create_table(
+        "system_pool",
+        sa.Column("id", sa.Integer(), nullable=False),
+        sa.Column("name", sa.Unicode(length=255), nullable=False),
+        sa.Column("description", sa.Unicode(length=4000), nullable=True),
+        sa.Column("owning_group_id", sa.Integer(), nullable=True),
+        sa.Column("owning_user_id", sa.Integer(), nullable=True),
+        sa.ForeignKeyConstraint(
+            ["owning_group_id"],
+            ["tg_group.group_id"],
+        ),
+        sa.ForeignKeyConstraint(
+            ["owning_user_id"],
+            ["tg_user.user_id"],
+        ),
+        sa.PrimaryKeyConstraint("id"),
+        sa.UniqueConstraint("name"),
+        mysql_engine="InnoDB",
     )
-    op.create_table('system_pool_activity',
-    sa.Column('id', sa.Integer(), nullable=False),
-    sa.Column('pool_id', sa.Integer(), nullable=False),
-    sa.ForeignKeyConstraint(['id'], ['activity.id'], ),
-    sa.ForeignKeyConstraint(['pool_id'], ['system_pool.id'], ),
-    sa.PrimaryKeyConstraint('id'),
-    mysql_engine='InnoDB'
+    op.create_table(
+        "system_pool_activity",
+        sa.Column("id", sa.Integer(), nullable=False),
+        sa.Column("pool_id", sa.Integer(), nullable=False),
+        sa.ForeignKeyConstraint(
+            ["id"],
+            ["activity.id"],
+        ),
+        sa.ForeignKeyConstraint(
+            ["pool_id"],
+            ["system_pool.id"],
+        ),
+        sa.PrimaryKeyConstraint("id"),
+        mysql_engine="InnoDB",
     )
-    op.create_table('system_pool_map',
-    sa.Column('system_id', sa.Integer(), nullable=False),
-    sa.Column('pool_id', sa.Integer(), nullable=False),
-    sa.ForeignKeyConstraint(['pool_id'], ['system_pool.id'], onupdate='CASCADE', ondelete='CASCADE'),
-    sa.ForeignKeyConstraint(['system_id'], ['system.id'], onupdate='CASCADE', ondelete='CASCADE'),
-    sa.PrimaryKeyConstraint('system_id', 'pool_id'),
-    mysql_engine='InnoDB'
+    op.create_table(
+        "system_pool_map",
+        sa.Column("system_id", sa.Integer(), nullable=False),
+        sa.Column("pool_id", sa.Integer(), nullable=False),
+        sa.ForeignKeyConstraint(
+            ["pool_id"], ["system_pool.id"], onupdate="CASCADE", ondelete="CASCADE"
+        ),
+        sa.ForeignKeyConstraint(
+            ["system_id"], ["system.id"], onupdate="CASCADE", ondelete="CASCADE"
+        ),
+        sa.PrimaryKeyConstraint("system_id", "pool_id"),
+        mysql_engine="InnoDB",
     )
 
     # create system pools
@@ -79,11 +99,12 @@ def upgrade():
     activity.action='Created' AND activity.new_value=system_pool.name;
     """)
 
+
 def downgrade():
-    op.drop_table('system_pool_map')
+    op.drop_table("system_pool_map")
     op.execute("""
     DELETE FROM system_pool_activity;
     DELETE FROM activity WHERE type='system_pool_activity';
     """)
-    op.drop_table('system_pool_activity')
-    op.drop_table('system_pool')
+    op.drop_table("system_pool_activity")
+    op.drop_table("system_pool")

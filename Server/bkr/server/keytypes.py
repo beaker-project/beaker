@@ -11,17 +11,17 @@ from bkr.server.app import app
 from bkr.server.util import url
 
 
-@app.route('/keytypes/', methods=['GET'])
+@app.route("/keytypes/", methods=["GET"])
 def key_types_page():
     user = identity.current.user
     can_edit = user is not None and user.is_admin()
     return render_template(
-        'backgrid.html',
-        title='Key Types',
-        grid_collection_type='KeyTypes',
+        "backgrid.html",
+        title="Key Types",
+        grid_collection_type="KeyTypes",
         grid_collection_data=list_key_types(),
-        grid_collection_url=url('/key-types'),
-        grid_view_type='KeyTypesView',
-        grid_add_label='Add',
-        grid_add_view_type='KeyTypeModal' if can_edit else 'null',
+        grid_collection_url=url("/key-types"),
+        grid_view_type="KeyTypesView",
+        grid_add_label="Add",
+        grid_add_view_type="KeyTypeModal" if can_edit else "null",
     )

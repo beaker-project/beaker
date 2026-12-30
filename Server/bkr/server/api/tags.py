@@ -12,21 +12,24 @@ from bkr.server.model import DistroTag
 
 def _serialize_tag(tag):
     return {
-        'id': tag.id,
-        'tag': tag.tag,
+        "id": tag.id,
+        "tag": tag.tag,
     }
 
 
 def list_tags():
     query = DistroTag.query.order_by(DistroTag.tag)
-    result = json_collection(query, columns={
-        'id': DistroTag.id,
-        'tag': DistroTag.tag,
-    })
-    result['entries'] = [_serialize_tag(tag) for tag in result['entries']]
+    result = json_collection(
+        query,
+        columns={
+            "id": DistroTag.id,
+            "tag": DistroTag.tag,
+        },
+    )
+    result["entries"] = [_serialize_tag(tag) for tag in result["entries"]]
     return result
 
 
-@app.route('/tags', methods=['GET'])
+@app.route("/tags", methods=["GET"])
 def get_distro_tags():
     return jsonify(list_tags())

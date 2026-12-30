@@ -12,8 +12,8 @@ Create Date: 2017-07-28 15:35:54.029695
 """
 
 # revision identifiers, used by Alembic.
-revision = '1a7dec79baa4'
-down_revision = 'f18df089261'
+revision = "1a7dec79baa4"
+down_revision = "f18df089261"
 
 from alembic import op
 

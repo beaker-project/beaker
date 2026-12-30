@@ -1,5 +1,3 @@
-
-
 # This program is free software; you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation; either version 2 of the License, or
@@ -11,6 +9,7 @@ from bkr.inttest.server.requests_utils import login as requests_login, patch_jso
 from bkr.server.database import session
 from bkr.server.model import SystemStatus
 
+
 class SystemStatusHTTPTest(DatabaseTestCase):
     """
     Directly tests the HTTP interface used by bkr system-status.
@@ -18,24 +17,26 @@ class SystemStatusHTTPTest(DatabaseTestCase):
 
     def test_it(self):
         with session.begin():
-            system = data_setup.create_system(lab_controller=data_setup.create_labcontroller(),
-                                              status=SystemStatus.manual)
-            reserved_by = data_setup.create_user('dracula')
-            loaned_to = data_setup.create_user('wolfman')
-            system.reserve_manually(user=reserved_by, service='testdata')
+            system = data_setup.create_system(
+                lab_controller=data_setup.create_labcontroller(), status=SystemStatus.manual
+            )
+            reserved_by = data_setup.create_user("dracula")
+            loaned_to = data_setup.create_user("wolfman")
+            system.reserve_manually(user=reserved_by, service="testdata")
             system.loaned = loaned_to
-            system.loan_comment = 'For evil purposes'
-        response = requests.get(get_server_base() + 'systems/%s/status' % system.fqdn)
+            system.loan_comment = "For evil purposes"
+        response = requests.get(get_server_base() + "systems/%s/status" % system.fqdn)
         response.raise_for_status()
         json = response.json()
-        self.assertEqual(json['condition'], 'Manual')
-        reservation_info = json['current_reservation']
-        self.assertEqual(reservation_info['user_name'], 'dracula') # Beaker 0.15.3
-        self.assertEqual(reservation_info['user']['user_name'], 'dracula') # Beaker 19
-        loan_info = json['current_loan']
-        self.assertEqual(loan_info['recipient'], 'wolfman') # Beaker 0.15.3
-        self.assertEqual(loan_info['recipient_user']['user_name'], 'wolfman') # Beaker 19
-        self.assertEqual(loan_info['comment'], 'For evil purposes')
+        self.assertEqual(json["condition"], "Manual")
+        reservation_info = json["current_reservation"]
+        self.assertEqual(reservation_info["user_name"], "dracula")  # Beaker 0.15.3
+        self.assertEqual(reservation_info["user"]["user_name"], "dracula")  # Beaker 19
+        loan_info = json["current_loan"]
+        self.assertEqual(loan_info["recipient"], "wolfman")  # Beaker 0.15.3
+        self.assertEqual(loan_info["recipient_user"]["user_name"], "wolfman")  # Beaker 19
+        self.assertEqual(loan_info["comment"], "For evil purposes")
+
 
 class SystemActivityHTTPTest(DatabaseTestCase):
     """
@@ -48,42 +49,44 @@ class SystemActivityHTTPTest(DatabaseTestCase):
             system = data_setup.create_system()
             # need >500 activity rows to trigger forced pagination
             for _ in range(501):
-                system.record_activity(service='testdata',
-                        field='nonsense', action='poke')
-        original_url = (get_server_base() +
-                'systems/%s/activity/?q=action:poke' % system.fqdn)
-        expected_redirect = (get_server_base() +
-                'systems/%s/activity/?q=action:poke&page_size=20' % system.fqdn)
-        response = requests.get(original_url, allow_redirects=False,
-                headers={'Accept': 'application/json'})
+                system.record_activity(service="testdata", field="nonsense", action="poke")
+        original_url = get_server_base() + "systems/%s/activity/?q=action:poke" % system.fqdn
+        expected_redirect = (
+            get_server_base() + "systems/%s/activity/?q=action:poke&page_size=20" % system.fqdn
+        )
+        response = requests.get(
+            original_url, allow_redirects=False, headers={"Accept": "application/json"}
+        )
         self.assertEqual(response.status_code, 302)
-        self.assertEqual(response.headers['Location'], expected_redirect)
+        self.assertEqual(response.headers["Location"], expected_redirect)
         # For completeness, the same thing with no query params.
-        original_url = (get_server_base() +
-                'systems/%s/activity/' % system.fqdn)
-        expected_redirect = (get_server_base() +
-                'systems/%s/activity/?page_size=20' % system.fqdn)
-        response = requests.get(original_url, allow_redirects=False,
-                headers={'Accept': 'application/json'})
+        original_url = get_server_base() + "systems/%s/activity/" % system.fqdn
+        expected_redirect = get_server_base() + "systems/%s/activity/?page_size=20" % system.fqdn
+        response = requests.get(
+            original_url, allow_redirects=False, headers={"Accept": "application/json"}
+        )
         self.assertEqual(response.status_code, 302)
-        self.assertEqual(response.headers['Location'], expected_redirect)
+        self.assertEqual(response.headers["Location"], expected_redirect)
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1401964
     def test_filter_by_activity_id_range(self):
         with session.begin():
             system = data_setup.create_system()
-            excluded_activity = system.record_activity(service='testdata',
-                    field='nonsense', action='fire')
-            included_activity = system.record_activity(service='testdata',
-                    field='nonsense', action='fire')
-        url = (get_server_base() +
-                'systems/%s/activity/?q=id:[%s TO *]' %
-                (system.fqdn, included_activity.id))
-        response = requests.get(url, allow_redirects=False,
-                headers={'Accept': 'application/json'})
-        results = [activity['id'] for activity in response.json()['entries']]
+            excluded_activity = system.record_activity(
+                service="testdata", field="nonsense", action="fire"
+            )
+            included_activity = system.record_activity(
+                service="testdata", field="nonsense", action="fire"
+            )
+        url = get_server_base() + "systems/%s/activity/?q=id:[%s TO *]" % (
+            system.fqdn,
+            included_activity.id,
+        )
+        response = requests.get(url, allow_redirects=False, headers={"Accept": "application/json"})
+        results = [activity["id"] for activity in response.json()["entries"]]
         self.assertIn(included_activity.id, results)
         self.assertNotIn(excluded_activity.id, results)
+
 
 class SystemRenameHTTPTest(DatabaseTestCase):
     """
@@ -97,16 +100,18 @@ class SystemRenameHTTPTest(DatabaseTestCase):
     def check_rejects_fqdn(self, fqdn):
         s = requests.Session()
         requests_login(s)
-        response = patch_json(get_server_base() + 'systems/%s/' % self.system.fqdn,
-                session=s, data=dict(fqdn=fqdn))
+        response = patch_json(
+            get_server_base() + "systems/%s/" % self.system.fqdn, session=s, data=dict(fqdn=fqdn)
+        )
         self.assertEqual(response.status_code, 400)
-        self.assertEqual(response.text, 'Invalid FQDN for system: %s' % fqdn)
+        self.assertEqual(response.text, "Invalid FQDN for system: %s" % fqdn)
 
     def test_rejects_malformed_fqdn(self):
-        self.check_rejects_fqdn('lol...?')
+        self.check_rejects_fqdn("lol...?")
 
     def test_rejects_non_ascii_chars_in_fqdn(self):
-        self.check_rejects_fqdn('löööööl')
+        self.check_rejects_fqdn("löööööl")
+
 
 class SystemExecutedTasksHTTPTest(DatabaseTestCase):
     """
@@ -115,38 +120,40 @@ class SystemExecutedTasksHTTPTest(DatabaseTestCase):
 
     def setUp(self):
         with session.begin():
-            self.system = data_setup.create_system(
-                    lab_controller=data_setup.create_labcontroller())
+            self.system = data_setup.create_system(lab_controller=data_setup.create_labcontroller())
 
     def get_task_ids(self, **params):
-        response = requests.get(get_server_base() +
-                'systems/%s/executed-tasks/' % self.system.fqdn,
-                params=params, headers={'Accept': 'application/json'})
+        response = requests.get(
+            get_server_base() + "systems/%s/executed-tasks/" % self.system.fqdn,
+            params=params,
+            headers={"Accept": "application/json"},
+        )
         response.raise_for_status()
-        return [entry['id'] for entry in response.json()['entries']]
+        return [entry["id"] for entry in response.json()["entries"]]
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1122464
     def test_can_sort_executed_tasks(self):
         with session.begin():
-            jobs = [data_setup.create_completed_job(system=self.system),
-                    data_setup.create_completed_job(system=self.system),
-                    data_setup.create_running_job(system=self.system)]
-            ids = [task.id for job in jobs
-                    for task in job.recipesets[0].recipes[0].tasks]
+            jobs = [
+                data_setup.create_completed_job(system=self.system),
+                data_setup.create_completed_job(system=self.system),
+                data_setup.create_running_job(system=self.system),
+            ]
+            ids = [task.id for job in jobs for task in job.recipesets[0].recipes[0].tasks]
         self.assertEqual(self.get_task_ids(), sorted(ids, reverse=True))
-        self.assertEqual(self.get_task_ids(sort_by='id', order='asc'), sorted(ids))
+        self.assertEqual(self.get_task_ids(sort_by="id", order="asc"), sorted(ids))
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1122464
     def test_can_filter_executed_tasks(self):
         with session.begin():
             distro_tree = data_setup.create_distro_tree()
-            job = data_setup.create_completed_job(system=self.system,
-                    distro_tree=distro_tree)
-            data_setup.create_completed_job(system=self.system,
-                    distro_tree=data_setup.create_distro_tree())
+            job = data_setup.create_completed_job(system=self.system, distro_tree=distro_tree)
+            data_setup.create_completed_job(
+                system=self.system, distro_tree=data_setup.create_distro_tree()
+            )
             ids = [task.id for task in job.recipesets[0].recipes[0].tasks]
-        self.assertEqual(sorted(self.get_task_ids(q='"%s"' % distro_tree.distro.name)),
-                sorted(ids))
+        self.assertEqual(sorted(self.get_task_ids(q='"%s"' % distro_tree.distro.name)), sorted(ids))
+
 
 class SystemNotifyCcHTTPTest(DatabaseTestCase):
     """
@@ -160,14 +167,15 @@ class SystemNotifyCcHTTPTest(DatabaseTestCase):
         requests_login(self.requests_session)
 
     def change_cc(self, method, email):
-        response = self.requests_session.request(method, get_server_base() +
-                'systems/%s/cc/%s' % (self.system.fqdn, email))
+        response = self.requests_session.request(
+            method, get_server_base() + "systems/%s/cc/%s" % (self.system.fqdn, email)
+        )
         response.raise_for_status()
-        return response.json()['notify_cc']
+        return response.json()["notify_cc"]
 
     def check_activity(self, activity, action, old, new):
-        self.assertEqual(activity.field_name, 'Cc')
-        self.assertEqual(activity.service, 'HTTP')
+        self.assertEqual(activity.field_name, "Cc")
+        self.assertEqual(activity.service, "HTTP")
         self.assertEqual(activity.action, action)
         self.assertEqual(activity.old_value, old)
         self.assertEqual(activity.new_value, new)
@@ -175,27 +183,24 @@ class SystemNotifyCcHTTPTest(DatabaseTestCase):
     def test_add_cc(self):
         with session.begin():
             self.system.cc = []
-        self.change_cc('PUT', 'roy.baty@pkd.com')
-        self.assertEqual(set(self.change_cc('PUT', 'deckard@police.gov')),
-                set(['roy.baty@pkd.com', 'deckard@police.gov']))
+        self.change_cc("PUT", "roy.baty@pkd.com")
+        self.assertEqual(
+            set(self.change_cc("PUT", "deckard@police.gov")),
+            set(["roy.baty@pkd.com", "deckard@police.gov"]),
+        )
         with session.begin():
             session.expire_all()
-            self.assertEqual(set(self.system.cc),
-                    set(['roy.baty@pkd.com', 'deckard@police.gov']))
-            self.check_activity(self.system.activity[0], 'Added',
-                    None, 'deckard@police.gov')
-            self.check_activity(self.system.activity[1], 'Added',
-                    None, 'roy.baty@pkd.com')
+            self.assertEqual(set(self.system.cc), set(["roy.baty@pkd.com", "deckard@police.gov"]))
+            self.check_activity(self.system.activity[0], "Added", None, "deckard@police.gov")
+            self.check_activity(self.system.activity[1], "Added", None, "roy.baty@pkd.com")
 
     def test_remove_cc(self):
         with session.begin():
-            self.system.cc = ['roy.baty@pkd.com', 'deckard@police.gov']
-        self.change_cc('DELETE', 'roy.baty@pkd.com')
-        self.assertEqual(self.change_cc('DELETE', 'deckard@police.gov'), [])
+            self.system.cc = ["roy.baty@pkd.com", "deckard@police.gov"]
+        self.change_cc("DELETE", "roy.baty@pkd.com")
+        self.assertEqual(self.change_cc("DELETE", "deckard@police.gov"), [])
         with session.begin():
             session.expire_all()
             self.assertEqual(self.system.cc, [])
-            self.check_activity(self.system.activity[0], 'Removed',
-                    'deckard@police.gov', None)
-            self.check_activity(self.system.activity[1], 'Removed',
-                    'roy.baty@pkd.com', None)
+            self.check_activity(self.system.activity[0], "Removed", "deckard@police.gov", None)
+            self.check_activity(self.system.activity[1], "Removed", "roy.baty@pkd.com", None)

@@ -12,8 +12,8 @@ Create Date: 2017-11-13 17:48:17.686405
 """
 
 # revision identifiers, used by Alembic.
-revision = '3ba776df4c76'
-down_revision = '2441049ac32c'
+revision = "3ba776df4c76"
+down_revision = "2441049ac32c"
 
 from alembic import op
 import sqlalchemy as sa
@@ -24,8 +24,9 @@ def has_migration_run_before():
     # assume that the migration has already been run before. If the database
     # was left with some new columns left in the installation table, all bets
     # are off.
-    columns = sa.inspect(op.get_bind()).get_columns('installation')
-    return 'tree_url' in [c['name'] for c in columns]
+    columns = sa.inspect(op.get_bind()).get_columns("installation")
+    return "tree_url" in [c["name"] for c in columns]
+
 
 def upgrade():
     if not has_migration_run_before():

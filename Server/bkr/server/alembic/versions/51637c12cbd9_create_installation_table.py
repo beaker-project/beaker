@@ -11,38 +11,65 @@ Create Date: 2016-02-15 14:16:53.312688
 """
 
 # revision identifiers, used by Alembic.
-revision = '51637c12cbd9'
-down_revision = '3c5510511fd9'
+revision = "51637c12cbd9"
+down_revision = "3c5510511fd9"
 
 from alembic import op
 from sqlalchemy import Column, Integer, Unicode, UnicodeText, DateTime, ForeignKey
 from bkr.server.alembic.migration_utils import drop_fk
 
+
 def upgrade():
-    op.create_table('installation',
-        Column('id', Integer, primary_key=True),
-        Column('distro_tree_id', Integer, ForeignKey('distro_tree.id',
-                name='installation_distro_tree_id_fk'), nullable=False),
-        Column('kernel_options', UnicodeText, nullable=False),
-        Column('rendered_kickstart_id', Integer, ForeignKey('rendered_kickstart.id',
-                name='installation_rendered_kickstart_id_fk', ondelete='SET NULL')),
-        Column('created', DateTime, nullable=False),
-        Column('rebooted', DateTime, nullable=True),
-        Column('install_started', DateTime, nullable=True),
-        Column('install_finished', DateTime, nullable=True),
-        Column('postinstall_finished', DateTime, nullable=True),
-        Column('system_id', Integer, ForeignKey('system.id',
-                name='installation_system_id_fk'), nullable=True),
-        Column('recipe_id', Integer, ForeignKey('recipe.id',
-                name='installation_recipe_id_fk'), nullable=True),
-        mysql_engine='InnoDB'
+    op.create_table(
+        "installation",
+        Column("id", Integer, primary_key=True),
+        Column(
+            "distro_tree_id",
+            Integer,
+            ForeignKey("distro_tree.id", name="installation_distro_tree_id_fk"),
+            nullable=False,
+        ),
+        Column("kernel_options", UnicodeText, nullable=False),
+        Column(
+            "rendered_kickstart_id",
+            Integer,
+            ForeignKey(
+                "rendered_kickstart.id",
+                name="installation_rendered_kickstart_id_fk",
+                ondelete="SET NULL",
+            ),
+        ),
+        Column("created", DateTime, nullable=False),
+        Column("rebooted", DateTime, nullable=True),
+        Column("install_started", DateTime, nullable=True),
+        Column("install_finished", DateTime, nullable=True),
+        Column("postinstall_finished", DateTime, nullable=True),
+        Column(
+            "system_id",
+            Integer,
+            ForeignKey("system.id", name="installation_system_id_fk"),
+            nullable=True,
+        ),
+        Column(
+            "recipe_id",
+            Integer,
+            ForeignKey("recipe.id", name="installation_recipe_id_fk"),
+            nullable=True,
+        ),
+        mysql_engine="InnoDB",
     )
-    op.add_column('command_queue', Column('installation_id', Integer,
-            ForeignKey('installation.id', name='command_queue_installation_id_fk'),
-            nullable=True))
+    op.add_column(
+        "command_queue",
+        Column(
+            "installation_id",
+            Integer,
+            ForeignKey("installation.id", name="command_queue_installation_id_fk"),
+            nullable=True,
+        ),
+    )
 
     # Back-populate installations for system_resource rows.
-    # Kernel options are left blank here, they are filled in by the 
+    # Kernel options are left blank here, they are filled in by the
     # 'commands-for-recipe-installations' online data migration script.
     op.execute("""
         INSERT INTO installation (distro_tree_id, kernel_options,
@@ -107,12 +134,12 @@ def upgrade():
         LEFT JOIN reservation hostreservation ON system_resource.reservation_id = hostreservation.id
         """)
 
-    # Not dropping these command_queue columns because there is no way to get 
-    # the data back in downgrade. Old commands won't have any associated 
+    # Not dropping these command_queue columns because there is no way to get
+    # the data back in downgrade. Old commands won't have any associated
     # installation.
-    #op.drop_column('command_queue', 'callback')
-    #op.drop_column('command_queue', 'distro_tree_id')
-    #op.drop_column('command_queue', 'kernel_options')
+    # op.drop_column('command_queue', 'callback')
+    # op.drop_column('command_queue', 'distro_tree_id')
+    # op.drop_column('command_queue', 'kernel_options')
     op.execute("""
         ALTER TABLE recipe
         DROP FOREIGN KEY recipe_rendered_kickstart_id_fk,
@@ -125,13 +152,19 @@ def upgrade():
         DROP COLUMN install_started,
         DROP COLUMN install_finished
         """)
-    op.drop_column('virt_resource', 'kernel_options')
+    op.drop_column("virt_resource", "kernel_options")
 
 
 def downgrade():
-    op.add_column('recipe', Column('rendered_kickstart_id', Integer,
-            ForeignKey('rendered_kickstart.id', name='recipe_rendered_kickstart_id_fk'),
-            nullable=True))
+    op.add_column(
+        "recipe",
+        Column(
+            "rendered_kickstart_id",
+            Integer,
+            ForeignKey("rendered_kickstart.id", name="recipe_rendered_kickstart_id_fk"),
+            nullable=True,
+        ),
+    )
     op.execute("""
         UPDATE recipe
         INNER JOIN installation ON installation.recipe_id = recipe.id
@@ -155,7 +188,7 @@ def downgrade():
             recipe_resource.postinstall_finished = installation.postinstall_finished
         """)
 
-    op.add_column('virt_resource', Column('kernel_options', Unicode(2048), nullable=True))
+    op.add_column("virt_resource", Column("kernel_options", Unicode(2048), nullable=True))
     op.execute("""
         UPDATE virt_resource
         INNER JOIN recipe_resource ON recipe_resource.id = virt_resource.id
@@ -164,6 +197,6 @@ def downgrade():
         SET virt_resource.kernel_options = installation.kernel_options
         """)
 
-    drop_fk('command_queue', ['installation_id'])
-    op.drop_column('command_queue', 'installation_id')
-    op.drop_table('installation')
+    drop_fk("command_queue", ["installation_id"])
+    op.drop_column("command_queue", "installation_id")
+    op.drop_table("installation")

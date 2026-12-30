@@ -1,4 +1,3 @@
-
 # This program is free software; you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation; either version 2 of the License, or
@@ -21,6 +20,7 @@ class AuthenticationError(Exception):
     """
     Authentication failed for some reason.
     """
+
     pass
 
 
@@ -29,8 +29,16 @@ class HubProxy:
     A Hub client (thin ServerProxy wrapper).
     """
 
-    def __init__(self, conf, client_type=None, logger=None, transport=None,
-            auto_login=True, timeout=120, **kwargs):
+    def __init__(
+        self,
+        conf,
+        client_type=None,
+        logger=None,
+        transport=None,
+        auto_login=True,
+        timeout=120,
+        **kwargs,
+    ):
         self._conf = PyConfigParser()
         self._hub = None
 
@@ -55,23 +63,25 @@ class HubProxy:
         if transport is not None:
             self._transport = transport
         else:
-            transport_args = {'timeout': timeout}
+            transport_args = {"timeout": timeout}
             if self._hub_url.startswith("https://"):
                 TransportClass = retry_request_decorator(SafeCookieTransport)
-                transport_args['context'] = self._create_ssl_context()
+                transport_args["context"] = self._create_ssl_context()
             else:
                 TransportClass = retry_request_decorator(CookieTransport)
             self._transport = TransportClass(**transport_args)
 
         self._hub = xmlrpc.client.ServerProxy(
-                "%s/%s/" % (self._hub_url, self._client_type),
-                allow_none=True, transport=self._transport,
-                verbose=self._conf.get("DEBUG_XMLRPC"))
+            "%s/%s/" % (self._hub_url, self._client_type),
+            allow_none=True,
+            transport=self._transport,
+            verbose=self._conf.get("DEBUG_XMLRPC"),
+        )
         if auto_login:
             self._login()
 
     def __del__(self):
-        transport = self.__dict__.get('_transport')
+        transport = self.__dict__.get("_transport")
         if hasattr(transport, "retry_count"):
             transport.retry_count = 0
 
@@ -79,20 +89,22 @@ class HubProxy:
         try:
             return getattr(self._hub, name)
         except:
-            raise AttributeError("'%s' object has no attribute '%s'" % (self.__class__.__name__, name))
+            raise AttributeError(
+                "'%s' object has no attribute '%s'" % (self.__class__.__name__, name)
+            )
 
     def _create_ssl_context(self):
         """Return the SSL context for the hub, or None to use the default one."""
-        ca_cert = self._conf.get('CA_CERT')
+        ca_cert = self._conf.get("CA_CERT")
         if ca_cert and not os.path.exists(ca_cert):
             raise ImproperlyConfigured(
-                'CA_CERT configuration points to non-existing file: %s' % ca_cert)
-        if hasattr(ssl, 'create_default_context') and ca_cert:
+                "CA_CERT configuration points to non-existing file: %s" % ca_cert
+            )
+        if hasattr(ssl, "create_default_context") and ca_cert:
             context = ssl.create_default_context()
             context.load_verify_locations(cafile=ca_cert)
             return context
-        if (hasattr(ssl, '_create_unverified_context')
-                and not self._conf.get('SSL_VERIFY', True)):
+        if hasattr(ssl, "_create_unverified_context") and not self._conf.get("SSL_VERIFY", True):
             return ssl._create_unverified_context()
         return None
 
@@ -163,7 +175,7 @@ class HubProxy:
                 realm = ".".join(hostname.split(".")[-2:]).upper()
             if service is None:
                 service = "HTTP"
-            return '%s/%s@%s' % (service, hostname, realm)
+            return "%s/%s@%s" % (service, hostname, realm)
 
         # read default values from settings
         principal = self._conf.get("KRB_PRINCIPAL")
@@ -183,20 +195,26 @@ class HubProxy:
             # Make sure we are using always APP ccache or user specified ccache
             # instead of MIT krb5 default one with keytabs. Default ccache can be occupied by
             # system application
-            store = {'client_keytab': keytab,
-                     'ccache': ccache or tempfile.NamedTemporaryFile(prefix='krb5cc_bkr_').name}
+            store = {
+                "client_keytab": keytab,
+                "ccache": ccache or tempfile.NamedTemporaryFile(prefix="krb5cc_bkr_").name,
+            }
         elif ccache:
-            store = {'ccache': ccache}
+            store = {"ccache": ccache}
 
-        creds = gssapi.Credentials(name=name, store=store, usage='initiate')
+        creds = gssapi.Credentials(name=name, store=store, usage="initiate")
 
         target_name = gssapi.Name(get_server_principal(service, realm))
 
         try:
             res = gssapi.raw.init_sec_context(
-                target_name, creds, mech=gssapi.MechType.kerberos, flags=(
-                    gssapi.RequirementFlag.out_of_sequence_detection |
-                    gssapi.RequirementFlag.replay_detection)
+                target_name,
+                creds,
+                mech=gssapi.MechType.kerberos,
+                flags=(
+                    gssapi.RequirementFlag.out_of_sequence_detection
+                    | gssapi.RequirementFlag.replay_detection
+                ),
             )
         except gssapi.raw.GSSError as ex:
             if ex.min_code == krb5kdc_err_s_principal_unknown:  # pylint: disable=no-member
@@ -204,5 +222,5 @@ class HubProxy:
                 message += ". Make sure you correctly set KRB_REALM (current value: %s)." % realm
                 ex.args = (message,)
             raise ex
-        req_enc = base64.encodebytes(res.token).decode('utf-8')
+        req_enc = base64.encodebytes(res.token).decode("utf-8")
         self._hub.auth.login_krbv(req_enc, proxyuser)

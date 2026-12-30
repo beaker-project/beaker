@@ -1,4 +1,3 @@
-
 # This program is free software; you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation; either version 2 of the License, or
@@ -20,12 +19,12 @@ Description
 
 Specify one or more <taskspec> arguments to be cancelled.
 
-The <taskspec> arguments follow the same format as in other :program:`bkr` 
-subcommands (for example, ``J:1234``). See :ref:`Specifying tasks <taskspec>` 
+The <taskspec> arguments follow the same format as in other :program:`bkr`
+subcommands (for example, ``J:1234``). See :ref:`Specifying tasks <taskspec>`
 in :manpage:`bkr(1)`.
 
-Only jobs and recipe sets may be cancelled. It does not make sense to cancel 
-individual recipes within a recipe set, or tasks within a recipe, so Beaker 
+Only jobs and recipe sets may be cancelled. It does not make sense to cancel
+individual recipes within a recipe set, or tasks within a recipe, so Beaker
 does not permit this.
 
 Options
@@ -33,11 +32,11 @@ Options
 
 .. option:: --msg <message>
 
-   Optionally you can provide a message describing the reason for the 
-   cancellation. This message will be recorded against all outstanding tasks in 
+   Optionally you can provide a message describing the reason for the
+   cancellation. This message will be recorded against all outstanding tasks in
    the cancelled recipe set, and will be visible in the Beaker web UI.
 
-Common :program:`bkr` options are described in the :ref:`Options 
+Common :program:`bkr` options are described in the :ref:`Options
 <common-options>` section of :manpage:`bkr(1)`.
 
 Exit status
@@ -58,7 +57,6 @@ See also
 :manpage:`bkr(1)`
 """
 
-
 from bkr.client import BeakerCommand
 
 
@@ -66,6 +64,7 @@ class Job_Cancel(BeakerCommand):
     """
     Cancel Jobs/Recipes
     """
+
     enabled = True
 
     def options(self):
@@ -77,15 +76,14 @@ class Job_Cancel(BeakerCommand):
 
         self.parser.usage = "%%prog %s [options] [J:<id> | RS:<id> ...]" % self.normalized_name
 
-
     def run(self, *args, **kwargs):
         if len(args) < 1:
-            self.parser.error('Please specify a taskspec to cancel')
-        self.check_taskspec_args(args, permitted_types=['J', 'RS', 'T'])
+            self.parser.error("Please specify a taskspec to cancel")
+        self.check_taskspec_args(args, permitted_types=["J", "RS", "T"])
 
         msg = kwargs.pop("msg", None)
 
         self.set_hub(**kwargs)
         for task in args:
-            self.hub.taskactions.stop(task, 'cancel', msg)
-            print('Cancelled %s' % task)
+            self.hub.taskactions.stop(task, "cancel", msg)
+            print("Cancelled %s" % task)

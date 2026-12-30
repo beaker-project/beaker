@@ -12,11 +12,12 @@ Create Date: 2015-02-05 14:26:03.937974
 """
 
 # revision identifiers, used by Alembic.
-revision = 'da9939e1007'
-down_revision = '10436ef002a7'
+revision = "da9939e1007"
+down_revision = "10436ef002a7"
 
 from alembic import op
 import sqlalchemy as sa
+
 
 def upgrade():
     op.execute("""
@@ -26,5 +27,7 @@ def upgrade():
         ON system_recipe_map.recipe_id = recipe.id
         WHERE recipe.status in ('Cancelled', 'Aborted')
         """)
+
+
 def downgrade():
-    pass # no downgrade because we are fixing up old data left by a bug
+    pass  # no downgrade because we are fixing up old data left by a bug

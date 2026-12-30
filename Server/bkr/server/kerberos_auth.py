@@ -28,12 +28,14 @@ def _accept_token(token, principal, keytab):
         credentials = gssapi.Credentials(
             name=gssapi.Name(principal, gssapi.NameType.kerberos_principal),
             mechs=[gssapi.MechType.kerberos],
-            store={'keytab': keytab} if keytab else None,
-            usage='accept')
+            store={"keytab": keytab} if keytab else None,
+            usage="accept",
+        )
         result = gssapi.raw.accept_sec_context(token, acceptor_creds=credentials)
         if result.more_steps:
-            raise KerberosLoginError('unsupported Kerberos request, '
-                                     'upgrade the client to a newer version')
+            raise KerberosLoginError(
+                "unsupported Kerberos request, upgrade the client to a newer version"
+            )
         return str(gssapi.Name(result.initiator_name))
     except gssapi.raw.GSSError as e:
         raise KerberosLoginError(str(e))
@@ -41,16 +43,15 @@ def _accept_token(token, principal, keytab):
 
 def get_kerberos_user_name(krb_request):
     """Return the user name, without realm, from a Kerberos login request."""
-    principal = config.get('identity.krb_auth_principal')
+    principal = config.get("identity.krb_auth_principal")
     if not principal:
-        raise KerberosLoginError('Kerberos login is not configured on this server')
+        raise KerberosLoginError("Kerberos login is not configured on this server")
     try:
         token = base64.b64decode(krb_request)
     except (TypeError, ValueError):
-        raise KerberosLoginError('Kerberos request is not valid base64')
+        raise KerberosLoginError("Kerberos request is not valid base64")
     if not token:
-        raise KerberosLoginError('Kerberos request is empty')
-    client = _accept_token(token, principal,
-                           config.get('identity.krb_auth_keytab'))
-    log.debug('Accepted Kerberos login of %s', client)
-    return ensure_text(client).split('@')[0]
+        raise KerberosLoginError("Kerberos request is empty")
+    client = _accept_token(token, principal, config.get("identity.krb_auth_keytab"))
+    log.debug("Accepted Kerberos login of %s", client)
+    return ensure_text(client).split("@")[0]

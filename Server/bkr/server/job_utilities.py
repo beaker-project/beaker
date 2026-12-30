@@ -1,4 +1,3 @@
-
 # This program is free software; you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation; either version 2 of the License, or
@@ -6,15 +5,13 @@
 
 
 class Utility:
-
     @classmethod
     def update_retention_tag_and_product(cls, job, retentiontag, product):
         if retentiontag.requires_product() != bool(product):
-            return {'success': False,
-                    'msg': 'Incompatible product and tags'}
+            return {"success": False, "msg": "Incompatible product and tags"}
         job.retention_tag = retentiontag
         job.product = product
-        return {'success':True}
+        return {"success": True}
 
     @classmethod
     def update_retention_tag(cls, job, retentiontag):
@@ -26,10 +23,9 @@ class Utility:
         new_retentiontag = retentiontag
 
         if new_retentiontag.requires_product() != bool(the_product):
-            return {'success': False,
-                    'msg': 'Incompatible product and tags'}
+            return {"success": False, "msg": "Incompatible product and tags"}
         job.retention_tag = new_retentiontag
-        return {'success': True}
+        return {"success": True}
 
     @classmethod
     def update_product(cls, job, product):
@@ -39,10 +35,8 @@ class Utility:
         """
         retentiontag = job.retention_tag
         if not retentiontag.requires_product() and product is not None:
-            return {'success': False,
-                    'msg': 'Current retention tag does not support a product'}
+            return {"success": False, "msg": "Current retention tag does not support a product"}
         if retentiontag.requires_product() and product is None:
-            return {'success': False,
-                    'msg': 'Current retention tag requires a product'}
+            return {"success": False, "msg": "Current retention tag requires a product"}
         job.product = product
-        return {'success': True}
+        return {"success": True}

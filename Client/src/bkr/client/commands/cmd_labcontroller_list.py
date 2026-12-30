@@ -1,4 +1,3 @@
-
 # This program is free software; you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation; either version 2 of the License, or
@@ -24,7 +23,7 @@ Lab controllers which have been removed are not included in the list.
 Options
 -------
 
-Common :program:`bkr` options are described in the :ref:`Options 
+Common :program:`bkr` options are described in the :ref:`Options
 <common-options>` section of :manpage:`bkr(1)`.
 
 Exit status
@@ -38,7 +37,6 @@ See also
 :manpage:`bkr(1)`
 """
 
-
 from bkr.client import BeakerCommand
 
 
@@ -46,6 +44,7 @@ class LabController_List(BeakerCommand):
     """
     List lab controllers
     """
+
     enabled = True
     requires_login = False
 
@@ -62,4 +61,5 @@ class List_LabControllers(LabController_List):
     """
     To provide backwards compatibility
     """
+
     hidden = True

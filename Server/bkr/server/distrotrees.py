@@ -14,25 +14,26 @@ from bkr.server.search_redirects import redirect_to_search, search_term
 from bkr.server.util import url
 
 _SEARCH_FORM_FIELDS = {
-    'Arch': 'arch',
-    'Created': 'created_at',
-    'Name': 'distro',
-    'OSMajor': 'osmajor',
-    'OSMinor': 'osminor',
-    'Tag': 'tags',
-    'Variant': 'variant',
+    "Arch": "arch",
+    "Created": "created_at",
+    "Name": "distro",
+    "OSMajor": "osmajor",
+    "OSMinor": "osminor",
+    "Tag": "tags",
+    "Variant": "variant",
 }
 
 
 def _search_form_terms():
     args = variable_decode(request.args.to_dict())
-    if 'simplesearch' in args:
-        return [search_term('distro', 'contains', args['simplesearch'])]
+    if "simplesearch" in args:
+        return [search_term("distro", "contains", args["simplesearch"])]
     return [
-        search_term(_SEARCH_FORM_FIELDS[search['table']],
-                    search.get('operation'), search.get('value', ''))
-        for search in args.get('search', [])
-        if search.get('table') in _SEARCH_FORM_FIELDS
+        search_term(
+            _SEARCH_FORM_FIELDS[search["table"]], search.get("operation"), search.get("value", "")
+        )
+        for search in args.get("search", [])
+        if search.get("table") in _SEARCH_FORM_FIELDS
     ]
 
 
@@ -42,12 +43,12 @@ def render_distro_trees_page():
     if terms:
         return redirect_to_search(terms)
     return render_template(
-        'backgrid.html',
-        title='Distro Trees',
-        grid_collection_type='DistroTrees',
+        "backgrid.html",
+        title="Distro Trees",
+        grid_collection_type="DistroTrees",
         grid_collection_data=list_distro_trees(),
-        grid_collection_url=url('/distrotrees/'),
-        grid_view_type='DistroTreesView',
+        grid_collection_url=url("/distrotrees/"),
+        grid_view_type="DistroTreesView",
     )
 
 
@@ -55,10 +56,10 @@ def render_distro_tree_page(distro_tree):
     user = identity.current.user
     lab_controllers = LabController.query.filter_by(removed=None).order_by(LabController.fqdn)
     return render_template(
-        'distrotree.html',
+        "distrotree.html",
         value=distro_tree,
         distro_tree=describe_distro_tree(distro_tree),
-        distro_tree_url=url('/distrotrees/%s' % distro_tree.id),
+        distro_tree_url=url("/distrotrees/%s" % distro_tree.id),
         can_edit=user is not None and user.is_admin(),
         lab_controllers=[lab_controller.fqdn for lab_controller in lab_controllers],
     )

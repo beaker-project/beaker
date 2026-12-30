@@ -49,5 +49,5 @@ def migrate_one_batch(engine):
             AND installation.recipe_id is NULL;
             """)
 
-    logger.info('Created installation row for %d recipes', result.rowcount)
+    logger.info("Created installation row for %d recipes", result.rowcount)
     return True

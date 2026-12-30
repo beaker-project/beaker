@@ -1,4 +1,3 @@
-
 # This program is free software; you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation; either version 2 of the License, or
@@ -20,16 +19,16 @@ Synopsis
 Description
 -----------
 
-Uploads one or more task RPM packages to Beaker's task library. These tasks 
+Uploads one or more task RPM packages to Beaker's task library. These tasks
 will be available for jobs queued with the Beaker scheduler.
 
-If updating an existing task in Beaker, the RPM version of the new package must 
+If updating an existing task in Beaker, the RPM version of the new package must
 be greater than the version currently in Beaker.
 
 Options
 -------
 
-Common :program:`bkr` options are described in the :ref:`Options 
+Common :program:`bkr` options are described in the :ref:`Options
 <common-options>` section of :manpage:`bkr(1)`.
 
 Exit status
@@ -50,7 +49,6 @@ See also
 :manpage:`bkr(1)`
 """
 
-
 import os.path
 import sys
 from xmlrpc import client as xmlrpc_client
@@ -62,6 +60,7 @@ class Task_Add(BeakerCommand):
     """
     Add/Update task to scheduler
     """
+
     enabled = True
 
     def options(self):
@@ -82,7 +81,7 @@ class Task_Add(BeakerCommand):
                 raise
             except Exception as ex:
                 failed = True
-                sys.stderr.write('Exception: %s\n' % ex)
+                sys.stderr.write("Exception: %s\n" % ex)
 
         if failed:
             sys.exit(1)

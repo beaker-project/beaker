@@ -10,40 +10,39 @@ from bkr.inttest.server.rpc import XmlRpcTestCase
 
 
 class XmlRpcLoginTest(XmlRpcTestCase):
-
     def test_password_login(self):
         with session.begin():
-            user = data_setup.create_user(password='lulz')
+            user = data_setup.create_user(password="lulz")
         server = self.get_server()
-        server.auth.login_password(user.user_name, 'lulz')
+        server.auth.login_password(user.user_name, "lulz")
         who_am_i = server.auth.who_am_i()
-        self.assertEqual(who_am_i['username'], user.user_name)
+        self.assertEqual(who_am_i["username"], user.user_name)
 
     def test_password_proxy_login(self):
         with session.begin():
-            group = data_setup.create_group(permissions=['proxy_auth'])
-            user = data_setup.create_user(password='lulz')
-            proxied_user = data_setup.create_user(password='not_used')
+            group = data_setup.create_group(permissions=["proxy_auth"])
+            user = data_setup.create_user(password="lulz")
+            proxied_user = data_setup.create_user(password="not_used")
             group.add_member(user)
         server = self.get_server()
-        server.auth.login_password(user.user_name, 'lulz', proxied_user.user_name)
+        server.auth.login_password(user.user_name, "lulz", proxied_user.user_name)
         who_am_i = server.auth.who_am_i()
-        self.assertEqual(who_am_i['username'], proxied_user.user_name)
-        self.assertEqual(who_am_i['proxied_by_username'], user.user_name)
+        self.assertEqual(who_am_i["username"], proxied_user.user_name)
+        self.assertEqual(who_am_i["proxied_by_username"], user.user_name)
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=660529
     def test_login_required_message(self):
         server = self.get_server()
         try:
             server.auth.who_am_i()
-            self.fail('should raise')
+            self.fail("should raise")
         except xmlrpc.client.Fault as e:
-            self.assertTrue('Anonymous access denied' in e.faultString, e.faultString)
+            self.assertTrue("Anonymous access denied" in e.faultString, e.faultString)
 
     def test_disabled_accounts_cannot_log_in(self):
         with session.begin():
-            user = data_setup.create_user(password='lulz')
+            user = data_setup.create_user(password="lulz")
             user.disabled = True
         server = self.get_server()
-        with self.assertRaisesRegex(xmlrpc.client.Fault, 'Invalid username or password'):
-            server.auth.login_password(user.user_name, 'lulz')
+        with self.assertRaisesRegex(xmlrpc.client.Fault, "Invalid username or password"):
+            server.auth.login_password(user.user_name, "lulz")

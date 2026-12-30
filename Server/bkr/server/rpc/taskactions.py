@@ -1,4 +1,3 @@
-
 # This program is free software; you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation; either version 2 of the License, or
@@ -24,24 +23,19 @@ values for *type*:
 import lxml.etree
 from sqlalchemy.exc import InvalidRequestError
 from bkr.server import identity
-from bkr.server.model import (Job, RecipeSet, Recipe,
-                              RecipeTask, RecipeTaskResult, TaskBase)
+from bkr.server.model import Job, RecipeSet, Recipe, RecipeTask, RecipeTaskResult, TaskBase
 from bkr.server.bexceptions import BX, StaleTaskStatusException
 from bkr.server.rpc import expose, register
 from bkr.server.util import ensure_str
 
 
-@register('taskactions')
+@register("taskactions")
 class TaskActions:
     # For XMLRPC methods in this class.
     exposed = True
     unstoppable_task_types = [Recipe, RecipeTaskResult]
 
-    task_types = dict(J  = Job,
-                      RS = RecipeSet,
-                      R  = Recipe,
-                      T  = RecipeTask,
-                      TR = RecipeTaskResult)
+    task_types = dict(J=Job, RS=RecipeSet, R=Recipe, T=RecipeTask, TR=RecipeTaskResult)
 
     stoppable_task_types = dict(task_types)
     for _rep, _obj in list(task_types.items()):
@@ -50,7 +44,7 @@ class TaskActions:
     del _rep, _obj
 
     @expose
-    def task_info(self, taskid,flat=True):
+    def task_info(self, taskid, flat=True):
         """
         Returns an XML-RPC structure (dict) describing the current state of the
         given job component.
@@ -85,11 +79,17 @@ class TaskActions:
                 task = self.task_types[task_type.upper()].by_id(task_id)
             except InvalidRequestError:
                 raise BX("Invalid %s %s" % (task_type, task_id))
-        return ensure_str(lxml.etree.tostring(
-                task.to_xml(clone=clone,
-                            include_enclosing_job=not exclude_enclosing_job,
-                            include_logs=include_logs),
-                xml_declaration=False, encoding='UTF-8'))
+        return ensure_str(
+            lxml.etree.tostring(
+                task.to_xml(
+                    clone=clone,
+                    include_enclosing_job=not exclude_enclosing_job,
+                    include_logs=include_logs,
+                ),
+                xml_declaration=False,
+                encoding="UTF-8",
+            )
+        )
 
     @expose
     def files(self, taskid):
@@ -127,14 +127,18 @@ class TaskActions:
         else:
             raise BX("Task type %s is not stoppable" % (task_type))
         if stop_type not in task.stop_types:
-            raise BX('Invalid stop_type: %s, must be one of %s' %
-                             (stop_type, task.stop_types))
+            raise BX("Invalid stop_type: %s, must be one of %s" % (stop_type, task.stop_types))
         if not task.can_stop(identity.current.user):
-            raise BX("You don't have permission to %s %s" % (stop_type,
-                                                               taskid))
-        kwargs = dict(msg = msg)
-        task.record_activity(user=identity.current.user, service='XMLRPC',
-                             field='Status', action='Cancelled', old='', new='')
+            raise BX("You don't have permission to %s %s" % (stop_type, taskid))
+        kwargs = dict(msg=msg)
+        task.record_activity(
+            user=identity.current.user,
+            service="XMLRPC",
+            field="Status",
+            action="Cancelled",
+            old="",
+            new="",
+        )
         try:
             return getattr(task, stop_type)(**kwargs)
         except StaleTaskStatusException:

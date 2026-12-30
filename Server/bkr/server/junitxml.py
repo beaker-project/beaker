@@ -1,17 +1,16 @@
-
 # This program is free software; you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
 """
-Converts Beaker job results to an XML format compatible with the Ant JUnit 
+Converts Beaker job results to an XML format compatible with the Ant JUnit
 test runner, which Jenkins can understand.
 
-Many people (including nose) refer to this as the "XUnit" XML format, probably 
-because "xUnit" is a short-hand for referring to the group of language-specific 
-unit testing tools modelled after SUnit (JUnit, NUnit, etc). But that's 
-confusing because there is also at least three other projects named XUnit which 
+Many people (including nose) refer to this as the "XUnit" XML format, probably
+because "xUnit" is a short-hand for referring to the group of language-specific
+unit testing tools modelled after SUnit (JUnit, NUnit, etc). But that's
+confusing because there is also at least three other projects named XUnit which
 have their own *different* XML formats.
 """
 
@@ -22,67 +21,70 @@ from bkr.server.model import TaskStatus, TaskResult
 
 
 def _systemout_for_task(task):
-    return '\n'.join(absolute_url(log.href) for log in task.logs)
+    return "\n".join(absolute_url(log.href) for log in task.logs)
+
 
 def _systemout_for_result(result):
-    return '\n'.join(absolute_url(log.href) for log in result.logs)
+    return "\n".join(absolute_url(log.href) for log in result.logs)
+
 
 def _testcases_for_task(task):
     if not task.is_finished():
         return
-    testcase = E.testcase(
-            classname=task.name,
-            name='(main)')
+    testcase = E.testcase(classname=task.name, name="(main)")
     if task.status == TaskStatus.cancelled:
-        testcase.append(E.skipped(type='skipped'))
+        testcase.append(E.skipped(type="skipped"))
     elif task.status == TaskStatus.aborted:
-        testcase.append(E.error(type='error'))
+        testcase.append(E.error(type="error"))
     elif task.result in (TaskResult.warn, TaskResult.fail):
-        testcase.append(E.failure(type='failure'))
-    testcase.append(E('system-out', _systemout_for_task(task)))
+        testcase.append(E.failure(type="failure"))
+    testcase.append(E("system-out", _systemout_for_task(task)))
     yield testcase
     for result in task.results:
-        testcase = E.testcase(
-                classname=task.name,
-                name=result.short_path.lstrip('/') or '(none)')
+        testcase = E.testcase(classname=task.name, name=result.short_path.lstrip("/") or "(none)")
         if result.duration:
-            testcase.set('time', '%.0f' % result.duration.total_seconds())
+            testcase.set("time", "%.0f" % result.duration.total_seconds())
         # For Cancelled and Aborted, the final Warn is the reason message
-        if (task.status == TaskStatus.cancelled and
-                result == task.results[-1] and
-                result.result == TaskResult.warn):
-            testcase.append(E.skipped(message=result.log or '', type='skipped'))
-        elif (task.status == TaskStatus.aborted and
-                result == task.results[-1] and
-                result.result == TaskResult.warn):
-            testcase.append(E.error(message=result.log or '', type='error'))
+        if (
+            task.status == TaskStatus.cancelled
+            and result == task.results[-1]
+            and result.result == TaskResult.warn
+        ):
+            testcase.append(E.skipped(message=result.log or "", type="skipped"))
+        elif (
+            task.status == TaskStatus.aborted
+            and result == task.results[-1]
+            and result.result == TaskResult.warn
+        ):
+            testcase.append(E.error(message=result.log or "", type="error"))
         elif result.result in (TaskResult.warn, TaskResult.fail):
-            testcase.append(E.failure(message=result.log or '', type='failure'))
-        testcase.append(E('system-out', _systemout_for_result(result)))
+            testcase.append(E.failure(message=result.log or "", type="failure"))
+        testcase.append(E("system-out", _systemout_for_result(result)))
         yield testcase
 
+
 def _testsuite_for_recipe(recipe):
-    testsuite = E.testsuite(name=recipe.whiteboard or '')
-    testsuite.set('id', recipe.t_id)
+    testsuite = E.testsuite(name=recipe.whiteboard or "")
+    testsuite.set("id", recipe.t_id)
     if recipe.resource and recipe.resource.fqdn:
-        testsuite.set('hostname', recipe.resource.fqdn)
+        testsuite.set("hostname", recipe.resource.fqdn)
     for task in recipe.tasks:
         testsuite.extend(_testcases_for_task(task))
-    testsuite.set('tests', str(len(testsuite.findall('testcase'))))
-    testsuite.set('skipped', str(len(testsuite.findall('testcase/skipped'))))
-    testsuite.set('failures', str(len(testsuite.findall('testcase/failure'))))
-    testsuite.set('errors', str(len(testsuite.findall('testcase/error'))))
+    testsuite.set("tests", str(len(testsuite.findall("testcase"))))
+    testsuite.set("skipped", str(len(testsuite.findall("testcase/skipped"))))
+    testsuite.set("failures", str(len(testsuite.findall("testcase/failure"))))
+    testsuite.set("errors", str(len(testsuite.findall("testcase/error"))))
     return testsuite
+
 
 def job_to_junit_xml(job):
     testsuites = E.testsuites()
     for recipe in job.all_recipes:
         testsuites.append(_testsuite_for_recipe(recipe))
-    return lxml.etree.tostring(testsuites, encoding='utf8',
-            xml_declaration=True, pretty_print=True)
+    return lxml.etree.tostring(testsuites, encoding="utf8", xml_declaration=True, pretty_print=True)
+
 
 def recipe_to_junit_xml(recipe):
     testsuites = E.testsuites()
     testsuites.append(_testsuite_for_recipe(recipe))
-    return lxml.etree.tostring(testsuites, encoding='utf8',
-            xml_declaration=True, pretty_print=True)
+    return lxml.etree.tostring(testsuites, encoding="utf8", xml_declaration=True, pretty_print=True)

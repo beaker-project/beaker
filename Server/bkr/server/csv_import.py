@@ -1,4 +1,3 @@
-
 # This program is free software; you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation; either version 2 of the License, or
@@ -12,13 +11,12 @@ from bkr.server.flask_util import auth_required
 from bkr.server.util import absolute_url
 
 
-@app.route('/csv/csv_import', methods=['GET'])
+@app.route("/csv/csv_import", methods=["GET"])
 @auth_required
 def csv_import_page():
     if not identity.current.user.is_admin():
-        return redirect(absolute_url('/forbidden',
-                                     reason='Not member of group: admin'))
+        return redirect(absolute_url("/forbidden", reason="Not member of group: admin"))
     return render_template(
-        'csv_import.html',
-        title='CSV Import',
+        "csv_import.html",
+        title="CSV Import",
     )

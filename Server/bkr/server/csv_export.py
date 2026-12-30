@@ -1,4 +1,3 @@
-
 # This program is free software; you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation; either version 2 of the License, or
@@ -12,19 +11,19 @@ from bkr.server.flask_util import NotFound404, auth_required
 from bkr.server.util import absolute_url
 
 
-@app.route('/csv/', methods=['GET'])
+@app.route("/csv/", methods=["GET"])
 @auth_required
 def csv_export_page():
     return render_template(
-        'csv_export.html',
-        title='CSV Export',
-        csv_type=request.args.get('csv_type', 'system'),
+        "csv_export.html",
+        title="CSV Export",
+        csv_type=request.args.get("csv_type", "system"),
     )
 
 
-@app.route('/csv/action_export', methods=['GET'])
+@app.route("/csv/action_export", methods=["GET"])
 def redirect_to_csv_export():
-    csv_type = request.args.get('csv_type')
+    csv_type = request.args.get("csv_type")
     if csv_type not in csv_types:
-        raise NotFound404('CSV type %s does not exist' % csv_type)
-    return redirect(absolute_url('/csv-exports/%s' % csv_type))
+        raise NotFound404("CSV type %s does not exist" % csv_type)
+    return redirect(absolute_url("/csv-exports/%s" % csv_type))

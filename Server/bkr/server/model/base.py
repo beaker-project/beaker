@@ -1,4 +1,3 @@
-
 # This program is free software; you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation; either version 2 of the License, or
@@ -16,31 +15,30 @@ from sqlalchemy.ext.declarative import declarative_base
 from .sql import ConditionalInsert
 
 
-
 log = logging.getLogger(__name__)
 
-class MappedObject:
 
+class MappedObject:
     query = session.query_property()
 
     @classmethod
     def lazy_create(cls, _extra_attrs={}, **kwargs):
         """
-        Returns the instance identified by the given uniquely-identifying 
+        Returns the instance identified by the given uniquely-identifying
         attributes. If it doesn't exist yet, it is inserted first.
 
-        _extra_attrs is for attributes which do not make up the unique 
-        identity, but which need to be specified during creation because they 
-        are not NULLable. Subclasses should override this and pass attributes 
+        _extra_attrs is for attributes which do not make up the unique
+        identity, but which need to be specified during creation because they
+        are not NULLable. Subclasses should override this and pass attributes
         up in _extra_attrs if needed.
 
-        BEWARE: this method bypasses SQLAlchemy's ORM machinery. Pass column 
-        properties instead of relationship properties (for example, osmajor_id 
+        BEWARE: this method bypasses SQLAlchemy's ORM machinery. Pass column
+        properties instead of relationship properties (for example, osmajor_id
         not osmajor).
         """
         # scan the class for any validators that need triggering
         for key, method in util.iterate_attributes(cls):
-            if hasattr(method, '__sa_validators__'):
+            if hasattr(method, "__sa_validators__"):
                 for arg_key, arg_val in kwargs.items():
                     if arg_key in method.__sa_validators__:
                         method(cls, arg_key, arg_val)
@@ -48,7 +46,7 @@ class MappedObject:
         # We do a conditional INSERT, which will always succeed or
         # silently have no effect.
         # http://stackoverflow.com/a/6527838/120202
-        # Note that (contrary to that StackOverflow answer) on InnoDB the 
+        # Note that (contrary to that StackOverflow answer) on InnoDB the
         # INSERT must come before the UPDATE to avoid deadlocks.
         unique_params = {}
         extra_params = {}
@@ -62,43 +60,45 @@ class MappedObject:
         for attempt in range(1, 7):
             if attempt > 1:
                 delay = random.uniform(0.001, 0.1)
-                log.debug('Backing off %0.3f seconds for insertion into table %s' % (delay, table))
+                log.debug("Backing off %0.3f seconds for insertion into table %s" % (delay, table))
                 time.sleep(delay)
             try:
-                session_connection(cls).execute(ConditionalInsert(table,
-                    unique_params, extra_params))
+                session_connection(cls).execute(
+                    ConditionalInsert(table, unique_params, extra_params)
+                )
                 succeeded = True
                 break
             except OperationalError as e:
                 # This seems like a reasonable way to check the string.
                 # We could use a regex, but this is more straightforward.
                 # XXX MySQL-specific
-                if not any('OperationalError) (%s' % code in str(e)
-                           for code in (1213, 1467)):
+                if not any("OperationalError) (%s" % code in str(e) for code in (1213, 1467)):
                     raise
                 error = e
         if not succeeded:
-            log.debug('Exhausted maximum attempts of conditional insert')
+            log.debug("Exhausted maximum attempts of conditional insert")
             raise error
 
         if extra_params:
-            session_connection(cls).execute(table.update()
-                    .values(extra_params)
-                    .where(and_(*[col == value for col, value in unique_params.items()])))
+            session_connection(cls).execute(
+                table.update()
+                .values(extra_params)
+                .where(and_(*[col == value for col, value in unique_params.items()]))
+            )
 
-        return query_with_lockmode(cls.query, 'update').filter_by(**kwargs).one()
+        return query_with_lockmode(cls.query, "update").filter_by(**kwargs).one()
 
     def __init__(self, **kwargs):
         for prop in object_mapper(self).iterate_properties:
             if not isinstance(prop, ColumnProperty):
-                continue # not sure what to do with it
+                continue  # not sure what to do with it
             default = prop.columns[0].default
             if default is None:
                 continue
             if default.is_callable:
-                # We only use nullary default callables, which don't accept an 
-                # ExecutionContext instance, but SQLAlchemy wraps them all to 
-                # accept (and ignore) an ExecutionContext for consistency. We 
+                # We only use nullary default callables, which don't accept an
+                # ExecutionContext instance, but SQLAlchemy wraps them all to
+                # accept (and ignore) an ExecutionContext for consistency. We
                 # can just pass None.
                 default_value = default.arg(None)
             else:
@@ -112,15 +112,16 @@ class MappedObject:
         attrStr = ""
         numAttrs = 0
         for attr in sorted(self.__dict__):
-            if attr[0] != '_':
-                if numAttrs>0:
-                    attrStr += ', '
-                attrStr += '%s=%s' % (attr, repr(self.__dict__[attr]))
+            if attr[0] != "_":
+                if numAttrs > 0:
+                    attrStr += ", "
+                attrStr += "%s=%s" % (attr, repr(self.__dict__[attr]))
                 numAttrs += 1
         return "%s(%s)" % (self.__class__.__name__, attrStr)
 
     @classmethod
     def by_id(cls, id, lockmode=False):
         return query_with_lockmode(cls.query.filter_by(id=id), lockmode).one()
+
 
 DeclarativeMappedObject = declarative_base(cls=MappedObject, metadata=metadata, constructor=None)

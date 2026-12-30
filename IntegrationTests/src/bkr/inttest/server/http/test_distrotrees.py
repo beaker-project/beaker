@@ -1,4 +1,3 @@
-
 # This program is free software; you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation; either version 2 of the License, or
@@ -25,66 +24,65 @@ class YumConfigHTTPTest(DatabaseTestCase):
             self.other_lc = data_setup.create_labcontroller()
             self.distro_tree = data_setup.create_distro_tree(
                 lab_controllers=[self.lc],
-                urls=['nfs://lab.example.invalid:/tree/',
-                      'http://lab.example.invalid/tree/'])
+                urls=["nfs://lab.example.invalid:/tree/", "http://lab.example.invalid/tree/"],
+            )
             self.distro_tree.repos[:] = [
-                DistroTreeRepo(repo_id='Server', repo_type='variant',
-                               path='Server')]
+                DistroTreeRepo(repo_id="Server", repo_type="variant", path="Server")
+            ]
 
     def get_yum_config(self, path, **params):
-        return requests.get(
-            get_server_base() + 'distrotrees/yum_config/%s' % path,
-            params=params)
+        return requests.get(get_server_base() + "distrotrees/yum_config/%s" % path, params=params)
 
     def assert_server_repo(self, response):
         self.assertEqual(response.status_code, 200, response.text)
-        self.assertTrue(response.headers['Content-Type'].startswith('text/plain'))
-        self.assertEqual(response.text,
-                         '[Server]\n'
-                         'name=Server\n'
-                         'baseurl=http://lab.example.invalid/tree/Server\n'
-                         'enabled=1\n'
-                         'gpgcheck=0\n')
+        self.assertTrue(response.headers["Content-Type"].startswith("text/plain"))
+        self.assertEqual(
+            response.text,
+            "[Server]\n"
+            "name=Server\n"
+            "baseurl=http://lab.example.invalid/tree/Server\n"
+            "enabled=1\n"
+            "gpgcheck=0\n",
+        )
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=811404
     def test_yum_config(self):
-        self.assert_server_repo(self.get_yum_config(
-            '%s/anything.repo' % self.distro_tree.id, lab=self.lc.fqdn))
+        self.assert_server_repo(
+            self.get_yum_config("%s/anything.repo" % self.distro_tree.id, lab=self.lc.fqdn)
+        )
 
     def test_filename_and_lab_are_optional(self):
         self.assert_server_repo(self.get_yum_config(self.distro_tree.id))
 
     def test_multiple_repos(self):
         with session.begin():
-            self.distro_tree.repos.append(DistroTreeRepo(
-                repo_id='debug', repo_type='debug', path='../debug'))
+            self.distro_tree.repos.append(
+                DistroTreeRepo(repo_id="debug", repo_type="debug", path="../debug")
+            )
         response = self.get_yum_config(self.distro_tree.id)
         self.assertEqual(response.status_code, 200, response.text)
-        self.assertIn('[Server]\n', response.text)
-        self.assertIn('[debug]\n', response.text)
-        self.assertIn('baseurl=http://lab.example.invalid/debug\n', response.text)
+        self.assertIn("[Server]\n", response.text)
+        self.assertIn("[debug]\n", response.text)
+        self.assertIn("baseurl=http://lab.example.invalid/debug\n", response.text)
 
     def test_no_repos(self):
         with session.begin():
             self.distro_tree.repos[:] = []
         response = self.get_yum_config(self.distro_tree.id)
         self.assertEqual(response.status_code, 200, response.text)
-        self.assertTrue(response.text.startswith('# No repos for '), response.text)
+        self.assertTrue(response.text.startswith("# No repos for "), response.text)
 
     def test_unknown_distro_tree(self):
-        self.assertEqual(self.get_yum_config('0/x.repo').status_code, 404)
-        self.assertEqual(self.get_yum_config('asdf/x.repo').status_code, 404)
+        self.assertEqual(self.get_yum_config("0/x.repo").status_code, 404)
+        self.assertEqual(self.get_yum_config("asdf/x.repo").status_code, 404)
 
     def test_unknown_lab_controller(self):
-        response = self.get_yum_config(self.distro_tree.id,
-                                       lab='missing.example.invalid')
+        response = self.get_yum_config(self.distro_tree.id, lab="missing.example.invalid")
         self.assertEqual(response.status_code, 400)
-        self.assertEqual(response.text,
-                         'No such lab controller missing.example.invalid')
+        self.assertEqual(response.text, "No such lab controller missing.example.invalid")
 
     def test_distro_tree_not_in_given_lab(self):
-        response = self.get_yum_config(self.distro_tree.id,
-                                       lab=self.other_lc.fqdn)
+        response = self.get_yum_config(self.distro_tree.id, lab=self.other_lc.fqdn)
         self.assertEqual(response.status_code, 404)
 
     def test_distro_tree_not_in_any_lab(self):
@@ -95,48 +93,65 @@ class YumConfigHTTPTest(DatabaseTestCase):
 
 
 class DistroTreesHTTPTest(DatabaseTestCase):
-
     def setUp(self):
-        self.prefix = data_setup.unique_name('httptree%s')
+        self.prefix = data_setup.unique_name("httptree%s")
         with session.begin():
             data_setup.create_labcontroller()
             self.old = self.create_distro_tree(
-                'A', 'AOldLinux1', '1', datetime(2020, 1, 15), variant='Client',
-                arch='i386', tags=['STABLE', 'RELEASED'])
+                "A",
+                "AOldLinux1",
+                "1",
+                datetime(2020, 1, 15),
+                variant="Client",
+                arch="i386",
+                tags=["STABLE", "RELEASED"],
+            )
             self.new = self.create_distro_tree(
-                'B', 'BNewLinux2', '2', datetime(2021, 1, 15), variant='Server',
-                arch='x86_64', tags=['STABLE'])
+                "B",
+                "BNewLinux2",
+                "2",
+                datetime(2021, 1, 15),
+                variant="Server",
+                arch="x86_64",
+                tags=["STABLE"],
+            )
 
     def create_distro_tree(self, suffix, osmajor, osminor, date_created, variant, arch, tags):
-        distro = data_setup.create_distro(name=self.prefix + suffix, osmajor=osmajor,
-                                          osminor=osminor, tags=tags)
-        return data_setup.create_distro_tree(distro=distro, variant=variant, arch=arch,
-                                             date_created=date_created)
+        distro = data_setup.create_distro(
+            name=self.prefix + suffix, osmajor=osmajor, osminor=osminor, tags=tags
+        )
+        return data_setup.create_distro_tree(
+            distro=distro, variant=variant, arch=arch, date_created=date_created
+        )
 
-    def get(self, q='', **params):
-        params['q'] = ('distro:%s* %s' % (self.prefix, q)).strip()
-        response = requests.get(get_server_base() + 'distrotrees', params=params,
-                                headers={'Accept': 'application/json'})
+    def get(self, q="", **params):
+        params["q"] = ("distro:%s* %s" % (self.prefix, q)).strip()
+        response = requests.get(
+            get_server_base() + "distrotrees", params=params, headers={"Accept": "application/json"}
+        )
         response.raise_for_status()
         return response.json()
 
-    def get_ids(self, q='', **params):
-        return [entry['id'] for entry in self.get(q, **params)['entries']]
+    def get_ids(self, q="", **params):
+        return [entry["id"] for entry in self.get(q, **params)["entries"]]
 
     def test_describes_distro_trees_newest_first(self):
-        new, old = self.get()['entries']
-        self.assertEqual({
-            'id': self.old.id,
-            'distro_id': self.old.distro.id,
-            'distro': self.old.distro.name,
-            'variant': 'Client',
-            'arch': 'i386',
-            'osmajor': 'AOldLinux1',
-            'osminor': '1',
-            'created_at': '2020-01-15T00:00:00Z',
-            'tags': ['RELEASED', 'STABLE'],
-        }, old)
-        self.assertEqual(self.new.id, new['id'])
+        new, old = self.get()["entries"]
+        self.assertEqual(
+            {
+                "id": self.old.id,
+                "distro_id": self.old.distro.id,
+                "distro": self.old.distro.name,
+                "variant": "Client",
+                "arch": "i386",
+                "osmajor": "AOldLinux1",
+                "osminor": "1",
+                "created_at": "2020-01-15T00:00:00Z",
+                "tags": ["RELEASED", "STABLE"],
+            },
+            old,
+        )
+        self.assertEqual(self.new.id, new["id"])
 
     def test_leaves_out_trees_which_are_not_in_any_lab(self):
         with session.begin():
@@ -144,48 +159,61 @@ class DistroTreesHTTPTest(DatabaseTestCase):
         self.assertEqual([self.old.id], self.get_ids())
 
     def test_filters_by_every_field(self):
-        for q in ('id:%s' % self.old.id, 'distro:%s' % self.old.distro.name,
-                  'variant:Client', 'arch:i386', 'osmajor:AOldLinux1', 'osminor:1',
-                  'created_at:2020-01-15', 'created_at:[* TO 2020-12-31]',
-                  'tags:RELEASED', 'RELEASED'):
+        for q in (
+            "id:%s" % self.old.id,
+            "distro:%s" % self.old.distro.name,
+            "variant:Client",
+            "arch:i386",
+            "osmajor:AOldLinux1",
+            "osminor:1",
+            "created_at:2020-01-15",
+            "created_at:[* TO 2020-12-31]",
+            "tags:RELEASED",
+            "RELEASED",
+        ):
             self.assertEqual([self.old.id], self.get_ids(q), q)
-        self.assertEqual([self.new.id], self.get_ids('-tags:RELEASED'))
+        self.assertEqual([self.new.id], self.get_ids("-tags:RELEASED"))
 
     def test_negative_search_includes_trees_without_a_value(self):
         with session.begin():
             self.new.variant = None
-        self.assertEqual([self.new.id], self.get_ids('-variant:Client'))
+        self.assertEqual([self.new.id], self.get_ids("-variant:Client"))
 
     def test_sorts_by_every_field(self):
         ids = [self.old.id, self.new.id]
-        for name in ('id', 'distro', 'variant', 'arch', 'osmajor', 'osminor', 'created_at'):
+        for name in ("id", "distro", "variant", "arch", "osmajor", "osminor", "created_at"):
             self.assertEqual(ids, self.get_ids(sort_by=name))
-            self.assertEqual(ids[::-1], self.get_ids(sort_by=name, order='desc'))
+            self.assertEqual(ids[::-1], self.get_ids(sort_by=name, order="desc"))
 
     def test_pages(self):
         result = self.get(page_size=1, page=2)
-        self.assertEqual(2, result['count'])
-        self.assertEqual([self.old.id], [entry['id'] for entry in result['entries']])
+        self.assertEqual(2, result["count"])
+        self.assertEqual([self.old.id], [entry["id"] for entry in result["entries"]])
 
 
 class DistroTreeHTTPTest(DatabaseTestCase):
-
     def setUp(self):
         with session.begin():
             self.lc = data_setup.create_labcontroller()
             self.other_lc = data_setup.create_labcontroller()
-            self.distro = data_setup.create_distro(osmajor='TreeDetailLinux', osminor='3',
-                                                   tags=['STABLE'])
+            self.distro = data_setup.create_distro(
+                osmajor="TreeDetailLinux", osminor="3", tags=["STABLE"]
+            )
             self.tree = data_setup.create_distro_tree(
-                distro=self.distro, variant='Client', arch='x86_64',
-                date_created=datetime(2020, 1, 15), lab_controllers=[self.lc],
-                urls=['http://lab.example.invalid/tree/', 'nfs://lab.example.invalid:/tree/'])
-            self.tree.ks_meta = 'no_debug_repos'
+                distro=self.distro,
+                variant="Client",
+                arch="x86_64",
+                date_created=datetime(2020, 1, 15),
+                lab_controllers=[self.lc],
+                urls=["http://lab.example.invalid/tree/", "nfs://lab.example.invalid:/tree/"],
+            )
+            self.tree.ks_meta = "no_debug_repos"
             self.tree.repos[:] = [
-                DistroTreeRepo(repo_id='Server', repo_type='variant', path='Server')]
-        self.url = get_server_base() + 'distrotrees/%s' % self.tree.id
+                DistroTreeRepo(repo_id="Server", repo_type="variant", path="Server")
+            ]
+        self.url = get_server_base() + "distrotrees/%s" % self.tree.id
         self.s = requests.Session()
-        self.s.headers['Accept'] = 'application/json'
+        self.s.headers["Accept"] = "application/json"
 
     def get(self):
         response = self.s.get(self.url)
@@ -193,42 +221,61 @@ class DistroTreeHTTPTest(DatabaseTestCase):
         return response.json()
 
     def get_locations(self):
-        return [(location['lab_controller'], location['url'])
-                for location in self.get()['lab_controllers']]
+        return [
+            (location["lab_controller"], location["url"])
+            for location in self.get()["lab_controllers"]
+        ]
 
     def add_location(self, url, lab_controller=None):
-        return post_json(self.url + '/lab-controllers/', session=self.s, data={
-            'lab_controller': (lab_controller or self.lc).fqdn, 'url': url}).status_code
+        return post_json(
+            self.url + "/lab-controllers/",
+            session=self.s,
+            data={"lab_controller": (lab_controller or self.lc).fqdn, "url": url},
+        ).status_code
 
     def get_activity(self):
         with session.begin():
             session.refresh(self.tree)
-            return [(activity.service, activity.action, activity.field_name,
-                     activity.old_value, activity.new_value)
-                    for activity in self.tree.activity]
+            return [
+                (
+                    activity.service,
+                    activity.action,
+                    activity.field_name,
+                    activity.old_value,
+                    activity.new_value,
+                )
+                for activity in self.tree.activity
+            ]
 
     def test_describes_a_distro_tree(self):
-        self.assertEqual({
-            'id': self.tree.id,
-            'distro_id': self.distro.id,
-            'distro': self.distro.name,
-            'variant': 'Client',
-            'arch': 'x86_64',
-            'osmajor': 'TreeDetailLinux',
-            'osminor': '3',
-            'created_at': '2020-01-15T00:00:00Z',
-            'tags': ['STABLE'],
-            'ks_meta': 'no_debug_repos',
-            'kernel_options': None,
-            'kernel_options_post': None,
-            'lab_controllers': [
-                {'id': assoc.id, 'lab_controller': self.lc.fqdn, 'url': assoc.url}
-                for assoc in sorted(self.tree.lab_controller_assocs,
-                                    key=lambda assoc: assoc.url)],
-            'repos': [{'repo_id': 'Server', 'type': 'variant', 'path': 'Server'}],
-            'images': [{'type': 'kernel', 'kernel_type': 'default', 'path': 'pxeboot/vmlinuz'},
-                       {'type': 'initrd', 'kernel_type': 'default', 'path': 'pxeboot/initrd'}],
-        }, self.get())
+        self.assertEqual(
+            {
+                "id": self.tree.id,
+                "distro_id": self.distro.id,
+                "distro": self.distro.name,
+                "variant": "Client",
+                "arch": "x86_64",
+                "osmajor": "TreeDetailLinux",
+                "osminor": "3",
+                "created_at": "2020-01-15T00:00:00Z",
+                "tags": ["STABLE"],
+                "ks_meta": "no_debug_repos",
+                "kernel_options": None,
+                "kernel_options_post": None,
+                "lab_controllers": [
+                    {"id": assoc.id, "lab_controller": self.lc.fqdn, "url": assoc.url}
+                    for assoc in sorted(
+                        self.tree.lab_controller_assocs, key=lambda assoc: assoc.url
+                    )
+                ],
+                "repos": [{"repo_id": "Server", "type": "variant", "path": "Server"}],
+                "images": [
+                    {"type": "kernel", "kernel_type": "default", "path": "pxeboot/vmlinuz"},
+                    {"type": "initrd", "kernel_type": "default", "path": "pxeboot/initrd"},
+                ],
+            },
+            self.get(),
+        )
 
     def test_leaves_out_removed_lab_controllers(self):
         with session.begin():
@@ -237,92 +284,138 @@ class DistroTreeHTTPTest(DatabaseTestCase):
 
     def test_unknown_distro_tree(self):
         requests_login(self.s)
-        url = get_server_base() + 'distrotrees/0'
-        self.assertEqual([404] * 5, [response.status_code for response in (
-            self.s.get(url),
-            self.s.get(url + '/executed-tasks/'),
-            patch_json(url, session=self.s, data={'ks_meta': 'x'}),
-            post_json(url + '/lab-controllers/', session=self.s, data={'url': 'http://x/'}),
-            self.s.delete(url + '/lab-controllers/1'))])
+        url = get_server_base() + "distrotrees/0"
+        self.assertEqual(
+            [404] * 5,
+            [
+                response.status_code
+                for response in (
+                    self.s.get(url),
+                    self.s.get(url + "/executed-tasks/"),
+                    patch_json(url, session=self.s, data={"ks_meta": "x"}),
+                    post_json(url + "/lab-controllers/", session=self.s, data={"url": "http://x/"}),
+                    self.s.delete(url + "/lab-controllers/1"),
+                )
+            ],
+        )
 
     def test_updates_install_options(self):
         requests_login(self.s)
-        response = patch_json(self.url, session=self.s, data={
-            'ks_meta': 'no_addon_repos', 'kernel_options': 'repo=qwerty',
-            'kernel_options_post': ''})
+        response = patch_json(
+            self.url,
+            session=self.s,
+            data={
+                "ks_meta": "no_addon_repos",
+                "kernel_options": "repo=qwerty",
+                "kernel_options_post": "",
+            },
+        )
         response.raise_for_status()
-        self.assertEqual('no_addon_repos', response.json()['ks_meta'])
-        self.assertEqual('repo=qwerty', response.json()['kernel_options'])
-        self.assertEqual({
-            ('HTTP', 'Changed', 'InstallOption:ks_meta', 'no_debug_repos',
-             'no_addon_repos'),
-            ('HTTP', 'Changed', 'InstallOption:kernel_options', None, 'repo=qwerty'),
-        }, set(self.get_activity()))
+        self.assertEqual("no_addon_repos", response.json()["ks_meta"])
+        self.assertEqual("repo=qwerty", response.json()["kernel_options"])
+        self.assertEqual(
+            {
+                ("HTTP", "Changed", "InstallOption:ks_meta", "no_debug_repos", "no_addon_repos"),
+                ("HTTP", "Changed", "InstallOption:kernel_options", None, "repo=qwerty"),
+            },
+            set(self.get_activity()),
+        )
 
     def test_rejects_invalid_install_options(self):
         requests_login(self.s)
-        response = patch_json(self.url, session=self.s, data={'ks_meta': 1})
+        response = patch_json(self.url, session=self.s, data={"ks_meta": 1})
         self.assertEqual(400, response.status_code)
 
     def test_adds_a_location(self):
         requests_login(self.s)
-        self.assertEqual(204, self.add_location(' http://new.example.invalid/tree ',
-                                                self.other_lc))
-        self.assertIn((self.other_lc.fqdn, 'http://new.example.invalid/tree/'),
-                      self.get_locations())
-        self.assertEqual([('HTTP', 'Added', 'lab_controller_assocs', None,
-                           '%s http://new.example.invalid/tree/' % self.other_lc.fqdn)],
-                         self.get_activity())
+        self.assertEqual(204, self.add_location(" http://new.example.invalid/tree ", self.other_lc))
+        self.assertIn(
+            (self.other_lc.fqdn, "http://new.example.invalid/tree/"), self.get_locations()
+        )
+        self.assertEqual(
+            [
+                (
+                    "HTTP",
+                    "Added",
+                    "lab_controller_assocs",
+                    None,
+                    "%s http://new.example.invalid/tree/" % self.other_lc.fqdn,
+                )
+            ],
+            self.get_activity(),
+        )
 
     def test_replaces_the_location_with_the_same_scheme(self):
         requests_login(self.s)
-        self.assertEqual(204, self.add_location('http://new.example.invalid/tree/'))
-        self.assertEqual([(self.lc.fqdn, 'http://new.example.invalid/tree/'),
-                          (self.lc.fqdn, 'nfs://lab.example.invalid:/tree/')],
-                         self.get_locations())
+        self.assertEqual(204, self.add_location("http://new.example.invalid/tree/"))
+        self.assertEqual(
+            [
+                (self.lc.fqdn, "http://new.example.invalid/tree/"),
+                (self.lc.fqdn, "nfs://lab.example.invalid:/tree/"),
+            ],
+            self.get_locations(),
+        )
 
     def test_rejects_an_invalid_location(self):
         requests_login(self.s)
-        for location in ('', 'lab.example.invalid/tree/', 'http://x/' + 'x' * 255):
+        for location in ("", "lab.example.invalid/tree/", "http://x/" + "x" * 255):
             self.assertEqual(400, self.add_location(location), location)
-        response = post_json(self.url + '/lab-controllers/', session=self.s, data={
-            'lab_controller': 'nonexistent.invalid', 'url': 'http://x/'})
+        response = post_json(
+            self.url + "/lab-controllers/",
+            session=self.s,
+            data={"lab_controller": "nonexistent.invalid", "url": "http://x/"},
+        )
         self.assertEqual(400, response.status_code)
 
     def test_removes_a_location(self):
         requests_login(self.s)
-        location = self.get()['lab_controllers'][0]
-        url = self.url + '/lab-controllers/%s' % location['id']
+        location = self.get()["lab_controllers"][0]
+        url = self.url + "/lab-controllers/%s" % location["id"]
         self.assertEqual(204, self.s.delete(url).status_code)
-        self.assertEqual([(self.lc.fqdn, 'nfs://lab.example.invalid:/tree/')],
-                         self.get_locations())
-        self.assertEqual([('HTTP', 'Removed', 'lab_controller_assocs',
-                           '%s http://lab.example.invalid/tree/' % self.lc.fqdn, None)],
-                         self.get_activity())
+        self.assertEqual([(self.lc.fqdn, "nfs://lab.example.invalid:/tree/")], self.get_locations())
+        self.assertEqual(
+            [
+                (
+                    "HTTP",
+                    "Removed",
+                    "lab_controller_assocs",
+                    "%s http://lab.example.invalid/tree/" % self.lc.fqdn,
+                    None,
+                )
+            ],
+            self.get_activity(),
+        )
         self.assertEqual(404, self.s.delete(url).status_code)
 
     def test_only_admins_can_change_a_distro_tree(self):
         def statuses():
-            return [patch_json(self.url, session=self.s, data={'ks_meta': 'x'}).status_code,
-                    self.add_location('http://x/'),
-                    self.s.delete(self.url + '/lab-controllers/%s'
-                                  % self.tree.lab_controller_assocs[0].id).status_code]
+            return [
+                patch_json(self.url, session=self.s, data={"ks_meta": "x"}).status_code,
+                self.add_location("http://x/"),
+                self.s.delete(
+                    self.url + "/lab-controllers/%s" % self.tree.lab_controller_assocs[0].id
+                ).status_code,
+            ]
+
         self.assertEqual([401] * 3, statuses())
         with session.begin():
-            user = data_setup.create_user(password='password')
-        requests_login(self.s, user, 'password')
+            user = data_setup.create_user(password="password")
+        requests_login(self.s, user, "password")
         self.assertEqual([403] * 3, statuses())
         self.assertEqual([], self.get_activity())
 
     def test_lists_executed_tasks(self):
         with session.begin():
-            other_tree = data_setup.create_distro_tree(distro=self.distro, variant='Server')
-            recipes = [data_setup.create_recipe(distro_tree=tree)
-                       for tree in (self.tree, other_tree)]
+            other_tree = data_setup.create_distro_tree(distro=self.distro, variant="Server")
+            recipes = [
+                data_setup.create_recipe(distro_tree=tree) for tree in (self.tree, other_tree)
+            ]
             for recipe in recipes:
                 data_setup.create_job_for_recipes([recipe])
                 data_setup.mark_recipe_complete(recipe, lab_controller=self.lc)
-        response = self.s.get(self.url + '/executed-tasks/')
+        response = self.s.get(self.url + "/executed-tasks/")
         response.raise_for_status()
-        self.assertEqual([task.id for task in reversed(recipes[0].tasks)],
-                         [entry['id'] for entry in response.json()['entries']])
+        self.assertEqual(
+            [task.id for task in reversed(recipes[0].tasks)],
+            [entry["id"] for entry in response.json()["entries"]],
+        )

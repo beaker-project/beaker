@@ -1,4 +1,3 @@
-
 # This program is free software; you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation; either version 2 of the License, or
@@ -18,11 +17,11 @@ Synopsis
 Description
 -----------
 
-Specify one or more <taskspec> arguments to be exported. An XML dump of the 
+Specify one or more <taskspec> arguments to be exported. An XML dump of the
 results for each argument will be printed to stdout.
 
-The <taskspec> arguments follow the same format as in other :program:`bkr` 
-subcommands (for example, ``J:1234``). See :ref:`Specifying tasks <taskspec>` 
+The <taskspec> arguments follow the same format as in other :program:`bkr`
+subcommands (for example, ``J:1234``). See :ref:`Specifying tasks <taskspec>`
 in :manpage:`bkr(1)`.
 
 Options
@@ -31,27 +30,27 @@ Options
 .. option:: --format <format>
 
    Shows results in the given format.
-   The ``beaker-results-xml`` format (default) is a superset of the Beaker job 
+   The ``beaker-results-xml`` format (default) is a superset of the Beaker job
    definition XML syntax.
-   The ``junit-xml`` format is compatible with the Ant JUnit runner's XML 
+   The ``junit-xml`` format is compatible with the Ant JUnit runner's XML
    output and is understood by Jenkins, Eclipse, and other tools.
 
 .. option:: --prettyxml
 
-   Pretty-print the Beaker results XML (with indentation and line breaks, 
+   Pretty-print the Beaker results XML (with indentation and line breaks,
    suitable for human consumption).
    JUnit XML is always pretty-printed regardless of this option.
 
 .. option:: --no-logs
 
-   Since Beaker 24.0, the results include links to all logs when using the 
-   ``beaker-results-xml`` format. This can substantially increase the size of 
-   the XML. Use this option to omit the logs (matching the behaviour of 
+   Since Beaker 24.0, the results include links to all logs when using the
+   ``beaker-results-xml`` format. This can substantially increase the size of
+   the XML. Use this option to omit the logs (matching the behaviour of
    previous Beaker versions).
 
    JUnit XML always includes logs regardless of this option.
 
-Common :program:`bkr` options are described in the :ref:`Options 
+Common :program:`bkr` options are described in the :ref:`Options
 <common-options>` section of :manpage:`bkr(1)`.
 
 Exit status
@@ -62,7 +61,7 @@ Non-zero on error, otherwise zero.
 Examples
 --------
 
-Display results for job 12345 in human-readable form (assuming the human can 
+Display results for job 12345 in human-readable form (assuming the human can
 read XML)::
 
     bkr job-results --prettyxml J:12345
@@ -73,7 +72,6 @@ See also
 :manpage:`bkr(1)`
 """
 
-
 import lxml.etree
 
 from bkr.client import BeakerCommand
@@ -83,17 +81,19 @@ class Job_Results(BeakerCommand):
     """
     Get Jobs/Recipes Results
     """
+
     enabled = True
     requires_login = False
 
     def options(self):
         self.parser.usage = "%%prog %s [options] <taskspec>..." % self.normalized_name
         self.parser.add_option(
-            '--format',
-            type='choice', choices=['beaker-results-xml', 'junit-xml'],
-            default='beaker-results-xml',
-            help='Display results in this format: '
-                 'beaker-results-xml, junit-xml [default: %default]',
+            "--format",
+            type="choice",
+            choices=["beaker-results-xml", "junit-xml"],
+            default="beaker-results-xml",
+            help="Display results in this format: "
+            "beaker-results-xml, junit-xml [default: %default]",
         )
         self.parser.add_option(
             "--prettyxml",
@@ -102,9 +102,11 @@ class Job_Results(BeakerCommand):
             help="Pretty print the xml",
         )
         self.parser.add_option(
-            '--no-logs',
-            dest='include_logs', action='store_false', default=True,
-            help='Omit logs from results XML',
+            "--no-logs",
+            dest="include_logs",
+            action="store_false",
+            default=True,
+            help="Omit logs from results XML",
         )
 
     def run(self, *args, **kwargs):
@@ -112,27 +114,29 @@ class Job_Results(BeakerCommand):
 
         format = kwargs.pop("format")
         prettyxml = kwargs.pop("prettyxml", None)
-        include_logs = kwargs.pop('include_logs')
+        include_logs = kwargs.pop("include_logs")
 
         self.set_hub(**kwargs)
         requests_session = self.requests_session()
         for task in args:
-            if format == 'beaker-results-xml':
+            if format == "beaker-results-xml":
                 myxml = self.hub.taskactions.to_xml(task, False, True, include_logs)
                 # XML is really bytes, the fact that the server is sending the bytes as an
                 # XML-RPC Unicode string is just a mistake in Beaker's API
-                myxml = myxml.encode('utf8')
-                str_xml = lxml.etree.tostring(lxml.etree.fromstring(myxml),
-                                              pretty_print=prettyxml,
-                                              xml_declaration=prettyxml,
-                                              encoding='utf-8')
-                print(str_xml.decode('utf-8'))
-            elif format == 'junit-xml':
-                type, colon, id = task.partition(':')
-                if type != 'J':
-                    self.parser.error('JUnit XML format is only available for jobs')
-                response = requests_session.get('jobs/%s.junit.xml' % id)
+                myxml = myxml.encode("utf8")
+                str_xml = lxml.etree.tostring(
+                    lxml.etree.fromstring(myxml),
+                    pretty_print=prettyxml,
+                    xml_declaration=prettyxml,
+                    encoding="utf-8",
+                )
+                print(str_xml.decode("utf-8"))
+            elif format == "junit-xml":
+                type, colon, id = task.partition(":")
+                if type != "J":
+                    self.parser.error("JUnit XML format is only available for jobs")
+                response = requests_session.get("jobs/%s.junit.xml" % id)
                 response.raise_for_status()
-                print(response.content.decode('utf-8'))
+                print(response.content.decode("utf-8"))
             else:
-                raise RuntimeError('Format %s not implemented' % format)
+                raise RuntimeError("Format %s not implemented" % format)

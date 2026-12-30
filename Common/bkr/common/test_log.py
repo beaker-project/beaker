@@ -1,4 +1,3 @@
-
 # This program is free software; you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation; either version 2 of the License, or
@@ -13,24 +12,24 @@ from bkr.log import SysLogHandler
 
 
 class SysLogHandlerTest(unittest.TestCase):
-
     def setUp(self):
         self.messages = []
-        self.addCleanup(setattr, syslog, 'syslog', syslog.syslog)
+        self.addCleanup(setattr, syslog, "syslog", syslog.syslog)
         syslog.syslog = lambda priority, line: self.messages.append((priority, line))
 
     def emit(self, msg):
-        SysLogHandler().emit(logging.LogRecord('test', logging.WARNING, __file__,
-                1, msg, (), None))
+        SysLogHandler().emit(logging.LogRecord("test", logging.WARNING, __file__, 1, msg, (), None))
 
     def test_splits_lines(self):
-        self.emit('first\nsecond\x00')
-        self.assertEqual(self.messages, [
-            (syslog.LOG_WARNING, 'first'),
-            (syslog.LOG_WARNING, ' second\\x00'),
-        ])
+        self.emit("first\nsecond\x00")
+        self.assertEqual(
+            self.messages,
+            [
+                (syslog.LOG_WARNING, "first"),
+                (syslog.LOG_WARNING, " second\\x00"),
+            ],
+        )
 
     def test_non_ascii(self):
-        self.emit('\u010de\u0161tina')
-        self.assertEqual(self.messages,
-                [(syslog.LOG_WARNING, ensure_str('\u010de\u0161tina'))])
+        self.emit("\u010de\u0161tina")
+        self.assertEqual(self.messages, [(syslog.LOG_WARNING, ensure_str("\u010de\u0161tina"))])

@@ -10,28 +10,28 @@ from bkr.server.app import app
 from bkr.server.util import absolute_url, url
 
 
-@app.route('/devices/', methods=['GET'], strict_slashes=False)
+@app.route("/devices/", methods=["GET"], strict_slashes=False)
 def devices_page():
     return render_template(
-        'backgrid.html',
-        title='Devices',
-        grid_collection_type='Devices',
+        "backgrid.html",
+        title="Devices",
+        grid_collection_type="Devices",
         grid_collection_data=list_devices(),
-        grid_collection_url=url('/hardware-devices'),
-        grid_view_type='DevicesView',
+        grid_collection_url=url("/hardware-devices"),
+        grid_view_type="DevicesView",
     )
 
 
-@app.route('/devices/<device_class>', methods=['GET'])
+@app.route("/devices/<device_class>", methods=["GET"])
 def devices_by_class(device_class):
-    return redirect(absolute_url('/devices/', q='class:"%s"' % device_class))
+    return redirect(absolute_url("/devices/", q='class:"%s"' % device_class))
 
 
-@app.route('/devices/bus/<bus>', methods=['GET'])
+@app.route("/devices/bus/<bus>", methods=["GET"])
 def devices_by_bus(bus):
-    return redirect(absolute_url('/devices/', q='bus:"%s"' % bus))
+    return redirect(absolute_url("/devices/", q='bus:"%s"' % bus))
 
 
-@app.route('/devices/view/<int:id>', methods=['GET'])
+@app.route("/devices/view/<int:id>", methods=["GET"])
 def systems_with_device(id):
-    return redirect(absolute_url('/', q='devices.id:%s' % id))
+    return redirect(absolute_url("/", q="devices.id:%s" % id))

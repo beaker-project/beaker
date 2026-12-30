@@ -1,4 +1,3 @@
-
 # This program is free software; you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation; either version 2 of the License, or
@@ -8,29 +7,29 @@ from bkr.server.database import session
 from bkr.inttest.server.rpc import XmlRpcTestCase
 from bkr.inttest import data_setup
 
-class TaskactionsTest(XmlRpcTestCase):
 
+class TaskactionsTest(XmlRpcTestCase):
     def setUp(self):
         with session.begin():
-            self.user = data_setup.create_user(password='password')
+            self.user = data_setup.create_user(password="password")
         self.server = self.get_server()
-        self.server.auth.login_password(self.user.user_name, 'password')
+        self.server.auth.login_password(self.user.user_name, "password")
 
     def test_running_status(self):
         with session.begin():
             job = data_setup.create_job(owner=self.user)
             data_setup.mark_job_running(job)
-        self.assertEqual(self.server.taskactions.task_info(job.t_id)['state'],
-                'Running')
-        self.assertEqual(self.server.taskactions.task_info(
-                job.recipesets[0].t_id)['state'],
-                'Running')
-        self.assertEqual(self.server.taskactions.task_info(
-                job.recipesets[0].recipes[0].t_id)['state'],
-                'Running')
-        self.assertEqual(self.server.taskactions.task_info(
-                job.recipesets[0].recipes[0].tasks[0].t_id)['state'],
-                'Running')
+        self.assertEqual(self.server.taskactions.task_info(job.t_id)["state"], "Running")
+        self.assertEqual(
+            self.server.taskactions.task_info(job.recipesets[0].t_id)["state"], "Running"
+        )
+        self.assertEqual(
+            self.server.taskactions.task_info(job.recipesets[0].recipes[0].t_id)["state"], "Running"
+        )
+        self.assertEqual(
+            self.server.taskactions.task_info(job.recipesets[0].recipes[0].tasks[0].t_id)["state"],
+            "Running",
+        )
 
     def test_worker_info(self):
         with session.begin():
@@ -38,12 +37,12 @@ class TaskactionsTest(XmlRpcTestCase):
             data_setup.mark_job_running(job)
             recipe = job.recipesets[0].recipes[0]
             system = recipe.resource.system
-        self.assertEqual(self.server.taskactions.task_info(
-                recipe.t_id)['worker'],
-                {'name': system.fqdn})
-        self.assertEqual(self.server.taskactions.task_info(
-                recipe.tasks[0].t_id)['worker'],
-                {'name': system.fqdn})
+        self.assertEqual(
+            self.server.taskactions.task_info(recipe.t_id)["worker"], {"name": system.fqdn}
+        )
+        self.assertEqual(
+            self.server.taskactions.task_info(recipe.tasks[0].t_id)["worker"], {"name": system.fqdn}
+        )
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1032653
     def test_worker_info_for_recipe_without_resource(self):
@@ -52,7 +51,5 @@ class TaskactionsTest(XmlRpcTestCase):
             job.cancel()
             recipe = job.recipesets[0].recipes[0]
             self.assertEqual(recipe.resource, None)
-        self.assertEqual(self.server.taskactions.task_info(
-                recipe.t_id)['worker'], None)
-        self.assertEqual(self.server.taskactions.task_info(
-                recipe.tasks[0].t_id)['worker'], None)
+        self.assertEqual(self.server.taskactions.task_info(recipe.t_id)["worker"], None)
+        self.assertEqual(self.server.taskactions.task_info(recipe.tasks[0].t_id)["worker"], None)
