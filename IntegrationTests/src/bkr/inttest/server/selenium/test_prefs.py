@@ -3,8 +3,9 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-import crypt
 from unittest import SkipTest
+
+from passlib.hash import md5_crypt
 
 from bkr.inttest import data_setup, get_server_base
 from bkr.inttest.server.selenium import WebDriverTestCase
@@ -103,7 +104,7 @@ class UserPrefs(WebDriverTestCase):
         )
         new_hash = pane.find_element_by_xpath("p[1]/code").text
         self.assertTrue(new_hash)
-        self.assertTrue(crypt.crypt(self.clear_password, new_hash) == new_hash)
+        self.assertTrue(md5_crypt.verify(self.clear_password, new_hash))
 
     def test_dictionary_password_rejected(self):
         b = self.browser

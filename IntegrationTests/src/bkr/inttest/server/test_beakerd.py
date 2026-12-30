@@ -1212,7 +1212,7 @@ class TestBeakerd(DatabaseTestCase):
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1067924
     def test_kernel_options_are_not_quoted(self):
-        # URL contains ~ which is quoted by pipes.quote
+        # URL contains ~ which is quoted by shlex.quote
         bad_arg = "inst.updates=http://people.redhat.com/~dlehman/updates-1054806.1.img"
         with session.begin():
             distro_tree = data_setup.create_distro_tree(osmajor="Fedora20")

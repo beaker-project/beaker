@@ -5,8 +5,8 @@
 
 import logging
 import os
-import pipes
 import re
+import shlex
 import subprocess
 import tempfile
 
@@ -73,7 +73,7 @@ class ClientError(Exception):
 
 def censor_passwords(command_args):
     """Returns a joined command as a string with a censored password"""
-    return " ".join(re.sub(r"(pass.*=).*\b", r"\1***", pipes.quote(arg)) for arg in command_args)
+    return " ".join(re.sub(r"(pass.*=).*\b", r"\1***", shlex.quote(arg)) for arg in command_args)
 
 
 # If running against installed beaker-client, BEAKER_CLIENT_COMMAND=bkr should
