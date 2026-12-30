@@ -26,7 +26,7 @@ def check_ftp(url):
         urllib.request.urlopen(url, timeout=120)
         return True
     except urllib.error.URLError as e:
-        if "550" in e.reason:
+        if "550" in str(e.reason):
             return False
         raise
 
