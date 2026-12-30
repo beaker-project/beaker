@@ -146,6 +146,7 @@ data_files = \
     ("/var/www/beaker/logs", []),
     ("/var/www/beaker/rpms", []),
     ("/var/www/beaker/repos", []),
+    ("/var/lib/beaker", []),
 ]
 if systemd_unit_dir():
     data_files.extend([
