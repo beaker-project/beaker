@@ -462,7 +462,7 @@ class Modeller:
         return x == bool_y
 
     def not_equal(self,x,y): 
-        wildcard_y = re.sub('\*','%',y)
+        wildcard_y = re.sub(r'\*','%',y)
         if wildcard_y != y: #looks like we found a wildcard
             return not_(x.like(wildcard_y))
         if not y:
@@ -470,7 +470,7 @@ class Modeller:
         return or_(x != y, x == None)
 
     def equals(self,x,y):    
-        wildcard_y = re.sub('\*','%',y)
+        wildcard_y = re.sub(r'\*','%',y)
         if wildcard_y != y: #looks like we found a wildcard
             return x.like(wildcard_y)
         if not y:

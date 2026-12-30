@@ -195,7 +195,7 @@ class ConsoleLogHelper:
         self.watchdog = watchdog
         self.proxy = proxy
         self.logfile_name = logfile_name if logfile_name is not None else "console.log"
-        self.strip_ansi = re.compile(b"(\033\[[0-9;\?]*[ABCDHfsnuJKmhr])")
+        self.strip_ansi = re.compile(b"(\033\\[[0-9;\\?]*[ABCDHfsnuJKmhr])")
         ascii_control_chars = [bytes([c]) for c in list(range(0, 32)) + [127]]
         keep_chars = [b'\t', b'\n']
         strip_control_chars = [c for c in ascii_control_chars if c not in keep_chars]

@@ -154,7 +154,7 @@ class RegexValidator(Validator):
         return self.msg
 
 class UnicodeRegexValidator(RegexValidator):
-    """
+    r"""
     Validates against a regexp pattern but with the re.UNICODE flag applied
     so that character classes like \w have their "Unicode-aware" meaning.
     """
@@ -429,7 +429,7 @@ class Parser:
             return
 
         # TestTime is an integer with an optional minute (m) or hour (h) suffix
-        m = re.match('^(\d+)(.*)$', value)
+        m = re.match(r'^(\d+)(.*)$', value)
         if m:
             self.info.avg_test_time = int(m.group(1))
             suffix = m.group(2)
@@ -580,7 +580,7 @@ class Parser:
                 continue
 
             # Handle declarations e.g. "SiteConfig(server):  hostname of server"
-            m = re.match('([^:]*)\((.*)\):(.*)', line)
+            m = re.match(r'([^:]*)\((.*)\):(.*)', line)
             if m:
                 (decl, arg, value) = (m.group(1), m.group(2), m.group(3))
 
