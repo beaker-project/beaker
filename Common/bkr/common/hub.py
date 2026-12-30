@@ -77,8 +77,9 @@ class HubProxy(object):
             self._login()
 
     def __del__(self):
-        if hasattr(self._transport, "retry_count"):
-            self._transport.retry_count = 0
+        transport = self.__dict__.get('_transport')
+        if hasattr(transport, "retry_count"):
+            transport.retry_count = 0
 
     def __getattr__(self, name):
         try:
@@ -88,9 +89,13 @@ class HubProxy(object):
 
     def _create_ssl_context(self):
         """Return the SSL context for the hub, or None to use the default one."""
-        if hasattr(ssl, 'create_default_context') and self._conf.get('CA_CERT'):
+        ca_cert = self._conf.get('CA_CERT')
+        if ca_cert and not os.path.exists(ca_cert):
+            raise ImproperlyConfigured(
+                'CA_CERT configuration points to non-existing file: %s' % ca_cert)
+        if hasattr(ssl, 'create_default_context') and ca_cert:
             context = ssl.create_default_context()
-            context.load_verify_locations(cafile=self._conf['CA_CERT'])
+            context.load_verify_locations(cafile=ca_cert)
             return context
         if (hasattr(ssl, '_create_unverified_context')
                 and not self._conf.get('SSL_VERIFY', True)):
