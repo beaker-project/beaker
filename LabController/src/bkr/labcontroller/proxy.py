@@ -16,6 +16,7 @@ import tempfile
 import time
 import xmlrpc.client
 from importlib.resources import files
+from urllib.parse import urljoin
 from xml.sax.saxutils import escape as xml_escape
 from xml.sax.saxutils import quoteattr as xml_quoteattr
 
@@ -813,7 +814,10 @@ class ProxyHTTP:
                 return Response(status=403, response=fault.faultString, content_type="text/plain")
             raise
         return redirect(
-            "/recipes/%s/tasks/%s/results/%s" % (recipe_id, task_id, result_id), code=201
+            urljoin(
+                req.host_url, "/recipes/%s/tasks/%s/results/%s" % (recipe_id, task_id, result_id)
+            ),
+            code=201,
         )
 
     def post_recipe_status(self, req, recipe_id):
