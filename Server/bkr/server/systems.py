@@ -1431,6 +1431,7 @@ def systems_typeahead():
     else:
         systems = System.all(identity.current.user)
     data = [
-        {"fqdn": system.fqdn, "tokens": [system.fqdn]} for system in systems.values(System.fqdn)
+        {"fqdn": system.fqdn, "tokens": [system.fqdn]}
+        for system in systems.with_entities(System.fqdn)
     ]
     return jsonify(data=data)

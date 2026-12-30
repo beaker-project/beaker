@@ -50,7 +50,8 @@ def list_distros(osmajor=None, tag=None, system=None):
             return []
         query = system.distros(query=query)
     return [
-        {"id": distro_id, "name": name} for distro_id, name in query.values(Distro.id, Distro.name)
+        {"id": distro_id, "name": name}
+        for distro_id, name in query.with_entities(Distro.id, Distro.name)
     ]
 
 

@@ -133,7 +133,7 @@ class LabControllers:
             Command.query.join(Command.system)
             .filter(System.lab_controller == lab_controller)
             .filter(Command.status == CommandStatus.running)
-            .values(Command.id)
+            .with_entities(Command.id)
         )
         return [id for (id,) in running_commands]
 

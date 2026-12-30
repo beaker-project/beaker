@@ -8,23 +8,21 @@ from sqlalchemy.orm import Session, scoped_session
 
 metadata = MetaData()
 
-
-def bind_metadata():
-    if metadata.bind is not None:
-        return
-    from bkr.server.app import app
-
-    engine_args = {}
-    for key, value in app.config.items():
-        if "sqlalchemy" in key:
-            engine_args[key.rsplit(".", 1)[-1]] = value
-    dburi = engine_args.pop("dburi")
-    metadata.bind = create_engine(dburi, **engine_args)
+_engine = None
 
 
 def get_engine():
-    bind_metadata()
-    return metadata.bind
+    global _engine
+    if _engine is None:
+        from bkr.server.app import app
+
+        engine_args = {}
+        for key, value in app.config.items():
+            if "sqlalchemy" in key:
+                engine_args[key.rsplit(".", 1)[-1]] = value
+        dburi = engine_args.pop("dburi")
+        _engine = create_engine(dburi, **engine_args)
+    return _engine
 
 
 def _make_session():

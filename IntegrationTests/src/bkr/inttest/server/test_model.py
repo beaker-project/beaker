@@ -19,19 +19,19 @@ import dnf
 import lxml.etree
 import netaddr
 import pkg_resources
+import sqlalchemy
 from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.sql import not_, text
 
 from bkr.inttest import DatabaseTestCase, data_setup, get_server_base
 from bkr.server import config, model
 from bkr.server.bexceptions import BeakerException
-from bkr.server.database import session
+from bkr.server.database import get_engine, session
 from bkr.server.installopts import InstallOptions
 from bkr.server.model import (
     ActivityMixin,
     Arch,
     CommandStatus,
-    DeclarativeMappedObject,
     Device,
     DeviceClass,
     Disk,
@@ -78,10 +78,10 @@ from bkr.server.model import (
 
 class SchemaSanityTest(DatabaseTestCase):
     def test_all_tables_use_innodb(self):
-        engine = DeclarativeMappedObject.metadata.bind
+        engine = get_engine()
         if engine.url.drivername != "mysql":
             raise unittest.SkipTest("not using MySQL")
-        for table in engine.table_names():
+        for table in sqlalchemy.inspect(engine).get_table_names():
             # We don't control the creation of alembic_version, so if the
             # server default is MyISAM alembic_version will end up using that.
             # It doesn't really matter though.

@@ -308,18 +308,20 @@ class TaskResultTest(LabControllerTestCase):
     # https://bugzilla.redhat.com/show_bug.cgi?id=1293007
     def test_max_results_per_recipe_limit_is_enforced(self):
         with session.begin():
-            RecipeTaskResult.__table__.insert().values(
-                [
-                    {
-                        "recipe_task_id": self.recipe.tasks[0].id,
-                        "result": TaskResult.pass_,
-                        "path": "test-bz1293007",
-                        "score": i,
-                        "start_time": datetime.datetime.utcnow(),
-                    }
-                    for i in range(7500)
-                ]
-            ).execute()
+            session.execute(
+                RecipeTaskResult.__table__.insert().values(
+                    [
+                        {
+                            "recipe_task_id": self.recipe.tasks[0].id,
+                            "result": TaskResult.pass_,
+                            "path": "test-bz1293007",
+                            "score": i,
+                            "start_time": datetime.datetime.utcnow(),
+                        }
+                        for i in range(7500)
+                    ]
+                )
+            )
             session.expire(self.recipe.tasks[0])
             self.assertEqual(len(self.recipe.tasks[0].results), 7500)
         # Test XMLRPC endpoint

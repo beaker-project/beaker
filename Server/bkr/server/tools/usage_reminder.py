@@ -95,7 +95,7 @@ class BeakerUsage:
             .filter(
                 Watchdog.kill_time <= (datetime.utcnow() + timedelta(hours=self.reservation_expiry))
             )
-            .values(Watchdog.kill_time, RecipeResource.fqdn)
+            .with_entities(Watchdog.kill_time, RecipeResource.fqdn)
         )
         return list(query)
 
@@ -125,7 +125,9 @@ class BeakerUsage:
                 <= (datetime.utcnow() - timedelta(days=self.reservation_length))
             )
             .filter(Reservation.finish_time == None)
-            .values(Reservation.start_time, waiting_recipes.c.waiting_recipes_count, System.fqdn)
+            .with_entities(
+                Reservation.start_time, waiting_recipes.c.waiting_recipes_count, System.fqdn
+            )
         )
 
         reservations = []
