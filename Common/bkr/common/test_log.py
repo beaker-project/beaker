@@ -6,6 +6,7 @@
 import logging
 import syslog
 import unittest
+from unittest import mock
 
 from bkr.common.helpers import ensure_str
 from bkr.log import SysLogHandler
@@ -14,8 +15,11 @@ from bkr.log import SysLogHandler
 class SysLogHandlerTest(unittest.TestCase):
     def setUp(self):
         self.messages = []
-        self.addCleanup(setattr, syslog, "syslog", syslog.syslog)
-        syslog.syslog = lambda priority, line: self.messages.append((priority, line))
+        patcher = mock.patch.object(
+            syslog, "syslog", lambda priority, line: self.messages.append((priority, line))
+        )
+        patcher.start()
+        self.addCleanup(patcher.stop)
 
     def emit(self, msg):
         SysLogHandler().emit(logging.LogRecord("test", logging.WARNING, __file__, 1, msg, (), None))

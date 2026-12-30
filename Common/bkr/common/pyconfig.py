@@ -80,15 +80,15 @@ class PyConfigParser(dict):
 
     def __init__(self, config_file_suffix="conf", debug=False):
         self._tok_number = None
-        self._tok_value = None
+        self._tok_value = ""
         self._tok_begin = None
         self._tok_end = None
         self._tok_line = None
         self._tok_name = None
         self._config_file_suffix = config_file_suffix
         self._debug = debug
-        self._open_file = None
-        self._tokens = None
+        self._open_file = ""
+        self._tokens = iter(())
 
     def __getitem__(self, name):
         if name.startswith("_"):
