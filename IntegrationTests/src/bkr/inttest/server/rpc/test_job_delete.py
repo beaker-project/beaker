@@ -3,8 +3,6 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-import logging
-import unittest
 
 from bkr.inttest import data_setup
 from bkr.inttest.server.rpc import XmlRpcTestCase

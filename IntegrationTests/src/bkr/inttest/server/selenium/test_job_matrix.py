@@ -4,16 +4,13 @@
 # (at your option) any later version.
 
 import datetime
-import logging
-import tempfile
 import time
-import unittest
 
 from selenium.webdriver.support.ui import Select
 
 from bkr.inttest import data_setup, get_server_base, with_transaction
 from bkr.inttest.server.selenium import WebDriverTestCase
-from bkr.inttest.server.webdriver_utils import click_menu_item, is_text_present, login
+from bkr.inttest.server.webdriver_utils import is_text_present, login
 from bkr.server.database import session
 from bkr.server.model import Job, TaskResult
 

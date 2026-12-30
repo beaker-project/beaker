@@ -11,7 +11,6 @@ from sqlalchemy.sql import and_
 
 from bkr.server import identity
 from bkr.server.bexceptions import BX
-from bkr.server.database import session
 
 from .base import DeclarativeMappedObject
 

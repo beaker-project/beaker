@@ -8,7 +8,6 @@ from collections import defaultdict
 
 from sqlalchemy.sql import and_, func, literal_column, or_
 
-from bkr.server.database import session
 from bkr.server.model import Reservation, System, SystemStatusDuration
 
 

@@ -9,11 +9,11 @@ import shutil
 import signal
 import sys
 
+from bkr.common.helpers import ensure_text
 from bkr.inttest import DatabaseTestCase, Process, data_setup
 from bkr.labcontroller.config import get_conf, load_conf
 from bkr.server.database import session
 from bkr.server.model import LabController, Recipe, RecipeSet, System, SystemStatus, Watchdog
-from bkr.server.util import ensure_text
 
 log = logging.getLogger(__name__)
 

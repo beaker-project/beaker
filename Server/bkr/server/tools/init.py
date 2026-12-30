@@ -21,6 +21,7 @@ from sqlalchemy.orm import create_session
 from sqlalchemy.orm.exc import NoResultFound
 
 from bkr.common import __version__
+from bkr.common.helpers import ensure_text
 from bkr.log import log_to_stream, log_to_syslog
 from bkr.server.database import metadata as tg_metadata
 from bkr.server.database import session
@@ -38,7 +39,7 @@ from bkr.server.model import (
     User,
     UserGroup,
 )
-from bkr.server.util import ensure_text, load_config_or_exit, log_traceback
+from bkr.server.util import load_config_or_exit, log_traceback
 
 __description__ = "Command line tool for initializing Beaker DB"
 

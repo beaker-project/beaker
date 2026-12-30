@@ -7,7 +7,7 @@ import datetime
 
 from bkr.inttest import data_setup, get_server_base, with_transaction
 from bkr.inttest.server.selenium import WebDriverTestCase
-from bkr.inttest.server.webdriver_utils import login, logout
+from bkr.inttest.server.webdriver_utils import login
 from bkr.server.database import session
 from bkr.server.model import Note
 

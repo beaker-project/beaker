@@ -16,7 +16,7 @@ import re
 
 from sqlalchemy.types import Enum, SchemaType, TypeDecorator
 
-from bkr.server.util import ensure_str
+from bkr.common.helpers import ensure_str
 
 
 class EnumSymbol:

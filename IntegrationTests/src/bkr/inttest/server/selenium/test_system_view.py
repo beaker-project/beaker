@@ -4,17 +4,14 @@
 # (at your option) any later version.
 
 import datetime
-import logging
 import time
 
 from selenium.webdriver.support.ui import Select
 
 from bkr.inttest import data_setup, get_server_base
-from bkr.inttest.assertions import assert_sorted, wait_for_condition
 from bkr.inttest.server.selenium import WebDriverTestCase
 from bkr.inttest.server.webdriver_utils import (
     BootstrapSelect,
-    click_menu_item,
     login,
     logout,
     wait_for_ajax_loading,
@@ -25,13 +22,9 @@ from bkr.server.model import (
     Hypervisor,
     Key,
     Key_Value_Int,
-    Key_Value_String,
     LabInfo,
     Provision,
-    ProvisionFamily,
-    ProvisionFamilyUpdate,
     RecipeTask,
-    System,
     SystemPool,
     SystemStatus,
 )

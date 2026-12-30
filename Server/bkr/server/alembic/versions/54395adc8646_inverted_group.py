@@ -18,8 +18,6 @@ down_revision = "362bb6508a2b"
 import sqlalchemy as sa
 from alembic import op
 
-from bkr.server.alembic.migration_utils import drop_fk
-
 
 def upgrade():
     op.add_column(

@@ -4,12 +4,12 @@
 # (at your option) any later version.
 
 import logging
-from datetime import datetime, timedelta
+from datetime import datetime
 
 from flask import jsonify, render_template, request
 from sqlalchemy.orm.exc import NoResultFound
 
-from bkr.server import config, identity
+from bkr.server import identity
 from bkr.server.app import app
 from bkr.server.database import session
 from bkr.server.flask_util import (

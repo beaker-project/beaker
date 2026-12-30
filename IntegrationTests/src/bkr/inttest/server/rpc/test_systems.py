@@ -3,11 +3,7 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-import crypt
 import datetime
-import logging
-import time
-import unittest
 import xmlrpc.client
 
 from bkr.inttest import data_setup, with_transaction
@@ -17,16 +13,11 @@ from bkr.server.database import session
 from bkr.server.model import (
     Arch,
     ConfigItem,
-    Cpu,
     Hypervisor,
     Key,
-    Key_Value_Int,
     Key_Value_String,
     Provision,
     ReleaseAction,
-    RenderedKickstart,
-    SSHPubKey,
-    System,
     SystemActivity,
     SystemStatus,
     User,

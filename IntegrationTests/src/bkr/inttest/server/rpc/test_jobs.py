@@ -4,15 +4,13 @@
 # (at your option) any later version.
 
 import datetime
-import logging
-import unittest
 import xmlrpc.client
 
 from bkr.common.helpers import ensure_str
 from bkr.inttest import data_setup
 from bkr.inttest.server.rpc import XmlRpcTestCase
 from bkr.server.database import session
-from bkr.server.model import ConfigItem, Distro, Job, TaskBase, User
+from bkr.server.model import ConfigItem, Job, TaskBase, User
 
 
 class JobUploadTest(XmlRpcTestCase):

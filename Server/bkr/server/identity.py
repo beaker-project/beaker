@@ -11,9 +11,8 @@ import flask
 import itsdangerous
 from decorator import decorator
 
-from bkr.common.helpers import AtomicFileReplacement
+from bkr.common.helpers import AtomicFileReplacement, ensure_text
 from bkr.server import config
-from bkr.server.util import ensure_text
 
 log = logging.getLogger(__name__)
 

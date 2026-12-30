@@ -23,7 +23,7 @@ from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.sql import not_
 
 from bkr.inttest import DatabaseTestCase, data_setup, get_server_base
-from bkr.server import config, identity, model
+from bkr.server import config, model
 from bkr.server.bexceptions import BeakerException
 from bkr.server.database import session
 from bkr.server.installopts import InstallOptions
@@ -31,7 +31,6 @@ from bkr.server.model import (
     ActivityMixin,
     Arch,
     CommandStatus,
-    Cpu,
     DeclarativeMappedObject,
     Device,
     DeviceClass,
@@ -39,8 +38,6 @@ from bkr.server.model import (
     DistroTree,
     Group,
     GroupMembershipType,
-    GuestRecipe,
-    GuestResource,
     Job,
     JobCc,
     Key,
@@ -51,14 +48,10 @@ from bkr.server.model import (
     LogRecipeTask,
     LogRecipeTaskResult,
     MachineRecipe,
-    Numa,
     OSMajor,
     OSMajorInstallOptions,
-    OSVersion,
     Power,
     Provision,
-    Recipe,
-    RecipeReservationRequest,
     RecipeResource,
     RecipeSet,
     RecipeSetComment,
@@ -79,7 +72,6 @@ from bkr.server.model import (
     TaskStatus,
     TaskType,
     User,
-    VirtResource,
     Watchdog,
 )
 

@@ -41,7 +41,6 @@ from bkr.server.model import (
     TaskBase,
     TaskPackage,
     TaskPriority,
-    TaskStatus,
     User,
 )
 from bkr.server.needpropertyxml import XmlHost

@@ -18,7 +18,7 @@ from bkr.inttest.server.webdriver_utils import (
     login,
     logout,
 )
-from bkr.server.model import Group, SystemAccessPolicy, SystemPermission, SystemPool, User, session
+from bkr.server.model import Group, SystemPermission, SystemPool, User, session
 
 
 class SystemPoolsGridTest(WebDriverTestCase):

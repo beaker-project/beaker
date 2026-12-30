@@ -20,7 +20,6 @@ from bkr.server.model import (
     System,
     SystemResource,
     SystemSchedulerStatus,
-    Task,
     TaskResult,
     TaskStatus,
     Watchdog,

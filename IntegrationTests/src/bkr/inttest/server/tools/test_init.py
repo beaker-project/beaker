@@ -15,7 +15,7 @@ core functions.
 from bkr.common import __version__
 from bkr.inttest import DatabaseTestCase, data_setup
 from bkr.inttest.server.tools import run_command
-from bkr.server.database import metadata, session
+from bkr.server.database import session
 from bkr.server.model import Group, User
 
 

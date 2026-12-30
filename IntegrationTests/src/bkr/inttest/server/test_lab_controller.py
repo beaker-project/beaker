@@ -5,7 +5,7 @@
 
 from bkr.inttest import DatabaseTestCase, data_setup
 from bkr.server.database import session
-from bkr.server.model import LabController, RecipeSet, System, TaskStatus
+from bkr.server.model import LabController, System
 
 
 class TestLabController(DatabaseTestCase):

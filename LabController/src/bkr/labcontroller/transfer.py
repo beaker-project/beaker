@@ -4,11 +4,8 @@
 # (at your option) any later version.
 
 import logging
-import os
 import signal
-import socket
 import sys
-import time
 from optparse import OptionParser
 
 import daemon

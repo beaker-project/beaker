@@ -5,7 +5,7 @@
 
 from sqlalchemy.orm import relationship
 from sqlalchemy.schema import Column, ForeignKey
-from sqlalchemy.types import Integer, Unicode
+from sqlalchemy.types import Integer
 
 from bkr.server.model.base import DeclarativeMappedObject
 from bkr.server.model.lab import LabController

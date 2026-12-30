@@ -20,7 +20,7 @@ down_revision = "38cfd9b8ce52"
 import logging
 
 from alembic import op
-from sqlalchemy import Column, DateTime, Enum, ForeignKey, Integer, String, insert, select, update
+from sqlalchemy import Column, DateTime, Enum, ForeignKey, Integer, String, insert
 
 # These are the "lightweight" SQL expression versions (not using metadata):
 from sqlalchemy.sql.expression import column, table

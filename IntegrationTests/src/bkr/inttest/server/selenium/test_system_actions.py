@@ -6,7 +6,6 @@
 from selenium.common.exceptions import NoSuchElementException
 
 from bkr.inttest import data_setup, mail_capture_thread
-from bkr.inttest.assertions import wait_for_condition
 from bkr.inttest.server.selenium import WebDriverTestCase
 from bkr.inttest.server.webdriver_utils import get_server_base, login, logout
 from bkr.server.database import session

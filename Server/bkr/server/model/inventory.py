@@ -10,16 +10,13 @@ import xml.dom.minidom
 from collections import defaultdict
 from datetime import datetime, timedelta
 from hashlib import md5
-from itertools import chain
 
-import lxml.etree
 from sqlalchemy import (
     TEXT,
     VARCHAR,
     BigInteger,
     Boolean,
     Column,
-    Date,
     DateTime,
     Float,
     ForeignKey,
@@ -29,17 +26,14 @@ from sqlalchemy import (
     String,
     Table,
     Unicode,
-    UnicodeText,
     UniqueConstraint,
     event,
 )
 from sqlalchemy.exc import InvalidRequestError
 from sqlalchemy.ext.associationproxy import association_proxy
 from sqlalchemy.orm import (
-    column_property,
     contains_eager,
     dynamic_loader,
-    mapper,
     object_mapper,
     relationship,
     synonym,
@@ -50,7 +44,7 @@ from sqlalchemy.orm.collections import attribute_mapped_collection
 from sqlalchemy.orm.exc import NoResultFound
 from sqlalchemy.sql import and_, case, exists, func, not_, or_, select, true
 
-from bkr.common.helpers import ensure_binary, ensure_text
+from bkr.common.helpers import ensure_binary, ensure_str, ensure_text
 from bkr.server import config, identity, mail, metrics
 from bkr.server.bexceptions import (
     BX,
@@ -62,7 +56,7 @@ from bkr.server.config import get
 from bkr.server.database import query_with_lockmode, session, session_connection
 from bkr.server.hybrid import hybrid_method, hybrid_property
 from bkr.server.installopts import InstallOptions
-from bkr.server.util import convert_db_lookup_error, ensure_str, is_valid_fqdn, url
+from bkr.server.util import convert_db_lookup_error, is_valid_fqdn, url
 
 from .activity import Activity, ActivityMixin
 from .base import DeclarativeMappedObject
@@ -1839,7 +1833,6 @@ class System(DeclarativeMappedObject, ActivityMixin):
                 # and ignore any errors.
                 try:
                     from bkr.server.kickstart import generate_kickstart
-                    from bkr.server.model.installation import Installation
 
                     install_options = self.manual_provision_install_options(
                         self.reprovision_distro_tree

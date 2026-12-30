@@ -128,9 +128,6 @@ if not with_server:
 import re
 import sys
 
-import docutils.core
-import docutils.nodes
-
 
 def strip_decorator_args(app, what, name, obj, options, signature, return_annotation):
     """

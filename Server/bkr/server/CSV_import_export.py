@@ -10,6 +10,7 @@ import logging
 
 from sqlalchemy.exc import InvalidRequestError
 
+from bkr.common.helpers import ensure_str
 from bkr.server import identity
 from bkr.server.database import session
 from bkr.server.model import (
@@ -37,7 +38,6 @@ from bkr.server.model import (
     SystemType,
     User,
 )
-from bkr.server.util import ensure_str
 
 logger = logging.getLogger(__name__)
 

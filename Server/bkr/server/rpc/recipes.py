@@ -14,25 +14,21 @@ from sqlalchemy.exc import InvalidRequestError
 from sqlalchemy.orm.exc import NoResultFound
 
 from bkr.common.bexceptions import BX
+from bkr.common.helpers import ensure_str
 from bkr.server import dynamic_virt, identity
-from bkr.server.database import session
 from bkr.server.model import (
     Job,
     LogRecipe,
     LogRecipeTask,
     LogRecipeTaskResult,
     Recipe,
-    RecipeReservationCondition,
-    RecipeReservationRequest,
     RecipeSet,
     System,
     SystemResource,
     TaskStatus,
-    VirtResource,
 )
 from bkr.server.rpc import expose, register
 from bkr.server.rpc.recipetasks import RecipeTasks
-from bkr.server.util import ensure_str
 
 logger = logging.getLogger(__name__)
 
