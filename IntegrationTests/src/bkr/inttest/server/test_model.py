@@ -116,8 +116,8 @@ class ActivityMixinTest(DatabaseTestCase):
     def test_field_names_correct(self):
         # Ensure ActivityMixin._fields stays in sync with the parameters
         # accepted by ActivityMixin._record_activity_inner
-        argspec = inspect.getargspec(ActivityMixin._record_activity_inner)
-        params = tuple(argspec[0][1:])  # skip 'self'
+        argspec = inspect.getfullargspec(ActivityMixin._record_activity_inner)
+        params = tuple(argspec.args[1:])  # skip 'self'
         self.assertEqual(ActivityMixin._fields, ("object_id",) + params)
 
     def test_log_formatting(self):
