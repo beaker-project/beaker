@@ -1423,6 +1423,15 @@ class DistroTreeTest(DatabaseTestCase):
             lambda: distro_tree.url_in_lab(self.lc, scheme=["http", "nfs"], required=True),
         )
 
+    def test_url_in_lab_with_only_an_https_url(self):
+        distro_tree = data_setup.create_distro_tree()
+        distro_tree.lab_controller_assocs[:] = [
+            LabControllerDistroTree(lab_controller=self.lc, url="https://unimportant"),
+        ]
+        session.flush()
+
+        self.assertEqual(distro_tree.url_in_lab(self.lc), "https://unimportant")
+
     def provision_distro_tree(self, distro_tree, ks_meta=None):
         recipe = data_setup.create_recipe(distro_tree=distro_tree, ks_meta=ks_meta)
         data_setup.create_job_for_recipes([recipe])

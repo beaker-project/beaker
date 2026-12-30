@@ -835,7 +835,7 @@ class DistroTree(DeclarativeMappedObject, ActivityMixin):
                     return urls[s]
             # caller didn't specify any schemes, so pick anything if we have it
             if urls:
-                return next(urls.values())
+                return next(iter(urls.values()))
         # nothing suitable found
         if required:
             raise ValueError("No usable URL found for %r in %r" % (self, lab_controller))
