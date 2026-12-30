@@ -5,7 +5,6 @@
 
 from flask import render_template, request
 
-from bkr.server import identity
 from bkr.server.api.executed_tasks import get_id_filters, list_executed_tasks
 from bkr.server.app import app
 from bkr.server.database import session
@@ -43,11 +42,10 @@ def render_tasks_page(tasks):
 
 
 def render_task_page(task):
-    user = identity.current.user
     return render_template(
         "task.html",
-        task=dict(task.to_dict(), can_disable=bool(user and user.is_admin())),
-        task_url=url("/tasks/%s" % task.id),
+        task=task,
+        task_url=url("/tasks/%s" % task["id"]),
     )
 
 

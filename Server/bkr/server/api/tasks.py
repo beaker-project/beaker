@@ -11,6 +11,7 @@ import rpm
 from flask import jsonify, redirect, request
 
 from bkr.common.bexceptions import BX
+from bkr.server import identity
 from bkr.server.api.executed_tasks import list_executed_tasks
 from bkr.server.app import app
 from bkr.server.bexceptions import DatabaseLookupError
@@ -115,9 +116,13 @@ def _get_task(task_id):
 
 @app.route("/tasks/<int:task_id>", methods=["GET"])
 def get_task(task_id):
-    task = _get_task(task_id)
+    user = identity.current.user
+    task = dict(
+        _get_task(task_id).to_dict(),
+        can_disable=bool(user and user.is_admin()),
+    )
     if request_wants_json():
-        return jsonify(task.to_dict())
+        return jsonify(task)
     from bkr.server.tasks import render_task_page
 
     return render_task_page(task)
