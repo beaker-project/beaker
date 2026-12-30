@@ -17,3 +17,14 @@ ignore = ["F403", "F405", "F841", "PIE810", "UP028", "UP030", "UP031"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["bkr"]
+
+[tool.ty.src]
+include = ["Client", "Common", "LabController"]
+
+[tool.ty.environment]
+python-version = "3.9"
+python-platform = "linux"
+extra-paths = ["Client/src", "Common", "LabController/src"]
+
+[tool.ty.analysis]
+allowed-unresolved-imports = ["kerberos"]
