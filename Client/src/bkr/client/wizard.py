@@ -3038,7 +3038,7 @@ class Test(SingleChoice):
             if self.options.opt.git:
                 addToGit(fullpath)
                 addedToGit = ", added to git"
-        except IOError:
+        except OSError:
             print("Cannot write to %s" % fullpath)
             sys.exit(3)
         else:

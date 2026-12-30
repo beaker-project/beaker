@@ -110,7 +110,7 @@ def _get_all_images(tftp_root, distro_trees):
             _get_images(tftp_root, distro_tree['distro_tree_id'],
                         url, distro_tree['images'])
             trees.append(distro_tree)
-        except IOError as e:
+        except OSError as e:
             sys.stderr.write('Error fetching images for distro tree %s: %s\n' %
                              (distro_tree['distro_tree_id'], e))
     return trees

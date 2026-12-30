@@ -27,7 +27,7 @@ class CarbonSender:
         try:
             msg = '%s%s %s %s' % (self.prefix, name, value, timestamp)
             self.sock.sendto(ensure_binary(msg), self.address)
-        except socket.error:
+        except OSError:
             log.exception('Error writing to carbon')
 
 _carbon = None

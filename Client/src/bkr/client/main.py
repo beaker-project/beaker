@@ -132,7 +132,7 @@ def main():
     except BeakerClientConfigurationError as e:
         sys.stderr.write('%s\n' % e)
         return 1
-    except IOError as e:
+    except OSError as e:
         if e.errno == errno.EPIPE:
             # Let's assume it was EPIPE writing to stdout, because we were in
             # a shell pipeline and the other side exited early.
@@ -145,7 +145,7 @@ def main():
         # to flush when it is being closed. Let's just suppress that here.
         try:
             sys.stdout.close()
-        except IOError as e:
+        except OSError as e:
             if e.errno == errno.EPIPE:
                 pass
             else:

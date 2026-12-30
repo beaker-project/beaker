@@ -35,7 +35,7 @@ def url_exists(url):
         urllib.request.urlopen(url)
     except urllib.error.URLError:
         return False
-    except IOError as e:
+    except OSError as e:
         # errno 21 is you tried to retrieve a directory.  Thats ok. We just
         # want to ensure the path is valid so far.
         if e.errno == 21:
@@ -949,7 +949,7 @@ class TreeInfoMixin:
         try:
             self.add_to_beaker()
             logging.info('%s %s %s added to beaker.' % (self.tree['name'], self.tree['variant'], self.tree['arch']))
-        except (xmlrpc.client.Fault, socket.error) as e:
+        except (OSError, xmlrpc.client.Fault) as e:
             raise BX('failed to add %s %s %s to beaker: %s' % (self.tree['name'], self.tree['variant'], self.tree['arch'], e))
 
     def extend_tree(self):
@@ -1953,7 +1953,7 @@ class NakedTree(Importer):
         try:
             self.add_to_beaker()
             logging.info('%s added to beaker.' % self.tree['name'])
-        except (xmlrpc.client.Fault, socket.error) as e:
+        except (OSError, xmlrpc.client.Fault) as e:
             raise BX('failed to add %s to beaker: %s' % (self.tree['name'],e))
 
     def add_to_beaker(self):

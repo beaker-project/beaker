@@ -20,7 +20,7 @@ _motd = None
 def _load_motd(filename):
     try:
         f = open(filename, 'rb')
-    except IOError as e:
+    except OSError as e:
         if e.errno == errno.ENOENT:
             log.info('Motd not found at %s, ignoring', filename)
             return None

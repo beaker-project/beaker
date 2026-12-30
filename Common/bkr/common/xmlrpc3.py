@@ -112,7 +112,7 @@ class TimeoutHTTPSProxyConnection(TimeoutHTTPProxyConnection):
         response.close()
         if response.status != 200:
             self.close()
-            raise socket.error(1001, response.status, response.msg)
+            raise OSError(1001, response.status, response.msg)
 
         context = ssl.create_default_context()
         if self.cert_file:
@@ -472,7 +472,7 @@ def retry_request_decorator(transport_class):
                     return result
                 except KeyboardInterrupt:
                     raise
-                except (socket.error, socket.herror, socket.gaierror, socket.timeout) as ex:
+                except (OSError, socket.herror, socket.gaierror, socket.timeout) as ex:
                     if hasattr(self, 'close'):
                         self.close()
                     if i >= self.retry_count:

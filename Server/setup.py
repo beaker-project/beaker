@@ -63,7 +63,7 @@ class Build(_build):
                 continue
             try:
                 f = open(infile)
-            except IOError:
+            except OSError:
                 if not self.dry_run:
                     raise
                 f = None

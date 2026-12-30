@@ -45,7 +45,7 @@ def _read_from_pipe(f):
                     )
                     chunks.append(b"+++ DISCARDED")
                     discarding = True
-        except IOError as e:
+        except OSError as e:
             if e.errno != errno.EAGAIN:
                 raise
     # Keep data in bytes until the end to reduce memory footprint

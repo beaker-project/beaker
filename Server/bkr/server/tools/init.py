@@ -395,7 +395,7 @@ def get_parser():
 def process_is_alive(pid):
     try:
         process_name = open('/proc/%s/comm' % pid).read().strip()
-    except (IOError, OSError) as e:
+    except OSError as e:
         if e.errno == errno.ENOENT:
             return False
         else:

@@ -28,7 +28,7 @@ def _get_serializer():
         # just a convenience so that Beaker is usable with a default config.
         try:
             key = open(_fallback_key_path, 'rb').read()
-        except IOError as e:
+        except OSError as e:
             if e.errno != errno.ENOENT:
                 raise
             with AtomicFileReplacement(_fallback_key_path, mode=0o600, binary=True) as f:
