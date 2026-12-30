@@ -6,7 +6,7 @@
 import urllib.parse
 
 from sqlalchemy.orm import contains_eager
-from sqlalchemy.sql import exists
+from sqlalchemy.sql import select
 
 from bkr.server import identity, needpropertyxml
 from bkr.server.model import (
@@ -157,11 +157,11 @@ class DistroTrees:
             )
         elif labcontroller:
             query = query.filter(
-                exists(
-                    [1], from_obj=[LabControllerDistroTree.__table__.join(LabController.__table__)]
-                )
+                select(LabControllerDistroTree.id)
+                .join(LabControllerDistroTree.lab_controller)
                 .where(LabControllerDistroTree.distro_tree_id == DistroTree.id)
                 .where(LabController.fqdn.like(labcontroller))
+                .exists()
             )
         else:
             # we only want distro trees that are active in at least one lab controller

@@ -51,7 +51,7 @@ from sqlalchemy.orm import (
 )
 from sqlalchemy.orm.attributes import flag_modified
 from sqlalchemy.orm.exc import NoResultFound
-from sqlalchemy.sql import and_, delete, exists, func, not_, or_, select, union
+from sqlalchemy.sql import and_, delete, func, literal, not_, or_, select, union
 
 from bkr.common.helpers import ensure_str, makedirs_ignore
 from bkr.server import identity, mail, metrics
@@ -306,11 +306,13 @@ class Watchdog(DeclarativeMappedObject):
         This appears to be a bug in sqlalchemy 0.6.8, but is no longer an issue
         in 0.8.3 (and perhaps versions in between, although currently untested).
         """
-        any_recipe_has_active_watchdog = exists(
-            select([1], from_obj=Recipe.__table__.join(Watchdog.__table__))
+        any_recipe_has_active_watchdog = (
+            select(Watchdog.id)
+            .join(Watchdog.recipe)
             .where(Watchdog.kill_time > datetime.utcnow())
             .where(Recipe.recipe_set_id == RecipeSet.id)
-            .correlate(RecipeSet.__table__)
+            .correlate(RecipeSet)
+            .exists()
         )
         watchdog_query = (
             cls.query.join(Watchdog.recipe)
@@ -807,14 +809,11 @@ class Job(TaskBase, ActivityMixin):
         return and_(
             cls.is_finished(),
             not_(
-                exists(
-                    [1],
-                    from_obj=Recipe.__table__.join(RecipeSet.__table__),
-                    whereclause=and_(
-                        RecipeSet.job_id == Job.id,
-                        func.coalesce(Recipe.finish_time, RecipeSet.queue_time) >= cutoff,
-                    ),
-                )
+                select(Recipe.id)
+                .join(Recipe.recipeset)
+                .where(RecipeSet.job_id == Job.id)
+                .where(func.coalesce(Recipe.finish_time, RecipeSet.queue_time) >= cutoff)
+                .exists()
             ),
         )
 
@@ -843,7 +842,7 @@ class Job(TaskBase, ActivityMixin):
         # would silently result in EVERY JOB being expired which would be
         # a huge disaster.
         expire_in_days_subquery = (
-            select([RetentionTag.expire_in_days])
+            select(RetentionTag.expire_in_days)
             .where(RetentionTag.jobs)
             .correlate(Job)
             .label("expire_in_days")
@@ -1867,30 +1866,15 @@ class RecipeSet(TaskBase, ActivityMixin):
 
     def machine_recipes_orderby(self, labcontroller):
         system_count = func.count(System.id).label("count")
-        query = select(
-            [Recipe.id, system_count],
-            from_obj=[
-                Recipe.__table__,
-                system_recipe_map,
-                System.__table__,
-                RecipeSet.__table__,
-                LabController.__table__,
-            ],
-            whereclause=and_(
-                Recipe.id == system_recipe_map.c.recipe_id,
-                System.id == system_recipe_map.c.system_id,
-                System.lab_controller_id == LabController.id,
-                RecipeSet.id == Recipe.recipe_set_id,
-                RecipeSet.id == self.id,
-                LabController.id == labcontroller.id,
-            ),
-            group_by=[Recipe.id],
-            order_by=system_count,
+        query = (
+            select(Recipe.id, system_count)
+            .join(Recipe.systems)
+            .where(Recipe.recipe_set_id == self.id)
+            .where(System.lab_controller_id == labcontroller.id)
+            .group_by(Recipe.id)
+            .order_by(system_count)
         )
-        return [
-            MachineRecipe.query.filter_by(id=row[0]).first()
-            for row in session.connection().execute(query).fetchall()
-        ]
+        return [MachineRecipe.query.filter_by(id=row[0]).first() for row in session.execute(query)]
 
     def task_info(self):
         """
@@ -3438,21 +3422,20 @@ class MachineRecipe(Recipe):
         guestrecipe = aliased(Recipe, name="guestrecipe")
         recipes = recipes.filter(
             not_(
-                exists(
-                    [1],
-                    from_obj=machine_guest_map.join(Recipe.__table__.alias("guestrecipe"))
-                    .join(DistroTree.__table__)
-                    .outerjoin(
-                        LabControllerDistroTree.__table__,
-                        and_(
-                            LabControllerDistroTree.distro_tree_id == DistroTree.id,
-                            LabControllerDistroTree.lab_controller == system.lab_controller,
-                        ),
+                select(guestrecipe.id)
+                .join(machine_guest_map, machine_guest_map.c.guest_recipe_id == guestrecipe.id)
+                .join(guestrecipe.distro_tree)
+                .outerjoin(
+                    LabControllerDistroTree,
+                    and_(
+                        LabControllerDistroTree.distro_tree_id == DistroTree.id,
+                        LabControllerDistroTree.lab_controller == system.lab_controller,
                     ),
                 )
                 .where(machine_guest_map.c.machine_recipe_id == Recipe.id)
                 .where(LabControllerDistroTree.id == None)
                 .correlate(Recipe)
+                .exists()
             )
         )
         # If the system is loaned, it can only run recipes belonging to the loanee.
@@ -4220,15 +4203,11 @@ class RecipeResource(DeclarativeMappedObject):
         # We union with base address - 1 to find any gap at the start.
         # Note that this relies on the MACAddress type being represented as
         # BIGINT in the database, which lets us do arithmetic on it.
-        left_side = union(guest_mac_query, select([int(base_addr) - 1])).alias("left_side")
+        left_side = union(guest_mac_query, select(literal(int(base_addr) - 1))).alias("left_side")
         right_side = guest_mac_query.subquery()
         free_addr = session.scalar(
-            select(
-                [left_side.c.mac_address + 1],
-                from_obj=left_side.outerjoin(
-                    right_side, onclause=left_side.c.mac_address + 1 == right_side.c.mac_address
-                ),
-            )
+            select(left_side.c.mac_address + 1)
+            .outerjoin(right_side, left_side.c.mac_address + 1 == right_side.c.mac_address)
             .where(right_side.c.mac_address == None)
             .where(left_side.c.mac_address + 1 >= int(base_addr))
             .order_by(left_side.c.mac_address)

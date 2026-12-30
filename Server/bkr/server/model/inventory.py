@@ -32,6 +32,7 @@ from sqlalchemy.exc import InvalidRequestError
 from sqlalchemy.ext.associationproxy import association_proxy
 from sqlalchemy.ext.hybrid import hybrid_method, hybrid_property
 from sqlalchemy.orm import (
+    aliased,
     contains_eager,
     dynamic_loader,
     object_mapper,
@@ -42,7 +43,7 @@ from sqlalchemy.orm import (
 from sqlalchemy.orm.attributes import NEVER_SET
 from sqlalchemy.orm.collections import attribute_mapped_collection
 from sqlalchemy.orm.exc import NoResultFound
-from sqlalchemy.sql import and_, case, exists, func, not_, or_, select, true, update
+from sqlalchemy.sql import and_, case, func, not_, or_, select, true, update
 
 from bkr.common.helpers import ensure_binary, ensure_str, ensure_text
 from bkr.server import config, identity, mail, metrics
@@ -346,8 +347,9 @@ class System(DeclarativeMappedObject, ActivityMixin):
     kernel_type_id = Column(
         Integer,
         ForeignKey("kernel_type.id"),
-        default=select([KernelType.id], limit=1)
+        default=select(KernelType.id)
         .where(KernelType.kernel_type == "default")
+        .limit(1)
         .correlate(None),
         nullable=False,
     )
@@ -806,7 +808,7 @@ class System(DeclarativeMappedObject, ActivityMixin):
 
     @diskspace.expression
     def diskspace(cls):  # pylint: disable=E0213
-        return select([func.sum(Disk.size)]).where(Disk.system_id == cls.id).label("diskspace")
+        return select(func.sum(Disk.size)).where(Disk.system_id == cls.id).label("diskspace")
 
     @hybrid_property
     def diskcount(self):
@@ -814,7 +816,7 @@ class System(DeclarativeMappedObject, ActivityMixin):
 
     @diskcount.expression
     def diskcount(cls):  # pylint: disable=E0213
-        return select([func.count(Disk.id)]).where(Disk.system_id == cls.id).label("diskcount")
+        return select(func.count(Disk.id)).where(Disk.system_id == cls.id).label("diskcount")
 
     @hybrid_property
     def visible_to_anonymous(self):
@@ -927,7 +929,8 @@ class System(DeclarativeMappedObject, ActivityMixin):
         #   Single procesor bare metal system
         return query.outerjoin(System.cpu).order_by(
             case(
-                [(System.owner == user, 1), (and_(System.owner != user, System.pools != None), 2)],
+                (System.owner == user, 1),
+                (and_(System.owner != user, System.pools != None), 2),
                 else_=3,
             ),
             and_(System.hypervisor == None, Cpu.processors == 1),
@@ -2257,20 +2260,19 @@ def mark_systems_pending_when_distro_tree_added_to_lab(
     # delayed import to avoid circular dependency
     from bkr.server.model.scheduler import Recipe, machine_guest_map, system_recipe_map
 
-    guestrecipe = Recipe.__table__.alias("guestrecipe")
+    guestrecipe = aliased(Recipe, name="guestrecipe")
     System.query.filter(System.lab_controller == lab_controller).filter(
         System.scheduler_status == SystemSchedulerStatus.idle
     ).filter(
         or_(
             System.queued_recipes.any(Recipe.distro_tree == distro_tree),
-            exists(
-                [1],
-                from_obj=system_recipe_map.join(Recipe.__table__)
-                .join(machine_guest_map, Recipe.id == machine_guest_map.c.machine_recipe_id)
-                .join(guestrecipe, guestrecipe.c.id == machine_guest_map.c.guest_recipe_id),
-            )
-            .where(guestrecipe.c.distro_tree_id == distro_tree.id)
-            .where(system_recipe_map.c.system_id == System.id),
+            select(Recipe.id)
+            .join(system_recipe_map, system_recipe_map.c.recipe_id == Recipe.id)
+            .join(machine_guest_map, machine_guest_map.c.machine_recipe_id == Recipe.id)
+            .join(guestrecipe, guestrecipe.id == machine_guest_map.c.guest_recipe_id)
+            .where(guestrecipe.distro_tree_id == distro_tree.id)
+            .where(system_recipe_map.c.system_id == System.id)
+            .exists(),
         )
     ).update(dict(scheduler_status=SystemSchedulerStatus.pending), synchronize_session=False)
 

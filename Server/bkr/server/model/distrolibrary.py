@@ -25,7 +25,7 @@ from sqlalchemy.ext.associationproxy import association_proxy
 from sqlalchemy.orm import dynamic_loader, relationship, synonym, validates
 from sqlalchemy.orm.collections import attribute_mapped_collection
 from sqlalchemy.orm.exc import NoResultFound
-from sqlalchemy.sql import exists, or_, select
+from sqlalchemy.sql import or_, select
 
 from bkr.common.helpers import ensure_str
 from bkr.server import identity
@@ -417,14 +417,13 @@ class OSMajor(DeclarativeMappedObject):
         if query is None:
             query = cls.query
         return query.filter(
-            exists(
-                [1],
-                from_obj=LabControllerDistroTree.__table__.join(DistroTree.__table__)
-                .join(Distro.__table__)
-                .join(OSVersion.__table__),
-            )
+            select(LabControllerDistroTree.id)
+            .join(LabControllerDistroTree.distro_tree)
+            .join(DistroTree.distro)
+            .join(Distro.osversion)
             .where(OSVersion.osmajor_id == OSMajor.id)
-            .correlate(OSMajor.__table__)
+            .correlate(OSMajor)
+            .exists()
         )
 
     @classmethod
@@ -432,15 +431,14 @@ class OSMajor(DeclarativeMappedObject):
         if query is None:
             query = cls.query
         return query.filter(
-            exists(
-                [1],
-                from_obj=LabControllerDistroTree.__table__.join(DistroTree.__table__)
-                .join(Distro.__table__)
-                .join(OSVersion.__table__),
-            )
+            select(LabControllerDistroTree.id)
+            .join(LabControllerDistroTree.distro_tree)
+            .join(DistroTree.distro)
+            .join(Distro.osversion)
             .where(OSVersion.osmajor_id == OSMajor.id)
             .where(LabControllerDistroTree.lab_controller == lab)
-            .correlate(OSMajor.__table__)
+            .correlate(OSMajor)
+            .exists()
         )
 
     @classmethod
@@ -451,14 +449,13 @@ class OSMajor(DeclarativeMappedObject):
         if query is None:
             query = cls.query
         return query.filter(
-            exists(
-                [1],
-                from_obj=Recipe.__table__.join(DistroTree.__table__)
-                .join(Distro.__table__)
-                .join(OSVersion.__table__),
-            )
+            select(Recipe.id)
+            .join(Recipe.distro_tree)
+            .join(DistroTree.distro)
+            .join(Distro.osversion)
             .where(OSVersion.osmajor_id == OSMajor.id)
-            .correlate(OSMajor.__table__)
+            .correlate(OSMajor)
+            .exists()
         )
 
     @classmethod
@@ -897,8 +894,9 @@ class DistroTreeImage(DeclarativeMappedObject):
     kernel_type_id = Column(
         Integer,
         ForeignKey("kernel_type.id"),
-        default=select([KernelType.id], limit=1)
+        default=select(KernelType.id)
         .where(KernelType.kernel_type == "default")
+        .limit(1)
         .correlate(None),
         nullable=False,
         primary_key=True,
