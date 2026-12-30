@@ -518,7 +518,7 @@ class SystemProvisionXmlRpcTest(XmlRpcTestCase):
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1067924
     def test_kernel_options_are_not_quoted(self):
-        # ks URL contains ~ which is quoted by pipes.quote
+        # ks URL contains ~ which is quoted by shlex.quote
         bad_arg = "ks=http://example.com/~user/kickstart"
         system = self.usable_system
         self.server.auth.login_password(system.user.user_name, "password")

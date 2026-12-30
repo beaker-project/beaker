@@ -3,12 +3,12 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-import crypt
 import datetime
 import re
 from unittest import SkipTest
 
 import requests
+from passlib.hash import md5_crypt
 
 from bkr.inttest import DatabaseTestCase, data_setup, get_server_base
 from bkr.inttest.server.requests_utils import login as requests_login
@@ -332,7 +332,7 @@ class UserHTTPTest(DatabaseTestCase):
                 session.expire_all()
                 new_hash = user.root_password
                 self.assertNotEqual(new_hash, clear_password)
-                self.assertEqual(crypt.crypt(clear_password, new_hash), new_hash)
+                self.assertTrue(md5_crypt.verify(clear_password, new_hash))
         self.assertEqual(new_hash, hashed_password)
 
     def test_weak_root_password_is_rejected(self):

@@ -3,7 +3,6 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-import crypt
 import itertools
 import os
 import os.path
@@ -16,6 +15,7 @@ import unittest
 
 import lxml.etree
 import pkg_resources
+from passlib.hash import md5_crypt
 
 from bkr.common.helpers import ensure_binary, ensure_str
 from bkr.inttest import Process, data_setup, get_server_base
@@ -1978,14 +1978,12 @@ python-glanceclient
         for line in recipe.installation.rendered_kickstart.kickstart.splitlines():
             if line.startswith("rootpw"):
                 crypted_root_password = line.split()[2]
-                self.assertEqual(
-                    crypt.crypt(root_password, crypted_root_password), crypted_root_password
-                )
+                self.assertTrue(md5_crypt.verify(root_password, crypted_root_password))
                 break
 
     def test_group_job_crypted_password(self):
         # set crypted password
-        crypted_root_password = crypt.crypt("blappy7", "$1$%s$")
+        crypted_root_password = md5_crypt.hash("blappy7")
         group = data_setup.create_group(group_name="group1", root_password=crypted_root_password)
         group.add_member(self.user)
         system = data_setup.create_system(
@@ -3570,7 +3568,7 @@ sed -i -e '/\[updates\]/,/^\[/s/enabled=1/enabled=0/' /etc/yum.repos.d/fedora-up
         for line in recipe.installation.rendered_kickstart.kickstart.split("\n"):
             match = re.match("rootpw --iscrypted (.*)", line)
             if match:
-                self.assertTrue(crypt.crypt("beaker", match.group(1)) == match.group(1))
+                self.assertTrue(md5_crypt.verify("beaker", match.group(1)))
                 break
         else:
             self.fail("Password missing from kickstart")

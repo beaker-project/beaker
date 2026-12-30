@@ -3,13 +3,13 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-import cgi
 import json
 import sys
 from optparse import OptionParser
 
 import lxml.etree
 import requests
+from werkzeug.http import parse_options_header
 
 from bkr.common import __version__
 from bkr.common.helpers import ensure_text
@@ -91,7 +91,7 @@ def main():
             headers=dict(Accept="application/%s" % opts.producturl_header),
         )
         response.raise_for_status()
-        mimetype, options = cgi.parse_header(response.headers["Content-Type"])
+        mimetype, _ = parse_options_header(response.headers["Content-Type"])
         if mimetype in ["text/xml", "application/xml"]:
             update_products_from_xml(response.raw)
         elif mimetype == "application/json":
