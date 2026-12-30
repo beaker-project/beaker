@@ -160,7 +160,7 @@ class CommandQueuePoller(ProxyHelper):
                 seconds_to_wait = (
                     last_command_finished_at
                     + datetime.timedelta(seconds=quiescent_period)
-                    - datetime.datetime.now(datetime.timezone.utc)
+                    - datetime.datetime.now(datetime.UTC)
                 ).total_seconds()
             else:
                 # Play it safe, wait for the whole period.
@@ -203,9 +203,7 @@ class CommandQueuePoller(ProxyHelper):
             self.mark_command_completed(command["id"])
         finally:
             if quiescent_period:
-                self.last_command_datetime[command["fqdn"]] = datetime.datetime.now(
-                    datetime.timezone.utc
-                )
+                self.last_command_datetime[command["fqdn"]] = datetime.datetime.now(datetime.UTC)
         logger.debug("Finished handling command %s", command["id"])
 
 

@@ -187,7 +187,7 @@ class HubProxy:
         if principal:
             name = gssapi.Name(principal, gssapi.NameType.kerberos_principal)
 
-        store = None  # Default ccache
+        store: dict[bytes | str, bytes | str] | None = None  # Default ccache
         if keytab:
             # Make sure we are using always APP ccache or user specified ccache
             # instead of MIT krb5 default one with keytabs. Default ccache can be occupied by

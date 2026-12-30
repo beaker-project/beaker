@@ -9,7 +9,7 @@ description = "Common components for Beaker packages"
 readme = {text = "Common components for Beaker packages", content-type = "text/plain"}
 license = {text = "GPL-2.0-or-later"}
 authors = [{name = "Beaker developers", email = "beaker-devel@lists.fedorahosted.org"}]
-requires-python = ">=3.9"
+requires-python = ">=3.12"
 classifiers = [
     "Development Status :: 5 - Production/Stable",
     "Operating System :: POSIX :: Linux",

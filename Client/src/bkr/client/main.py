@@ -7,6 +7,7 @@ import errno
 import logging
 import signal
 import sys
+from importlib.metadata import entry_points
 from optparse import SUPPRESS_HELP, IndentedHelpFormatter, Option
 from xmlrpc.client import Fault
 
@@ -19,7 +20,6 @@ from bkr.client.command import (
 )
 from bkr.common import __version__
 from bkr.common.helpers_six import parse_content_type
-from bkr.common.resources import iter_entry_points
 from bkr.log import log_to_stream
 
 __all__ = ("main",)
@@ -37,7 +37,7 @@ class BeakerCommandContainer(ClientCommandContainer):
         # Load subcommands from setuptools entry points in the bkr.client.commands
         # group. This is the new, preferred way for other packages to provide their
         # own bkr subcommands.
-        for entrypoint in iter_entry_points("bkr.client.commands"):
+        for entrypoint in entry_points(group="bkr.client.commands"):
             cls.register_plugin(entrypoint.load(), name=entrypoint.name)
 
 

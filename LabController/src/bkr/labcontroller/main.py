@@ -6,7 +6,7 @@
 import logging
 import signal
 import sys
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from optparse import OptionParser
 from xmlrpc.server import SimpleXMLRPCDispatcher, XMLRPCDocGenerator
 
@@ -47,18 +47,16 @@ class XMLRPCDispatcher(SimpleXMLRPCDispatcher, XMLRPCDocGenerator):
         Custom _dispatch so we can log exceptions and the time taken to
         execute each method.
         """
-        start = datetime.now(timezone.utc)
+        start = datetime.now(UTC)
         try:
             result = SimpleXMLRPCDispatcher._dispatch(self, method, params)
         except:
             logger.exception("Error handling XML-RPC call %s", str(method))
             logger.debug(
-                "Time: %s %s %s", datetime.now(timezone.utc) - start, str(method), str(params)[0:50]
+                "Time: %s %s %s", datetime.now(UTC) - start, str(method), str(params)[0:50]
             )
             raise
-        logger.debug(
-            "Time: %s %s %s", datetime.now(timezone.utc) - start, str(method), str(params)[0:50]
-        )
+        logger.debug("Time: %s %s %s", datetime.now(UTC) - start, str(method), str(params)[0:50])
         return result
 
 

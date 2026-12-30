@@ -9,7 +9,7 @@ description = "Command-line client for interacting with Beaker"
 readme = {text = "Command-line client for interacting with Beaker", content-type = "text/plain"}
 license = {text = "GPL-2.0-or-later"}
 authors = [{name = "Beaker developers", email = "beaker-devel@lists.fedorahosted.org"}]
-requires-python = ">=3.9"
+requires-python = ">=3.12"
 dependencies = [
     "beaker-common",
     "gssapi",
