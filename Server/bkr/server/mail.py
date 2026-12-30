@@ -91,17 +91,17 @@ def job_notify(job, sender=None):
             return
         send_mail(sender=sender, to=job.owner.email_address, cc=job.cc,
                   subject='[Beaker Job Completion] [%s/%s] %s%s%s' % (job.status,
-                        job.result, job.id, job.whiteboard and u': ' or u'', job.whiteboard or u''),
+                        job.result, job.id, job.whiteboard and ': ' or '', job.whiteboard or ''),
                   body=failed_recipes(job),
                   headers=[('X-Beaker-Notification', 'job-completion'),
                            ('X-Beaker-Job-ID', job.id)])
 
 def _sender_details(user):
-    return formataddr((u'%s (via Beaker)' % user.display_name, user.email_address))
+    return formataddr(('%s (via Beaker)' % user.display_name, user.email_address))
 
 def system_loan_request(system, message, requester, requestee_email):
     sender = _sender_details(requester)
-    body = [u'A Beaker user has requested you loan them the system\n%s <%s>.\n'
+    body = ['A Beaker user has requested you loan them the system\n%s <%s>.\n'
         'Here is a copy of their request:\n'
         '%s\n Requested by: %s'
         % (system.fqdn, absolute_url('/view/%s' % system.fqdn),
@@ -119,7 +119,7 @@ def system_loan_request(system, message, requester, requestee_email):
     arch_headers = [('X-Arch', arch) for arch in system.arch]
     headers.extend(arch_headers)
     cc = [requester.email_address] + system.cc
-    send_mail(sender, requestee_email, u'Loan request for %s' % system.fqdn,
+    send_mail(sender, requestee_email, 'Loan request for %s' % system.fqdn,
         '\n'.join(body), cc=cc, bulk=False, headers=headers)
 
 def system_problem_report(system, description, recipe=None, reporter=None):
@@ -130,14 +130,14 @@ def system_problem_report(system, description, recipe=None, reporter=None):
     if not sender:
         log.warning("beaker_email not defined in app.cfg; unable to send mail")
         return
-    body = [u'A Beaker user has reported a problem with system \n%s <%s>.'
+    body = ['A Beaker user has reported a problem with system \n%s <%s>.'
             % (system.fqdn, absolute_url('/view/%s' % system.fqdn)), '']
     if reporter is not None:
-        body.append(u'Reported by: %s' % reporter.display_name)
+        body.append('Reported by: %s' % reporter.display_name)
     if recipe is not None:
-        body.append(u'Related to: %s <%s>' % (recipe.t_id,
+        body.append('Related to: %s <%s>' % (recipe.t_id,
                 absolute_url('/recipes/%s' % recipe.id)))
-    body.extend(['', str(u'Problem description:'), description])
+    body.extend(['', str('Problem description:'), description])
     headers=[('X-Beaker-Notification', 'system-problem'),
         ('X-Beaker-System', system.fqdn),
         ('X-Lender', system.lender or ''),
@@ -153,7 +153,7 @@ def system_problem_report(system, description, recipe=None, reporter=None):
         cc.append(reporter.email_address)
     cc.extend(system.cc)
     send_mail(sender, system.owner.email_address,
-            u'Problem reported for %s' % system.fqdn, '\n'.join(body),
+            'Problem reported for %s' % system.fqdn, '\n'.join(body),
             cc=cc, bulk=False, headers=headers)
 
 def broken_system_notify(system, reason, recipe=None):
@@ -162,18 +162,18 @@ def broken_system_notify(system, reason, recipe=None):
         if not sender:
             log.warning("beaker_email not defined in app.cfg; unable to send mail")
             return
-        body = [u'Beaker has automatically marked system \n%s <%s> \nas broken, due to:'
+        body = ['Beaker has automatically marked system \n%s <%s> \nas broken, due to:'
                 % (system.fqdn, absolute_url('/view/%s' % system.fqdn)), '', reason, '',
-                str(u'Please investigate this error and take appropriate action.'), '']
+                str('Please investigate this error and take appropriate action.'), '']
         if recipe:
-            body.extend([u'Failure occurred in %s <%s>' % (recipe.t_id,
+            body.extend(['Failure occurred in %s <%s>' % (recipe.t_id,
                     absolute_url('/recipes/%s' % recipe.id)), ''])
         if system.power:
-            body.extend([u'Power type: %s' % system.power.power_type.name,
-                         u'Power address: %s' % system.power.power_address,
-                         u'Power id: %s' % system.power.power_id])
+            body.extend(['Power type: %s' % system.power.power_type.name,
+                         'Power address: %s' % system.power.power_address,
+                         'Power id: %s' % system.power.power_id])
         send_mail(sender, system.owner.email_address,
-                u'System %s automatically marked broken' % system.fqdn,
+                'System %s automatically marked broken' % system.fqdn,
                 '\n'.join(body),
                 cc=system.cc,
                 headers=[('X-Beaker-Notification', 'system-broken'),
@@ -199,9 +199,9 @@ def system_loan_notify(system, loanee, agent):
         return
     # loanee None means that the loan has been returned
     if loanee is None:
-        subject = u'System %s loan returned' % system.fqdn
+        subject = 'System %s loan returned' % system.fqdn
     else:
-        subject = u'System %s loaned to %s' % (system.fqdn, loanee.user_name)
+        subject = 'System %s loaned to %s' % (system.fqdn, loanee.user_name)
     template = template_env.get_template('system-loan.txt')
     body = template.render(system=system, loanee=loanee, agent=agent, absolute_url=absolute_url)
     send_mail(sender=sender, to=system.owner.email_address, cc=system.cc,
@@ -267,7 +267,7 @@ def send_usage_reminder(user, data=None, testing=False):
         return
     template = template_env.get_template('beaker-usage.txt')
     recipient = user.email_address
-    subject = u'[Beaker] Usage report for %s (%s)' % (user.user_name, datetime.utcnow().strftime("%Y-%m-%d"))
+    subject = '[Beaker] Usage report for %s (%s)' % (user.user_name, datetime.utcnow().strftime("%Y-%m-%d"))
     body = template.render(data)
     if testing:
         print("From: %s\nTo: %s\nSubject: %s\nBody: %s\n\n" % (sender, recipient, subject, body))

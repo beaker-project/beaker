@@ -37,15 +37,15 @@ class CSVExportsHTTPTest(DatabaseTestCase):
         with session.begin():
             self.lc = data_setup.create_labcontroller()
             self.system = data_setup.create_system(
-                arch=u'i386', lab_controller=self.lc, status=SystemStatus.manual,
-                lender=u'Möbius', location=u'rack 1, "top"', model=u'M1',
-                vendor=u'Acme', serial=u'42', memory=2048)
-            self.system.cc = [u'a@example.com', u'b@example.com']
-            self.i386 = Arch.by_name(u'i386')
-            data_setup.create_distro_tree(osmajor=u'CSVLinux1', osminor=u'3',
-                                          arch=u'i386')
-            self.osmajor = OSMajor.by_name(u'CSVLinux1')
-            self.osversion = OSVersion.by_name(self.osmajor, u'3')
+                arch='i386', lab_controller=self.lc, status=SystemStatus.manual,
+                lender='Möbius', location='rack 1, "top"', model='M1',
+                vendor='Acme', serial='42', memory=2048)
+            self.system.cc = ['a@example.com', 'b@example.com']
+            self.i386 = Arch.by_name('i386')
+            data_setup.create_distro_tree(osmajor='CSVLinux1', osminor='3',
+                                          arch='i386')
+            self.osmajor = OSMajor.by_name('CSVLinux1')
+            self.osversion = OSVersion.by_name(self.osmajor, '3')
             session.flush()
             session.expire(self.system)
         self.s = requests.Session()
@@ -69,7 +69,7 @@ class CSVExportsHTTPTest(DatabaseTestCase):
 
     def test_systems(self):
         expected = {
-            'lender': ensure_str(u'Möbius'),
+            'lender': ensure_str('Möbius'),
             'location': 'rack 1, "top"',
             'mac_address': '',
             'memory': '2048',
@@ -89,7 +89,7 @@ class CSVExportsHTTPTest(DatabaseTestCase):
 
     def test_lab_info(self):
         with session.begin():
-            self.system.labinfo = LabInfo(orig_cost=100, curr_cost=50, dimensions=u'1U',
+            self.system.labinfo = LabInfo(orig_cost=100, curr_cost=50, dimensions='1U',
                                           weight=7, wattage=300, cooling=9)
         row, = [row for row in self.export('labinfo')
                 if row['fqdn'] == self.system.fqdn]
@@ -99,8 +99,8 @@ class CSVExportsHTTPTest(DatabaseTestCase):
     def test_power(self):
         with session.begin():
             data_setup.configure_system_power(
-                self.system, power_type=u'drac', address=u'pdu.example.com',
-                user=u'admin', password=u'secret', power_id=u'6')
+                self.system, power_type='drac', address='pdu.example.com',
+                user='admin', password='secret', power_id='6')
         self.assert_rows('power', [{
             'power_type': 'drac', 'power_address': 'pdu.example.com',
             'power_user': 'admin', 'power_passwd': 'secret', 'power_id': '6'}])
@@ -116,10 +116,10 @@ class CSVExportsHTTPTest(DatabaseTestCase):
 
     def test_install_options(self):
         with session.begin():
-            provision = Provision(arch=self.i386, ks_meta=u'a')
-            family = ProvisionFamily(osmajor=self.osmajor, kernel_options=u'b')
+            provision = Provision(arch=self.i386, ks_meta='a')
+            family = ProvisionFamily(osmajor=self.osmajor, kernel_options='b')
             update = ProvisionFamilyUpdate(osversion=self.osversion,
-                                           kernel_options_post=u'c')
+                                           kernel_options_post='c')
             family.provision_family_updates[self.osversion] = update
             provision.provision_families[self.osmajor] = family
             self.system.provisions[self.i386] = provision
@@ -134,9 +134,9 @@ class CSVExportsHTTPTest(DatabaseTestCase):
     def test_key_values(self):
         with session.begin():
             self.system.key_values_int.append(
-                Key_Value_Int(Key.by_name(u'MEMORY'), 2048))
+                Key_Value_Int(Key.by_name('MEMORY'), 2048))
             self.system.key_values_string.append(
-                Key_Value_String(Key.by_name(u'VENDOR'), u'Acme'))
+                Key_Value_String(Key.by_name('VENDOR'), 'Acme'))
         self.assert_rows('keyvalue', [
             {'key': 'MEMORY', 'key_value': '2048', 'deleted': 'False'},
             {'key': 'VENDOR', 'key_value': 'Acme', 'deleted': 'False'},
@@ -159,10 +159,10 @@ class CSVExportsHTTPTest(DatabaseTestCase):
 
     def test_hides_systems_the_user_cannot_view(self):
         with session.begin():
-            user = data_setup.create_user(password=u'other')
+            user = data_setup.create_user(password='other')
             hidden = data_setup.create_system(private=True)
         self.s.cookies.clear()
-        login(self.s, user=user.user_name, password=u'other')
+        login(self.s, user=user.user_name, password='other')
         fqdns = [row['fqdn'] for row in self.export('system')]
         self.assertIn(self.system.fqdn, fqdns)
         self.assertNotIn(hidden.fqdn, fqdns)

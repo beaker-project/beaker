@@ -351,11 +351,11 @@ def setup_openstack():
         # Use a distinctive guest name prefix to give us a greater chance of
         # tracking instances back to the test run which created them.
         admin_user = User.by_user_name(data_setup.ADMIN_USER)
-        guest_name_prefix = u'beaker-testsuite-%s-%s-' % (
+        guest_name_prefix = 'beaker-testsuite-%s-%s-' % (
             datetime.datetime.utcnow().strftime('%Y-%m-%dT%H:%M:%S'),
             socket.gethostname())
-        ConfigItem.by_name(u'guest_name_prefix').set(guest_name_prefix, user=admin_user)
-        ipxe_image.upload_image(_glance(), visibility=u'private')
+        ConfigItem.by_name('guest_name_prefix').set(guest_name_prefix, user=admin_user)
+        ipxe_image.upload_image(_glance(), visibility='private')
 
 
 def cleanup_openstack():
@@ -414,16 +414,16 @@ def setup_package():
         if not LabController.query.count():
             data_setup.create_labcontroller()
         if not Task.query.count():
-            data_setup.create_task(name=u'/distribution/check-install')
-            data_setup.create_task(name=u'/distribution/reservesys',
-                                   requires=u'emacs vim-enhanced unifdef sendmail'.split())
-            data_setup.create_task(name=u'/distribution/utils/dummy')
-            data_setup.create_task(name=u'/distribution/inventory')
+            data_setup.create_task(name='/distribution/check-install')
+            data_setup.create_task(name='/distribution/reservesys',
+                                   requires='emacs vim-enhanced unifdef sendmail'.split())
+            data_setup.create_task(name='/distribution/utils/dummy')
+            data_setup.create_task(name='/distribution/inventory')
         if not Distro.query.count():
             # The 'BlueShoeLinux5-5' string appears in many tests, because it's
             # the distro name used in complete-job.xml.
-            data_setup.create_distro_tree(osmajor=u'BlueShoeLinux5',
-                                          distro_name=u'BlueShoeLinux5-5')
+            data_setup.create_distro_tree(osmajor='BlueShoeLinux5',
+                                          distro_name='BlueShoeLinux5-5')
 
     if os.path.exists(config.get('basepath.rpms')):
         # Remove any task RPMs left behind by previous test runs

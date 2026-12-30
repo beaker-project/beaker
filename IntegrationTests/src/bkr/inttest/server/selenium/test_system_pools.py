@@ -48,7 +48,7 @@ class SystemPoolsGridTest(WebDriverTestCase):
         modal.find_element_by_tag_name('form').submit()
         b.find_element_by_xpath('//title[text()="inflatable"]')
         with session.begin():
-            pool = SystemPool.by_name(u'inflatable')
+            pool = SystemPool.by_name('inflatable')
             self.assertEqual(pool.owner, User.by_user_name(data_setup.ADMIN_USER))
 
     def test_empty_pool_name_triggers_validation(self):
@@ -86,7 +86,7 @@ class SystemPoolsGridTest(WebDriverTestCase):
         # grid, but this is a convenient place to test for it.
         with session.begin():
             pool = data_setup.create_system_pool(
-                    description=u'I am haxxing you lolz. </script>HAX')
+                    description='I am haxxing you lolz. </script>HAX')
             other_pool = data_setup.create_system_pool()
         b = self.browser
         b.get(get_server_base() + 'pools/')
@@ -101,7 +101,7 @@ class SystemPoolEditTest(WebDriverTestCase):
         with session.begin():
             self.user = data_setup.create_user()
             self.pool = data_setup.create_system_pool(owning_user=self.user,
-                    description=u'Systems for *doing* things.\n\nhttp://pool.com')
+                    description='Systems for *doing* things.\n\nhttp://pool.com')
         self.browser = self.get_browser()
 
     def go_to_pool_edit(self, system_pool=None, tab=None):
@@ -144,7 +144,7 @@ class SystemPoolEditTest(WebDriverTestCase):
     # https://bugzilla.redhat.com/show_bug.cgi?id=1206011
     def test_can_delete_pool_with_uri_chars_in_name(self):
         with session.begin():
-            pool = data_setup.create_system_pool(name=u'$@$#@!')
+            pool = data_setup.create_system_pool(name='$@$#@!')
         self.delete_pool(pool)
 
     def test_delete_non_existing_pool(self):
@@ -325,16 +325,16 @@ class SystemPoolAccessPolicyWebUITest(WebDriverTestCase):
             # create an assortment of different rules
             p = self.pool.access_policy
             p.add_rule(permission=SystemPermission.edit_system,
-                    group=data_setup.create_group(group_name=u'pdetectives'))
+                    group=data_setup.create_group(group_name='pdetectives'))
             p.add_rule(permission=SystemPermission.loan_self,
-                    group=data_setup.create_group(group_name=u'psidekicks'))
+                    group=data_setup.create_group(group_name='psidekicks'))
             p.add_rule(permission=SystemPermission.loan_self,
-                    group=data_setup.create_group(group_name=u'test?123#1234'))
+                    group=data_setup.create_group(group_name='test?123#1234'))
             p.add_rule(permission=SystemPermission.control_system,
-                    user=data_setup.create_user(user_name=u'anotherpoirot',
+                    user=data_setup.create_user(user_name='anotherpoirot',
                                                 password='testing'))
             p.add_rule(permission=SystemPermission.loan_any,
-                    user=data_setup.create_user(user_name=u'anotherhastings'))
+                    user=data_setup.create_user(user_name='anotherhastings'))
             p.add_rule(permission=SystemPermission.reserve, everybody=True)
         self.browser = self.get_browser()
 
@@ -423,7 +423,7 @@ class SystemPoolAccessPolicyWebUITest(WebDriverTestCase):
 
     def test_add_rule_for_new_user(self):
         with session.begin():
-            data_setup.create_user(user_name=u'marple')
+            data_setup.create_user(user_name='marple')
         b = self.browser
         login(b, user=self.pool_owner.user_name, password='owner')
         self.go_to_pool_edit()
@@ -453,12 +453,12 @@ class SystemPoolAccessPolicyWebUITest(WebDriverTestCase):
         pane = b.find_element_by_id('access-policy')
         # type the group name before it exists
         with session.begin():
-            self.assertEqual(Group.query.filter_by(group_name=u'anotherbeatles').first(), None)
+            self.assertEqual(Group.query.filter_by(group_name='anotherbeatles').first(), None)
         group_input = pane.find_element_by_xpath('.//input[@placeholder="Group name"]')
         group_input.send_keys('anotherbeatles')
         # group is created
         with session.begin():
-            data_setup.create_group(group_name=u'anotherbeatles')
+            data_setup.create_group(group_name='anotherbeatles')
         # type it again
         group_input.send_keys(Keys.CONTROL, 'a')
         group_input.send_keys('anotherbeatles')

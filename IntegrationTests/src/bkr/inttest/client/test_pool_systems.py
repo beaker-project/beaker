@@ -26,7 +26,7 @@ class PoolSystems(ClientTestCase):
         self.assertIn(system2.fqdn, out)
 
     def test_list_systems_nonexistent_pool(self):
-        pool_name = data_setup.unique_name(u'mypool%s')
+        pool_name = data_setup.unique_name('mypool%s')
         try:
             out = run_client(['bkr', 'pool-systems',
                               pool_name])

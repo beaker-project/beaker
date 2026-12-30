@@ -61,7 +61,7 @@ APPEND dhcp && chain %s
                            % mcopy.returncode)
     return f
 
-def upload_image(glance, visibility=u'public'):
+def upload_image(glance, visibility='public'):
     # For now we are just assuming there is always one region.
     region = OpenStackRegion.query.first()
     if not region:

@@ -303,7 +303,7 @@ class TestUpdateStatusReserved(DatabaseTestCase):
     def test_recipe_installing_then_aborted(self):
         """Like the previous case, but aborts during installation."""
         data_setup.mark_recipe_installing(self.recipe)
-        self.recipe.abort(msg=u'Installation failed')
+        self.recipe.abort(msg='Installation failed')
         self.job.update_status()
         self.assertEqual(self.recipe.status, TaskStatus.reserved)
 
@@ -426,8 +426,8 @@ class ConcurrentUpdateTest(DatabaseTestCase):
             assert len(recipe2.tasks) == 1
             data_setup.mark_recipe_running(recipe1)
             data_setup.mark_recipe_running(recipe2)
-            recipe1.tasks[-1].pass_(u'/', 0, u'Pass')
-            recipe2.tasks[-1].pass_(u'/', 0, u'Pass')
+            recipe1.tasks[-1].pass_('/', 0, 'Pass')
+            recipe2.tasks[-1].pass_('/', 0, 'Pass')
 
         # Complete the recipes "concurrently" in two separate transactions
         class RecipeCompletionThread(Thread):
@@ -481,10 +481,10 @@ class ConcurrentUpdateTest(DatabaseTestCase):
             lab_controller = data_setup.create_labcontroller()
             system = data_setup.create_system(shared=True,
                     lab_controller=lab_controller)
-            distro_tree = data_setup.create_distro_tree(osmajor=u'Fedora20',
+            distro_tree = data_setup.create_distro_tree(osmajor='Fedora20',
                     lab_controllers=[lab_controller])
             job = data_setup.create_job(distro_tree=distro_tree)
-            job.recipesets[0].recipes[0]._host_requires = (u"""
+            job.recipesets[0].recipes[0]._host_requires = ("""
                 <hostRequires>
                     <hostname op="=" value="%s" />
                 </hostRequires>

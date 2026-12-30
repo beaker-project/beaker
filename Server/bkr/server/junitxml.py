@@ -34,12 +34,12 @@ def _testcases_for_task(task):
             classname=task.name,
             name='(main)')
     if task.status == TaskStatus.cancelled:
-        testcase.append(E.skipped(type=u'skipped'))
+        testcase.append(E.skipped(type='skipped'))
     elif task.status == TaskStatus.aborted:
-        testcase.append(E.error(type=u'error'))
+        testcase.append(E.error(type='error'))
     elif task.result in (TaskResult.warn, TaskResult.fail):
-        testcase.append(E.failure(type=u'failure'))
-    testcase.append(E(u'system-out', _systemout_for_task(task)))
+        testcase.append(E.failure(type='failure'))
+    testcase.append(E('system-out', _systemout_for_task(task)))
     yield testcase
     for result in task.results:
         testcase = E.testcase(
@@ -51,18 +51,18 @@ def _testcases_for_task(task):
         if (task.status == TaskStatus.cancelled and
                 result == task.results[-1] and
                 result.result == TaskResult.warn):
-            testcase.append(E.skipped(message=result.log or u'', type=u'skipped'))
+            testcase.append(E.skipped(message=result.log or '', type='skipped'))
         elif (task.status == TaskStatus.aborted and
                 result == task.results[-1] and
                 result.result == TaskResult.warn):
-            testcase.append(E.error(message=result.log or u'', type=u'error'))
+            testcase.append(E.error(message=result.log or '', type='error'))
         elif result.result in (TaskResult.warn, TaskResult.fail):
-            testcase.append(E.failure(message=result.log or u'', type=u'failure'))
-        testcase.append(E(u'system-out', _systemout_for_result(result)))
+            testcase.append(E.failure(message=result.log or '', type='failure'))
+        testcase.append(E('system-out', _systemout_for_result(result)))
         yield testcase
 
 def _testsuite_for_recipe(recipe):
-    testsuite = E.testsuite(name=recipe.whiteboard or u'')
+    testsuite = E.testsuite(name=recipe.whiteboard or '')
     testsuite.set('id', recipe.t_id)
     if recipe.resource and recipe.resource.fqdn:
         testsuite.set('hostname', recipe.resource.fqdn)

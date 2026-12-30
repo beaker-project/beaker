@@ -22,16 +22,16 @@ class ReserveWorkflow(WebDriverTestCase):
     @with_transaction
     def setUp(self):
         self.lc = data_setup.create_labcontroller()
-        self.system = data_setup.create_system(arch=u'i386', shared=True,
+        self.system = data_setup.create_system(arch='i386', shared=True,
                                                lab_controller=self.lc)
-        self.system2 = data_setup.create_system(arch=u'x86_64', shared=True,
+        self.system2 = data_setup.create_system(arch='x86_64', shared=True,
                                                 lab_controller=self.lc)
         self.unique_distro_name = data_setup.unique_name('distro%s')
         self.distro = data_setup.create_distro(name=self.unique_distro_name)
         self.distro_tree_i386 = data_setup.create_distro_tree(
-                variant=u'Server', arch=u'i386', distro=self.distro)
+                variant='Server', arch='i386', distro=self.distro)
         self.distro_tree_x86_64= data_setup.create_distro_tree(
-                variant=u'Server', arch=u'x86_64', distro=self.distro)
+                variant='Server', arch='x86_64', distro=self.distro)
 
         self.browser = self.get_browser()
 
@@ -113,10 +113,10 @@ class ReserveWorkflow(WebDriverTestCase):
     def test_filtering_by_lab_controller(self):
         with session.begin():
             self.distro_tree_x86_64.lab_controller_assocs[:] = [LabControllerDistroTree(
-                    lab_controller=self.lc, url=u'http://whatever')]
+                    lab_controller=self.lc, url='http://whatever')]
             other_lc = data_setup.create_labcontroller()
             self.distro_tree_i386.lab_controller_assocs[:] = [LabControllerDistroTree(
-                    lab_controller=other_lc, url=u'http://whatever')]
+                    lab_controller=other_lc, url='http://whatever')]
         login(self.browser)
         b = self.browser
         b.get(get_server_base() + 'reserveworkflow/')
@@ -137,9 +137,9 @@ class ReserveWorkflow(WebDriverTestCase):
     # https://bugzilla.redhat.com/show_bug.cgi?id=1062086
     def test_no_matching_systems(self):
         with session.begin():
-            data_setup.create_distro_tree(osmajor=u'Fedora21',
-                    distro_name=u'Fedora-21', variant=u'Server',
-                    arch=u'aarch64', lab_controllers=[self.lc])
+            data_setup.create_distro_tree(osmajor='Fedora21',
+                    distro_name='Fedora-21', variant='Server',
+                    arch='aarch64', lab_controllers=[self.lc])
         login(self.browser)
         b = self.browser
         b.get(get_server_base() + 'reserveworkflow/')
@@ -163,7 +163,7 @@ class ReserveWorkflow(WebDriverTestCase):
 
     def test_reserve_multiple_arch_tag_got_distro(self):
         with session.begin():
-            self.distro.tags.append(u'FOO')
+            self.distro.tags.append('FOO')
         login(self.browser)
         b = self.browser
         b.get(get_server_base() + 'reserveworkflow/')
@@ -236,7 +236,7 @@ class ReserveWorkflow(WebDriverTestCase):
         b = self.browser
         b.get(get_server_base() + 'reserveworkflow/')
         self.assertEqual(
-            u'86400',
+            '86400',
             b.find_element_by_name('reserve_duration').get_attribute('value'))
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1144205
@@ -264,25 +264,25 @@ class ReserveWorkflow(WebDriverTestCase):
             job = TaskBase.get_by_t_id(job_id)
             cloned_job_xml = lxml.etree.tostring(job.to_xml(clone=True), encoding=str)  # cloning re-parses hostRequires
             self.assertIn(
-                    u'<hostRequires><labcontroller op="=" value="%s"/>'
-                    u'<system_type op="=" value="Machine"/></hostRequires>'
+                    '<hostRequires><labcontroller op="=" value="%s"/>'
+                    '<system_type op="=" value="Machine"/></hostRequires>'
                     % self.lc.fqdn,
                     cloned_job_xml)
 
     #https://bugzilla.redhat.com/show_bug.cgi?id=1093226
     def test_can_reserve_manual_system(self):
         with session.begin():
-            broken_system = data_setup.create_system(arch=u'i386', shared=True,
+            broken_system = data_setup.create_system(arch='i386', shared=True,
                                                      status=SystemStatus.broken,
                                                      lab_controller=self.lc)
-            manual_system = data_setup.create_system(arch=u'i386', shared=True,
+            manual_system = data_setup.create_system(arch='i386', shared=True,
                                                      status=SystemStatus.manual,
                                                      lab_controller=self.lc)
         b = self.browser
         login(b)
         # broken system should not be present
         go_to_reserve_systems(b, distro_tree=self.distro_tree_i386)
-        search_systems_grid(b, u'fqdn:%s' % broken_system.fqdn)
+        search_systems_grid(b, 'fqdn:%s' % broken_system.fqdn)
         check_systems_grid(b, absent=[broken_system])
         # provision manual system
         go_to_reserve_systems(b, distro_tree=self.distro_tree_i386)
@@ -300,7 +300,7 @@ class ReserveWorkflow(WebDriverTestCase):
             job = TaskBase.get_by_t_id(job_id)
             cloned_job_xml = lxml.etree.tostring(job.to_xml(clone=True), encoding=str)  # cloning re-parses hostRequires
             self.assertIn(
-                u'<hostRequires force="%s"/>' % manual_system.fqdn,
+                '<hostRequires force="%s"/>' % manual_system.fqdn,
                 cloned_job_xml)
 
 def go_to_reserve_systems(browser, distro_tree=None):
@@ -323,10 +323,10 @@ class ReserveSystem(WebDriverTestCase):
     def setUp(self):
         with session.begin():
             self.lc = data_setup.create_labcontroller()
-            self.system = data_setup.create_system(arch=u'i386', shared=True)
+            self.system = data_setup.create_system(arch='i386', shared=True)
             # The distro tree is only on this lab controller, so when we are 
             # picking systems we won't be shown any others left in the db.
-            self.distro_tree = data_setup.create_distro_tree(arch=u'i386',
+            self.distro_tree = data_setup.create_distro_tree(arch='i386',
                     lab_controllers=[self.lc])
             self.system.lab_controller = self.lc
         self.browser = self.get_browser()
@@ -350,9 +350,9 @@ class ReserveSystem(WebDriverTestCase):
 
     def test_old_search_link_keeps_the_distro_tree(self):
         with session.begin():
-            other = data_setup.create_system(arch=u'i386', shared=True,
+            other = data_setup.create_system(arch='i386', shared=True,
                                              lab_controller=self.lc)
-            elsewhere = data_setup.create_system(arch=u'i386', shared=True)
+            elsewhere = data_setup.create_system(arch='i386', shared=True)
         b = self.browser
         login(b)
         b.get(get_server_base() + 'reserve_system?distro_tree_id=%s'
@@ -364,7 +364,7 @@ class ReserveSystem(WebDriverTestCase):
     def test_message_when_no_system_is_compatible(self):
         with session.begin():
             distro_tree = data_setup.create_distro_tree(
-                arch=u'i386', lab_controllers=[data_setup.create_labcontroller()])
+                arch='i386', lab_controllers=[data_setup.create_labcontroller()])
         b = self.browser
         login(b)
         go_to_reserve_systems(b, distro_tree)
@@ -383,7 +383,7 @@ class ReserveSystem(WebDriverTestCase):
         login(self.browser)
         b = self.browser
         go_to_reserve_systems(b, distro_tree=None)
-        search_systems_grid(b, u'fqdn:%s' % self.system.fqdn)
+        search_systems_grid(b, 'fqdn:%s' % self.system.fqdn)
         check_systems_grid(b, present=[self.system])
 
     def test_exluded_distro_system_not_there(self):
@@ -397,7 +397,7 @@ class ReserveSystem(WebDriverTestCase):
         check_systems_grid(b, absent=[self.system])
 
         with session.begin():
-            self.system.arch.append(Arch.by_name(u'x86_64')) # Make sure it still works with two archs
+            self.system.arch.append(Arch.by_name('x86_64')) # Make sure it still works with two archs
         go_to_reserve_systems(b, self.distro_tree)
         check_systems_grid(b, absent=[self.system])
 

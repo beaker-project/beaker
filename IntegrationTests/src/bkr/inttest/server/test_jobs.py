@@ -20,11 +20,11 @@ class TestJobsController(DatabaseTestCase):
         session.begin()
         from bkr.server.rpc.jobs import Jobs
         self.controller = Jobs()
-        self.user = data_setup.create_user(user_name=u'test-job-owner',
-                email_address=u'test-job-owner@example.com')
+        self.user = data_setup.create_user(user_name='test-job-owner',
+                email_address='test-job-owner@example.com')
         group = data_setup.create_group(group_name='somegroup')
         group.add_member(self.user)
-        data_setup.create_product(product_name=u'the_product')
+        data_setup.create_product(product_name='the_product')
         session.flush()
 
     def tearDown(self):
@@ -145,13 +145,13 @@ class TestJobsController(DatabaseTestCase):
         # complete-job-results.xml...
         recipe = job.recipesets[0].recipes[0]
         guestrecipe = recipe.guests[0]
-        data_setup.mark_recipe_running(recipe, fqdn=u'system.test-complete-job-results',
+        data_setup.mark_recipe_running(recipe, fqdn='system.test-complete-job-results',
                 start_time=datetime.datetime(2016, 1, 31, 23, 0, 0),
                 install_started=datetime.datetime(2016, 1, 31, 23, 0, 1),
                 install_finished=datetime.datetime(2016, 1, 31, 23, 0, 2),
                 postinstall_finished=datetime.datetime(2016, 1, 31, 23, 0, 3),
                 task_start_time=datetime.datetime(2016, 1, 31, 23, 0, 4))
-        data_setup.mark_recipe_complete(guestrecipe, fqdn=u'guest.test-complete-job-results',
+        data_setup.mark_recipe_complete(guestrecipe, fqdn='guest.test-complete-job-results',
                 mac_address='ff:ff:ff:00:00:00',
                 start_time=datetime.datetime(2016, 1, 31, 23, 30, 0),
                 install_started=datetime.datetime(2016, 1, 31, 23, 30, 1),
@@ -161,8 +161,8 @@ class TestJobsController(DatabaseTestCase):
         data_setup.mark_recipe_complete(recipe, only=True,
                 start_time=datetime.datetime(2016, 1, 31, 23, 0, 4),
                 finish_time=datetime.datetime(2016, 1, 31, 23, 59, 0))
-        recipe.installation.rendered_kickstart.url = u'http://example.com/recipe.ks'
-        guestrecipe.installation.rendered_kickstart.url = u'http://example.com/guest.ks'
+        recipe.installation.rendered_kickstart.url = 'http://example.com/recipe.ks'
+        guestrecipe.installation.rendered_kickstart.url = 'http://example.com/guest.ks'
         session.flush()
         # Hack up the database ids... This will fail if it's flushed, but it's 
         # the easiest way to make them match the expected values.
@@ -200,7 +200,7 @@ class TestJobsController(DatabaseTestCase):
         """
         xmljob = lxml.etree.fromstring(xml)
         job = self.controller.process_xmljob(xmljob, self.user)
-        self.assertEqual(job.whiteboard, u'')
+        self.assertEqual(job.whiteboard, '')
 
     def test_creates_taskpackages_successfully(self):
         # Note: installPackage is deprecated but we still provide backwards compatibility
@@ -251,7 +251,7 @@ class TestJobsController(DatabaseTestCase):
         self.assertEqual(2, len(tree.xpath('*[namespace-uri()]')))
         self.assertEqual('<b:option xmlns:b="http://example.com/bar">--foobar arbitrary</b:option>',
                          ensure_str(lxml.etree.tostring(tree.xpath('*[namespace-uri()]')[0], encoding='utf8')))
-        self.assertEqual(u'<f:test xmlns:f="http://example.com/foo">unicode text: heißer Шис</f:test>'.encode('utf8'),
+        self.assertEqual('<f:test xmlns:f="http://example.com/foo">unicode text: heißer Шис</f:test>'.encode('utf8'),
                          lxml.etree.tostring(tree.xpath('*[namespace-uri()]')[1], encoding='utf8'))
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1295642
@@ -304,7 +304,7 @@ class TestJobsController(DatabaseTestCase):
             </job>
         ''')
         job = self.controller.process_xmljob(xmljob, self.user)
-        self.assertEqual(job.whiteboard, u'so pretty')
+        self.assertEqual(job.whiteboard, 'so pretty')
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=911515
     def test_distro_metadata_stored_at_job_submission_time_for_user_defined_distro(self):
@@ -366,11 +366,11 @@ class TestJobsController(DatabaseTestCase):
         self.assertIsNone(recipe.installation.initrd_path)
         self.assertIsNone(recipe.installation.kernel_path)
         self.assertIsNone(recipe.installation.image_path)
-        self.assertEqual(recipe.installation.arch.arch, u'i386')
-        self.assertEqual(recipe.installation.distro_name, u'BlueShoeLinux5-5')
-        self.assertEqual(recipe.installation.osmajor, u'BlueShoeLinux5')
-        self.assertEqual(recipe.installation.osminor, u'9')
-        self.assertEqual(recipe.installation.variant, u'Server')
+        self.assertEqual(recipe.installation.arch.arch, 'i386')
+        self.assertEqual(recipe.installation.distro_name, 'BlueShoeLinux5-5')
+        self.assertEqual(recipe.installation.osmajor, 'BlueShoeLinux5')
+        self.assertEqual(recipe.installation.osminor, '9')
+        self.assertEqual(recipe.installation.variant, 'Server')
         self.assertNotEqual(recipe.distro_requires, None)
 
     def test_unknown_arch_in_user_defined_distro_throws_exception(self):

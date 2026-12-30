@@ -48,7 +48,7 @@ class TestGroupsWD(WebDriverTestCase):
     def test_add_bad_permission(self):
         b = self.browser
         login(b)
-        self.go_to_group_page(tab=u'Permissions')
+        self.go_to_group_page(tab='Permissions')
         b.find_element_by_name('group_permission').send_keys('dummy_perm')
         b.find_element_by_class_name('add-permission').submit()
         #Test that it has not been dynamically added
@@ -60,7 +60,7 @@ class TestGroupsWD(WebDriverTestCase):
                 'not(.//li[contains(text(), "dummy_perm")])]')
 
         #Triple check it was not persisted to the DB
-        self.go_to_group_page(tab=u'Permissions')
+        self.go_to_group_page(tab='Permissions')
         b.find_element_by_xpath('//div/ul[@class="list-group group-permissions-list" and '
                 'not(.//li[contains(text(), "dummy_perm")])]')
 
@@ -68,14 +68,14 @@ class TestGroupsWD(WebDriverTestCase):
         b = self.browser
         login(b)
 
-        self.go_to_group_page(tab=u'Permissions')
+        self.go_to_group_page(tab='Permissions')
         b.find_element_by_name('group_permission').send_keys(self.perm1.permission_name)
         b.find_element_by_class_name('add-permission').submit()
         #Test that permission dynamically updated
         b.find_element_by_xpath('//div/ul[@class="list-group group-permissions-list" and '
             '//li[contains(text(), "%s")]]' % self.perm1.permission_name)
         #Test that the permission was persisted by reopening the current page
-        self.go_to_group_page(tab=u'Permissions')
+        self.go_to_group_page(tab='Permissions')
         b.find_element_by_xpath('//div/ul[@class="list-group group-permissions-list" and '
             '//li[contains(text(), "%s")]]'  % self.perm1.permission_name)
         #Let's try and remove it
@@ -86,7 +86,7 @@ class TestGroupsWD(WebDriverTestCase):
             'not(.//li[contains(text(), "%s")])]' % self.perm1.permission_name)
 
         #Reload to make sure it has been removed from the DB
-        self.go_to_group_page(tab=u'Permissions')
+        self.go_to_group_page(tab='Permissions')
         b.find_element_by_xpath('//div/ul[@class="list-group group-permissions-list" and '
             'not(.//li[contains(text(), "%s")])]' % self.perm1.permission_name)
 
@@ -94,7 +94,7 @@ class TestGroupsWD(WebDriverTestCase):
     def test_add_then_immediately_remove_permission(self):
         b = self.browser
         login(b)
-        self.go_to_group_page(tab=u'Permissions')
+        self.go_to_group_page(tab='Permissions')
         b.find_element_by_name('group_permission').send_keys(self.perm1.permission_name)
         b.find_element_by_class_name('add-permission').submit()
         b.find_element_by_xpath('//div/ul[@class="list-group group-permissions-list"]'
@@ -233,7 +233,7 @@ class TestGroupsWD(WebDriverTestCase):
         logout(b)
         #login back as admin
         login(b)
-        self.go_to_group_page(tab=u"Members")
+        self.go_to_group_page(tab="Members")
         b.find_element_by_xpath('//li[contains(a/text(), "%s")]/button' % self.user.user_name).click()
         b.find_element_by_xpath('//div/ul[@class="list-group group-members-list" and '
             'not(.//li/a[contains(text(), "%s")])]' % self.user.user_name)
@@ -260,7 +260,7 @@ class TestGroupsWD(WebDriverTestCase):
 
         # admin should not be in groups/mine
         b.get(get_server_base() + 'groups/mine')
-        check_group_search_results(b, absent=[Group.by_name(u'admin')])
+        check_group_search_results(b, absent=[Group.by_name('admin')])
         logout(b)
 
         # login as admin
@@ -270,7 +270,7 @@ class TestGroupsWD(WebDriverTestCase):
             group = Group.by_name('admin')
             group_users = group.users
         # remove  all other users from 'admin'
-        self.go_to_group_page(group, tab=u"Members")
+        self.go_to_group_page(group, tab="Members")
         for usr in group_users:
             if usr.user_id != 1:
                 b.find_element_by_xpath('//li[contains(a/text(), "%s")]/button' % usr.user_name).click()
@@ -297,7 +297,7 @@ class TestGroupsWD(WebDriverTestCase):
 
         b = self.browser
         login(b, user=user.user_name, password='password')
-        self.go_to_group_page(group=group, tab=u'Members')
+        self.go_to_group_page(group=group, tab='Members')
         b.find_element_by_xpath('//li[contains(a/text(), "%s")]/button' % user.user_name).click()
         b.find_element_by_xpath('//div/ul[@class="list-group group-members-list" and '
             'not(.//li/a[contains(text(), "%s")])]' % user.user_name)
@@ -328,8 +328,8 @@ class TestGroupsWD(WebDriverTestCase):
     def test_add_user_to_admin_group(self):
         with session.begin():
             user = data_setup.create_user(password='password')
-            Group.by_name(u'admin').add_member(user)
-            group = data_setup.create_group(group_name=u'aaaaaaaaaaaabcc')
+            Group.by_name('admin').add_member(user)
+            group = data_setup.create_group(group_name='aaaaaaaaaaaabcc')
 
         b = self.browser
         login(b, user=user.user_name, password='password')
@@ -474,10 +474,10 @@ class TestGroupsWD(WebDriverTestCase):
         with session.begin():
             session.expire_all()
             self.assertTrue(group.has_owner(user1))
-            self.assertEqual(group.activity[-1].action, u'Added')
-            self.assertEqual(group.activity[-1].field_name, u'Owner')
+            self.assertEqual(group.activity[-1].action, 'Added')
+            self.assertEqual(group.activity[-1].field_name, 'Owner')
             self.assertEqual(group.activity[-1].new_value, user1.user_name)
-            self.assertEqual(group.activity[-1].service, u'HTTP')
+            self.assertEqual(group.activity[-1].service, 'HTTP')
 
         # remove self as owner
         b.find_element_by_xpath('//ul[contains(@class, "group-nav")]'
@@ -488,14 +488,14 @@ class TestGroupsWD(WebDriverTestCase):
             'not(.//li/a[contains(text(), "%s")])]' % user1.user_name)
 
         with session.begin():
-            self.assertEqual(Activity.query.filter_by(service=u'HTTP',
-                                                       field_name=u'Owner', action=u'Removed',
+            self.assertEqual(Activity.query.filter_by(service='HTTP',
+                                                       field_name='Owner', action='Removed',
                                                        old_value=user1.user_name).count(), 1)
             session.refresh(group)
-            self.assertEqual(group.activity[-1].action, u'Removed')
-            self.assertEqual(group.activity[-1].field_name, u'Owner')
+            self.assertEqual(group.activity[-1].action, 'Removed')
+            self.assertEqual(group.activity[-1].field_name, 'Owner')
             self.assertEqual(group.activity[-1].old_value, user1.user_name)
-            self.assertEqual(group.activity[-1].service, u'HTTP')
+            self.assertEqual(group.activity[-1].service, 'HTTP')
 
     #https://bugzilla.redhat.com/show_bug.cgi?id=990349
     #https://bugzilla.redhat.com/show_bug.cgi?id=990821
@@ -540,22 +540,22 @@ class TestGroupsWD(WebDriverTestCase):
     #https://bugzilla.redhat.com/show_bug.cgi?id=990860
     def test_show_group_owners(self):
         with session.begin():
-            owner = data_setup.create_user(user_name=u'zzzz', password='password')
+            owner = data_setup.create_user(user_name='zzzz', password='password')
             group = data_setup.create_group(owner=owner)
-            member1 = data_setup.create_user(user_name=u'aaaa', password='password')
+            member1 = data_setup.create_user(user_name='aaaa', password='password')
             group.add_member(member1)
-            member2 = data_setup.create_user(user_name=u'bbbb', password='password')
+            member2 = data_setup.create_user(user_name='bbbb', password='password')
             group.add_member(member2)
 
         b = self.browser
         login(b, user=member1.user_name, password='password')
         # check group members list
-        self.go_to_group_page(group, tab=u"Members")
+        self.go_to_group_page(group, tab="Members")
         for user in [owner, member1, member2]:
             b.find_element_by_xpath('//div/ul[@class="list-group group-members-list"]'
                 '/li[contains(a/text(), "%s")]' % user.user_name)
         # check group owners list
-        self.go_to_group_page(group, tab=u"Owners")
+        self.go_to_group_page(group, tab="Owners")
         b.find_element_by_xpath('//div/ul[@class="list-group group-owners-list"]'
             '/li[contains(a/text(), "%s")]' % owner.user_name)
         for user in [member1, member2]:
@@ -597,7 +597,7 @@ class TestGroupsWD(WebDriverTestCase):
     # https://bugzilla.redhat.com/show_bug.cgi?id=1102617
     def test_cannot_delete_protected_group(self):
         with session.begin():
-            admin_group = Group.by_name(u'admin')
+            admin_group = Group.by_name('admin')
         b = self.browser
         login(b)
         self.go_to_group_page(admin_group)
@@ -614,9 +614,9 @@ class TestGroupsWD(WebDriverTestCase):
     # https://bugzilla.redhat.com/show_bug.cgi?id=968865
     def test_unprivileged_user_cannot_see_delete_button(self):
         with session.begin():
-            unprivileged = data_setup.create_user(password=u'unprivileged')
+            unprivileged = data_setup.create_user(password='unprivileged')
         b = self.browser
-        login(b, user=unprivileged.user_name, password=u'unprivileged')
+        login(b, user=unprivileged.user_name, password='unprivileged')
         self.go_to_group_page()
         b.find_element_by_xpath('.//div[@class="page-header" and '
                 'not(.//button[normalize-space(string(.))="Delete"])]')

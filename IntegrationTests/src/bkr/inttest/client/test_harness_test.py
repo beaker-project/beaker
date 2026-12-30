@@ -12,15 +12,15 @@ class HarnessTest(ClientTestCase):
 
     @with_transaction
     def setUp(self):
-        i386 = Arch.by_name(u'i386')
-        x86_64 = Arch.by_name(u'x86_64')
-        self.distro = data_setup.create_distro(osmajor=u'MyAwesomeLinux',
-                                               tags=[u'STABLE'],
+        i386 = Arch.by_name('i386')
+        x86_64 = Arch.by_name('x86_64')
+        self.distro = data_setup.create_distro(osmajor='MyAwesomeLinux',
+                                               tags=['STABLE'],
                                                arches=[i386, x86_64])
         data_setup.create_distro_tree(distro=self.distro,
-                                      arch=u'i386')
+                                      arch='i386')
         data_setup.create_distro_tree(distro=self.distro,
-                                      arch=u'x86_64')
+                                      arch='x86_64')
 
     def test_submit_job(self):
         out = run_client(['bkr', 'harness-test',
@@ -45,8 +45,8 @@ class HarnessTest(ClientTestCase):
         # each recipe should contain only the install checking task
         # and nothing more.
         with session.begin():
-            data_setup.create_distro_tree(osmajor=u'Fedorarawhide')
-            data_setup.create_distro_tree(osmajor=u'RedHatEnterpriseLinux7')
+            data_setup.create_distro_tree(osmajor='Fedorarawhide')
+            data_setup.create_distro_tree(osmajor='RedHatEnterpriseLinux7')
         out = run_client(['bkr', 'harness-test'])
         self.assertIn("Submitted:", out)
         with session.begin():

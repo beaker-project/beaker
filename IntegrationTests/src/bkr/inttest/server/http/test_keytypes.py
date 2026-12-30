@@ -13,10 +13,10 @@ from bkr.server.model import Key, Key_Value_String, session
 class KeyTypesHTTPTest(DatabaseTestCase):
 
     def setUp(self):
-        self.key_name = data_setup.unique_name(u'KEY%s')
+        self.key_name = data_setup.unique_name('KEY%s')
         with session.begin():
             session.add(Key(self.key_name))
-            self.user = data_setup.create_user(password=u'notadmin')
+            self.user = data_setup.create_user(password='notadmin')
         self.s = requests.Session()
 
     def test_lists_key_types(self):
@@ -46,7 +46,7 @@ class KeyTypesHTTPTest(DatabaseTestCase):
 
     def test_creates_key_type(self):
         login(self.s)
-        new_name = data_setup.unique_name(u'NEW%s')
+        new_name = data_setup.unique_name('NEW%s')
         response = post_json(get_server_base() + 'key-types', session=self.s,
                              data={'key_name': new_name})
         self.assertEqual(201, response.status_code)
@@ -59,7 +59,7 @@ class KeyTypesHTTPTest(DatabaseTestCase):
 
     def test_creates_numeric_key_type(self):
         login(self.s)
-        new_name = data_setup.unique_name(u'NUM%s')
+        new_name = data_setup.unique_name('NUM%s')
         response = post_json(get_server_base() + 'key-types', session=self.s,
                              data={'key_name': new_name, 'numeric': True})
         self.assertEqual(201, response.status_code)
@@ -78,12 +78,12 @@ class KeyTypesHTTPTest(DatabaseTestCase):
     def test_cannot_create_key_type_with_unsafe_name(self):
         login(self.s)
         response = post_json(get_server_base() + 'key-types', session=self.s,
-                             data={'key_name': u'bad name'})
+                             data={'key_name': 'bad name'})
         self.assertEqual(400, response.status_code)
 
     def test_anonymous_cannot_create_key_type(self):
         response = post_json(get_server_base() + 'key-types', session=self.s,
-                             data={'key_name': u'ANON'})
+                             data={'key_name': 'ANON'})
         self.assertEqual(401, response.status_code)
 
     def test_anonymous_cannot_update_key_type(self):
@@ -96,14 +96,14 @@ class KeyTypesHTTPTest(DatabaseTestCase):
         self.assertEqual(401, response.status_code)
 
     def test_non_admin_cannot_create_key_type(self):
-        login(self.s, user=self.user.user_name, password=u'notadmin')
+        login(self.s, user=self.user.user_name, password='notadmin')
         response = post_json(get_server_base() + 'key-types', session=self.s,
-                             data={'key_name': u'NOTADMIN'})
+                             data={'key_name': 'NOTADMIN'})
         self.assertEqual(403, response.status_code)
 
     def test_renames_key_type(self):
         login(self.s)
-        new_name = data_setup.unique_name(u'RENAMED%s')
+        new_name = data_setup.unique_name('RENAMED%s')
         response = patch_json(get_server_base() + 'key-types/' + self.key_name,
                               session=self.s, data={'key_name': new_name})
         response.raise_for_status()
@@ -122,7 +122,7 @@ class KeyTypesHTTPTest(DatabaseTestCase):
 
     def test_cannot_rename_onto_existing_key_type(self):
         with session.begin():
-            other = data_setup.unique_name(u'OTHER%s')
+            other = data_setup.unique_name('OTHER%s')
             session.add(Key(other))
         login(self.s)
         response = patch_json(get_server_base() + 'key-types/' + self.key_name,
@@ -131,7 +131,7 @@ class KeyTypesHTTPTest(DatabaseTestCase):
         self.assertEqual('Key type %s already exists' % other, response.text)
 
     def test_non_admin_cannot_update_key_type(self):
-        login(self.s, user=self.user.user_name, password=u'notadmin')
+        login(self.s, user=self.user.user_name, password='notadmin')
         response = patch_json(get_server_base() + 'key-types/' + self.key_name,
                               session=self.s, data={'numeric': True})
         self.assertEqual(403, response.status_code)
@@ -147,7 +147,7 @@ class KeyTypesHTTPTest(DatabaseTestCase):
         with session.begin():
             system = data_setup.create_system()
             key = Key.by_name(self.key_name)
-            system.key_values_string.append(Key_Value_String(key, u'somevalue'))
+            system.key_values_string.append(Key_Value_String(key, 'somevalue'))
             system_id = system.id
         login(self.s)
         response = self.s.delete(get_server_base() + 'key-types/' + self.key_name)
@@ -157,6 +157,6 @@ class KeyTypesHTTPTest(DatabaseTestCase):
                              .filter_by(system_id=system_id).count())
 
     def test_non_admin_cannot_delete_key_type(self):
-        login(self.s, user=self.user.user_name, password=u'notadmin')
+        login(self.s, user=self.user.user_name, password='notadmin')
         response = self.s.delete(get_server_base() + 'key-types/' + self.key_name)
         self.assertEqual(403, response.status_code)

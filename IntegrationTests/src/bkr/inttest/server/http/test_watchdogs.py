@@ -28,14 +28,14 @@ class WatchdogsHTTPTest(DatabaseTestCase):
         mark(recipe, lab_controller=self.lc, **kwargs)
         return recipe
 
-    def get(self, q=u'', **params):
-        params['q'] = (u'lab_controller:%s %s' % (self.lc.fqdn, q)).strip()
+    def get(self, q='', **params):
+        params['q'] = ('lab_controller:%s %s' % (self.lc.fqdn, q)).strip()
         response = requests.get(get_server_base() + 'watchdogs', params=params,
                                 headers={'Accept': 'application/json'})
         response.raise_for_status()
         return response.json()
 
-    def get_recipe_ids(self, q=u'', **params):
+    def get_recipe_ids(self, q='', **params):
         return [entry['recipe_id'] for entry in self.get(q, **params)['entries']]
 
     def test_describes_watchdogs(self):
@@ -59,7 +59,7 @@ class WatchdogsHTTPTest(DatabaseTestCase):
     def test_describes_openstack_instances(self):
         with session.begin():
             recipe = self.create_recipe(data_setup.mark_recipe_running, virt=True)
-        entry, = self.get(u'recipe_id:%s' % recipe.id)['entries']
+        entry, = self.get('recipe_id:%s' % recipe.id)['entries']
         self.assertEqual('virt', entry['system_type'])
         self.assertEqual(recipe.resource.fqdn, entry['system'])
         self.assertEqual(str(recipe.resource.instance_id), entry['openstack_instance']['id'])
@@ -73,13 +73,13 @@ class WatchdogsHTTPTest(DatabaseTestCase):
 
     def test_filters_by_every_field(self):
         tomorrow = self.kill_time.date() + timedelta(days=1)
-        for q in (u'id:%s' % self.running.watchdog.id,
-                  u'job_id:%s' % self.running.recipeset.job.id,
-                  u'recipe_id:%s' % self.running.id,
-                  u'system:%s' % self.running.resource.fqdn,
-                  u'task:%s' % self.running.tasks[0].name,
-                  u'kill_time:[* TO %s]' % self.kill_time.date(),
-                  u'-kill_time:%s' % tomorrow):
+        for q in ('id:%s' % self.running.watchdog.id,
+                  'job_id:%s' % self.running.recipeset.job.id,
+                  'recipe_id:%s' % self.running.id,
+                  'system:%s' % self.running.resource.fqdn,
+                  'task:%s' % self.running.tasks[0].name,
+                  'kill_time:[* TO %s]' % self.kill_time.date(),
+                  '-kill_time:%s' % tomorrow):
             self.assertEqual([self.running.id], self.get_recipe_ids(q), q)
 
     def test_sorts_by_every_field(self):

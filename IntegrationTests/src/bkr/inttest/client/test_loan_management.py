@@ -19,8 +19,8 @@ class SystemLoanTest(ClientTestCase):
 
     @with_transaction
     def setUp(self):
-        self.user = data_setup.create_user(password=u'asdf')
-        self.user2 = data_setup.create_user(password=u'qwerty')
+        self.user = data_setup.create_user(password='asdf')
+        self.user2 = data_setup.create_user(password='qwerty')
 
         self.system = data_setup.create_system(owner=self.user,
                 lab_controller=data_setup.create_labcontroller())

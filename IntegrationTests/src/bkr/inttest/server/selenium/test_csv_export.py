@@ -48,23 +48,23 @@ class CSVExportTest(WebDriverTestCase):
     # https://bugzilla.redhat.com/show_bug.cgi?id=747767
     def test_export_install_options(self):
         with session.begin():
-            system = data_setup.create_system(arch=u'i386')
-            distro_tree = data_setup.create_distro_tree(arch=u'i386')
+            system = data_setup.create_system(arch='i386')
+            distro_tree = data_setup.create_distro_tree(arch='i386')
             system.provisions[distro_tree.arch] = Provision(
-                    arch=distro_tree.arch, ks_meta=u'some_ks_meta_var=1',
-                    kernel_options=u'some_kernel_option=1',
-                    kernel_options_post=u'some_kernel_option=2')
+                    arch=distro_tree.arch, ks_meta='some_ks_meta_var=1',
+                    kernel_options='some_kernel_option=1',
+                    kernel_options_post='some_kernel_option=2')
             system.provisions[distro_tree.arch]\
                 .provision_families[distro_tree.distro.osversion.osmajor] = \
                     ProvisionFamily(osmajor=distro_tree.distro.osversion.osmajor,
-                        ks_meta=u'some_ks_meta_var=2', kernel_options=u'some_kernel_option=3',
-                        kernel_options_post=u'some_kernel_option=4')
+                        ks_meta='some_ks_meta_var=2', kernel_options='some_kernel_option=3',
+                        kernel_options_post='some_kernel_option=4')
             system.provisions[distro_tree.arch]\
                 .provision_families[distro_tree.distro.osversion.osmajor]\
                 .provision_family_updates[distro_tree.distro.osversion] = \
                     ProvisionFamilyUpdate(osversion=distro_tree.distro.osversion,
-                        ks_meta=u'some_ks_meta_var=3', kernel_options=u'some_kernel_option=5',
-                        kernel_options_post=u'some_kernel_option=6')
+                        ks_meta='some_ks_meta_var=3', kernel_options='some_kernel_option=5',
+                        kernel_options_post='some_kernel_option=6')
 
         login(self.browser)
         csv_request = self.get_csv('install')
@@ -90,22 +90,22 @@ class CSVExportTest(WebDriverTestCase):
 
     def test_export_install_options_with_null_options(self):
         with session.begin():
-            system = data_setup.create_system(arch=u'i386')
-            distro_tree = data_setup.create_distro_tree(arch=u'i386')
+            system = data_setup.create_system(arch='i386')
+            distro_tree = data_setup.create_distro_tree(arch='i386')
             system.provisions[distro_tree.arch] = Provision(
-                    arch=distro_tree.arch, ks_meta=u'some_ks_meta_var=3',
+                    arch=distro_tree.arch, ks_meta='some_ks_meta_var=3',
                     kernel_options=None, kernel_options_post=None)
             system.provisions[distro_tree.arch]\
                 .provision_families[distro_tree.distro.osversion.osmajor] = \
                     ProvisionFamily(osmajor=distro_tree.distro.osversion.osmajor,
-                        ks_meta=None, kernel_options=u'some_kernel_option=7',
+                        ks_meta=None, kernel_options='some_kernel_option=7',
                         kernel_options_post=None)
             system.provisions[distro_tree.arch]\
                 .provision_families[distro_tree.distro.osversion.osmajor]\
                 .provision_family_updates[distro_tree.distro.osversion] = \
                     ProvisionFamilyUpdate(osversion=distro_tree.distro.osversion,
                         ks_meta=None, kernel_options=None,
-                        kernel_options_post=u'some_kernel_option=8')
+                        kernel_options_post='some_kernel_option=8')
 
         login(self.browser)
         csv_request = self.get_csv('install')
@@ -131,17 +131,17 @@ class CSVExportTest(WebDriverTestCase):
 
     def test_export_systems_unicode(self):
         with session.begin():
-            system = data_setup.create_system(lender=u'Möbius')
+            system = data_setup.create_system(lender='Möbius')
         login(self.browser)
         csv_request = self.get_csv('system')
         csv_rows = [row for row in csv.DictReader(csv_request) if row['fqdn'] == system.fqdn]
-        self.assertEqual(ensure_text(csv_rows[0]['lender']), u'Möbius')
+        self.assertEqual(ensure_text(csv_rows[0]['lender']), 'Möbius')
 
     def test_export_systems_obeys_secrecy(self):
         with session.begin():
-            unprivileged_user = data_setup.create_user(password=u'asdf')
+            unprivileged_user = data_setup.create_user(password='asdf')
             secret_system = data_setup.create_system(shared=False, private=True)
-        login(self.browser, user=unprivileged_user.user_name, password=u'asdf')
+        login(self.browser, user=unprivileged_user.user_name, password='asdf')
         csv_request = self.get_csv('system')
         self.assertTrue(not any(row['fqdn'] == secret_system.fqdn
                 for row in csv.DictReader(csv_request)))
@@ -149,9 +149,9 @@ class CSVExportTest(WebDriverTestCase):
     def test_export_power(self):
         with session.begin():
             system = data_setup.create_system()
-            data_setup.configure_system_power(system, power_type=u'drac',
-                    address=u'100 East Davie Street', user=u'Shadowman',
-                    password=u'usethesource', power_id=u'666')
+            data_setup.configure_system_power(system, power_type='drac',
+                    address='100 East Davie Street', user='Shadowman',
+                    password='usethesource', power_id='666')
         login(self.browser)
         csv_request = self.get_csv('power')
         row, = [row for row in csv.DictReader(csv_request)
@@ -169,18 +169,18 @@ class CSVExportTest(WebDriverTestCase):
     # https://bugzilla.redhat.com/show_bug.cgi?id=1116722
     def test_export_power_does_not_leak_power_config(self):
         with session.begin():
-            unprivileged_user = data_setup.create_user(password=u'asdf')
-            privileged_user = data_setup.create_user(password=u'asdf')
+            unprivileged_user = data_setup.create_user(password='asdf')
+            privileged_user = data_setup.create_user(password='asdf')
             system = data_setup.create_system(shared=True)
             system.custom_access_policy.add_rule(SystemPermission.view_power,
                     user=privileged_user)
         b = self.browser
-        login(b, user=privileged_user.user_name, password=u'asdf')
+        login(b, user=privileged_user.user_name, password='asdf')
         csv_request = self.get_csv('power')
         fqdns = [row['fqdn'] for row in csv.DictReader(csv_request)]
         self.assertIn(system.fqdn, fqdns)
         logout(b)
-        login(b, user=unprivileged_user.user_name, password=u'asdf')
+        login(b, user=unprivileged_user.user_name, password='asdf')
         csv_request = self.get_csv('power')
         fqdns = [row['fqdn'] for row in csv.DictReader(csv_request)]
         self.assertNotIn(system.fqdn, fqdns)
@@ -188,8 +188,8 @@ class CSVExportTest(WebDriverTestCase):
     # https://bugzilla.redhat.com/show_bug.cgi?id=785048
     def test_export_exclude_options(self):
         with session.begin():
-            system = data_setup.create_system(arch=u'i386')
-            distro_tree = data_setup.create_distro_tree(arch=u'i386')
+            system = data_setup.create_system(arch='i386')
+            distro_tree = data_setup.create_distro_tree(arch='i386')
             system.excluded_osmajor.append(
                 ExcludeOSMajor(osmajor=distro_tree.distro.osversion.osmajor, arch=distro_tree.arch))
         login(self.browser)

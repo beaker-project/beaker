@@ -64,8 +64,8 @@ class UserPrefs(WebDriverTestCase):
         with session.begin():
             self.assertEqual(self.user.submission_delegates, [])
             activity = self.user.user_activity[-1]
-            self.assertEqual(activity.action, u'Removed')
-            self.assertEqual(activity.field_name, u'Submission delegate')
+            self.assertEqual(activity.action, 'Removed')
+            self.assertEqual(activity.field_name, 'Submission delegate')
             self.assertEqual(activity.user.user_id, self.user.user_id)
             self.assertEqual(activity.old_value, submission_delegate.user_name)
             self.assertEqual(activity.new_value, None)
@@ -85,9 +85,9 @@ class UserPrefs(WebDriverTestCase):
             session.expire_all()
             self.assertEqual(self.user.submission_delegates, [submission_delegate])
             activity = self.user.user_activity[-1]
-            self.assertEqual(activity.action, u'Added')
+            self.assertEqual(activity.action, 'Added')
             self.assertEqual(activity.field_name,
-                             u'Submission delegate')
+                             'Submission delegate')
             self.assertEqual(activity.user_id, self.user.user_id)
             self.assertEqual(activity.new_value, submission_delegate.user_name)
             self.assertEqual(activity.old_value, None)

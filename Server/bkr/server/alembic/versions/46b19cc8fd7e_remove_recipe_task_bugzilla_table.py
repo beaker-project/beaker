@@ -25,4 +25,4 @@ def downgrade():
             Column('id', Integer, primary_key=True),
             Column('recipe_task_id', Integer, ForeignKey('recipe_task.id')),
             Column('bugzilla_id', Integer),
-            mysql_engine=u'InnoDB')
+            mysql_engine='InnoDB')

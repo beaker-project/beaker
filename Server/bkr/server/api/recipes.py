@@ -79,7 +79,7 @@ def list_recipes(*criteria):
         .outerjoin(DistroTree.arch)
         .outerjoin(DistroTree.distro)
         .outerjoin(Recipe.resource)
-        .filter(Recipe.type == u'machine_recipe', not_(Job.is_deleted), *criteria)
+        .filter(Recipe.type == 'machine_recipe', not_(Job.is_deleted), *criteria)
         .options(
             contains_eager(Recipe.recipeset),
             contains_eager(Recipe.recipeset, RecipeSet.job),

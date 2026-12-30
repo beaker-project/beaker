@@ -30,7 +30,7 @@ def _search_form_terms():
         return [search_term('distro', 'contains', args['simplesearch'])]
     return [
         search_term(_SEARCH_FORM_FIELDS[search['table']],
-                    search.get('operation'), search.get('value', u''))
+                    search.get('operation'), search.get('value', ''))
         for search in args.get('search', [])
         if search.get('table') in _SEARCH_FORM_FIELDS
     ]
@@ -43,7 +43,7 @@ def render_distro_trees_page():
         return redirect_to_search(terms)
     return render_template(
         'backgrid.html',
-        title=u'Distro Trees',
+        title='Distro Trees',
         grid_collection_type='DistroTrees',
         grid_collection_data=list_distro_trees(),
         grid_collection_url=url('/distrotrees/'),

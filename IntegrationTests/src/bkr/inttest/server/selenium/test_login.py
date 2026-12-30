@@ -14,7 +14,7 @@ from bkr.inttest.server.webdriver_utils import login
 
 
 class LoginTest(WebDriverTestCase):
-    password = u'password'
+    password = 'password'
 
     @with_transaction
     def setUp(self):
@@ -69,7 +69,7 @@ class LoginTest(WebDriverTestCase):
         b.find_element_by_xpath('//title[text()="My Jobs"]')
 
     def test_login_link_escapes_uri_characters(self):
-        bad_group_name = u'!@#$%^&*()_+{}|:><?'
+        bad_group_name = '!@#$%^&*()_+{}|:><?'
         with session.begin():
             group = data_setup.create_group(group_name=bad_group_name)
 

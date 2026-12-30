@@ -12,7 +12,7 @@ class TaskactionsTest(XmlRpcTestCase):
 
     def setUp(self):
         with session.begin():
-            self.user = data_setup.create_user(password=u'password')
+            self.user = data_setup.create_user(password='password')
         self.server = self.get_server()
         self.server.auth.login_password(self.user.user_name, 'password')
 

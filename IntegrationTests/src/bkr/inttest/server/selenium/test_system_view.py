@@ -27,9 +27,9 @@ class SystemViewTestWD(WebDriverTestCase):
         with session.begin():
             self.lab_controller = data_setup.create_labcontroller()
             self.system_owner = data_setup.create_user()
-            self.unprivileged_user = data_setup.create_user(password=u'password')
+            self.unprivileged_user = data_setup.create_user(password='password')
             self.system = data_setup.create_system(lab_controller=self.lab_controller,
-                    owner=self.system_owner, status=SystemStatus.automated, arch=u'i386')
+                    owner=self.system_owner, status=SystemStatus.automated, arch='i386')
             self.distro_tree = data_setup.create_distro_tree(
                     lab_controllers=[self.lab_controller])
         self.browser = self.get_browser()
@@ -81,7 +81,7 @@ class SystemViewTestWD(WebDriverTestCase):
         b.find_element_by_xpath('//h1[contains(text(), "%s")]' % new_fqdn)
 
     def test_rename_system_duplicate(self):
-        existing_fqdn = u'existingsystem.test-system-view'
+        existing_fqdn = 'existingsystem.test-system-view'
         with session.begin():
             data_setup.create_system(fqdn=existing_fqdn)
         b = self.browser
@@ -208,7 +208,7 @@ class SystemViewTestWD(WebDriverTestCase):
         b.find_element_by_xpath('//h1/button[contains(text(), "Rename")]').click()
         modal = b.find_element_by_class_name('modal')
         modal.find_element_by_name('fqdn').clear()
-        modal.find_element_by_name('fqdn').send_keys(u'lööööl')
+        modal.find_element_by_name('fqdn').send_keys('lööööl')
         modal.find_element_by_tag_name('form').submit()
         # we can't actually check the HTML5 validation error,
         # but we should still be at the system rename modal
@@ -233,7 +233,7 @@ class SystemViewTestWD(WebDriverTestCase):
     def test_remove_key_value(self):
         with session.begin():
             self.system.key_values_int.append(
-                    Key_Value_Int(Key.by_name(u'NR_DISKS'), 100))
+                    Key_Value_Int(Key.by_name('NR_DISKS'), 100))
         orig_date_modified = self.system.date_modified
         b = self.browser
         login(b)
@@ -267,10 +267,10 @@ class SystemViewTestWD(WebDriverTestCase):
     def test_keys_and_labinfo_are_read_only_without_permission(self):
         with session.begin():
             self.system.key_values_int.append(
-                    Key_Value_Int(Key.by_name(u'NR_DISKS'), 100))
+                    Key_Value_Int(Key.by_name('NR_DISKS'), 100))
             self.system.labinfo = LabInfo(weight=100)
         b = self.browser
-        login(b, user=self.unprivileged_user.user_name, password=u'password')
+        login(b, user=self.unprivileged_user.user_name, password='password')
         self.go_to_system_view(tab='Key/Values')
         b.find_element_by_xpath('//div[@id="keys" and .//td="NR_DISKS" '
                 'and not(.//button) and not(.//input)]')
@@ -309,7 +309,7 @@ class SystemViewTestWD(WebDriverTestCase):
                 '/li[a/text()="rockpool"]')
         with session.begin():
             session.expire_all()
-            pool = SystemPool.by_name(u'rockpool')
+            pool = SystemPool.by_name('rockpool')
             self.assertIn(pool, self.system.pools)
 
     def test_remove_pool(self):
@@ -376,7 +376,7 @@ class SystemViewTestWD(WebDriverTestCase):
 
     def test_unprivileged_user_cannot_see_power_settings(self):
         with session.begin():
-            self.system.power.power_passwd = u'midnight'
+            self.system.power.power_passwd = 'midnight'
         b = self.browser
         login(b, self.unprivileged_user.user_name, 'password')
         self.go_to_system_view(tab='Power Settings')
@@ -435,7 +435,7 @@ class SystemViewTestWD(WebDriverTestCase):
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1209736
     def test_power_settings_with_closing_script_tag(self):
-        bad_value = u'lols</script>HAX'
+        bad_value = 'lols</script>HAX'
         b = self.browser
         login(b)
         self.go_to_system_view(tab='Power Settings')
@@ -479,7 +479,7 @@ class SystemViewTestWD(WebDriverTestCase):
         # Database should be updated
         with session.begin():
             #session.refresh(system.power)
-            self.assertEqual(system.power.power_address, u'somewhere')
+            self.assertEqual(system.power.power_address, 'somewhere')
 
     def add_install_options(self, osmajor='All', osminor='All', **options):
         b = self.browser
@@ -506,7 +506,7 @@ class SystemViewTestWD(WebDriverTestCase):
             session.refresh(self.system)
             self.assertTrue(self.system.date_modified > orig_date_modified)
             provision = self.system.provisions[self.distro_tree.arch]
-            self.assertEqual((u'skipx asdflol', u'init=/bin/true', u'vga=0x31b'),
+            self.assertEqual(('skipx asdflol', 'init=/bin/true', 'vga=0x31b'),
                     (provision.ks_meta, provision.kernel_options, provision.kernel_options_post))
 
     def test_install_options_for_family_and_update(self):
@@ -537,9 +537,9 @@ class SystemViewTestWD(WebDriverTestCase):
     def test_install_options_are_read_only_without_permission(self):
         with session.begin():
             self.system.provisions[self.distro_tree.arch] = Provision(
-                    arch=self.distro_tree.arch, ks_meta=u'readonly')
+                    arch=self.distro_tree.arch, ks_meta='readonly')
         b = self.browser
-        login(b, user=self.unprivileged_user.user_name, password=u'password')
+        login(b, user=self.unprivileged_user.user_name, password='password')
         self.go_to_system_view(tab='Install Options')
         self.check_install_options('Architecture', 'i386', 'readonly')
         b.find_element_by_xpath(
@@ -553,9 +553,9 @@ class SystemViewTestWD(WebDriverTestCase):
     def test_delete_install_options(self):
         with session.begin():
             self.system.provisions[self.distro_tree.arch] = Provision(
-                    arch=self.distro_tree.arch, ks_meta=u'some_ks_meta_var=1',
-                    kernel_options=u'some_kernel_option=1',
-                    kernel_options_post=u'some_kernel_option=2')
+                    arch=self.distro_tree.arch, ks_meta='some_ks_meta_var=1',
+                    kernel_options='some_kernel_option=1',
+                    kernel_options_post='some_kernel_option=2')
         orig_date_modified = self.system.date_modified
         b = self.browser
         login(b)
@@ -566,15 +566,15 @@ class SystemViewTestWD(WebDriverTestCase):
             session.refresh(self.system)
             self.assertTrue(self.system.date_modified > orig_date_modified)
             self.assertTrue(self.distro_tree.arch not in self.system.provisions)
-            self.assertEqual(self.system.activity[0].action, u'Removed')
+            self.assertEqual(self.system.activity[0].action, 'Removed')
             self.assertEqual(self.system.activity[0].field_name,
-                    u'InstallOption:kernel_options_post:i386')
-            self.assertEqual(self.system.activity[1].action, u'Removed')
+                    'InstallOption:kernel_options_post:i386')
+            self.assertEqual(self.system.activity[1].action, 'Removed')
             self.assertEqual(self.system.activity[1].field_name,
-                    u'InstallOption:kernel_options:i386')
-            self.assertEqual(self.system.activity[2].action, u'Removed')
+                    'InstallOption:kernel_options:i386')
+            self.assertEqual(self.system.activity[2].action, 'Removed')
             self.assertEqual(self.system.activity[2].field_name,
-                    u'InstallOption:ks_meta:i386')
+                    'InstallOption:ks_meta:i386')
 
     def test_update_labinfo(self):
         with session.begin():
@@ -647,7 +647,7 @@ class SystemViewTestWD(WebDriverTestCase):
         with session.begin():
             system = data_setup.create_system(lab_controller=self.lab_controller,
                                               status=SystemStatus.manual)
-            system.reserve_manually(service=u'testdata',
+            system.reserve_manually(service='testdata',
                                     user=data_setup.create_user())
         b = self.browser
         login(b)
@@ -687,7 +687,7 @@ class SystemViewTestWD(WebDriverTestCase):
         tab.find_element_by_xpath('.//tr[th/text()="Host Hypervisor" and td/text()="KVM"]')
         with session.begin():
             session.refresh(self.system)
-            self.assertEqual(self.system.hypervisor, Hypervisor.by_name(u'KVM'))
+            self.assertEqual(self.system.hypervisor, Hypervisor.by_name('KVM'))
 
     #https://bugzilla.redhat.com/show_bug.cgi?id=833275
     def test_exclude_by_architecture(self):
@@ -695,11 +695,11 @@ class SystemViewTestWD(WebDriverTestCase):
         # of DansAwesomeLinux created in setUp()
 
         # append the x86_64 architecture to the system
-        self.system.arch.append(Arch.by_name(u'x86_64'))
+        self.system.arch.append(Arch.by_name('x86_64'))
 
         # set up the distro tree for x86_64
         with session.begin():
-            distro_tree = data_setup.create_distro_tree(arch=u'x86_64')
+            distro_tree = data_setup.create_distro_tree(arch='x86_64')
             self.system.provisions[distro_tree.arch] = Provision(arch=distro_tree.arch)
 
         b = self.browser
@@ -756,9 +756,9 @@ class SystemViewTestWD(WebDriverTestCase):
     def test_exclude_filter(self):
         # Creates more distro trees to apply the filter on
         with session.begin():
-            distro_names = [u'RenansAwesomeLinux3', u'AnyOtherLinux0']
+            distro_names = ['RenansAwesomeLinux3', 'AnyOtherLinux0']
             for distro_name in distro_names:
-                data_setup.create_distro_tree(osmajor=distro_name, osminor=u'2', lab_controllers=[self.lab_controller])
+                data_setup.create_distro_tree(osmajor=distro_name, osminor='2', lab_controllers=[self.lab_controller])
         b = self.browser
         login(b)
         self.go_to_system_view(tab='Excluded Families')
@@ -774,8 +774,8 @@ class SystemViewTestWD(WebDriverTestCase):
 
     def test_exclude_families_and_versions(self):
         with session.begin():
-            data_setup.create_distro_tree(osmajor=u'WholeFamilyLinux1', osminor=u'0')
-            data_setup.create_distro_tree(osmajor=u'WholeFamilyLinux1', osminor=u'1')
+            data_setup.create_distro_tree(osmajor='WholeFamilyLinux1', osminor='0')
+            data_setup.create_distro_tree(osmajor='WholeFamilyLinux1', osminor='1')
         b = self.browser
         login(b)
         def checkbox(osmajor, osminor=None):
@@ -807,7 +807,7 @@ class SystemViewTestWD(WebDriverTestCase):
         self.assertTrue(checkbox('DansAwesomeLinux6', '9').is_selected())
         with session.begin():
             session.refresh(self.system)
-            self.assertEqual([u'WholeFamilyLinux1'],
+            self.assertEqual(['WholeFamilyLinux1'],
                     [e.osmajor.osmajor for e in self.system.excluded_osmajor])
             self.assertEqual([self.distro_tree.distro.osversion],
                     [e.osversion for e in self.system.excluded_osversion])
@@ -818,8 +818,8 @@ class SystemViewTestWD(WebDriverTestCase):
 
     def test_toggle_one_arch_or_category(self):
         with session.begin():
-            self.system.arch.append(Arch.by_name(u'x86_64'))
-            data_setup.create_distro_tree(osmajor=u'Fedora90', osminor=u'0')
+            self.system.arch.append(Arch.by_name('x86_64'))
+            data_setup.create_distro_tree(osmajor='Fedora90', osminor='0')
         b = self.browser
         login(b)
         self.go_to_system_view(tab='Excluded Families')
@@ -837,7 +837,7 @@ class SystemViewTestWD(WebDriverTestCase):
 
     def test_excluded_families_are_read_only_without_permission(self):
         b = self.browser
-        login(b, user=self.unprivileged_user.user_name, password=u'password')
+        login(b, user=self.unprivileged_user.user_name, password='password')
         self.go_to_system_view(tab='Excluded Families')
         b.find_element_by_xpath('//div[@id="exclude" and .//input[@disabled] and '
                 'not(.//div[@class="os-family"]//input[not(@disabled)]) and '
@@ -845,15 +845,15 @@ class SystemViewTestWD(WebDriverTestCase):
 
     def test_can_sort_activity_grid(self):
         with session.begin():
-            self.system.record_activity(service=u'testdata', field=u'status_reason',
-                    new=u'aaa')
-            self.system.record_activity(service=u'testdata', field=u'status_reason',
-                    new=u'bbb')
-            self.system.record_activity(service=u'testdata', field=u'status_reason',
-                    new=u'ccc')
+            self.system.record_activity(service='testdata', field='status_reason',
+                    new='aaa')
+            self.system.record_activity(service='testdata', field='status_reason',
+                    new='bbb')
+            self.system.record_activity(service='testdata', field='status_reason',
+                    new='ccc')
         b = self.browser
         login(b)
-        self.go_to_system_view(self.system, tab=u'Activity')
+        self.go_to_system_view(self.system, tab='Activity')
         tab = b.find_element_by_id('history')
         table = tab.find_element_by_tag_name('table')
         column = 7 # New Value
@@ -873,13 +873,13 @@ class SystemViewTestWD(WebDriverTestCase):
 
     def test_can_filter_activity_grid(self):
         with session.begin():
-            self.system.record_activity(service=u'testdata', field=u'status_reason',
-                    new=u'Simon says')
-            self.system.record_activity(service=u'testdata', field=u'status_reason',
-                    new=u'Archer says')
+            self.system.record_activity(service='testdata', field='status_reason',
+                    new='Simon says')
+            self.system.record_activity(service='testdata', field='status_reason',
+                    new='Archer says')
         b = self.browser
         login(b)
-        self.go_to_system_view(self.system, tab=u'Activity')
+        self.go_to_system_view(self.system, tab='Activity')
         tab = b.find_element_by_id('history')
         tab.find_element_by_xpath('.//input[@type="search"]')\
             .send_keys('"Simon says"\n')
@@ -896,7 +896,7 @@ class SystemViewTestWD(WebDriverTestCase):
             job3 = data_setup.create_running_job(system=self.system)
         b = self.browser
         login(b)
-        self.go_to_system_view(self.system, tab=u'Executed Tasks')
+        self.go_to_system_view(self.system, tab='Executed Tasks')
         tab = b.find_element_by_id('tasks')
         table = tab.find_element_by_tag_name('table')
         column = 1 # Run ID
@@ -928,7 +928,7 @@ class SystemViewTestWD(WebDriverTestCase):
                                             distro_tree=dt)
         b = self.browser
         login(b)
-        self.go_to_system_view(self.system, tab=u'Executed Tasks')
+        self.go_to_system_view(self.system, tab='Executed Tasks')
         tab = b.find_element_by_id('tasks')
         tab.find_element_by_xpath('.//input[@type="search"]')\
             .send_keys('"%s"\n' % self.distro_tree.distro.name)
@@ -939,7 +939,7 @@ class SystemViewTestWD(WebDriverTestCase):
     # https://bugzilla.redhat.com/show_bug.cgi?id=1232979
     def test_external_task_name_on_executed_tasks_grid(self):
         with session.begin():
-            recipe = data_setup.create_recipe(task_name=u'/distribution/check-install')
+            recipe = data_setup.create_recipe(task_name='/distribution/check-install')
             external_task = RecipeTask.from_fetch_url(url='git://example.com/externaltasks/example#master',
                                         subdir='examples')
             recipe.tasks.extend([external_task])
@@ -947,7 +947,7 @@ class SystemViewTestWD(WebDriverTestCase):
             data_setup.mark_recipe_running(recipe, system=self.system)
         b = self.browser
         login(b)
-        self.go_to_system_view(self.system, tab=u'Executed Tasks')
+        self.go_to_system_view(self.system, tab='Executed Tasks')
         tab = b.find_element_by_id('tasks')
         tab.find_element_by_xpath('.//table[contains(@class, "table") and '
                 'normalize-space(.//td[2]/text())="%s"]' % external_task.name)
@@ -969,19 +969,19 @@ class SystemViewTestWD(WebDriverTestCase):
         with session.begin():
             session.refresh(self.system)
             self.assertEqual(set(self.system.cc),
-                    set([u'roy.baty@pkd.com', u'deckard@police.gov']))
-            self.assertEqual(self.system.activity[0].field_name, u'Cc')
-            self.assertEqual(self.system.activity[0].service, u'HTTP')
-            self.assertEqual(self.system.activity[0].action, u'Added')
-            self.assertEqual(self.system.activity[0].new_value, u'deckard@police.gov')
-            self.assertEqual(self.system.activity[1].field_name, u'Cc')
-            self.assertEqual(self.system.activity[1].service, u'HTTP')
-            self.assertEqual(self.system.activity[1].action, u'Added')
-            self.assertEqual(self.system.activity[1].new_value, u'roy.baty@pkd.com')
+                    set(['roy.baty@pkd.com', 'deckard@police.gov']))
+            self.assertEqual(self.system.activity[0].field_name, 'Cc')
+            self.assertEqual(self.system.activity[0].service, 'HTTP')
+            self.assertEqual(self.system.activity[0].action, 'Added')
+            self.assertEqual(self.system.activity[0].new_value, 'deckard@police.gov')
+            self.assertEqual(self.system.activity[1].field_name, 'Cc')
+            self.assertEqual(self.system.activity[1].service, 'HTTP')
+            self.assertEqual(self.system.activity[1].action, 'Added')
+            self.assertEqual(self.system.activity[1].new_value, 'roy.baty@pkd.com')
 
     def test_remove_cc(self):
         with session.begin():
-            self.system.cc = [u'roy.baty@pkd.com', u'deckard@police.gov']
+            self.system.cc = ['roy.baty@pkd.com', 'deckard@police.gov']
         b = self.browser
         login(b)
         self.go_to_system_view(tab='Owner')
@@ -995,11 +995,11 @@ class SystemViewTestWD(WebDriverTestCase):
         with session.begin():
             session.refresh(self.system)
             self.assertEqual(self.system.cc, [])
-            self.assertEqual(self.system.activity[0].field_name, u'Cc')
-            self.assertEqual(self.system.activity[0].service, u'HTTP')
-            self.assertEqual(self.system.activity[0].action, u'Removed')
-            self.assertEqual(self.system.activity[0].old_value, u'deckard@police.gov')
-            self.assertEqual(self.system.activity[1].field_name, u'Cc')
-            self.assertEqual(self.system.activity[1].service, u'HTTP')
-            self.assertEqual(self.system.activity[1].action, u'Removed')
-            self.assertEqual(self.system.activity[1].old_value, u'roy.baty@pkd.com')
+            self.assertEqual(self.system.activity[0].field_name, 'Cc')
+            self.assertEqual(self.system.activity[0].service, 'HTTP')
+            self.assertEqual(self.system.activity[0].action, 'Removed')
+            self.assertEqual(self.system.activity[0].old_value, 'deckard@police.gov')
+            self.assertEqual(self.system.activity[1].field_name, 'Cc')
+            self.assertEqual(self.system.activity[1].service, 'HTTP')
+            self.assertEqual(self.system.activity[1].action, 'Removed')
+            self.assertEqual(self.system.activity[1].old_value, 'roy.baty@pkd.com')

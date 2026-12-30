@@ -22,8 +22,8 @@ class JUnitXMLUnitTest(unittest.TestCase):
         self.addCleanup(session.rollback)
 
     def test_passing_result(self):
-        job = data_setup.create_completed_job(recipe_whiteboard=u'happy',
-                                              fqdn=u'happysystem.testdata', server_log=True,
+        job = data_setup.create_completed_job(recipe_whiteboard='happy',
+                                              fqdn='happysystem.testdata', server_log=True,
                                               result=TaskResult.pass_,
                                               task_status=TaskStatus.completed)
         recipe = job.recipesets[0].recipes[0]
@@ -47,8 +47,8 @@ class JUnitXMLUnitTest(unittest.TestCase):
         self.assertMultiLineEqual(expected, out)
 
     def test_failing_result(self):
-        job = data_setup.create_completed_job(recipe_whiteboard=u'failing result',
-                                              fqdn=u'happysystem.testdata', server_log=True,
+        job = data_setup.create_completed_job(recipe_whiteboard='failing result',
+                                              fqdn='happysystem.testdata', server_log=True,
                                               result=TaskResult.fail,
                                               task_status=TaskStatus.completed)
         recipe = job.recipesets[0].recipes[0]
@@ -74,9 +74,9 @@ class JUnitXMLUnitTest(unittest.TestCase):
         self.assertMultiLineEqual(expected, out)
 
     def test_aborted(self):
-        job = data_setup.create_running_job(recipe_whiteboard=u'ewd',
-                                            fqdn=u'sadsystem.testdata')
-        job.abort(msg=u'External Watchdog Expired')
+        job = data_setup.create_running_job(recipe_whiteboard='ewd',
+                                            fqdn='sadsystem.testdata')
+        job.abort(msg='External Watchdog Expired')
         job.update_status()
         recipe = job.recipesets[0].recipes[0]
         recipe.tasks[0].start_time = datetime.datetime(2015, 12, 14, 0, 0, 0)
@@ -100,9 +100,9 @@ class JUnitXMLUnitTest(unittest.TestCase):
         self.assertMultiLineEqual(expected, out)
 
     def test_cancelled(self):
-        job = data_setup.create_running_job(recipe_whiteboard=u'cancelled',
-                                            fqdn=u'sadsystem.testdata')
-        job.cancel(msg=u'I cancelled it')
+        job = data_setup.create_running_job(recipe_whiteboard='cancelled',
+                                            fqdn='sadsystem.testdata')
+        job.cancel(msg='I cancelled it')
         job.update_status()
         recipe = job.recipesets[0].recipes[0]
         recipe.tasks[0].start_time = datetime.datetime(2015, 12, 14, 0, 0, 0)
@@ -128,7 +128,7 @@ class JUnitXMLUnitTest(unittest.TestCase):
     def test_new_job(self):
         # We can't give anything much sensible if the job is not finished yet,
         # but we *don't* want to just totally explode and return a 500 error.
-        job = data_setup.create_job(recipe_whiteboard=u'new job')
+        job = data_setup.create_job(recipe_whiteboard='new job')
         self.assertEqual(job.status, TaskStatus.new)
         out = ensure_str(job_to_junit_xml(job))
         expected = """\
@@ -142,11 +142,11 @@ class JUnitXMLUnitTest(unittest.TestCase):
     def test_incomplete_job(self):
         # First task is completed so it shows up in the JUnit XML, second task
         # is still running and has no results so it doesn't appear.
-        job = data_setup.create_running_job(recipe_whiteboard=u'running job',
-                                            fqdn=u'busysystem.testdata',
+        job = data_setup.create_running_job(recipe_whiteboard='running job',
+                                            fqdn='busysystem.testdata',
                                             task_list=[
-                                                data_setup.create_task(u'/test_junitxml/completed'),
-                                                data_setup.create_task(u'/test_junitxml/running')])
+                                                data_setup.create_task('/test_junitxml/completed'),
+                                                data_setup.create_task('/test_junitxml/running')])
         recipe = job.recipesets[0].recipes[0]
         data_setup.mark_recipe_tasks_finished(recipe,
                                               only=True, num_tasks=1, result=TaskResult.pass_,
@@ -173,13 +173,13 @@ class JUnitXMLUnitTest(unittest.TestCase):
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1291107
     def test_duration(self):
-        job = data_setup.create_running_job(recipe_whiteboard=u'duration',
-                                            fqdn=u'happysystem.testdata')
+        job = data_setup.create_running_job(recipe_whiteboard='duration',
+                                            fqdn='happysystem.testdata')
         recipe = job.recipesets[0].recipes[0]
         recipe.tasks[0].start_time = datetime.datetime(2015, 12, 14, 0, 0, 0)
-        recipe.tasks[0].pass_(path=u'first', score=0, summary=u'(Pass)')
+        recipe.tasks[0].pass_(path='first', score=0, summary='(Pass)')
         recipe.tasks[0].results[0].start_time = datetime.datetime(2015, 12, 14, 0, 0, 10)
-        recipe.tasks[0].pass_(path=u'second', score=0, summary=u'(Pass)')
+        recipe.tasks[0].pass_(path='second', score=0, summary='(Pass)')
         recipe.tasks[0].results[1].start_time = datetime.datetime(2015, 12, 14, 0, 0, 13)
         recipe.tasks[0]._change_status(TaskStatus.completed)
         out = ensure_str(job_to_junit_xml(job))
@@ -203,18 +203,18 @@ class JUnitXMLUnitTest(unittest.TestCase):
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1291112
     def test_result_names(self):
-        job = data_setup.create_running_job(recipe_whiteboard=u'duration',
-                                            fqdn=u'happysystem.testdata',
-                                            task_name=u'/junitxml/names')
+        job = data_setup.create_running_job(recipe_whiteboard='duration',
+                                            fqdn='happysystem.testdata',
+                                            task_name='/junitxml/names')
         recipe = job.recipesets[0].recipes[0]
         recipe.tasks[0].start_time = datetime.datetime(2015, 12, 14, 0, 0, 0)
-        recipe.tasks[0].pass_(path=u'/start', score=0, summary=u'(Pass)')
+        recipe.tasks[0].pass_(path='/start', score=0, summary='(Pass)')
         recipe.tasks[0].results[0].start_time = datetime.datetime(2015, 12, 14, 0, 0, 1)
-        recipe.tasks[0].pass_(path=u'/junitxml/names/with-suffix', score=0, summary=u'(Pass)')
+        recipe.tasks[0].pass_(path='/junitxml/names/with-suffix', score=0, summary='(Pass)')
         recipe.tasks[0].results[1].start_time = datetime.datetime(2015, 12, 14, 0, 0, 2)
-        recipe.tasks[0].pass_(path=u'/junitxml/names', score=0, summary=u'(Pass)')
+        recipe.tasks[0].pass_(path='/junitxml/names', score=0, summary='(Pass)')
         recipe.tasks[0].results[2].start_time = datetime.datetime(2015, 12, 14, 0, 0, 3)
-        recipe.tasks[0].pass_(path=u'beakerlib-style', score=0, summary=u'(Pass)')
+        recipe.tasks[0].pass_(path='beakerlib-style', score=0, summary='(Pass)')
         recipe.tasks[0].results[3].start_time = datetime.datetime(2015, 12, 14, 0, 0, 4)
         recipe.tasks[0].finish_time = datetime.datetime(2015, 12, 14, 0, 0, 5)
         recipe.tasks[0]._change_status(TaskStatus.completed)
@@ -245,9 +245,9 @@ class JUnitXMLUnitTest(unittest.TestCase):
 
     # htps://bugzilla.redhat.com/show_bug.cgi?id=1316045
     def test_cancelled_recipe_has_tasks_never_started(self):
-        job = data_setup.create_job(recipe_whiteboard=u'cancelled',
-                                    task_name=u'/test_junixml/cancelled')
-        job.cancel(msg=u'I cancelled it')
+        job = data_setup.create_job(recipe_whiteboard='cancelled',
+                                    task_name='/test_junixml/cancelled')
+        job.cancel(msg='I cancelled it')
         recipe = job.recipesets[0].recipes[0]
         job.update_status()
         out = ensure_str(job_to_junit_xml(job))
@@ -270,8 +270,8 @@ class JUnitXMLUnitTest(unittest.TestCase):
 
     # htps://bugzilla.redhat.com/show_bug.cgi?id=1316045
     def test_aborted_recipe_has_tasks_never_started(self):
-        job = data_setup.create_job(recipe_whiteboard=u'aborted')
-        job.abort(msg=u'External Watchdog Expired')
+        job = data_setup.create_job(recipe_whiteboard='aborted')
+        job.abort(msg='External Watchdog Expired')
         job.update_status()
         recipe = job.recipesets[0].recipes[0]
         out = ensure_str(job_to_junit_xml(job))

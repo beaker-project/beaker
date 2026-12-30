@@ -91,7 +91,7 @@ class RetentionTagTest(WebDriverTestCase):
         self.save(modal)
         with session.begin():
             session.refresh(tag)
-            self.assertEqual(tag.tag, u'pink-fluffy-unicorns')
+            self.assertEqual(tag.tag, 'pink-fluffy-unicorns')
 
     def test_cannot_change_tag_name_to_an_existing_tag(self):
         with session.begin():
@@ -153,7 +153,7 @@ class RetentionTagTest(WebDriverTestCase):
 
     def test_add_default_tag(self):
         login(self.browser)
-        tag = data_setup.unique_name(u'foo%s')
+        tag = data_setup.unique_name('foo%s')
         self.open_page(search=tag)
         modal = self.open_add_modal()
         modal.find_element_by_name('tag').send_keys(tag)
@@ -167,7 +167,7 @@ class RetentionTagTest(WebDriverTestCase):
 
     def test_add_tag(self):
         login(self.browser)
-        tag = data_setup.unique_name(u'bar%s')
+        tag = data_setup.unique_name('bar%s')
         self.open_page(search=tag)
         modal = self.open_add_modal()
         modal.find_element_by_name('tag').send_keys(tag)

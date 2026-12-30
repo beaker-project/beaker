@@ -17,10 +17,10 @@ from bkr.server.util import absolute_url, url
 def configuration_page():
     if not identity.current.user.is_admin():
         return redirect(absolute_url('/forbidden',
-                                     reason=u'Not member of group: admin'))
+                                     reason='Not member of group: admin'))
     return render_template(
         'backgrid.html',
-        title=u'Configuration',
+        title='Configuration',
         grid_collection_type='Settings',
         grid_collection_data=list_config_items(),
         grid_collection_url=url('/settings'),

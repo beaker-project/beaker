@@ -18,7 +18,7 @@ down_revision = '53942581687f'
 from alembic import op
 
 def upgrade():
-    op.create_index(u'ix_recipe_resource_fqdn', 'recipe_resource', ['fqdn'])
+    op.create_index('ix_recipe_resource_fqdn', 'recipe_resource', ['fqdn'])
 
 def downgrade():
-    op.drop_index(u'ix_recipe_resource_fqdn', table_name='recipe_resource')
+    op.drop_index('ix_recipe_resource_fqdn', table_name='recipe_resource')

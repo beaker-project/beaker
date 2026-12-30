@@ -12,7 +12,7 @@ class DistroTreesVerifyTest(ClientTestCase):
     @with_transaction
     def setUp(self):
         self.dodgy_lc = data_setup.create_labcontroller(
-                fqdn=u'dodgylc.example.invalid')
+                fqdn='dodgylc.example.invalid')
         self.distro_tree = data_setup.create_distro_tree()
         for lca in list(self.distro_tree.lab_controller_assocs):
             if lca.lab_controller == self.dodgy_lc:

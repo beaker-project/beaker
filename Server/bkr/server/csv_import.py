@@ -17,8 +17,8 @@ from bkr.server.util import absolute_url
 def csv_import_page():
     if not identity.current.user.is_admin():
         return redirect(absolute_url('/forbidden',
-                                     reason=u'Not member of group: admin'))
+                                     reason='Not member of group: admin'))
     return render_template(
         'csv_import.html',
-        title=u'CSV Import',
+        title='CSV Import',
     )

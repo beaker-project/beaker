@@ -99,7 +99,7 @@ def _get_distro_tree(distro_tree_id):
     try:
         return DistroTree.by_id(distro_tree_id)
     except NoResultFound:
-        raise NotFound404(u'No such distro tree %s' % distro_tree_id)
+        raise NotFound404('No such distro tree %s' % distro_tree_id)
 
 
 def describe_distro_tree(distro_tree):
@@ -143,12 +143,12 @@ def update_distro_tree(distro_tree_id):
             continue
         old, new = getattr(distro_tree, name), data[name]
         if new is not None and not isinstance(new, str):
-            raise BadRequest400(u'%s must be a string' % name)
-        if (new or u'') != (old or u''):
+            raise BadRequest400('%s must be a string' % name)
+        if (new or '') != (old or ''):
             setattr(distro_tree, name, new)
             distro_tree.record_activity(
-                user=identity.current.user, service=u'HTTP', action=u'Changed',
-                field=u'InstallOption:%s' % name, old=old, new=new)
+                user=identity.current.user, service='HTTP', action='Changed',
+                field='InstallOption:%s' % name, old=old, new=new)
     return jsonify(describe_distro_tree(distro_tree))
 
 
@@ -164,17 +164,17 @@ def add_distro_tree_location(distro_tree_id):
     data = read_json_request(request)
     location = data.get('url')
     if not isinstance(location, str) or not location.strip():
-        raise BadRequest400(u'Missing url')
+        raise BadRequest400('Missing url')
     location = location.strip().rstrip('/') + '/'
     if len(location) > 255:
-        raise BadRequest400(u'URL is longer than 255 characters')
+        raise BadRequest400('URL is longer than 255 characters')
     try:
         lab_controller = LabController.by_name(data.get('lab_controller'))
     except NoResultFound:
-        raise BadRequest400(u'No such lab controller %s' % data.get('lab_controller'))
+        raise BadRequest400('No such lab controller %s' % data.get('lab_controller'))
     with convert_internal_errors():
         DistroTreesRPC.add_distro_urls(distro_tree, lab_controller, [location],
-                                       service=u'HTTP')
+                                       service='HTTP')
     return '', 204
 
 
@@ -186,11 +186,11 @@ def remove_distro_tree_location(distro_tree_id, location_id):
     location = LabControllerDistroTree.query.filter_by(
         id=location_id, distro_tree=distro_tree).first()
     if location is None:
-        raise NotFound404(u'%s has no location %s' % (distro_tree, location_id))
+        raise NotFound404('%s has no location %s' % (distro_tree, location_id))
     distro_tree.record_activity(
-        user=identity.current.user, service=u'HTTP', action=u'Removed',
-        field=u'lab_controller_assocs',
-        old=u'%s %s' % (location.lab_controller, location.url))
+        user=identity.current.user, service='HTTP', action='Removed',
+        field='lab_controller_assocs',
+        old='%s %s' % (location.lab_controller, location.url))
     session.delete(location)
     return '', 204
 
@@ -206,9 +206,9 @@ def _lab_controller_for(distro_tree, fqdn):
         try:
             return LabController.by_name(fqdn)
         except NoResultFound:
-            raise BadRequest400(u'No such lab controller %s' % fqdn)
+            raise BadRequest400('No such lab controller %s' % fqdn)
     if not distro_tree.lab_controller_assocs:
-        raise NotFound404(u'%s is not present in any lab' % distro_tree)
+        raise NotFound404('%s is not present in any lab' % distro_tree)
     return distro_tree.lab_controller_assocs[0].lab_controller
 
 
@@ -228,12 +228,12 @@ def get_yum_config(distro_tree_id, filename=None):
     lab_controller = _lab_controller_for(distro_tree, request.args.get('lab'))
     base = distro_tree.url_in_lab(lab_controller, scheme='http')
     if not base:
-        raise NotFound404(u'%s is not present in lab %s'
+        raise NotFound404('%s is not present in lab %s'
                           % (distro_tree, lab_controller))
     if not distro_tree.repos:
-        return Response(u'# No repos for %s' % distro_tree, mimetype='text/plain')
+        return Response('# No repos for %s' % distro_tree, mimetype='text/plain')
     sections = [
-        u'[%s]\nname=%s\nbaseurl=%s\nenabled=1\ngpgcheck=0\n'
+        '[%s]\nname=%s\nbaseurl=%s\nenabled=1\ngpgcheck=0\n'
         % (repo.repo_id, repo.repo_id, urllib.parse.urljoin(base, repo.path))
         for repo in distro_tree.repos]
-    return Response(u'\n'.join(sections), mimetype='text/plain')
+    return Response('\n'.join(sections), mimetype='text/plain')

@@ -52,7 +52,7 @@ def _search_form_terms():
         searches = [{'table': table, 'operation': operation, 'value': value}]
     return [
         search_term(_SEARCH_FORM_FIELDS[search['table']],
-                    search.get('operation'), search.get('value', u''))
+                    search.get('operation'), search.get('value', ''))
         for search in searches
         if search.get('table') in _SEARCH_FORM_FIELDS
     ]
@@ -99,7 +99,7 @@ def get_job(id):
     except NotFound404:
         if request_wants_json():
             raise
-        return redirect_to_jobs(u'Invalid job id %s' % id)
+        return redirect_to_jobs('Invalid job id %s' % id)
     if request_wants_json():
         return jsonify(job.__json__())
     return render_template(
@@ -155,14 +155,14 @@ def update_job(id):
     if not job.can_edit(identity.current.user):
         raise Forbidden403('Cannot edit job %s' % job.id)
     data = read_json_request(request)
-    def record_activity(field, old, new, action=u'Changed'):
-        job.record_activity(user=identity.current.user, service=u'HTTP',
+    def record_activity(field, old, new, action='Changed'):
+        job.record_activity(user=identity.current.user, service='HTTP',
                 action=action, field=field, old=old, new=new)
     with convert_internal_errors():
         if 'whiteboard' in data:
             new_whiteboard = data['whiteboard']
             if new_whiteboard != job.whiteboard:
-                record_activity(u'Whiteboard', job.whiteboard, new_whiteboard)
+                record_activity('Whiteboard', job.whiteboard, new_whiteboard)
                 job.whiteboard = new_whiteboard
         if 'retention_tag' in data:
             retention_tag = RetentionTag.by_name(data['retention_tag'])
@@ -172,7 +172,7 @@ def update_job(id):
                     'product' not in data and job.product):
                 raise BadRequest400('Cannot change retention tag as it does not support a product')
             if retention_tag != job.retention_tag:
-                record_activity(u'Retention Tag', job.retention_tag, retention_tag)
+                record_activity('Retention Tag', job.retention_tag, retention_tag)
                 job.retention_tag = retention_tag
         if 'product' in data:
             if data['product'] is None:
@@ -186,7 +186,7 @@ def update_job(id):
                     raise BadRequest400('Cannot change product as the current '
                             'retention tag does not support a product')
             if product != job.product:
-                record_activity(u'Product', job.product, product)
+                record_activity('Product', job.product, product)
                 job.product = product
         if 'cc' in data:
             if isinstance(data['cc'], str):
@@ -202,9 +202,9 @@ def update_job(id):
             new_addrs = set(data['cc'])
             existing_addrs = set(job.cc)
             for addr in new_addrs.difference(existing_addrs):
-                record_activity(u'Cc', None, addr, action=u'Added')
+                record_activity('Cc', None, addr, action='Added')
             for addr in existing_addrs.difference(new_addrs):
-                record_activity(u'Cc', addr, None, action=u'Removed')
+                record_activity('Cc', addr, None, action='Removed')
             job.cc[:] = list(new_addrs)
     return jsonify(job.__json__())
 
@@ -263,8 +263,8 @@ def update_job_status(id):
     if status != TaskStatus.cancelled:
         raise BadRequest400('Status must be "Cancelled"')
     with convert_internal_errors():
-        job.record_activity(user=identity.current.user, service=u'HTTP',
-                field=u'Status', action=u'Cancelled')
+        job.record_activity(user=identity.current.user, service='HTTP',
+                field='Status', action='Cancelled')
         job.cancel(msg=msg)
     return '', 204
 

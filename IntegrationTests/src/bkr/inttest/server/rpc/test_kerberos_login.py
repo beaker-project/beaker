@@ -71,7 +71,7 @@ class KerberosLoginTest(XmlRpcTestCase):
                          self.hub().auth.who_am_i()['username'])
 
     def test_host_principal_can_log_in(self):
-        name = data_setup.unique_name(u'host/lab%s.example.invalid')
+        name = data_setup.unique_name('host/lab%s.example.invalid')
         with session.begin():
             data_setup.create_user(user_name=name)
         hub = self.hub(principal=name, keytab=kdc.add_principal(name))
@@ -79,7 +79,7 @@ class KerberosLoginTest(XmlRpcTestCase):
 
     def test_client_can_log_in_as_proxy_user(self):
         with session.begin():
-            group = data_setup.create_group(permissions=[u'proxy_auth'])
+            group = data_setup.create_group(permissions=['proxy_auth'])
             group.add_member(self.user)
             proxied = data_setup.create_user().user_name
         who_am_i = self.hub(PROXY_USER=proxied).auth.who_am_i()
@@ -109,7 +109,7 @@ class KerberosLoginTest(XmlRpcTestCase):
             self.hub()
 
     def test_unknown_user_cannot_log_in(self):
-        name = data_setup.unique_name(u'nobody%s')
+        name = data_setup.unique_name('nobody%s')
         with self.assertRaisesRegex(xmlrpc.client.Fault, 'Invalid username'):
             self.hub(principal=name, keytab=kdc.add_principal(name))
 
@@ -131,9 +131,9 @@ class KerberosLoginTest(XmlRpcTestCase):
     def test_incomplete_request_is_rejected(self):
         self.assert_rejected(b'', 'Kerberos request is empty')
         self.assert_rejected(b'garbage', 'Kerberos login failed')
-        response = post_json(self.rest_url, data={'krb_request': u'*'})
+        response = post_json(self.rest_url, data={'krb_request': '*'})
         self.assertEqual(401, response.status_code)
-        response = post_json(self.rest_url, data={'proxy_user': u'x'})
+        response = post_json(self.rest_url, data={'proxy_user': 'x'})
         self.assertEqual(401, response.status_code)
 
     def test_old_client_is_told_to_upgrade(self):

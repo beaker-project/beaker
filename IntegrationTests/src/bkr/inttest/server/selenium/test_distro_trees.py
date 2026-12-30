@@ -20,9 +20,9 @@ class DistroTreeViewTest(WebDriverTestCase):
     def setUp(self):
         with session.begin():
             self.distro_tree = data_setup.create_distro_tree()
-            self.distro_tree.ks_meta = u'no_debug_repos'
-            self.distro_tree.kernel_options = u'repo=asdf'
-            self.distro_tree.kernel_options_post = u'norhgb'
+            self.distro_tree.ks_meta = 'no_debug_repos'
+            self.distro_tree.kernel_options = 'repo=asdf'
+            self.distro_tree.kernel_options_post = 'norhgb'
         self.browser = self.get_browser()
 
     def check_install_options(self, *values):
@@ -135,15 +135,15 @@ class DistroTreeSearchTest(WebDriverTestCase):
     def setUp(self):
         with session.begin():
             data_setup.create_labcontroller()
-            self.osmajor = data_setup.unique_name(u'TreeLinux%s')
+            self.osmajor = data_setup.unique_name('TreeLinux%s')
             self.released = data_setup.create_distro_tree(
                 distro=data_setup.create_distro(
-                    osmajor=self.osmajor, osminor=u'1', tags=[u'STABLE', u'RELEASED']),
-                variant=u'Client', arch=u'i386')
+                    osmajor=self.osmajor, osminor='1', tags=['STABLE', 'RELEASED']),
+                variant='Client', arch='i386')
             self.unreleased = data_setup.create_distro_tree(
                 distro=data_setup.create_distro(
-                    osmajor=self.osmajor, osminor=u'2', tags=[u'STABLE']),
-                variant=u'Server', arch=u'x86_64')
+                    osmajor=self.osmajor, osminor='2', tags=['STABLE']),
+                variant='Server', arch='x86_64')
         self.browser = self.get_browser()
 
     def check_rows(self, *trees):
@@ -160,9 +160,9 @@ class DistroTreeSearchTest(WebDriverTestCase):
         b = self.browser
         b.get(get_server_base() + 'distrotrees')
         b.find_element_by_xpath('//title[text()="Distro Trees"]')
-        search_systems_grid(b, u'osmajor:%s tags:RELEASED' % self.osmajor)
+        search_systems_grid(b, 'osmajor:%s tags:RELEASED' % self.osmajor)
         self.check_rows(self.released)
-        search_systems_grid(b, u'osmajor:%s -tags:RELEASED' % self.osmajor)
+        search_systems_grid(b, 'osmajor:%s -tags:RELEASED' % self.osmajor)
         self.check_rows(self.unreleased)
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=972397

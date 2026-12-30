@@ -30,7 +30,7 @@ def _search_form_terms():
         return [search_term('name', 'contains', args['simplesearch'])]
     return [
         search_term(_SEARCH_FORM_FIELDS[search['table']],
-                    search.get('operation'), search.get('value', u''))
+                    search.get('operation'), search.get('value', ''))
         for search in args.get('distrosearch', [])
         if search.get('table') in _SEARCH_FORM_FIELDS
     ]
@@ -43,7 +43,7 @@ def render_distros_page():
         return redirect_to_search(terms)
     return render_template(
         'backgrid.html',
-        title=u'Distros',
+        title='Distros',
         grid_collection_type='Distros',
         grid_collection_data=list_distros(),
         grid_collection_url=url('/distros/'),
@@ -65,11 +65,11 @@ def render_distro_page(distro):
 def distro_by_id():
     distro_id = request.args.get('id', type=int)
     if distro_id is None:
-        raise NotFound404(u'No such distro %s' % request.args.get('id'))
+        raise NotFound404('No such distro %s' % request.args.get('id'))
     return redirect(absolute_url('/distros/%s' % distro_id))
 
 
 @app.route('/distros/name', methods=['GET'])
 def distros_by_name():
-    name = request.args['name'].replace(u'%', u'*')
-    return redirect(absolute_url('/distros/', q=u'name:"%s"' % name))
+    name = request.args['name'].replace('%', '*')
+    return redirect(absolute_url('/distros/', q='name:"%s"' % name))

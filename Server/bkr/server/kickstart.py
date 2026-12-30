@@ -197,7 +197,7 @@ def is_osmajor(distro, *osmajor_names):
 
 
 def is_osversion(distro, *osversion_names):
-    return (u'%s.%s' % (distro.osversion.osmajor.osmajor, distro.osversion.osminor)
+    return ('%s.%s' % (distro.osversion.osmajor.osmajor, distro.osversion.osminor)
             in osversion_names)
 
 
@@ -329,7 +329,7 @@ def generate_kickstart(install_options,
                 retval += '\n'
             return retval
         else:
-            return u'# no snippet data for %s\n' % name
+            return '# no snippet data for %s\n' % name
 
     restricted_context['snippet'] = snippet
     context['snippet'] = snippet

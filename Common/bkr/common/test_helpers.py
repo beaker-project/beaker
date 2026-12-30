@@ -27,10 +27,10 @@ class ParsingContentType(unittest.TestCase):
 class TestSiphon(unittest.TestCase):
 
     def test_siphon_text_to_text_file(self):
-        src = io.StringIO(u'hello world')
+        src = io.StringIO('hello world')
         dest = io.StringIO()
         siphon(src, dest)
-        self.assertEqual(dest.getvalue(), u'hello world')
+        self.assertEqual(dest.getvalue(), 'hello world')
 
     def test_siphon_binary_to_binary_file(self):
         binary_data = b'\x00\x01\xcd\xfe\xff' * 1000
@@ -56,7 +56,7 @@ class TestAtomicFileReplacement(unittest.TestCase):
     def test_text_mode(self):
         dest_path = os.path.join(self.tmpdir, 'textfile')
         with AtomicFileReplacement(dest_path) as f:
-            f.write(u'hello')
+            f.write('hello')
         with open(dest_path, 'r') as f:
             self.assertEqual(f.read(), 'hello')
 

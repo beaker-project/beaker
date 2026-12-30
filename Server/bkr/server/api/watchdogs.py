@@ -58,7 +58,7 @@ def _serialize_watchdog(watchdog):
 def list_watchdogs():
     """Return one page of active watchdogs, filtered and sorted by the query string."""
     query = (
-        Watchdog.by_status(status=u'active')
+        Watchdog.by_status(status='active')
         .join(RecipeSet.job)
         .outerjoin(RecipeSet.lab_controller)
         .outerjoin(Recipe.resource)
@@ -92,7 +92,7 @@ def get_watchdogs():
         return jsonify(result)
     return render_template(
         'backgrid.html',
-        title=u'Watchdogs',
+        title='Watchdogs',
         grid_collection_type='Watchdogs',
         grid_collection_data=result,
         grid_collection_url=url('/watchdogs/'),

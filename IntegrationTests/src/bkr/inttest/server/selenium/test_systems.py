@@ -18,26 +18,26 @@ class SystemsGridTest(WebDriverTestCase):
 
     def setUp(self):
         with session.begin():
-            self.vendor = data_setup.unique_name(u'vendor%s')
+            self.vendor = data_setup.unique_name('vendor%s')
             self.pool = data_setup.create_system_pool()
-            self.first = self.create_system(1, u'Automated', u'Machine')
+            self.first = self.create_system(1, 'Automated', 'Machine')
             self.first.numa = Numa(nodes=2)
-            self.first.serial = u'ABCDEF'
+            self.first.serial = 'ABCDEF'
             self.first.pools.append(self.pool)
-            self.second = self.create_system(2, u'Manual', u'Prototype')
+            self.second = self.create_system(2, 'Manual', 'Prototype')
         self.browser = self.get_browser()
 
     def create_system(self, number, status, type):
         system = data_setup.create_system(
-            fqdn=data_setup.unique_name(u'grid%d-%%s.example.invalid' % number),
-            vendor=self.vendor, model=u'model%d' % number, status=status, type=type,
+            fqdn=data_setup.unique_name('grid%d-%%s.example.invalid' % number),
+            vendor=self.vendor, model='model%d' % number, status=status, type=type,
             lab_controller=data_setup.create_labcontroller(
-                fqdn=data_setup.unique_name(u'lc%d-%%s.example.invalid' % number)))
+                fqdn=data_setup.unique_name('lc%d-%%s.example.invalid' % number)))
         system.cpu = Cpu(cores=number)
         data_setup.create_manual_reservation(
             system, datetime.datetime(2010 + number, 1, 1),
             user=data_setup.create_user(
-                user_name=data_setup.unique_name(u'griduser%d-%%s' % number)))
+                user_name=data_setup.unique_name('griduser%d-%%s' % number)))
         return system
 
     def go_to_grid(self):
@@ -70,7 +70,7 @@ class SystemsGridTest(WebDriverTestCase):
 
     def test_removed_systems(self):
         with session.begin():
-            self.second.status = u'Removed'
+            self.second.status = 'Removed'
         b = self.browser
         b.get(get_server_base() + 'removed/?q=vendor:%s' % self.vendor)
         b.find_element_by_xpath('//title[text()="Removed Systems"]')

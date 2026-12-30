@@ -22,13 +22,13 @@ class ReserveWorkflowHTTPTest(DatabaseTestCase):
     def setUp(self):
         with session.begin():
             self.lc = data_setup.create_labcontroller()
-            data_setup.create_system(arch=u'i386', shared=True, lab_controller=self.lc)
-            data_setup.create_system(arch=u'x86_64', shared=True, lab_controller=self.lc)
+            data_setup.create_system(arch='i386', shared=True, lab_controller=self.lc)
+            data_setup.create_system(arch='x86_64', shared=True, lab_controller=self.lc)
             self.distro = data_setup.create_distro()
             self.distro_tree_i386 = data_setup.create_distro_tree(
-                    variant=u'Server', arch=u'i386', distro=self.distro)
+                    variant='Server', arch='i386', distro=self.distro)
             self.distro_tree_x86_64 = data_setup.create_distro_tree(
-                    variant=u'Server', arch=u'x86_64', distro=self.distro)
+                    variant='Server', arch='x86_64', distro=self.distro)
         self.requests_session = requests.Session()
         requests_login(self.requests_session)
 
@@ -50,7 +50,7 @@ class ReserveWorkflowHTTPTest(DatabaseTestCase):
 
     def check_whiteboard(self, job, system_choice):
         self.assertEqual(job.whiteboard,
-                u'Reserve Workflow provision of distro %s on %s for 86400 seconds'
+                'Reserve Workflow provision of distro %s on %s for 86400 seconds'
                 % (self.distro.name, system_choice))
 
     def test_login_is_required(self):
@@ -70,7 +70,7 @@ class ReserveWorkflowHTTPTest(DatabaseTestCase):
         job_id = self.reserve([self.distro_tree_i386])
         with session.begin():
             job = Job.by_id(job_id)
-            self.check_whiteboard(job, u'any system')
+            self.check_whiteboard(job, 'any system')
             self.assertEqual(len(job.recipesets), 1)
             self.assertEqual(job.recipesets[0].recipes[0].distro_tree,
                     self.distro_tree_i386)
@@ -80,7 +80,7 @@ class ReserveWorkflowHTTPTest(DatabaseTestCase):
         with session.begin():
             other_lc = data_setup.create_labcontroller()
             self.distro_tree_i386.lab_controller_assocs[:] = [LabControllerDistroTree(
-                    lab_controller=other_lc, url=u'http://whatever')]
+                    lab_controller=other_lc, url='http://whatever')]
         self.check_error('%s Server i386 is not available on %s'
                 % (self.distro.name, self.lc.fqdn),
                 [self.distro_tree_i386], pick='lab', lab=self.lc.fqdn)
@@ -88,9 +88,9 @@ class ReserveWorkflowHTTPTest(DatabaseTestCase):
     # https://bugzilla.redhat.com/show_bug.cgi?id=1062086
     def test_no_matching_systems(self):
         with session.begin():
-            distro_tree = data_setup.create_distro_tree(osmajor=u'Fedora21',
-                    distro_name=u'Fedora-21', variant=u'Server',
-                    arch=u'aarch64', lab_controllers=[self.lc])
+            distro_tree = data_setup.create_distro_tree(osmajor='Fedora21',
+                    distro_name='Fedora-21', variant='Server',
+                    arch='aarch64', lab_controllers=[self.lc])
         self.check_error('No available systems', [distro_tree],
                 pick='lab', lab=self.lc.fqdn)
         self.check_error('No available systems', [distro_tree])
@@ -100,15 +100,15 @@ class ReserveWorkflowHTTPTest(DatabaseTestCase):
         job_id = self.reserve([self.distro_tree_i386])
         with session.begin():
             first_task = Job.by_id(job_id).recipesets[0].recipes[0].tasks[0]
-            self.assertEqual(first_task.task.name, u'/distribution/check-install')
+            self.assertEqual(first_task.task.name, '/distribution/check-install')
 
     def test_reserve_time(self):
         job_id = self.reserve([self.distro_tree_i386], reserve_duration=345600)
         with session.begin():
             reserve_task = Job.by_id(job_id).recipesets[0].recipes[0].tasks[1]
-            self.assertEqual(reserve_task.task.name, u'/distribution/reservesys')
-            self.assertEqual(reserve_task.params[0].name, u'RESERVETIME')
-            self.assertEqual(reserve_task.params[0].value, u'345600')
+            self.assertEqual(reserve_task.task.name, '/distribution/reservesys')
+            self.assertEqual(reserve_task.params[0].name, 'RESERVETIME')
+            self.assertEqual(reserve_task.params[0].value, '345600')
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1284368
     def test_rejects_reserve_time_over_maximum(self):
@@ -121,40 +121,40 @@ class ReserveWorkflowHTTPTest(DatabaseTestCase):
         with session.begin():
             recipe = Job.by_id(job_id).recipesets[0].recipes[0]
             self.assertEqual(recipe.host_requires,
-                    u'<hostRequires><system_type value="Machine"/></hostRequires>')
+                    '<hostRequires><system_type value="Machine"/></hostRequires>')
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1144205
     def test_preserves_lab_requirement(self):
         job_id = self.reserve([self.distro_tree_i386], pick='lab', lab=self.lc.fqdn)
         with session.begin():
             job = Job.by_id(job_id)
-            self.check_whiteboard(job, u'any lab system')
+            self.check_whiteboard(job, 'any lab system')
             cloned_job_xml = lxml.etree.tostring(job.to_xml(clone=True), encoding=str)
             self.assertIn(
-                    u'<hostRequires><labcontroller op="=" value="%s"/>'
-                    u'<system_type op="=" value="Machine"/></hostRequires>'
+                    '<hostRequires><labcontroller op="=" value="%s"/>'
+                    '<system_type op="=" value="Machine"/></hostRequires>'
                     % self.lc.fqdn,
                     cloned_job_xml)
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1093226
     def test_can_reserve_manual_system(self):
         with session.begin():
-            manual_system = data_setup.create_system(arch=u'i386', shared=True,
+            manual_system = data_setup.create_system(arch='i386', shared=True,
                     status=SystemStatus.manual, lab_controller=self.lc)
         job_id = self.reserve([self.distro_tree_i386],
                 pick='fqdn', system=manual_system.fqdn)
         with session.begin():
             job = Job.by_id(job_id)
-            self.check_whiteboard(job, u'a specific system')
+            self.check_whiteboard(job, 'a specific system')
             cloned_job_xml = lxml.etree.tostring(job.to_xml(clone=True), encoding=str)
-            self.assertIn(u'<hostRequires force="%s"/>' % manual_system.fqdn,
+            self.assertIn('<hostRequires force="%s"/>' % manual_system.fqdn,
                     cloned_job_xml)
 
     def test_unsupported_lab_controllers(self):
         with session.begin():
             other_lc = data_setup.create_labcontroller()
             self.distro_tree_i386.lab_controller_assocs[:] = [LabControllerDistroTree(
-                    lab_controller=self.lc, url=u'http://whatever')]
+                    lab_controller=self.lc, url='http://whatever')]
         response = requests.get(
                 get_server_base() + 'reserveworkflow/unsupported-lab-controllers',
                 params={'distro_tree_id': self.distro_tree_i386.id})
@@ -170,26 +170,26 @@ class ReserveWorkflowHTTPTest(DatabaseTestCase):
 
     def test_distros(self):
         with session.begin():
-            osmajor = data_setup.unique_name(u'ReserveLinux%s')
-            system = data_setup.create_system(arch=u'i386', shared=True, lab_controller=self.lc)
+            osmajor = data_setup.unique_name('ReserveLinux%s')
+            system = data_setup.create_system(arch='i386', shared=True, lab_controller=self.lc)
             older, newer, other_arch = [
                 data_setup.create_distro_tree(osmajor=osmajor, arch=arch, lab_controllers=[self.lc],
-                                              distro_name=data_setup.unique_name(u'reserve%s')).distro
-                for arch in (u'i386', u'i386', u'ppc64')]
+                                              distro_name=data_setup.unique_name('reserve%s')).distro
+                for arch in ('i386', 'i386', 'ppc64')]
             for day, distro in enumerate([older, newer, other_arch], 1):
                 distro.date_created = datetime.datetime(2020, 1, day)
-            older.tags.append(u'RESERVE')
+            older.tags.append('RESERVE')
             not_in_lab = data_setup.create_distro_tree(osmajor=osmajor, lab_controllers=[],
-                distro_name=data_setup.unique_name(u'reserve%s')).distro
+                distro_name=data_setup.unique_name('reserve%s')).distro
         entries = self.get_entries('distros', osmajor=osmajor)
         self.assertEqual(entries, [{'id': distro.id, 'name': distro.name}
                                    for distro in (other_arch, newer, older)])
         self.assertNotIn(not_in_lab.name, [entry['name'] for entry in entries])
         for params, expected in [
-                ({'tag': u'RESERVE'}, [older.id]),
-                ({'tag': u''}, [other_arch.id, newer.id, older.id]),
+                ({'tag': 'RESERVE'}, [older.id]),
+                ({'tag': ''}, [other_arch.id, newer.id, older.id]),
                 ({'system': system.fqdn}, [newer.id, older.id]),
-                ({'system': u'nosuchsystem'}, []),
+                ({'system': 'nosuchsystem'}, []),
         ]:
             entries = self.get_entries('distros', osmajor=osmajor, **params)
             self.assertEqual([entry['id'] for entry in entries], expected, params)
@@ -197,17 +197,17 @@ class ReserveWorkflowHTTPTest(DatabaseTestCase):
 
     def test_distro_trees(self):
         with session.begin():
-            system = data_setup.create_system(arch=u'i386', shared=True, lab_controller=self.lc)
+            system = data_setup.create_system(arch='i386', shared=True, lab_controller=self.lc)
             for tree in (self.distro_tree_i386, self.distro_tree_x86_64):
                 tree.lab_controller_assocs[:] = [LabControllerDistroTree(
-                    lab_controller=self.lc, url=u'http://whatever')]
-            data_setup.create_distro_tree(variant=u'Server', arch=u'ppc64', distro=self.distro,
+                    lab_controller=self.lc, url='http://whatever')]
+            data_setup.create_distro_tree(variant='Server', arch='ppc64', distro=self.distro,
                                           lab_controllers=[])
         i386, x86_64 = [{'id': tree.id, 'name': str(tree)}
                         for tree in (self.distro_tree_i386, self.distro_tree_x86_64)]
         name = self.distro.name
         self.assertEqual(self.get_entries('distro-trees', distro=name), [i386, x86_64])
         self.assertEqual(self.get_entries('distro-trees', distro=name, system=system.fqdn), [i386])
-        self.assertEqual(self.get_entries('distro-trees', distro=name, system=u'nosuch'), [])
-        self.assertEqual(self.get_entries('distro-trees', distro=u'nosuch'), [])
+        self.assertEqual(self.get_entries('distro-trees', distro=name, system='nosuch'), [])
+        self.assertEqual(self.get_entries('distro-trees', distro='nosuch'), [])
         self.assertEqual(self.get_entries('distro-trees'), [])

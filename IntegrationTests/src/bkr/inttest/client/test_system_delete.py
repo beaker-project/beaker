@@ -13,8 +13,8 @@ class SystemDeleteTest(ClientTestCase):
 
     @with_transaction
     def setUp(self):
-        self.user = data_setup.create_user(password=u'asdf')
-        self.user2 = data_setup.create_user(password=u'qwerty')
+        self.user = data_setup.create_user(password='asdf')
+        self.user2 = data_setup.create_user(password='qwerty')
 
         self.system = data_setup.create_system(owner=self.user,
                 lab_controller=data_setup.create_labcontroller())
@@ -61,7 +61,7 @@ class SystemDeleteTest(ClientTestCase):
             self.assertTrue(e.stderr_output.find('with reservations') != -1)
 
     def test_cannot_delete_nonexistent_system(self):
-        fqdn = data_setup.unique_name(u'mysystem%s')
+        fqdn = data_setup.unique_name('mysystem%s')
         try:
             run_client(['bkr', 'system-delete', fqdn])
             self.fail('should raise')

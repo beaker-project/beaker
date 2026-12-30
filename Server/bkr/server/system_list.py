@@ -63,14 +63,14 @@ _SEARCH_FORM_FIELDS = {
 def _search_term(search):
     table = search.get('table')
     if table == 'Key/Value':
-        field = u'key.%s' % search.get('keyvalue')
+        field = 'key.%s' % search.get('keyvalue')
     elif table in _SEARCH_FORM_FIELDS:
         field = _SEARCH_FORM_FIELDS[table]
     else:
         return None
-    value = search.get('value', u'')
+    value = search.get('value', '')
     if field == 'cpu.hyper':
-        value = {'0': u'false', '1': u'true'}.get(value.strip(), value)
+        value = {'0': 'false', '1': 'true'}.get(value.strip(), value)
     return search_term(field, search.get('operation'), value)
 
 
@@ -94,7 +94,7 @@ def render_systems_grid(title, message=None, view_options=None, **template_vars)
         'grid_collection_type': 'Systems',
         'grid_view_type': 'SystemsView',
         'grid_view_options': options,
-        'grid_add_label': u'Add',
+        'grid_add_label': 'Add',
         'grid_add_view_type': 'SystemAddModal' if logged_in else 'null',
     }
     data.update(template_vars)

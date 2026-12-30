@@ -21,7 +21,7 @@ class UpdateOpenStackTrustTest(ClientTestCase):
         if not config.get('openstack.identity_api_url'):
             raise SkipTest('OpenStack Integration is not enabled')
         with session.begin():
-            self.password = u'asdf'
+            self.password = 'asdf'
             self.user = data_setup.create_user(password=self.password)
 
             self.client_config = create_client_config(username=self.user.user_name,

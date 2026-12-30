@@ -23,13 +23,13 @@ class SystemActionsHTTPTest(DatabaseTestCase):
     def setUp(self):
         with session.begin():
             self.system = data_setup.create_system(
-                    fqdn=data_setup.unique_name(u'ncc1701d%s'),
+                    fqdn=data_setup.unique_name('ncc1701d%s'),
                     lab_controller=data_setup.create_labcontroller())
-            self.system.lender = u'amd'
-            self.system.location = u'bne'
-            self.system.vendor = u'intel'
-            self.problem_reporter = data_setup.create_user(password=u'password',
-                    display_name=data_setup.unique_name(u'Crusher Lady%s'))
+            self.system.lender = 'amd'
+            self.system.location = 'bne'
+            self.system.vendor = 'intel'
+            self.problem_reporter = data_setup.create_user(password='password',
+                    display_name=data_setup.unique_name('Crusher Lady%s'))
         self.requests_session = requests.Session()
         requests_login(self.requests_session, self.problem_reporter.user_name,
                 'password')
@@ -74,11 +74,11 @@ class SystemActionsHTTPTest(DatabaseTestCase):
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=652334
     def test_system_activity_entry_is_correctly_truncated(self):
-        self.post_message('problem-reports', u'a' + u'\u044f' * 100)
+        self.post_message('problem-reports', 'a' + '\u044f' * 100)
 
     def test_reporter_and_system_cc_list_are_cced(self):
         with session.begin():
-            interested_party_email = data_setup.unique_name(u'%sinterestedparty1@example.invalid')
+            interested_party_email = data_setup.unique_name('%sinterestedparty1@example.invalid')
             self.system.cc = [interested_party_email]
         rcpts, raw_msg = self.post_and_capture_mail('problem-reports', 'I broke it')
         self.assertEqual(rcpts, [self.system.owner.email_address,

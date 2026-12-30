@@ -20,7 +20,7 @@ class TaskHTTPTest(DatabaseTestCase):
         super(TaskHTTPTest, self).setUp()
         with session.begin():
             self.my_task = data_setup.create_task()
-            self.normal_user = data_setup.create_user(password=u'secret')
+            self.normal_user = data_setup.create_user(password='secret')
 
     def test_task_update_disable_successful(self):
         req_sess = requests.Session()
@@ -94,9 +94,9 @@ class TaskUploadHTTPTest(DatabaseTestCase):
 
     def setUp(self):
         with session.begin():
-            self.user = data_setup.create_user(password=u'upload')
+            self.user = data_setup.create_user(password='upload')
         self.s = requests.Session()
-        requests_login(self.s, self.user.user_name, u'upload')
+        requests_login(self.s, self.user.user_name, 'upload')
 
     def upload(self, rpm, filename=None, http=None):
         content = pkg_resources.resource_string('bkr.inttest.server', 'task-rpms/' + rpm)
@@ -161,10 +161,10 @@ class TaskExecutedTasksHTTPTest(DatabaseTestCase):
     def setUp(self):
         with session.begin():
             self.task = data_setup.create_task()
-            self.old = self.create_recipe(u'BlueShoe9')
-            self.old.tasks[0].version = u'1.0-0'
-            self.new = self.create_recipe(u'BlueShoe10')
-            self.new.tasks[0].version = u'2.3-4'
+            self.old = self.create_recipe('BlueShoe9')
+            self.old.tasks[0].version = '1.0-0'
+            self.new = self.create_recipe('BlueShoe10')
+            self.new.tasks[0].version = '2.3-4'
             data_setup.create_job_for_recipes([data_setup.create_recipe()])
 
     def create_recipe(self, osmajor):
@@ -186,7 +186,7 @@ class TaskExecutedTasksHTTPTest(DatabaseTestCase):
 
     def test_filters(self):
         distro = self.old.distro_tree.distro.name
-        for q in (u'version:1.0-*', u'osmajor:BlueShoe9', u'distro:%s' % distro):
+        for q in ('version:1.0-*', 'osmajor:BlueShoe9', 'distro:%s' % distro):
             self.assertEqual([self.old.tasks[0].id], [entry['id'] for entry in self.get(q=q)], q)
 
     def test_includes_recipes_without_distro_tree(self):
@@ -246,7 +246,7 @@ class ExecutedTasksHTTPTest(DatabaseTestCase):
         self.assertEqual(both, self.get_ids(job_id='%s,%s' % tuple(job_ids)))
         self.assertEqual(both, self.get_ids(recipe_task_id=both))
         self.assertEqual(both[1:], self.get_ids(
-            job_id=job_ids, q=u'system:%s' % first.resource.fqdn))
+            job_id=job_ids, q='system:%s' % first.resource.fqdn))
         for name, value in (('task_id', first.tasks[0].task_id),
                             ('distro_id', first.distro_tree.distro.id),
                             ('distro_tree_id', first.distro_tree.id)):

@@ -39,7 +39,7 @@ class TestHelper(LabControllerTestCase):
     def check_console_log_registered(self):
         with session.begin():
             return LogRecipe.query.filter_by(parent=self.recipe,
-                    filename=u'console.log').count() == 1
+                    filename='console.log').count() == 1
 
     def check_cached_log_contents(self, expected):
         with open(self.cached_console_log, 'rb') as f:
@@ -48,7 +48,7 @@ class TestHelper(LabControllerTestCase):
     def check_console_log2_registered(self):
         with session.begin():
             return LogRecipe.query.filter_by(parent=self.recipe,
-                    filename=u'console-bmc.log').count() == 1
+                    filename='console-bmc.log').count() == 1
 
     def check_cached_log2_contents(self, expected):
         with open(self.cached_console_log_2, 'rb') as f:
@@ -125,7 +125,7 @@ class WatchdogConsoleLogTest(TestHelper):
         open(self.console_log, 'w').write(oops_line)
         wait_for_condition(self.check_console_log_registered)
         wait_for_condition(lambda: self.check_cached_log_contents(oops_line))
-        self.assert_panic_detected(u'Oops:')
+        self.assert_panic_detected('Oops:')
 
         # Now check our kill_time
         session.expire_all()
@@ -154,18 +154,18 @@ class WatchdogConsoleLogTest(TestHelper):
             f.write(junk + panic)
         wait_for_condition(self.check_console_log_registered)
         wait_for_condition(lambda: self.check_cached_log_contents(junk + panic))
-        self.assert_panic_detected(u'Kernel panic')
+        self.assert_panic_detected('Kernel panic')
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1457606
     def test_report_panic_with_nonascii_whiteboard(self):
         with session.begin():
-            self.recipe.recipeset.job.whiteboard = u'fat\u3000space'
+            self.recipe.recipeset.job.whiteboard = 'fat\u3000space'
         panic = 'Kernel panic - not syncing: Fatal exception in interrupt\n'
         with open(self.console_log, 'w') as f:
             f.write(panic)
         wait_for_condition(self.check_console_log_registered)
         wait_for_condition(lambda: self.check_cached_log_contents(panic))
-        self.assert_panic_detected(u'Kernel panic')
+        self.assert_panic_detected('Kernel panic')
 
     def test_incomplete_lines_not_buffered_forever(self):
         # The panic detection is only applied to complete lines (terminated 
@@ -182,7 +182,7 @@ class WatchdogConsoleLogTest(TestHelper):
             f.write(long_panic_line)
         wait_for_condition(self.check_console_log_registered)
         wait_for_condition(lambda: self.check_cached_log_contents(long_panic_line))
-        self.assert_panic_detected(u'Kernel panic')
+        self.assert_panic_detected('Kernel panic')
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1538906
     def test_detects_arm_Oops_successfully(self):
@@ -255,7 +255,7 @@ class WatchdogConsoleLogTest(TestHelper):
         # Step 3: beaker-transfer tranfers the logs and removes the local copies
         with session.begin():
             LogRecipe.query.filter_by(parent=self.recipe,
-                    filename=u'console.log').one().server = u'http://elsewhere'
+                    filename='console.log').one().server = 'http://elsewhere'
         os.remove(self.cached_console_log)
 
         # Step 4: beaker-watchdog tries to write more to the end of the console log
@@ -267,8 +267,8 @@ class WatchdogConsoleLogTest(TestHelper):
         self.assertTrue(not os.path.exists(self.cached_console_log))
         with session.begin():
             self.assertEqual(LogRecipe.query.filter_by(parent=self.recipe,
-                    filename=u'console.log').one().server,
-                    u'http://elsewhere')
+                    filename='console.log').one().server,
+                    'http://elsewhere')
 
     def test_control_characters_are_substituted(self):
         raw_line = 'Here is some badness: \x00\x07\x08\x7f.\n'
@@ -282,7 +282,7 @@ class WatchdogConsoleLogTest(TestHelper):
         # The characters we really care about are the box drawing ones used by 
         # Anaconda, but the bug actually affects a wide range of characters, so 
         # we test an assortment of ones that might appear.
-        line = u'┌───┤ Uničode röcks! аяяй 幸せ\n'.encode('utf8')
+        line = '┌───┤ Uničode röcks! аяяй 幸せ\n'.encode('utf8')
         open(self.console_log, 'wb').write(line)
         wait_for_condition(self.check_console_log_registered)
         wait_for_condition(lambda: self.check_cached_log_contents(line))
@@ -316,7 +316,7 @@ class WatchdogVirtConsoleLogTest(TestHelper):
     def test_handles_non_ascii_characters_in_openstack_console(self, test_get_console_log):
         # OpenStack converts any non-ASCII bytes to U+FFFD.
         # Hence this two-byte UTF-8 sequence for U+00AE becomes U+FFFD U+FFFD.
-        log_contents = u'Firmware for Intel\ufffd\ufffd Wireless 5150 A/G/N network adaptors\n'
+        log_contents = 'Firmware for Intel\ufffd\ufffd Wireless 5150 A/G/N network adaptors\n'
         test_get_console_log.return_value = log_contents
         self.monitor.run()
         self.assertTrue(self.check_console_log_registered())
@@ -403,7 +403,7 @@ class ExternalWatchdogScriptTest(LabControllerTestCase):
         # by which the watchdog timer should be extended.
         with session.begin():
             system = data_setup.create_system(lab_controller=self.get_lc(),
-                                              fqdn=u'watchdog.script.please.extend.600')
+                                              fqdn='watchdog.script.please.extend.600')
             job = data_setup.create_running_job(system=system)
             self.addCleanup(self.cleanup_job, job)
             recipe = job.recipesets[0].recipes[0]
@@ -415,7 +415,7 @@ class ExternalWatchdogScriptTest(LabControllerTestCase):
         # beaker-watchdog ignores its output and aborts the recipe.
         with session.begin():
             system = data_setup.create_system(lab_controller=self.get_lc(),
-                                              fqdn=u'watchdog.script.please.crash')
+                                              fqdn='watchdog.script.please.crash')
             job = data_setup.create_running_job(system=system)
             self.addCleanup(self.cleanup_job, job)
             recipe = job.recipesets[0].recipes[0]

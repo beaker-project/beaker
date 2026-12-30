@@ -67,7 +67,7 @@ class SystemAccessPolicyHTTPTest(DatabaseTestCase):
         with session.begin():
             user = data_setup.create_user(password='password')
         s = requests.Session()
-        requests_login(s, user=user.user_name, password=u'password')
+        requests_login(s, user=user.user_name, password='password')
         response = put_json(get_server_base() +
                 'systems/%s/access-policy' % self.system.fqdn,
                 session=s, data={'rules': []})
@@ -78,7 +78,7 @@ class SystemAccessPolicyHTTPTest(DatabaseTestCase):
             other_user = data_setup.create_user()
             other_group = data_setup.create_group()
         s = requests.Session()
-        requests_login(s, user=self.owner.user_name, password=u'theowner')
+        requests_login(s, user=self.owner.user_name, password='theowner')
         response = put_json(get_server_base() +
                 'systems/%s/access-policy' % self.system.fqdn, session=s,
                 data={'rules': [
@@ -109,17 +109,17 @@ class SystemAccessPolicyHTTPTest(DatabaseTestCase):
             self.assertEqual(self.policy.rules[3].permission,
                     SystemPermission.reserve)
             self.assertEqual(self.policy.rules[3].user, other_user)
-            self.assertEqual(self.system.activity[0].action, u'Added')
-            self.assertEqual(self.system.activity[0].field_name, u'Access Policy Rule')
+            self.assertEqual(self.system.activity[0].action, 'Added')
+            self.assertEqual(self.system.activity[0].field_name, 'Access Policy Rule')
             self.assertEqual(self.system.activity[0].new_value,
-                    u'User:%s:reserve' % other_user.user_name)
-            self.assertEqual(self.system.activity[1].action, u'Added')
-            self.assertEqual(self.system.activity[1].field_name, u'Access Policy Rule')
+                    'User:%s:reserve' % other_user.user_name)
+            self.assertEqual(self.system.activity[1].action, 'Added')
+            self.assertEqual(self.system.activity[1].field_name, 'Access Policy Rule')
             self.assertEqual(self.system.activity[1].new_value,
-                    u'Group:%s:control_system' % other_group.group_name)
-            self.assertEqual(self.system.activity[2].action, u'Removed')
-            self.assertEqual(self.system.activity[2].field_name, u'Access Policy Rule')
-            self.assertEqual(self.system.activity[2].old_value, u'Everybody::reserve')
+                    'Group:%s:control_system' % other_group.group_name)
+            self.assertEqual(self.system.activity[2].action, 'Removed')
+            self.assertEqual(self.system.activity[2].field_name, 'Access Policy Rule')
+            self.assertEqual(self.system.activity[2].old_value, 'Everybody::reserve')
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1497881
     def test_cannot_add_deleted_user_to_access_policy(self):
@@ -128,7 +128,7 @@ class SystemAccessPolicyHTTPTest(DatabaseTestCase):
             deleted_user.removed = datetime.datetime.utcnow()
             bad_rule = {'user': deleted_user.user_name, 'permission': 'edit'}
         s = requests.Session()
-        requests_login(s, user=self.owner.user_name, password=u'theowner')
+        requests_login(s, user=self.owner.user_name, password='theowner')
         # Two different APIs for manipulating access policy rules
         response = put_json(get_server_base() +
                 'systems/%s/access-policy' % self.system.fqdn, session=s,

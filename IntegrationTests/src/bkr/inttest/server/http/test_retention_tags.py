@@ -13,10 +13,10 @@ from bkr.server.model import RetentionTag, session
 class RetentionTagsHTTPTest(DatabaseTestCase):
 
     def setUp(self):
-        self.tag = data_setup.unique_name(u'tag%s')
+        self.tag = data_setup.unique_name('tag%s')
         with session.begin():
             session.add(RetentionTag(tag=self.tag, expire_in_days=7))
-            self.user = data_setup.create_user(password=u'notadmin')
+            self.user = data_setup.create_user(password='notadmin')
             self.original_default = RetentionTag.get_default().tag
         self.addCleanup(self.restore_default)
         self.url = get_server_base() + 'retention-tags'
@@ -28,7 +28,7 @@ class RetentionTagsHTTPTest(DatabaseTestCase):
             RetentionTag.by_tag(self.original_default).default = True
 
     def login_as_user(self):
-        login(self.s, user=self.user.user_name, password=u'notadmin')
+        login(self.s, user=self.user.user_name, password='notadmin')
 
     def get_from_db(self, tag):
         session.expire_all()
@@ -65,7 +65,7 @@ class RetentionTagsHTTPTest(DatabaseTestCase):
 
     def test_creates_retention_tag(self):
         login(self.s)
-        tag = data_setup.unique_name(u'new%s')
+        tag = data_setup.unique_name('new%s')
         response = post_json(self.url, session=self.s, data={'tag': tag})
         self.assertEqual(201, response.status_code, response.text)
         self.assertEqual({'tag': tag, 'default': False,
@@ -77,7 +77,7 @@ class RetentionTagsHTTPTest(DatabaseTestCase):
 
     def test_creates_default_retention_tag(self):
         login(self.s)
-        tag = data_setup.unique_name(u'new%s')
+        tag = data_setup.unique_name('new%s')
         response = post_json(self.url, session=self.s,
                              data={'tag': tag, 'default': True,
                                    'expire_in_days': 90, 'needs_product': True})
@@ -98,24 +98,24 @@ class RetentionTagsHTTPTest(DatabaseTestCase):
     def test_cannot_create_retention_tag_with_invalid_values(self):
         login(self.s)
         for data in [{'default': False},
-                     {'tag': u''},
-                     {'tag': u'bad name'},
-                     {'tag': u'x' * 21},
-                     {'tag': u'invalid', 'expire_in_days': -1},
-                     {'tag': u'invalid', 'expire_in_days': 2 ** 31},
-                     {'tag': u'invalid', 'expire_in_days': u'7'},
-                     {'tag': u'invalid', 'expire_in_days': True},
-                     {'tag': u'invalid', 'default': 1},
-                     {'tag': u'invalid', 'needs_product': u'yes'}]:
+                     {'tag': ''},
+                     {'tag': 'bad name'},
+                     {'tag': 'x' * 21},
+                     {'tag': 'invalid', 'expire_in_days': -1},
+                     {'tag': 'invalid', 'expire_in_days': 2 ** 31},
+                     {'tag': 'invalid', 'expire_in_days': '7'},
+                     {'tag': 'invalid', 'expire_in_days': True},
+                     {'tag': 'invalid', 'default': 1},
+                     {'tag': 'invalid', 'needs_product': 'yes'}]:
             response = post_json(self.url, session=self.s, data=data)
             self.assertEqual(400, response.status_code, data)
         with session.begin():
             self.assertEqual(
-                0, RetentionTag.query.filter_by(tag=u'invalid').count())
+                0, RetentionTag.query.filter_by(tag='invalid').count())
 
     def test_updates_retention_tag(self):
         login(self.s)
-        new_tag = data_setup.unique_name(u'renamed%s')
+        new_tag = data_setup.unique_name('renamed%s')
         response = patch_json(self.url + '/' + self.tag, session=self.s,
                               data={'tag': new_tag, 'expire_in_days': 14,
                                     'needs_product': True})
@@ -138,7 +138,7 @@ class RetentionTagsHTTPTest(DatabaseTestCase):
     def test_cannot_rename_onto_existing_retention_tag(self):
         login(self.s)
         response = patch_json(self.url + '/' + self.tag, session=self.s,
-                              data={'tag': u'scratch'})
+                              data={'tag': 'scratch'})
         self.assertEqual(400, response.status_code)
         self.assertEqual('Retention tag scratch already exists', response.text)
 
@@ -186,7 +186,7 @@ class RetentionTagsHTTPTest(DatabaseTestCase):
     def assert_cannot_write(self, status_code):
         url = self.url + '/' + self.tag
         self.assertEqual(status_code, post_json(
-            self.url, session=self.s, data={'tag': u'denied'}).status_code)
+            self.url, session=self.s, data={'tag': 'denied'}).status_code)
         self.assertEqual(status_code, patch_json(
             url, session=self.s, data={'expire_in_days': 1}).status_code)
         self.assertEqual(status_code, self.s.delete(url).status_code)

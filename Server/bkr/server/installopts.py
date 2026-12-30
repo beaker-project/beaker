@@ -47,16 +47,16 @@ def _unparse(d, quote=True):
         else:
             if isinstance(value, list):
                 for v in value:
-                    items.append(u'%s=%s' % (key, quoted_value(v)))
+                    items.append('%s=%s' % (key, quoted_value(v)))
             else:
-                items.append(u'%s=%s' % (key, quoted_value(value)))
+                items.append('%s=%s' % (key, quoted_value(value)))
 
-    return u' '.join(items)
+    return ' '.join(items)
 
 def _consolidate(base, other): # based on Cobbler's consolidate
     result = dict(base)
     for key, value in other.items():
-        if key.startswith(u'!'):
+        if key.startswith('!'):
             result.pop(key[1:], None)
         else:
             result[key] = value
@@ -118,6 +118,6 @@ class InstallOptions(object):
 
 def global_install_options():
     return InstallOptions.from_strings(
-            config.get('beaker.ks_meta', u''),
-            config.get('beaker.kernel_options', u''),
-            config.get('beaker.kernel_options_post', u''))
+            config.get('beaker.ks_meta', ''),
+            config.get('beaker.kernel_options', ''),
+            config.get('beaker.kernel_options_post', ''))

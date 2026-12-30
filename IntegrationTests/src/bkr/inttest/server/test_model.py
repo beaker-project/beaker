@@ -69,7 +69,7 @@ class ModelInitializationTest(DatabaseTestCase):
 
     def test_admin_user_owns_admin_group(self):
         admin_user = User.by_user_name(data_setup.ADMIN_USER)
-        admin_group = Group.by_name(u'admin')
+        admin_group = Group.by_name('admin')
         self.assertTrue(admin_group.has_owner(admin_user))
 
 class ActivityMixinTest(DatabaseTestCase):
@@ -102,9 +102,9 @@ class TestSystem(DatabaseTestCase):
 
     def test_create_system_params(self):
         owner = data_setup.create_user()
-        new_system = System(fqdn=u'test-fqdn', contact=u'test@email.com',
-                            location=u'Brisbane', model=u'Proliant', serial=u'4534534',
-                            vendor=u'Dell', type=SystemType.machine,
+        new_system = System(fqdn='test-fqdn', contact='test@email.com',
+                            location='Brisbane', model='Proliant', serial='4534534',
+                            vendor='Dell', type=SystemType.machine,
                             status=SystemStatus.automated,
                             lab_controller=data_setup.create_labcontroller(),
                             owner=owner)
@@ -141,7 +141,7 @@ class TestSystem(DatabaseTestCase):
         system.provisions[distro_tree.arch] = Provision(arch=distro_tree.arch,
                 kernel_options='console=ttyS0 ksdevice=eth0 vnc')
         opts = system.manual_provision_install_options(distro_tree).combined_with(
-                InstallOptions.from_strings('', u'ksdevice=eth1 !vnc', ''))
+                InstallOptions.from_strings('', 'ksdevice=eth1 !vnc', ''))
         # ksdevice should be overriden but console should be inherited
         # noverifyssl comes from server-test.cfg
         # serial comes from the osmajor
@@ -155,9 +155,9 @@ class TestSystem(DatabaseTestCase):
                                           lab_controller=data_setup.create_labcontroller())
         system.mark_broken(reason = "Attacked by cyborgs")
         session.flush()
-        system_activity = system.dyn_activity.filter(SystemActivity.field_name == u'Status').first()
-        self.assertEqual(system_activity.old_value, u'Automated')
-        self.assertEqual(system_activity.new_value, u'Broken')
+        system_activity = system.dyn_activity.filter(SystemActivity.field_name == 'Status').first()
+        self.assertEqual(system_activity.old_value, 'Automated')
+        self.assertEqual(system_activity.new_value, 'Broken')
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1037878
     def test_invalid_fqdn(self):
@@ -177,7 +177,7 @@ class TestSystem(DatabaseTestCase):
         system = data_setup.create_system()
         system.power = Power()
         try:
-            system.power.power_address = u''
+            system.power.power_address = ''
             self.fail('Must fail or die')
         except ValueError as e:
             self.assertIn('Power address is required', str(e))
@@ -196,7 +196,7 @@ class TestSystem(DatabaseTestCase):
         system = data_setup.create_system(status=SystemStatus.automated,
                                           lab_controller=data_setup.create_labcontroller())
         try:
-            system.status_reason = u'Currently is broken'
+            system.status_reason = 'Currently is broken'
             self.fail('Must fail or die')
         except ValueError as e:
             self.assertIn('Cannot set status reason when status is %s' % SystemStatus.automated,
@@ -205,16 +205,16 @@ class TestSystem(DatabaseTestCase):
     def test_distros(self):
         lc = data_setup.create_labcontroller()
         excluded_osmajor = OSMajor.lazy_create(
-                osmajor=data_setup.unique_name(u'osmajor_test_distros%s'))
-        tree_excluded = data_setup.create_distro_tree(arch=u'i386',
+                osmajor=data_setup.unique_name('osmajor_test_distros%s'))
+        tree_excluded = data_setup.create_distro_tree(arch='i386',
                 osmajor=excluded_osmajor.osmajor)
         included_osmajor = OSMajor.lazy_create(
-                osmajor=data_setup.unique_name(u'osmajor_test_distros%s'))
-        tree_not_in_lab = data_setup.create_distro_tree(arch=u'i386',
+                osmajor=data_setup.unique_name('osmajor_test_distros%s'))
+        tree_not_in_lab = data_setup.create_distro_tree(arch='i386',
                 osmajor=included_osmajor.osmajor, lab_controllers=[])
-        tree_in_lab = data_setup.create_distro_tree(arch=u'i386',
+        tree_in_lab = data_setup.create_distro_tree(arch='i386',
                 osmajor=included_osmajor.osmajor, lab_controllers=[lc])
-        system = data_setup.create_system(arch=u'i386', lab_controller=lc,
+        system = data_setup.create_system(arch='i386', lab_controller=lc,
                 exclude_osmajor=[excluded_osmajor])
         session.flush()
         distros = system.distros()
@@ -224,12 +224,12 @@ class TestSystem(DatabaseTestCase):
 
     def test_create_system_multi_arch(self):
         excluded_osmajor = OSMajor.lazy_create(
-            osmajor=data_setup.unique_name(u'osmajor_test_distros%s'))
-        tree_excluded_1 = data_setup.create_distro_tree(arch=u'i386',
+            osmajor=data_setup.unique_name('osmajor_test_distros%s'))
+        tree_excluded_1 = data_setup.create_distro_tree(arch='i386',
                                                         osmajor=excluded_osmajor.osmajor)
-        tree_excluded_2 = data_setup.create_distro_tree(arch=u'x86_64',
+        tree_excluded_2 = data_setup.create_distro_tree(arch='x86_64',
                                                         osmajor=excluded_osmajor.osmajor)
-        system = data_setup.create_system(arch=[u'i386', u'x86_64'],
+        system = data_setup.create_system(arch=['i386', 'x86_64'],
                                           exclude_osmajor=[excluded_osmajor])
         session.flush()
         distros = system.distros()
@@ -238,7 +238,7 @@ class TestSystem(DatabaseTestCase):
 
     def test_system_using_pool_access_policy(self):
         system1 = data_setup.create_system(shared=False)
-        pool = data_setup.create_system_pool(name=u'pool-1',
+        pool = data_setup.create_system_pool(name='pool-1',
                                              systems=[system1])
         pool_policy = pool.access_policy
         perm1 = SystemPermission.reserve
@@ -291,16 +291,16 @@ class TestSystemPool(DatabaseTestCase):
     def test_create_system_pool(self):
         system1 = data_setup.create_system()
         system2 = data_setup.create_system()
-        data_setup.create_system_pool(name=u'pool-1',
+        data_setup.create_system_pool(name='pool-1',
                                       systems=[system1, system2])
         session.flush()
-        pool = SystemPool.by_name(u'pool-1')
-        self.assertEqual(pool.name, u'pool-1')
+        pool = SystemPool.by_name('pool-1')
+        self.assertEqual(pool.name, 'pool-1')
         self.assertIn(system1, pool.systems)
         self.assertIn(system2, pool.systems)
 
         # invalid pool name should raise ValueError
-        self.assertRaises(ValueError, lambda: data_setup.create_system_pool(name=u'pool-1/'))
+        self.assertRaises(ValueError, lambda: data_setup.create_system_pool(name='pool-1/'))
 
     def test_system_pool_owner(self):
         user1 = data_setup.create_user()
@@ -322,7 +322,7 @@ class TestSystemPool(DatabaseTestCase):
         self.assertTrue(pool.has_owner(user1))
 
     def test_pool_permissions(self):
-        pool = data_setup.create_system_pool(name=u'pool-1')
+        pool = data_setup.create_system_pool(name='pool-1')
         pool_policy = pool.access_policy
         user1 = data_setup.create_user()
         other_user = data_setup.create_user()
@@ -337,7 +337,7 @@ class TestSystemPool(DatabaseTestCase):
 
     def test_system_pool_access_policy_deletion(self):
         system1 = data_setup.create_system()
-        pool = data_setup.create_system_pool(name=u'pool-1')
+        pool = data_setup.create_system_pool(name='pool-1')
         policy = pool.access_policy
         perm = SystemPermission.reserve
         user = data_setup.create_user()
@@ -429,13 +429,13 @@ class SystemFilterMethodsTest(DatabaseTestCase):
                           attached_to_disabled_lc])
 
     def test_compatible_with_distro_tree(self):
-        distro_tree = data_setup.create_distro_tree(arch=u'x86_64')
-        wrong_arch = data_setup.create_system(arch=u'i386')
-        osmajor_excluded = data_setup.create_system(arch=u'x86_64',
+        distro_tree = data_setup.create_distro_tree(arch='x86_64')
+        wrong_arch = data_setup.create_system(arch='i386')
+        osmajor_excluded = data_setup.create_system(arch='x86_64',
                 exclude_osmajor=[distro_tree.distro.osversion.osmajor])
-        osversion_excluded = data_setup.create_system(arch=u'x86_64',
+        osversion_excluded = data_setup.create_system(arch='x86_64',
                 exclude_osversion=[distro_tree.distro.osversion])
-        compatible = data_setup.create_system(arch=u'x86_64')
+        compatible = data_setup.create_system(arch='x86_64')
         self.check_hybrid(System.query,
                 lambda s: s.compatible_with_distro_tree(arch=distro_tree.arch,
                                                         osmajor=distro_tree.distro.osversion.osmajor.osmajor,
@@ -492,11 +492,11 @@ class TestSystemKeyValue(DatabaseTestCase):
 
     def test_removing_key_type_cascades_to_key_value(self):
         # https://bugzilla.redhat.com/show_bug.cgi?id=647566
-        string_key_type = Key(u'COLOUR', numeric=False)
-        int_key_type = Key(u'FAIRIES', numeric=True)
+        string_key_type = Key('COLOUR', numeric=False)
+        int_key_type = Key('FAIRIES', numeric=True)
         system = data_setup.create_system()
         system.key_values_string.append(
-                Key_Value_String(string_key_type, u'pretty pink'))
+                Key_Value_String(string_key_type, 'pretty pink'))
         system.key_values_int.append(Key_Value_Int(int_key_type, 9000))
         session.flush()
 
@@ -782,7 +782,7 @@ class TestBrokenSystemDetection(DatabaseTestCase):
 
     def abort_recipe(self, distro_tree=None, num_tasks=None, num_tasks_completed=None):
         if distro_tree is None:
-            distro_tree = data_setup.create_distro_tree(distro_tags=[u'RELEASED'])
+            distro_tree = data_setup.create_distro_tree(distro_tags=['RELEASED'])
         recipe = data_setup.create_recipe(num_tasks=num_tasks, distro_tree=distro_tree)
         job = data_setup.create_job_for_recipes([recipe])
         data_setup.mark_recipe_installing(recipe, system=self.system)
@@ -828,9 +828,9 @@ class TestBrokenSystemDetection(DatabaseTestCase):
         self.assertEqual(self.system.status, SystemStatus.broken)
         # then the owner comes along and marks it as fixed...
         self.system.status = SystemStatus.automated
-        self.system.activity.append(SystemActivity(service=u'WEBUI',
-                action=u'Changed', field_name=u'Status',
-                old_value=u'Broken',
+        self.system.activity.append(SystemActivity(service='WEBUI',
+                action='Changed', field_name='Status',
+                old_value='Broken',
                 new_value=str(self.system.status)))
         session.flush()
         time.sleep(1)
@@ -841,7 +841,7 @@ class TestBrokenSystemDetection(DatabaseTestCase):
         self.assertEqual(self.system.status, SystemStatus.broken) # now it is
 
     def test_counts_distinct_stable_distros(self):
-        first_distro_tree = data_setup.create_distro_tree(distro_tags=[u'RELEASED'])
+        first_distro_tree = data_setup.create_distro_tree(distro_tags=['RELEASED'])
         # two aborted recipes for the same distro shouldn't trigger it
         self.abort_recipe(distro_tree=first_distro_tree)
         self.abort_recipe(distro_tree=first_distro_tree)
@@ -949,17 +949,17 @@ class CommandActivityTest(DatabaseTestCase):
     @patch('bkr.server.model.inventory.metrics')
     def test_command_completion_metrics(self, mock_metrics):
         # set up a completed command
-        lc = data_setup.create_labcontroller(fqdn=u'whitehouse.gov')
-        system = data_setup.create_system(lab_controller=lc, arch=u'i386')
-        data_setup.configure_system_power(system, power_type=u'ilo')
-        command = system.action_power(action=u'on', service=u'testdata')
+        lc = data_setup.create_labcontroller(fqdn='whitehouse.gov')
+        system = data_setup.create_system(lab_controller=lc, arch='i386')
+        data_setup.configure_system_power(system, power_type='ilo')
+        command = system.action_power(action='on', service='testdata')
         session.flush()
         command.change_status(CommandStatus.completed)
         # set up a failed command
-        lc = data_setup.create_labcontroller(fqdn=u'borgen.dk')
-        system = data_setup.create_system(lab_controller=lc, arch=u'x86_64')
-        data_setup.configure_system_power(system, power_type=u'drac')
-        command = system.action_power(action=u'off', service=u'testdata')
+        lc = data_setup.create_labcontroller(fqdn='borgen.dk')
+        system = data_setup.create_system(lab_controller=lc, arch='x86_64')
+        data_setup.configure_system_power(system, power_type='drac')
+        command = system.action_power(action='off', service='testdata')
         session.flush()
         command.change_status(CommandStatus.failed)
         # check metrics
@@ -988,18 +988,18 @@ class TestJob(DatabaseTestCase):
         job = data_setup.create_job()
         session.flush()
         session.execute(JobCc.__table__.insert(values={'job_id': job.id,
-                'email_address': u'person@nowhere.example.com'}))
+                'email_address': 'person@nowhere.example.com'}))
         session.refresh(job)
         self.assertEqual(job.cc, ['person@nowhere.example.com'])
 
-        job.cc.append(u'korolev@nauk.su')
+        job.cc.append('korolev@nauk.su')
         session.flush()
         self.assertEqual(JobCc.query.filter_by(job_id=job.id).count(), 2)
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=784237
     def test_mail_exception_doesnt_prevent_status_update(self):
         job = data_setup.create_job()
-        job.cc.append(u'asdf')
+        job.cc.append('asdf')
         data_setup.mark_job_complete(job)
 
     def test_stopping_completed_job_doesnt_unreserve_system(self):
@@ -1029,10 +1029,10 @@ class TestJob(DatabaseTestCase):
 
     def test_create_inventory_job(self):
         lc = data_setup.create_labcontroller()
-        system = data_setup.create_system(arch=[u'i386', u'x86_64'])
+        system = data_setup.create_system(arch=['i386', 'x86_64'])
         system.lab_controller = lc
-        distro_tree1 = data_setup.create_distro_tree(osmajor=u'RedHatEnterpriseLinux6',
-                                                     distro_tags=[u'RELEASED'],
+        distro_tree1 = data_setup.create_distro_tree(osmajor='RedHatEnterpriseLinux6',
+                                                     distro_tags=['RELEASED'],
                                                      lab_controllers=[lc])
         session.flush()
         distro_tree = system.distro_tree_for_inventory()
@@ -1086,11 +1086,11 @@ class TestJob(DatabaseTestCase):
     def test_is_expired(self):
         job_already_deleted = data_setup.create_completed_job()
         job_already_deleted.deleted = datetime.datetime.utcnow()
-        expired_job = data_setup.create_completed_job(retention_tag=u'60days',
+        expired_job = data_setup.create_completed_job(retention_tag='60days',
                 finish_time=datetime.datetime.utcnow() - datetime.timedelta(days=61))
-        unexpired_job = data_setup.create_completed_job(retention_tag=u'60days',
+        unexpired_job = data_setup.create_completed_job(retention_tag='60days',
                 finish_time=datetime.datetime.utcnow() - datetime.timedelta(days=59))
-        archived_job = data_setup.create_completed_job(retention_tag=u'audit',
+        archived_job = data_setup.create_completed_job(retention_tag='audit',
                 product=data_setup.create_product(),
                 finish_time=datetime.datetime.utcnow() - datetime.timedelta(days=600))
 
@@ -1114,8 +1114,8 @@ class DistroTreeByFilterTest(DatabaseTestCase):
         session.commit()
 
     def test_arch(self):
-        excluded = data_setup.create_distro_tree(arch=u'x86_64')
-        included = data_setup.create_distro_tree(arch=u'i386')
+        excluded = data_setup.create_distro_tree(arch='x86_64')
+        included = data_setup.create_distro_tree(arch='i386')
         session.flush()
         distro_trees = DistroTree.by_filter("""
             <distroRequires>
@@ -1126,8 +1126,8 @@ class DistroTreeByFilterTest(DatabaseTestCase):
         self.assertTrue(included in distro_trees)
 
     def test_distro_family(self):
-        excluded = data_setup.create_distro_tree(osmajor=u'PinkFootLinux4')
-        included = data_setup.create_distro_tree(osmajor=u'OrangeArmLinux6')
+        excluded = data_setup.create_distro_tree(osmajor='PinkFootLinux4')
+        included = data_setup.create_distro_tree(osmajor='OrangeArmLinux6')
         session.flush()
         distro_trees = DistroTree.by_filter("""
             <distroRequires>
@@ -1139,9 +1139,9 @@ class DistroTreeByFilterTest(DatabaseTestCase):
 
     def test_distro_tag_equal(self):
         excluded = data_setup.create_distro_tree(
-                distro_tags=[u'INSTALLS', u'STABLE'])
+                distro_tags=['INSTALLS', 'STABLE'])
         included = data_setup.create_distro_tree(
-                distro_tags=[u'INSTALLS', u'STABLE', u'RELEASED'])
+                distro_tags=['INSTALLS', 'STABLE', 'RELEASED'])
         session.flush()
         distro_trees = DistroTree.by_filter("""
             <distroRequires>
@@ -1153,9 +1153,9 @@ class DistroTreeByFilterTest(DatabaseTestCase):
 
     def test_distro_tag_notequal(self):
         excluded = data_setup.create_distro_tree(
-                distro_tags=[u'INSTALLS', u'STABLE', u'RELEASED'])
+                distro_tags=['INSTALLS', 'STABLE', 'RELEASED'])
         included = data_setup.create_distro_tree(
-                distro_tags=[u'INSTALLS', u'STABLE'])
+                distro_tags=['INSTALLS', 'STABLE'])
         session.flush()
         distro_trees = DistroTree.by_filter("""
             <distroRequires>
@@ -1166,8 +1166,8 @@ class DistroTreeByFilterTest(DatabaseTestCase):
         self.assertTrue(included in distro_trees)
 
     def test_distro_variant(self):
-        excluded = data_setup.create_distro_tree(variant=u'Server')
-        included = data_setup.create_distro_tree(variant=u'ComputeNode')
+        excluded = data_setup.create_distro_tree(variant='Server')
+        included = data_setup.create_distro_tree(variant='ComputeNode')
         session.flush()
         distro_trees = DistroTree.by_filter("""
             <distroRequires>
@@ -1194,7 +1194,7 @@ class DistroTreeByFilterTest(DatabaseTestCase):
         included = data_setup.create_distro_tree()
         lc = data_setup.create_labcontroller()
         included.lab_controller_assocs.append(LabControllerDistroTree(
-                lab_controller=lc, url=u'http://notimportant'))
+                lab_controller=lc, url='http://notimportant'))
         session.flush()
         distro_trees = DistroTree.by_filter("""
             <distroRequires>
@@ -1210,7 +1210,7 @@ class DistroTreeByFilterTest(DatabaseTestCase):
         included = data_setup.create_distro_tree()
         lc = data_setup.create_labcontroller()
         excluded.lab_controller_assocs.append(LabControllerDistroTree(
-                lab_controller=lc, url=u'http://notimportant'))
+                lab_controller=lc, url='http://notimportant'))
         session.flush()
         distro_trees = DistroTree.by_filter("""
             <distroRequires>
@@ -1254,10 +1254,10 @@ class WatchdogTest(DatabaseTestCase):
         self.assertLess(hostrecipe.watchdog.kill_time, datetime.datetime.utcnow())
         self.assertGreater(guestrecipe.watchdog.kill_time, datetime.datetime.utcnow())
         session.flush()
-        active_watchdogs = Watchdog.by_status(status=u'active').all()
+        active_watchdogs = Watchdog.by_status(status='active').all()
         self.assertIn(hostrecipe.watchdog, active_watchdogs)
         self.assertIn(guestrecipe.watchdog, active_watchdogs)
-        expired_watchdogs = Watchdog.by_status(status=u'expired').all()
+        expired_watchdogs = Watchdog.by_status(status='expired').all()
         self.assertNotIn(hostrecipe.watchdog, expired_watchdogs)
         self.assertNotIn(guestrecipe.watchdog, expired_watchdogs)
 
@@ -1268,11 +1268,11 @@ class WatchdogTest(DatabaseTestCase):
         data_setup.mark_job_running(job)
         recipe.extend(-1)
         session.flush()
-        expired_watchdogs = Watchdog.by_status(status=u'expired').all()
+        expired_watchdogs = Watchdog.by_status(status='expired').all()
         self.assertIn(recipe.watchdog, expired_watchdogs)
         job._mark_dirty()
         session.flush()
-        expired_watchdogs = Watchdog.by_status(status=u'expired').all()
+        expired_watchdogs = Watchdog.by_status(status='expired').all()
         self.assertNotIn(recipe.watchdog, expired_watchdogs)
 
 
@@ -1287,10 +1287,10 @@ class DistroTreeTest(DatabaseTestCase):
         session.commit()
 
     def test_url_in_lab(self):
-        distro_tree = data_setup.create_distro_tree(arch=u'i386')
+        distro_tree = data_setup.create_distro_tree(arch='i386')
         distro_tree.lab_controller_assocs[:] = [
-            LabControllerDistroTree(lab_controller=self.lc, url=u'ftp://unimportant'),
-            LabControllerDistroTree(lab_controller=self.lc, url=u'nfs+iso://unimportant'),
+            LabControllerDistroTree(lab_controller=self.lc, url='ftp://unimportant'),
+            LabControllerDistroTree(lab_controller=self.lc, url='nfs+iso://unimportant'),
         ]
         other_lc = data_setup.create_labcontroller()
         session.flush()
@@ -1324,66 +1324,66 @@ class DistroTreeTest(DatabaseTestCase):
     def test_ksmeta_ks_keyword(self):
         # Test that the 'ks_keyword' variable when put in the ks_meta attribute
         # changes the name of the value used to specify the kickstart.
-        distro_rhel6 = data_setup.create_distro(osmajor=u'RedHatEnterpriseLinux6',
-                                                osminor=u'5')
+        distro_rhel6 = data_setup.create_distro(osmajor='RedHatEnterpriseLinux6',
+                                                osminor='5')
         rhel6_ppc64 = data_setup.create_distro_tree(distro=distro_rhel6,
-                                                    arch=u'ppc64')
+                                                    arch='ppc64')
         r1 = self.provision_distro_tree(rhel6_ppc64, ks_meta="ks_keyword=preseed/url")
         self.assertIn('preseed/url=http://', r1.installation.kernel_options)
         self.assertNotIn('ks=', r1.installation.kernel_options)
 
     def test_ks_option_for_older_systems(self):
-        distro_tree = data_setup.create_distro_tree(osmajor=u'CentOS7')
+        distro_tree = data_setup.create_distro_tree(osmajor='CentOS7')
         recipe = self.provision_distro_tree(distro_tree)
         self.assertIn('ks=', recipe.installation.kernel_options)
         self.assertNotIn('inst.ks=', recipe.installation.kernel_options)
 
     def test_inst_ks_option_for_newer_systems(self):
-        distro_tree = data_setup.create_distro_tree(osmajor=u'Fedora34')
+        distro_tree = data_setup.create_distro_tree(osmajor='Fedora34')
         recipe = self.provision_distro_tree(distro_tree)
         self.assertIn('inst.ks=', recipe.installation.kernel_options)
         self.assertFalse(re.search(r"(?<!inst\.)ks=", recipe.installation.kernel_options))
 
     def test_ksdevice_option_for_older_systems(self):
-        distro_tree = data_setup.create_distro_tree(osmajor=u'CentOS7')
+        distro_tree = data_setup.create_distro_tree(osmajor='CentOS7')
         recipe = self.provision_distro_tree(distro_tree)
         self.assertIn('ksdevice=bootif', recipe.installation.kernel_options)
 
     def test_no_ksdevice_option_for_newer_systems(self):
-        distro_tree = data_setup.create_distro_tree(osmajor=u'Fedora34')
+        distro_tree = data_setup.create_distro_tree(osmajor='Fedora34')
         recipe = self.provision_distro_tree(distro_tree)
         self.assertNotIn('ksdevice', recipe.installation.kernel_options)
 
     def test_custom_netbootloader(self):
 
         # ppc64, RHEL 6
-        distro_rhel6 = data_setup.create_distro(osmajor=u'RedHatEnterpriseLinux6',
-                                                osminor=u'5')
+        distro_rhel6 = data_setup.create_distro(osmajor='RedHatEnterpriseLinux6',
+                                                osminor='5')
         rhel6_ppc64 = data_setup.create_distro_tree(distro=distro_rhel6,
-                                                    arch=u'ppc64')
+                                                    arch='ppc64')
         r1 = self.provision_distro_tree(rhel6_ppc64)
         self.assertIn('netbootloader=yaboot', r1.installation.kernel_options)
 
         # ppc64, RHEL 7.0
-        distro_rhel7 = data_setup.create_distro(osmajor=u'RedHatEnterpriseLinux7',
-                                                osminor=u'0')
+        distro_rhel7 = data_setup.create_distro(osmajor='RedHatEnterpriseLinux7',
+                                                osminor='0')
         rhel7_ppc64 = data_setup.create_distro_tree(distro=distro_rhel7,
-                                                    arch=u'ppc64')
+                                                    arch='ppc64')
         r2 = self.provision_distro_tree(rhel7_ppc64)
         self.assertIn('netbootloader=yaboot', r2.installation.kernel_options)
 
         # ppc64, RHEL 7.1
-        distro_rhel71 = data_setup.create_distro(osmajor=u'RedHatEnterpriseLinux7',
-                                                 osminor=u'1')
+        distro_rhel71 = data_setup.create_distro(osmajor='RedHatEnterpriseLinux7',
+                                                 osminor='1')
         rhel71_ppc64 = data_setup.create_distro_tree(distro=distro_rhel71,
-                                                     arch=u'ppc64')
+                                                     arch='ppc64')
         r3 = self.provision_distro_tree(rhel71_ppc64)
         self.assertIn('netbootloader=boot/grub2/powerpc-ieee1275/core.elf',
                       r3.installation.kernel_options)
 
         # admin set distro option to override the default netbootloader
         distro_tree = data_setup.create_distro_tree(distro=data_setup.create_distro(),
-                                                    arch=u'x86_64',
+                                                    arch='x86_64',
                                                     osmajor_installopts_arch= \
                                                     {'kernel_options'
                                                      :'netbootloader=something/weird'})
@@ -1391,10 +1391,10 @@ class DistroTreeTest(DatabaseTestCase):
         self.assertIn('netbootloader=something/weird', r4.installation.kernel_options)
 
         # ppc64, Fedora 21
-        distro_f21 = data_setup.create_distro(osmajor=u'Fedora21',
-                                                osminor=u'0')
+        distro_f21 = data_setup.create_distro(osmajor='Fedora21',
+                                                osminor='0')
         f21_ppc64 = data_setup.create_distro_tree(distro=distro_f21,
-                                                    arch=u'ppc64')
+                                                    arch='ppc64')
         r5 = self.provision_distro_tree(f21_ppc64)
         self.assertIn('netbootloader=boot/grub2/powerpc-ieee1275/core.elf',
                       r5.installation.kernel_options)
@@ -1402,7 +1402,7 @@ class DistroTreeTest(DatabaseTestCase):
         # ppc64, Fedora 21, custom bootloader specified as kernel option
         r6 = data_setup.create_recipe(distro_tree=f21_ppc64)
         data_setup.create_job_for_recipes([r6])
-        r6.kernel_options = u'netbootloader=a/new/bootloader'
+        r6.kernel_options = 'netbootloader=a/new/bootloader'
         data_setup.mark_recipe_waiting(r6)
         self.assertIn('netbootloader=a/new/bootloader',
                       r6.installation.kernel_options)
@@ -1416,14 +1416,14 @@ class DistroTreeTest(DatabaseTestCase):
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1172472
     def test_leavebootorder_kernel_option_is_set_by_default_for_ppc(self):
-        distro_tree = data_setup.create_distro_tree(arch=u'ppc64')
+        distro_tree = data_setup.create_distro_tree(arch='ppc64')
         recipe = self.provision_distro_tree(distro_tree)
-        self.assertIn(u'inst.leavebootorder', recipe.installation.kernel_options.split())
+        self.assertIn('inst.leavebootorder', recipe.installation.kernel_options.split())
 
     def test_leavebootorder_kernel_option_has_no_prefix_for_older_distro(self):
-        distro_tree = data_setup.create_distro_tree(osmajor=u'CentOS7', arch=u'ppc64')
+        distro_tree = data_setup.create_distro_tree(osmajor='CentOS7', arch='ppc64')
         recipe = self.provision_distro_tree(distro_tree)
-        self.assertIn(u'leavebootorder', recipe.installation.kernel_options.split())
+        self.assertIn('leavebootorder', recipe.installation.kernel_options.split())
 
 class OSMajorTest(DatabaseTestCase):
 
@@ -1434,24 +1434,24 @@ class OSMajorTest(DatabaseTestCase):
         session.commit()
 
     def test_arches(self):
-        data_setup.create_distro_tree(osmajor=u'TestingTheArches6', arch=u'ia64')
-        data_setup.create_distro_tree(osmajor=u'TestingTheArches6', arch=u'ppc64')
+        data_setup.create_distro_tree(osmajor='TestingTheArches6', arch='ia64')
+        data_setup.create_distro_tree(osmajor='TestingTheArches6', arch='ppc64')
         session.flush()
-        arches = OSMajor.by_name(u'TestingTheArches6').arches()
+        arches = OSMajor.by_name('TestingTheArches6').arches()
         self.assertEqual(set(['ia64', 'ppc64']),
                 set(arch.arch for arch in arches))
 
     def test_install_options(self):
-        o = OSMajor.lazy_create(osmajor=u'BlueShoeLinux6')
-        ia64 = Arch.lazy_create(arch=u'ia64')
-        OSMajorInstallOptions(osmajor=o, arch=None, ks_meta=u'one=two')
-        OSMajorInstallOptions(osmajor=o, arch=ia64, kernel_options=u'serial')
+        o = OSMajor.lazy_create(osmajor='BlueShoeLinux6')
+        ia64 = Arch.lazy_create(arch='ia64')
+        OSMajorInstallOptions(osmajor=o, arch=None, ks_meta='one=two')
+        OSMajorInstallOptions(osmajor=o, arch=ia64, kernel_options='serial')
         session.flush()
         self.assertEqual(set(o.install_options_by_arch.keys()),
                 set([None, ia64]), o.install_options_by_arch)
-        self.assertEqual(o.install_options_by_arch[None].ks_meta, u'one=two')
+        self.assertEqual(o.install_options_by_arch[None].ks_meta, 'one=two')
         self.assertEqual(o.install_options_by_arch[ia64].kernel_options,
-                u'serial')
+                'serial')
 
 class UserTest(DatabaseTestCase):
 
@@ -1474,15 +1474,15 @@ class UserTest(DatabaseTestCase):
     # https://bugzilla.redhat.com/show_bug.cgi?id=1121748
     def test_ldap_lookups_are_exact(self):
         # ldap-data.ldif defines 'jgillard' but ' jgillard' should not exist.
-        self.assertEqual(User.by_user_name(u'jgillard').user_name, u'jgillard')
-        self.assertIsNone(User.by_user_name(u' jgillard'))
+        self.assertEqual(User.by_user_name('jgillard').user_name, 'jgillard')
+        self.assertIsNone(User.by_user_name(' jgillard'))
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1121748
     def test_rfc4518_whitespace_is_rejected_in_usernames(self):
-        self.assertRaises(ValueError, lambda: User(user_name=u'  leadingspace'))
-        self.assertRaises(ValueError, lambda: User(user_name=u'trailingspace  '))
-        self.assertRaises(ValueError, lambda: User(user_name=u'extra  space'))
-        self.assertRaises(ValueError, lambda: User(user_name=u'extra\t tab'))
+        self.assertRaises(ValueError, lambda: User(user_name='  leadingspace'))
+        self.assertRaises(ValueError, lambda: User(user_name='trailingspace  '))
+        self.assertRaises(ValueError, lambda: User(user_name='extra  space'))
+        self.assertRaises(ValueError, lambda: User(user_name='extra\t tab'))
 
     def test_user_relationships(self):
         # UserActivity is a tricky one because it has two foreign keys to
@@ -1490,13 +1490,13 @@ class UserTest(DatabaseTestCase):
         # correctly.
         user = data_setup.create_user()
         admin = data_setup.create_admin()
-        user.record_activity(user=admin, service=u'testdata', field=u'Submission delegate',
-                action=u'Added', new=u'asdf')
+        user.record_activity(user=admin, service='testdata', field='Submission delegate',
+                action='Added', new='asdf')
         session.flush()
         session.expire_all()
         activity = user.user_activity[0]
         self.assertIs(admin.activity[0], activity)
-        self.assertEqual(activity.field_name, u'Submission delegate')
+        self.assertEqual(activity.field_name, 'Submission delegate')
         self.assertEqual(activity.object, user)
         self.assertEqual(activity.user, admin)
 
@@ -1548,100 +1548,100 @@ class GroupTest(DatabaseTestCase):
         self.assertEqual(activity.new_value, new)
 
     def test_set_name(self):
-        orig_name = u'beakerdevs'
+        orig_name = 'beakerdevs'
         group = Group(group_name=orig_name,
-                      display_name=u'Beaker Developers')
+                      display_name='Beaker Developers')
         session.flush()
         self.assertFalse(group.is_protected_group())
         # Setting the same name is a no-op
-        group.set_name(None, u'TEST', orig_name)
+        group.set_name(None, 'TEST', orig_name)
         self.assertEqual(len(group.activity), 0)
         # Now check changing the name is properly recorded
-        new_name = u'beakerteam'
-        group.set_name(None, u'TEST', new_name)
+        new_name = 'beakerteam'
+        group.set_name(None, 'TEST', new_name)
         self.assertEqual(group.group_name, new_name)
-        self.assertEqual(group.display_name, u'Beaker Developers')
+        self.assertEqual(group.display_name, 'Beaker Developers')
         self.assertEqual(len(group.activity), 1)
-        self.check_activity(group.activity[0], None, u'TEST', u'Changed',
-                            u'Name', orig_name, new_name)
+        self.check_activity(group.activity[0], None, 'TEST', 'Changed',
+                            'Name', orig_name, new_name)
 
     def test_set_display_name(self):
-        orig_display_name = u'Beaker Developers'
-        group = Group(group_name=u'beakerdevs',
+        orig_display_name = 'Beaker Developers'
+        group = Group(group_name='beakerdevs',
                       display_name=orig_display_name)
         session.flush()
         # Setting the same name is a no-op
-        group.set_display_name(None, u'TEST', orig_display_name)
+        group.set_display_name(None, 'TEST', orig_display_name)
         self.assertEqual(len(group.activity), 0)
         # Now check changing the name is properly recorded
-        new_display_name = u'Beaker Team'
-        group.set_display_name(None, u'TEST', new_display_name)
-        self.assertEqual(group.group_name, u'beakerdevs')
+        new_display_name = 'Beaker Team'
+        group.set_display_name(None, 'TEST', new_display_name)
+        self.assertEqual(group.group_name, 'beakerdevs')
         self.assertEqual(group.display_name, new_display_name)
         self.assertEqual(len(group.activity), 1)
-        self.check_activity(group.activity[0], None, u'TEST', u'Changed',
-                            u'Display Name',
+        self.check_activity(group.activity[0], None, 'TEST', 'Changed',
+                            'Display Name',
                             orig_display_name, new_display_name)
 
     def test_cannot_rename_protected_groups(self):
         # The admin and lab_controller groups exist by default
-        groups = [Group.by_name(u'admin')]
-        groups.append(Group.by_name(u'lab_controller'))
+        groups = [Group.by_name('admin')]
+        groups.append(Group.by_name('lab_controller'))
         for group in groups:
             self.assertTrue(group.is_protected_group())
             orig_name = group.group_name
             orig_display_name = group.display_name
             # Can't change the real name
             self.assertRaises(BeakerException, group.set_name,
-                              None, u'TEST', u'bad_rename')
+                              None, 'TEST', 'bad_rename')
             self.assertEqual(group.group_name, orig_name)
             self.assertEqual(group.display_name, orig_display_name)
             # Can change just the display name
-            group.set_display_name(None, u'TEST', u'New display name')
+            group.set_display_name(None, 'TEST', 'New display name')
             self.assertEqual(group.group_name, orig_name)
-            self.assertEqual(group.display_name, u'New display name')
+            self.assertEqual(group.display_name, 'New display name')
 
 
     def test_populate_ldap_group(self):
-        group = Group(group_name=u'beakerdevs',
-                display_name=u'Beaker Developers',
+        group = Group(group_name='beakerdevs',
+                display_name='Beaker Developers',
                 membership_type=GroupMembershipType.ldap)
         session.add(group)
         session.flush()
         group.refresh_ldap_members()
         session.flush()
         session.expire_all()
-        self.assertEqual(group.users, [User.by_user_name(u'dcallagh')])
-        self.assertEqual(group.activity[0].action, u'Added')
-        self.assertEqual(group.activity[0].field_name, u'User')
+        self.assertEqual(group.users, [User.by_user_name('dcallagh')])
+        self.assertEqual(group.activity[0].action, 'Added')
+        self.assertEqual(group.activity[0].field_name, 'User')
         self.assertEqual(group.activity[0].old_value, None)
-        self.assertEqual(group.activity[0].new_value, u'dcallagh')
-        self.assertEqual(group.activity[0].service, u'LDAP')
+        self.assertEqual(group.activity[0].new_value, 'dcallagh')
+        self.assertEqual(group.activity[0].service, 'LDAP')
 
     def test_add_remove_ldap_members(self):
         # billybob will be removed, dcallagh will be added
-        group = Group(group_name=u'beakerdevs',
-                display_name=u'Beaker Developers',
+        group = Group(group_name='beakerdevs',
+                display_name='Beaker Developers',
                 membership_type=GroupMembershipType.ldap)
         session.add(group)
-        old_member = data_setup.create_user(user_name=u'billybob')
+        old_member = data_setup.create_user(user_name='billybob')
         group.add_member(old_member)
         session.flush()
         self.assertIn(old_member, group.users)
         group.refresh_ldap_members()
         session.flush()
         session.expire_all()
-        self.assertEqual(group.users, [User.by_user_name(u'dcallagh')])
-        self.assertEqual(group.activity[1].action, u'Removed')
-        self.assertEqual(group.activity[1].field_name, u'User')
-        self.assertEqual(group.activity[1].old_value, u'billybob')
+        self.assertEqual(group.users, [User.by_user_name('dcallagh')])
+        self.assertEqual(group.activity[1].action, 'Removed')
+        self.assertEqual(group.activity[1].field_name, 'User')
+        self.assertEqual(group.activity[1].old_value, 'billybob')
         self.assertEqual(group.activity[1].new_value, None)
-        self.assertEqual(group.activity[1].service, u'LDAP')
-        self.assertEqual(group.activity[2].action, u'Added')
-        self.assertEqual(group.activity[2].field_name, u'User')
+        self.assertEqual(group.activity[1].service, 'LDAP')
+        self.assertEqual(group.activity[2].action, 'Added')
+        self.assertEqual(group.activity[2].field_name, 'User')
         self.assertEqual(group.activity[2].old_value, None)
-        self.assertEqual(group.activity[2].new_value, u'dcallagh')
-        self.assertEqual(group.activity[2].service, u'LDAP')
+        self.assertEqual(group.activity[2].new_value, 'dcallagh')
+        self.assertEqual(group.activity[2].service, 'LDAP')
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1220610
     def test_add_or_remove_a_normal_group_members(self):
@@ -1697,10 +1697,10 @@ class TaskTypeTest(DatabaseTestCase):
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=816553
     def test_lazy_create_does_not_cause_duplicates(self):
-        first = TaskType.lazy_create(type=u'CookieMonster')
-        second = TaskType.lazy_create(type=u'CookieMonster')
+        first = TaskType.lazy_create(type='CookieMonster')
+        second = TaskType.lazy_create(type='CookieMonster')
         self.assertTrue(first is second)
-        self.assertEqual(TaskType.query.filter_by(type=u'CookieMonster').count(), 1)
+        self.assertEqual(TaskType.query.filter_by(type='CookieMonster').count(), 1)
 
 
 class RecipeSetTest(DatabaseTestCase):
@@ -1713,17 +1713,17 @@ class RecipeSetTest(DatabaseTestCase):
     def test_comments_in_xml(self):
         job = data_setup.create_completed_job()
         recipeset = job.recipesets[0]
-        commenter = data_setup.create_user(user_name=u'cpscott')
+        commenter = data_setup.create_user(user_name='cpscott')
         recipeset.comments.append(RecipeSetComment(user=commenter,
                 created=datetime.datetime(2015, 11, 13, 11, 54, 26),
-                comment=u'is free'))
+                comment='is free'))
         xml = lxml.etree.tostring(recipeset.to_xml(clone=False), encoding=str)
-        self.assertIn(u'<comments>'
-                u'<comment user="cpscott" created="2015-11-13 11:54:26">'
-                u'is free'
-                u'</comment>'
-                u'</comments>'
-                u'</recipeSet>',
+        self.assertIn('<comments>'
+                '<comment user="cpscott" created="2015-11-13 11:54:26">'
+                'is free'
+                '</comment>'
+                '</comments>'
+                '</recipeSet>',
                 xml)
 
 class RecipeTest(DatabaseTestCase):
@@ -1738,23 +1738,23 @@ class RecipeTest(DatabaseTestCase):
         dt = data_setup.create_distro_tree()
         lc = data_setup.create_labcontroller()
         systems = [
-            data_setup.create_system(fqdn=u'server.roles-to-xml', lab_controller=lc),
-            data_setup.create_system(fqdn=u'clientone.roles-to-xml', lab_controller=lc),
-            data_setup.create_system(fqdn=u'clienttwo.roles-to-xml', lab_controller=lc),
+            data_setup.create_system(fqdn='server.roles-to-xml', lab_controller=lc),
+            data_setup.create_system(fqdn='clientone.roles-to-xml', lab_controller=lc),
+            data_setup.create_system(fqdn='clienttwo.roles-to-xml', lab_controller=lc),
         ]
         job = data_setup.create_job_for_recipes([
-            data_setup.create_recipe(distro_tree=dt, role=u'SERVER'),
-            data_setup.create_recipe(distro_tree=dt, role=u'CLIENTONE'),
-            data_setup.create_recipe(distro_tree=dt, role=u'CLIENTTWO'),
+            data_setup.create_recipe(distro_tree=dt, role='SERVER'),
+            data_setup.create_recipe(distro_tree=dt, role='CLIENTONE'),
+            data_setup.create_recipe(distro_tree=dt, role='CLIENTTWO'),
         ])
         for i in range(3):
             data_setup.mark_recipe_running(job.recipesets[0].recipes[i], system=systems[i])
         xml = lxml.etree.tostring(job.recipesets[0].recipes[0].to_xml(clone=False), encoding=str)
-        self.assertTrue(u'<roles>'
-                u'<role value="CLIENTONE"><system value="clientone.roles-to-xml"/></role>'
-                u'<role value="CLIENTTWO"><system value="clienttwo.roles-to-xml"/></role>'
-                u'<role value="SERVER"><system value="server.roles-to-xml"/></role>'
-                u'</roles>' in xml, xml)
+        self.assertTrue('<roles>'
+                '<role value="CLIENTONE"><system value="clientone.roles-to-xml"/></role>'
+                '<role value="CLIENTTWO"><system value="clienttwo.roles-to-xml"/></role>'
+                '<role value="SERVER"><system value="server.roles-to-xml"/></role>'
+                '</roles>' in xml, xml)
 
     def test_installation_in_xml(self):
         recipe = data_setup.create_recipe()
@@ -1784,7 +1784,7 @@ class RecipeTest(DatabaseTestCase):
         system.status = SystemStatus.broken
         job = data_setup.create_job()
 
-        host_requires = u'<hostRequires force="{0}"/>'
+        host_requires = '<hostRequires force="{0}"/>'
         job.recipesets[0].recipes[0]._host_requires = host_requires.format(system.fqdn)
         xml = lxml.etree.tostring(job.recipesets[0].recipes[0].to_xml(clone=True), encoding=str)
         self.assertIn(host_requires.format(system.fqdn), xml)
@@ -1794,22 +1794,22 @@ class RecipeTest(DatabaseTestCase):
         system.status = SystemStatus.broken
         job = data_setup.create_job()
         recipe1 = data_setup.create_recipe(
-            task_list=[Task.by_name(u'/distribution/check-install')] * 2,
+            task_list=[Task.by_name('/distribution/check-install')] * 2,
             reservesys=True)
         recipe2 = data_setup.create_recipe(
-            task_list=[Task.by_name(u'/distribution/check-install')] * 2,
+            task_list=[Task.by_name('/distribution/check-install')] * 2,
             reservesys=True,
             reservesys_duration=3600)
         job = data_setup.create_job_for_recipes([recipe1, recipe2])
         xml = lxml.etree.tostring(job.recipesets[0].recipes[0].to_xml(clone=True), encoding=str)
-        reservation_string = u'<task name="/distribution/check-install" role="STANDALONE"/>' +  \
-                             u'<task name="/distribution/check-install" role="STANDALONE"/>' + \
-                             u'<reservesys duration="86400" when="always"/>'
+        reservation_string = '<task name="/distribution/check-install" role="STANDALONE"/>' +  \
+                             '<task name="/distribution/check-install" role="STANDALONE"/>' + \
+                             '<reservesys duration="86400" when="always"/>'
         self.assertIn(reservation_string, xml)
         xml = lxml.etree.tostring(job.recipesets[0].recipes[1].to_xml(clone=True), encoding=str)
-        reservation_string = u'<task name="/distribution/check-install" role="STANDALONE"/>' +  \
-                             u'<task name="/distribution/check-install" role="STANDALONE"/>' + \
-                             u'<reservesys duration="3600" when="always"/>'
+        reservation_string = '<task name="/distribution/check-install" role="STANDALONE"/>' +  \
+                             '<task name="/distribution/check-install" role="STANDALONE"/>' + \
+                             '<reservesys duration="3600" when="always"/>'
         self.assertIn(reservation_string, xml)
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1122659
@@ -1818,57 +1818,57 @@ class RecipeTest(DatabaseTestCase):
         recipe_empty_hr = data_setup.create_recipe()
         self.assertEqual(recipe_empty_hr._host_requires, None)
         self.assertEqual(recipe_empty_hr.host_requires,
-                u'<hostRequires><system_type value="Machine"/></hostRequires>')
+                '<hostRequires><system_type value="Machine"/></hostRequires>')
         # recipe with <hostRequires/> but not containing <system_type/>
         recipe_other_hr = data_setup.create_recipe()
-        recipe_other_hr.host_requires = u'<hostRequires><hostname value="blorp"/></hostRequires>'
+        recipe_other_hr.host_requires = '<hostRequires><hostname value="blorp"/></hostRequires>'
         self.assertEqual(recipe_other_hr.host_requires,
-                u'<hostRequires>'
-                    u'<hostname value="blorp"/>'
-                    u'<system_type value="Machine"/>'
-                u'</hostRequires>')
+                '<hostRequires>'
+                    '<hostname value="blorp"/>'
+                    '<system_type value="Machine"/>'
+                '</hostRequires>')
         # recipe with <hostRequires/> that already contains <system_type/>
         recipe_systemtype_hr = data_setup.create_recipe()
         recipe_systemtype_hr.host_requires = (
-                u'<hostRequires>'
-                    u'<hostname value="blorp"/>'
-                    u'<system_type value="Prototype"/>'
-                u'</hostRequires>')
+                '<hostRequires>'
+                    '<hostname value="blorp"/>'
+                    '<system_type value="Prototype"/>'
+                '</hostRequires>')
         self.assertEqual(recipe_systemtype_hr.host_requires,
-                u'<hostRequires>'
-                    u'<hostname value="blorp"/>'
-                    u'<system_type value="Prototype"/>'
-                u'</hostRequires>')
+                '<hostRequires>'
+                    '<hostname value="blorp"/>'
+                    '<system_type value="Prototype"/>'
+                '</hostRequires>')
         # https://bugzilla.redhat.com/show_bug.cgi?id=1302950
         # recipe with <hostRequires/> that already contains <system_type/>
         # nested inside another element
         recipe_systemtype_hr = data_setup.create_recipe()
         recipe_systemtype_hr.host_requires = (
-                u'<hostRequires>'
-                    u'<and>'
-                        u'<hostname value="blorp"/>'
-                        u'<system_type value="Prototype"/>'
-                    u'</and>'
-                u'</hostRequires>')
+                '<hostRequires>'
+                    '<and>'
+                        '<hostname value="blorp"/>'
+                        '<system_type value="Prototype"/>'
+                    '</and>'
+                '</hostRequires>')
         self.assertEqual(recipe_systemtype_hr.host_requires,
-                u'<hostRequires>'
-                    u'<and>'
-                        u'<hostname value="blorp"/>'
-                        u'<system_type value="Prototype"/>'
-                    u'</and>'
-                u'</hostRequires>')
+                '<hostRequires>'
+                    '<and>'
+                        '<hostname value="blorp"/>'
+                        '<system_type value="Prototype"/>'
+                    '</and>'
+                '</hostRequires>')
 
         # Make sure system_type is not added when
         # system/type is already defined in hostRequires
         recipe_system_type = data_setup.create_recipe()
         recipe_st_host_requires = (
-            u'<hostRequires>'
-            u'<and>'
-            u'<system>'
-            u'<type op="=" value="Resource"/>'
-            u'</system>'
-            u'</and>'
-            u'</hostRequires>'
+            '<hostRequires>'
+            '<and>'
+            '<system>'
+            '<type op="=" value="Resource"/>'
+            '</system>'
+            '</and>'
+            '</hostRequires>'
         )
         recipe_system_type.host_requires = recipe_st_host_requires
 
@@ -1889,7 +1889,7 @@ class RecipeTest(DatabaseTestCase):
     def test_logs_appear_in_results_xml(self):
         recipe = data_setup.create_recipe()
         data_setup.create_job_for_recipes([recipe])
-        recipe.logs = [LogRecipe(path=u'asdf', filename='log.txt')]
+        recipe.logs = [LogRecipe(path='asdf', filename='log.txt')]
         root = recipe.to_xml(clone=False)
         logs = root.findall('recipeSet/recipe/logs/log')
         self.assertEqual(logs[0].get('name'), 'asdf/log.txt')
@@ -1910,7 +1910,7 @@ class CheckDynamicVirtTest(DatabaseTestCase):
     def setUp(self):
         session.begin()
         self.user = data_setup.create_user()
-        self.user.openstack_trust_id = u'dummpy_openstack_trust_id_%s' % self.user
+        self.user.openstack_trust_id = 'dummpy_openstack_trust_id_%s' % self.user
 
     def tearDown(self):
         session.commit()
@@ -1925,7 +1925,7 @@ class CheckDynamicVirtTest(DatabaseTestCase):
 
     # Virtualisation checks added due to https://bugzilla.redhat.com/show_bug.cgi?id=902659
     def test_virt_precluded_guest_recipes(self):
-        for arch in [u"i386", u"x86_64"]:
+        for arch in ["i386", "x86_64"]:
             dt = data_setup.create_distro_tree(arch=arch)
             job = data_setup.create_job(num_guestrecipes=1, distro_tree=dt,
                     owner=self.user)
@@ -1933,7 +1933,7 @@ class CheckDynamicVirtTest(DatabaseTestCase):
             self.assertVirtPrecluded(recipe, "Guest recipe did not preclude virt")
 
     def test_virt_precluded_multihost(self):
-        for arch in [u"i386", u"x86_64"]:
+        for arch in ["i386", "x86_64"]:
             dt = data_setup.create_distro_tree(arch=arch)
             recipe1 = data_setup.create_recipe(dt)
             recipe2 = data_setup.create_recipe(dt)
@@ -1944,10 +1944,10 @@ class CheckDynamicVirtTest(DatabaseTestCase):
                                     "Multihost recipeset did not preclude virt")
 
     def test_virt_precluded_host_requires(self):
-        for arch in [u"i386", u"x86_64"]:
+        for arch in ["i386", "x86_64"]:
             dt = data_setup.create_distro_tree(arch=arch)
             recipe = data_setup.create_recipe(dt)
-            recipe.host_requires = u"""
+            recipe.host_requires = """
                 <hostRequires>
                     <system_type op="=" value="Prototype" />
                 </hostRequires>
@@ -1956,8 +1956,8 @@ class CheckDynamicVirtTest(DatabaseTestCase):
             self.assertVirtPrecluded(recipe, "Host requires did not preclude virt")
 
     def test_hypervisor_hostrequires_precludes_virt(self):
-        recipe = data_setup.create_recipe(arch=u'x86_64')
-        recipe.host_requires = u"""
+        recipe = data_setup.create_recipe(arch='x86_64')
+        recipe.host_requires = """
             <hostRequires>
                 <hypervisor value="" />
             </hostRequires>
@@ -1967,14 +1967,14 @@ class CheckDynamicVirtTest(DatabaseTestCase):
 
     # Additional virt check due to https://bugzilla.redhat.com/show_bug.cgi?id=907307
     def test_virt_possible_arch(self):
-        for arch in [u"i386", u"x86_64"]:
+        for arch in ["i386", "x86_64"]:
             dt = data_setup.create_distro_tree(arch=arch)
             recipe = data_setup.create_recipe(dt)
             data_setup.create_job_for_recipes([recipe], owner=self.user)
             self.assertVirtPossible(recipe, "virt precluded for %s" % arch)
 
     def test_virt_precluded_unsupported_arch(self):
-        for arch in [u"ppc", u"ppc64", u"s390", u"s390x"]:
+        for arch in ["ppc", "ppc64", "s390", "s390x"]:
             dt = data_setup.create_distro_tree(arch=arch)
             recipe = data_setup.create_recipe(dt)
             data_setup.create_job_for_recipes([recipe], owner=self.user)
@@ -1984,7 +1984,7 @@ class CheckDynamicVirtTest(DatabaseTestCase):
     # https://bugzilla.redhat.com/show_bug.cgi?id=1136144
     def test_hostRequires_force_precludes_virt(self):
         recipe = data_setup.create_recipe()
-        recipe.host_requires = u'<hostRequires force="somesystem.example.invalid"/>'
+        recipe.host_requires = '<hostRequires force="somesystem.example.invalid"/>'
         data_setup.create_job_for_recipes([recipe], owner=self.user)
         self.assertVirtPrecluded(recipe, 'force="" should preclude virt')
 
@@ -1994,7 +1994,7 @@ class CheckDynamicVirtTest(DatabaseTestCase):
         # iPXE can only deal with HTTP or FTP URLs
         recipe.installation.tree_url = 'nfs://my.custom.distro.test/os/'
         user = data_setup.create_user()
-        user.openstack_trust_id = u'dummpy_openstack_trust_id_%s' % user
+        user.openstack_trust_id = 'dummpy_openstack_trust_id_%s' % user
         data_setup.create_job_for_recipes([recipe], owner=user)
         self.assertVirtPrecluded(recipe, 'NFS is an invalid URL')
 
@@ -2030,36 +2030,36 @@ class MachineRecipeTest(DatabaseTestCase):
             recipes[i].queue()
         recipes[0].schedule()
         recipes[0].recipeset.job.update_status()
-        return {u'new': len(recipes)-4,  u'processed': 1, u'queued': 1,
-                u'scheduled': 1, u'waiting': 0, u'installing': 0,
-                u'running': 0, u'reserved': 0}
+        return {'new': len(recipes)-4,  'processed': 1, 'queued': 1,
+                'scheduled': 1, 'waiting': 0, 'installing': 0,
+                'running': 0, 'reserved': 0}
 
     def test_get_queue_stats(self):
-        expected_stats = {u'new': 0,  u'processed': 0, u'queued': 0,
-                          u'scheduled': 0, u'waiting': 0, u'running': 0,
-                          u'installing': 0, u'reserved': 0}
-        whiteboard = u'test_get_queue_stats'
+        expected_stats = {'new': 0,  'processed': 0, 'queued': 0,
+                          'scheduled': 0, 'waiting': 0, 'running': 0,
+                          'installing': 0, 'reserved': 0}
+        whiteboard = 'test_get_queue_stats'
         def _get_queue_stats():
             cls = MachineRecipe
             return cls.get_queue_stats(cls.query.filter(
                                        cls.whiteboard == whiteboard))
         # Add some recipes
         recipes = self._create_demo_recipes('x86_64', 5, whiteboard)
-        expected_stats[u'new'] = len(recipes)
+        expected_stats['new'] = len(recipes)
         self.assertEqual(_get_queue_stats(), expected_stats)
         # Advance recipe states
         expected_stats = self._advance_recipe_states(recipes)
         self.assertEqual(_get_queue_stats(), expected_stats)
 
     def test_get_queue_stats_by_arch(self):
-        expected_arches = u's390x x86_64 ppc'.split()
-        default_stats = {u'new': 0,  u'processed': 0, u'queued': 0,
-                         u'scheduled': 0, u'waiting': 0, u'installing': 0,
-                         u'running': 0, u'reserved':0}
+        expected_arches = 's390x x86_64 ppc'.split()
+        default_stats = {'new': 0,  'processed': 0, 'queued': 0,
+                         'scheduled': 0, 'waiting': 0, 'installing': 0,
+                         'running': 0, 'reserved':0}
 
         expected_stats = dict((arch, default_stats.copy())
                                      for arch in expected_arches)
-        whiteboard = u'test_get_queue_stats_by_arch'
+        whiteboard = 'test_get_queue_stats_by_arch'
         def _get_queue_stats():
             cls = MachineRecipe
             return cls.get_queue_stats_by_group(Arch.arch,
@@ -2071,16 +2071,16 @@ class MachineRecipeTest(DatabaseTestCase):
                 self.assertEqual(stats[arch], expected_stats[arch])
         # Add some recipes
         trees = []
-        s390x = self._create_demo_recipes(u's390x', 2, whiteboard)
-        expected_stats[u's390x'][u'new'] = len(s390x)
+        s390x = self._create_demo_recipes('s390x', 2, whiteboard)
+        expected_stats['s390x']['new'] = len(s390x)
         ppc = self._create_demo_recipes('ppc', 3, whiteboard)
-        expected_stats[u'ppc'][u'new'] = len(ppc)
+        expected_stats['ppc']['new'] = len(ppc)
         x86_64 = self._create_demo_recipes('x86_64', 5, whiteboard)
-        expected_stats[u'x86_64'][u'new'] = len(x86_64)
+        expected_stats['x86_64']['new'] = len(x86_64)
         # Check we get the expected answers
         _check_queue_stats(expected_stats)
         # Advance x86_64 recipe states
-        expected_stats[u'x86_64'] = self._advance_recipe_states(x86_64)
+        expected_stats['x86_64'] = self._advance_recipe_states(x86_64)
         # Check we get the expected answers
         _check_queue_stats(expected_stats)
 
@@ -2121,8 +2121,8 @@ class GuestRecipeTest(DatabaseTestCase):
     def test_locations(self):
         lc = data_setup.create_labcontroller()
         distro_tree = data_setup.create_distro_tree(lab_controllers=[lc],
-                urls=[u'nfs://something:/somewhere',
-                      u'http://something/somewhere'])
+                urls=['nfs://something:/somewhere',
+                      'http://something/somewhere'])
         job = data_setup.create_completed_job(distro_tree=distro_tree,
                 system=data_setup.create_system(lab_controller=lc),
                 num_guestrecipes=1)
@@ -2132,43 +2132,43 @@ class GuestRecipeTest(DatabaseTestCase):
         guestxml = guest_recipe.to_xml()
         self.assertEqual(
                 guestxml.find('recipeSet/recipe/guestrecipe').get('location'),
-                u'nfs://something:/somewhere')
+                'nfs://something:/somewhere')
         self.assertEqual(
                 guestxml.find('recipeSet/recipe/guestrecipe').get('nfs_location'),
-                u'nfs://something:/somewhere')
+                'nfs://something:/somewhere')
         self.assertEqual(
                 guestxml.find('recipeSet/recipe/guestrecipe').get('http_location'),
-                u'http://something/somewhere')
+                'http://something/somewhere')
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1410089
     def test_location_attribute_obeys_method(self):
         lc = data_setup.create_labcontroller()
         distro_tree = data_setup.create_distro_tree(lab_controllers=[lc],
-                urls=[u'nfs://something:/somewhere',
-                      u'http://something/somewhere',
-                      u'ftp://something/somewhere'])
+                urls=['nfs://something:/somewhere',
+                      'http://something/somewhere',
+                      'ftp://something/somewhere'])
         job = data_setup.create_completed_job(distro_tree=distro_tree,
                 system=data_setup.create_system(lab_controller=lc),
-                num_guestrecipes=1, ks_meta=u'method=ftp')
+                num_guestrecipes=1, ks_meta='method=ftp')
         guest_recipe = job.recipesets[0].recipes[0].guests[0]
         root = guest_recipe.to_xml(clone=False)
-        expected_location = u'ftp://something/somewhere'
+        expected_location = 'ftp://something/somewhere'
         location = root.find('recipeSet/recipe/guestrecipe').get('location')
         self.assertEqual(location, expected_location)
         # The point is that it must match the url command in the kickstart.
         self.assertEqual(
                 guest_recipe.installation.rendered_kickstart.kickstart.splitlines()[0],
-                u'url --url=%s' % expected_location)
+                'url --url=%s' % expected_location)
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1568238
     def test_location_for_pre_beaker_25_recipes(self):
         lc = data_setup.create_labcontroller()
         distro_tree = data_setup.create_distro_tree(lab_controllers=[lc],
-                urls=[u'nfs://something:/somewhere',
-                      u'http://something/somewhere',
-                      u'ftp://something/somewhere'])
+                urls=['nfs://something:/somewhere',
+                      'http://something/somewhere',
+                      'ftp://something/somewhere'])
         job = data_setup.create_completed_job(distro_tree=distro_tree,
-                lab_controller=lc, num_guestrecipes=1, ks_meta=u'method=ftp')
+                lab_controller=lc, num_guestrecipes=1, ks_meta='method=ftp')
         guest_recipe = job.recipesets[0].recipes[0].guests[0]
         # Guest recipes prior to Beaker 25 will have a recipe.installation row
         # but missing values for the newer columns.
@@ -2182,7 +2182,7 @@ class GuestRecipeTest(DatabaseTestCase):
         guest_recipe.installation.arch = None
 
         root = guest_recipe.to_xml(clone=False)
-        expected_location = u'ftp://something/somewhere'
+        expected_location = 'ftp://something/somewhere'
         location = root.find('recipeSet/recipe/guestrecipe').get('location')
         self.assertEqual(location, expected_location)
 
@@ -2190,7 +2190,7 @@ class GuestRecipeTest(DatabaseTestCase):
     def test_guestname(self):
         job_1 = data_setup.create_job(num_guestrecipes=1)
         guest_recipe_1 = job_1.recipesets[0].recipes[0].guests[0]
-        job_2 = data_setup.create_job(num_guestrecipes=1, guestname=u'blueguest')
+        job_2 = data_setup.create_job(num_guestrecipes=1, guestname='blueguest')
         guest_recipe_2 = job_2.recipesets[0].recipes[0].guests[0]
         session.flush()
 
@@ -2198,10 +2198,10 @@ class GuestRecipeTest(DatabaseTestCase):
         guestxml_2 = guest_recipe_2.to_xml()
         self.assertEqual(
                 guestxml_1.find('recipeSet/recipe/guestrecipe').get('guestname'),
-                u'')
+                '')
         self.assertEqual(
                 guestxml_2.find('recipeSet/recipe/guestrecipe').get('guestname'),
-                u'blueguest')
+                'blueguest')
 
 class MACAddressAllocationTest(DatabaseTestCase):
 
@@ -2309,7 +2309,7 @@ class LogRecipeTest(DatabaseTestCase):
         try:
             # This should raise 3 times and then just work
             model.base.ConditionalInsert = _raise_deadlock_exception(3)
-            lr1 = LogRecipe.lazy_create(path=u'/', filename=u'dummy.log',
+            lr1 = LogRecipe.lazy_create(path='/', filename='dummy.log',
                     recipe_id=self.recipe.id)
             self.assertEqual(_raise_counter, 3)
             self.assertTrue(lr1.id)
@@ -2317,7 +2317,7 @@ class LogRecipeTest(DatabaseTestCase):
             # We should have no deadlock exception now
             _raise_counter = 0
             model.base.ConditionalInsert = _raise_deadlock_exception(0)
-            lr2 = LogRecipe.lazy_create(path=u'/', filename=u'dummy2.log',
+            lr2 = LogRecipe.lazy_create(path='/', filename='dummy2.log',
                     recipe_id=self.recipe.id)
             self.assertEqual(_raise_counter, 0)
             self.assertTrue(lr2.id)
@@ -2326,7 +2326,7 @@ class LogRecipeTest(DatabaseTestCase):
             _raise_counter = 0
             model.base.ConditionalInsert = _raise_deadlock_exception(_max_valid_attempts + 1)
             try:
-                LogRecipe.lazy_create(path=u'/', filename=u'dummy3.log',
+                LogRecipe.lazy_create(path='/', filename='dummy3.log',
                         recipe_id=self.recipe.id)
                 self.fail('We should only allow %s attempts' % _max_valid_attempts)
             except OperationalError as e:
@@ -2347,16 +2347,16 @@ class LogRecipeTest(DatabaseTestCase):
             return conditional_insert(*args)
 
         with patch.object(model.base, 'ConditionalInsert', insert):
-            log = LogRecipe.lazy_create(path=u'/', filename=u'dummy.log',
+            log = LogRecipe.lazy_create(path='/', filename='dummy.log',
                     recipe_id=self.recipe.id)
         self.assertEqual(errors, [])
         self.assertTrue(log.id)
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=865265
     def test_path_is_normalized(self):
-        lr1 = LogRecipe.lazy_create(path=u'/', filename=u'dummy.log',
+        lr1 = LogRecipe.lazy_create(path='/', filename='dummy.log',
                 recipe_id=self.recipe.id)
-        lr2 = LogRecipe.lazy_create(path=u'', filename=u'dummy.log',
+        lr2 = LogRecipe.lazy_create(path='', filename='dummy.log',
                 recipe_id=self.recipe.id)
         self.assertTrue(lr1 is lr2, (lr1, lr2))
 
@@ -2371,10 +2371,10 @@ class TaskPackageTest(DatabaseTestCase):
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=816553
     def test_lazy_create_does_not_cause_duplicates(self):
-        first = TaskPackage.lazy_create(package=u'beaker')
-        second = TaskPackage.lazy_create(package=u'beaker')
+        first = TaskPackage.lazy_create(package='beaker')
+        second = TaskPackage.lazy_create(package='beaker')
         self.assertTrue(first is second)
-        self.assertEqual(TaskPackage.query.filter_by(package=u'beaker').count(), 1)
+        self.assertEqual(TaskPackage.query.filter_by(package='beaker').count(), 1)
 
 class DeviceClassTest(DatabaseTestCase):
 
@@ -2386,10 +2386,10 @@ class DeviceClassTest(DatabaseTestCase):
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=816553
     def test_lazy_create_does_not_cause_duplicates(self):
-        first = DeviceClass.lazy_create(device_class=u'washing_machine')
-        second = DeviceClass.lazy_create(device_class=u'washing_machine')
+        first = DeviceClass.lazy_create(device_class='washing_machine')
+        second = DeviceClass.lazy_create(device_class='washing_machine')
         self.assertTrue(first is second)
-        self.assertEqual(DeviceClass.query.filter_by(device_class=u'washing_machine').count(), 1)
+        self.assertEqual(DeviceClass.query.filter_by(device_class='washing_machine').count(), 1)
 
 class DeviceTest(DatabaseTestCase):
 
@@ -2401,12 +2401,12 @@ class DeviceTest(DatabaseTestCase):
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=816553
     def test_lazy_create_does_not_cause_duplicates(self):
-        device_class = DeviceClass.lazy_create(device_class=u'NETWORK')
+        device_class = DeviceClass.lazy_create(device_class='NETWORK')
         params = dict(device_class_id=device_class.id,
-                vendor_id=u'8086', device_id=u'1111',
-                subsys_vendor_id=u'8086', subsys_device_id=u'1111',
-                bus=u'pci', driver=u'e1000',
-                description=u'lol')
+                vendor_id='8086', device_id='1111',
+                subsys_vendor_id='8086', subsys_device_id='1111',
+                bus='pci', driver='e1000',
+                description='lol')
         first = Device.lazy_create(**params)
         second = Device.lazy_create(**params)
         self.assertTrue(first is second)
@@ -2439,17 +2439,17 @@ class TaskTest(DatabaseTestCase):
     # https://bugzilla.redhat.com/show_bug.cgi?id=915549
     def test_duplicate_task(self):
 
-        task = data_setup.create_task(name=u'Task1')
+        task = data_setup.create_task(name='Task1')
         session.flush()
         with self.assertRaises(IntegrityError):
-            data_setup.create_task(name=u'Task1')
+            data_setup.create_task(name='Task1')
             session.flush()
 
     def test_compatible_with_osmajor_obeys_excluded_releases(self):
-        rhel6 = OSMajor.lazy_create(osmajor=u'RedHatEnterpriseLinux6')
-        incompatible_task = data_setup.create_task(exclude_osmajors=[u'RedHatEnterpriseLinux6'])
+        rhel6 = OSMajor.lazy_create(osmajor='RedHatEnterpriseLinux6')
+        incompatible_task = data_setup.create_task(exclude_osmajors=['RedHatEnterpriseLinux6'])
         compatible_task = data_setup.create_task(exclude_osmajors=[
-                u'RedHatEnterpriseLinuxServer5', u'RedHatEnterpriseLinuxClient5'])
+                'RedHatEnterpriseLinuxServer5', 'RedHatEnterpriseLinuxClient5'])
         session.flush()
         filtered = Task.query.filter(Task.compatible_with_osmajor(rhel6)).all()
         self.assertNotIn(incompatible_task, filtered)
@@ -2457,10 +2457,10 @@ class TaskTest(DatabaseTestCase):
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=800455
     def test_compatible_with_osmajor_obeys_exclusive_releases(self):
-        rhel6 = OSMajor.lazy_create(osmajor=u'RedHatEnterpriseLinux6')
-        compatible_task = data_setup.create_task(exclusive_osmajors=[u'RedHatEnterpriseLinux6'])
+        rhel6 = OSMajor.lazy_create(osmajor='RedHatEnterpriseLinux6')
+        compatible_task = data_setup.create_task(exclusive_osmajors=['RedHatEnterpriseLinux6'])
         incompatible_task = data_setup.create_task(exclusive_osmajors=[
-                u'RedHatEnterpriseLinuxServer5', u'RedHatEnterpriseLinuxClient5'])
+                'RedHatEnterpriseLinuxServer5', 'RedHatEnterpriseLinuxClient5'])
         session.flush()
         filtered = Task.query.filter(Task.compatible_with_osmajor(rhel6)).all()
         self.assertIn(compatible_task, filtered)
@@ -2531,7 +2531,7 @@ class RecipeTaskTest(DatabaseTestCase):
 
     def setUp(self):
         session.begin()
-        recipe = data_setup.create_recipe(task_name=u'/distribution/check-install')
+        recipe = data_setup.create_recipe(task_name='/distribution/check-install')
         data_setup.create_job_for_recipes([recipe])
         data_setup.mark_recipe_running(recipe)
         self.recipetask = recipe.tasks[0]
@@ -2540,28 +2540,28 @@ class RecipeTaskTest(DatabaseTestCase):
         session.rollback()
 
     def test_version_in_xml(self):
-        self.recipetask.version = u'1.2-3'
+        self.recipetask.version = '1.2-3'
         root = self.recipetask.to_xml(clone=False)
-        self.assertEqual(root.get('version'), u'1.2-3')
+        self.assertEqual(root.get('version'), '1.2-3')
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1303023
     def test_results_in_xml(self):
-        self.recipetask.pass_(u'/start', 0, u'Install Started')
-        self.recipetask.fail(u'/', 0, u'(Fail)')
+        self.recipetask.pass_('/start', 0, 'Install Started')
+        self.recipetask.fail('/', 0, '(Fail)')
         root = self.recipetask.to_xml(clone=False)
         results = root.find('results').findall('result')
-        self.assertEqual(results[0].get('path'), u'/start')
-        self.assertEqual(results[0].get('score'), u'0')
-        self.assertEqual(results[0].get('result'), u'Pass')
-        self.assertEqual(results[0].text, u'Install Started')
-        self.assertEqual(results[1].get('path'), u'/')
-        self.assertEqual(results[1].get('score'), u'0')
-        self.assertEqual(results[1].get('result'), u'Fail')
-        self.assertEqual(results[1].text, u'(Fail)')
+        self.assertEqual(results[0].get('path'), '/start')
+        self.assertEqual(results[0].get('score'), '0')
+        self.assertEqual(results[0].get('result'), 'Pass')
+        self.assertEqual(results[0].text, 'Install Started')
+        self.assertEqual(results[1].get('path'), '/')
+        self.assertEqual(results[1].get('score'), '0')
+        self.assertEqual(results[1].get('result'), 'Fail')
+        self.assertEqual(results[1].text, '(Fail)')
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=915319
     def test_logs_appear_in_results_xml(self):
-        self.recipetask.logs.append(LogRecipeTask(path=u'asdf', filename=u'log.txt'))
+        self.recipetask.logs.append(LogRecipeTask(path='asdf', filename='log.txt'))
         root = self.recipetask.to_xml(clone=False)
         logs = root.find('logs').findall('log')
         self.assertEqual(logs[0].get('name'), 'asdf/log.txt')
@@ -2582,32 +2582,32 @@ class RecipeTaskResultTest(DatabaseTestCase):
         session.rollback()
 
     def test_display_label(self):
-        task = Task.by_name(u'/distribution/check-install')
+        task = Task.by_name('/distribution/check-install')
         rt = RecipeTask.from_task(task)
-        rtr = RecipeTaskResult(recipetask=rt, path=u'/distribution/check-install/Sysinfo')
-        self.assertEqual(rtr.display_label, u'Sysinfo')
-        rtr = RecipeTaskResult(recipetask=rt, path=u'/start')
-        self.assertEqual(rtr.display_label, u'/start')
-        rtr = RecipeTaskResult(recipetask=rt, path=u'/distribution/check-install')
-        self.assertEqual(rtr.display_label, u'./')
-        rtr = RecipeTaskResult(recipetask=rt, path=u'/distribution/check-install/')
-        self.assertEqual(rtr.display_label, u'./')
+        rtr = RecipeTaskResult(recipetask=rt, path='/distribution/check-install/Sysinfo')
+        self.assertEqual(rtr.display_label, 'Sysinfo')
+        rtr = RecipeTaskResult(recipetask=rt, path='/start')
+        self.assertEqual(rtr.display_label, '/start')
+        rtr = RecipeTaskResult(recipetask=rt, path='/distribution/check-install')
+        self.assertEqual(rtr.display_label, './')
+        rtr = RecipeTaskResult(recipetask=rt, path='/distribution/check-install/')
+        self.assertEqual(rtr.display_label, './')
         rtr = RecipeTaskResult(recipetask=rt, path=None)
-        self.assertEqual(rtr.display_label, u'./')
-        rtr = RecipeTaskResult(recipetask=rt, path=u'')
-        self.assertEqual(rtr.display_label, u'./')
-        rtr = RecipeTaskResult(recipetask=rt, path=u'/')
-        self.assertEqual(rtr.display_label, u'./')
+        self.assertEqual(rtr.display_label, './')
+        rtr = RecipeTaskResult(recipetask=rt, path='')
+        self.assertEqual(rtr.display_label, './')
+        rtr = RecipeTaskResult(recipetask=rt, path='/')
+        self.assertEqual(rtr.display_label, './')
         rtr = RecipeTaskResult(recipetask=rt, path=None, log='Cancelled it')
-        self.assertEqual(rtr.display_label, u'Cancelled it')
-        rtr = RecipeTaskResult(recipetask=rt, path=u'', log='Cancelled it')
-        self.assertEqual(rtr.display_label, u'Cancelled it')
-        rtr = RecipeTaskResult(recipetask=rt, path=u'/', log='Cancelled it')
-        self.assertEqual(rtr.display_label, u'Cancelled it')
+        self.assertEqual(rtr.display_label, 'Cancelled it')
+        rtr = RecipeTaskResult(recipetask=rt, path='', log='Cancelled it')
+        self.assertEqual(rtr.display_label, 'Cancelled it')
+        rtr = RecipeTaskResult(recipetask=rt, path='/', log='Cancelled it')
+        self.assertEqual(rtr.display_label, 'Cancelled it')
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1586049
     def test_coerces_string_for_score(self):
-        task = Task.by_name(u'/distribution/check-install')
+        task = Task.by_name('/distribution/check-install')
         rt = RecipeTask.from_task(task)
         rt.recipe_id = self.recipe.id
         rt._result(TaskResult.pass_, path='.', score='', summary='empty string')
@@ -2620,27 +2620,27 @@ class RecipeTaskResultTest(DatabaseTestCase):
         session.flush()
 
         session.refresh(rt)
-        expected = [(u'empty string', Decimal(0)),
-                    (u'numbered string', Decimal(123)),
-                    (u'path', Decimal(0)),
-                    (u'truncated', Decimal(9)),
-                    (u'invalid decimal', Decimal(9)),
-                    (u'negative', Decimal(-1)),
-                    (u'correct', Decimal(10)),
+        expected = [('empty string', Decimal(0)),
+                    ('numbered string', Decimal(123)),
+                    ('path', Decimal(0)),
+                    ('truncated', Decimal(9)),
+                    ('invalid decimal', Decimal(9)),
+                    ('negative', Decimal(-1)),
+                    ('correct', Decimal(10)),
         ]
         self.assertEqual(expected, [(x.log, x.score) for x in rt.results])
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1600281
     def test_caps_very_large_score(self):
-        self.recipe_task.pass_(path=u'/distribution/kernelinstall/Sysinfo', score='12345678900', summary=None)
+        self.recipe_task.pass_(path='/distribution/kernelinstall/Sysinfo', score='12345678900', summary=None)
         session.refresh(self.recipe_task)
         self.assertEqual(self.recipe_task.results[0].score, 9999999999)
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=915319
     def test_logs_appear_in_results_xml(self):
-        rtr_id = self.recipe_task.pass_(path=u'.', score=None, summary=None)
+        rtr_id = self.recipe_task.pass_(path='.', score=None, summary=None)
         rtr = RecipeTaskResult.query.get(rtr_id)
-        rtr.logs = [LogRecipeTaskResult(path=u'asdf', filename=u'log.txt')]
+        rtr.logs = [LogRecipeTaskResult(path='asdf', filename='log.txt')]
         root = rtr.to_xml(clone=False)
         logs = root.find('logs').findall('log')
         self.assertEqual(logs[0].get('name'), 'asdf/log.txt')
@@ -2655,62 +2655,62 @@ class TestSystemInventoryDistro(DatabaseTestCase):
     def setUp(self):
         with session.begin():
             self.lc = data_setup.create_labcontroller()
-            self.system1 = data_setup.create_system(arch=[u'i386', u'x86_64'])
+            self.system1 = data_setup.create_system(arch=['i386', 'x86_64'])
             self.system1.lab_controller = self.lc
-            self.system2 = data_setup.create_system(arch=[u'i386'])
+            self.system2 = data_setup.create_system(arch=['i386'])
             self.system2.lab_controller = self.lc
-            self.system3 = data_setup.create_system(arch=[u'ppc64', u'ppc64le'])
+            self.system3 = data_setup.create_system(arch=['ppc64', 'ppc64le'])
             self.system3.lab_controller = self.lc
-            self.system4 = data_setup.create_system(arch=[u'ppc64le'])
+            self.system4 = data_setup.create_system(arch=['ppc64le'])
             self.system4.lab_controller = self.lc
-            self.system5 = data_setup.create_system(arch=[u's390', u's390x'])
+            self.system5 = data_setup.create_system(arch=['s390', 's390x'])
             self.system5.lab_controller = self.lc
-            self.system6 = data_setup.create_system(arch=[u's390'])
+            self.system6 = data_setup.create_system(arch=['s390'])
             self.system6.lab_controller = self.lc
-            self.system7 = data_setup.create_system(arch=[u'aarch64'])
+            self.system7 = data_setup.create_system(arch=['aarch64'])
             self.system7.lab_controller = self.lc
-            self.distro_tree1 = data_setup.create_distro_tree(osmajor=u'RedHatEnterpriseLinux6',
-                                                              distro_tags=[u'RELEASED'],
+            self.distro_tree1 = data_setup.create_distro_tree(osmajor='RedHatEnterpriseLinux6',
+                                                              distro_tags=['RELEASED'],
                                                               lab_controllers=[self.lc])
-            self.distro_tree2 = data_setup.create_distro_tree(osmajor=u'RedHatEnterpriseLinux6',
-                                                              arch=u'x86_64',
-                                                              distro_tags=[u'RELEASED'],
+            self.distro_tree2 = data_setup.create_distro_tree(osmajor='RedHatEnterpriseLinux6',
+                                                              arch='x86_64',
+                                                              distro_tags=['RELEASED'],
                                                               lab_controllers=[self.lc])
-            self.distro_tree3 = data_setup.create_distro_tree(osmajor=u'RedHatEnterpriseLinux7',
-                                                              arch=u'ppc64',
-                                                              distro_tags=[u'RELEASED'],
+            self.distro_tree3 = data_setup.create_distro_tree(osmajor='RedHatEnterpriseLinux7',
+                                                              arch='ppc64',
+                                                              distro_tags=['RELEASED'],
                                                               lab_controllers=[self.lc])
-            self.distro_tree4 = data_setup.create_distro_tree(osmajor=u'RedHatEnterpriseLinux7',
-                                                              arch=u'ppc64le',
-                                                              distro_tags=[u'RELEASED'],
+            self.distro_tree4 = data_setup.create_distro_tree(osmajor='RedHatEnterpriseLinux7',
+                                                              arch='ppc64le',
+                                                              distro_tags=['RELEASED'],
                                                               lab_controllers=[self.lc])
-            self.distro_tree5 = data_setup.create_distro_tree(osmajor=u'RedHatEnterpriseLinux6',
-                                                              arch=u's390x',
-                                                              distro_tags=[u'RELEASED'],
+            self.distro_tree5 = data_setup.create_distro_tree(osmajor='RedHatEnterpriseLinux6',
+                                                              arch='s390x',
+                                                              distro_tags=['RELEASED'],
                                                               lab_controllers=[self.lc])
-            self.distro_tree6 = data_setup.create_distro_tree(osmajor=u'RedHatEnterpriseLinux6',
-                                                              arch=u's390',
-                                                              distro_tags=[u'RELEASED'],
+            self.distro_tree6 = data_setup.create_distro_tree(osmajor='RedHatEnterpriseLinux6',
+                                                              arch='s390',
+                                                              distro_tags=['RELEASED'],
                                                               lab_controllers=[self.lc])
-            self.distro_tree7 = data_setup.create_distro_tree(osmajor=u'RedHatEnterpriseLinux7',
-                                                              arch=u'aarch64',
+            self.distro_tree7 = data_setup.create_distro_tree(osmajor='RedHatEnterpriseLinux7',
+                                                              arch='aarch64',
                                                               lab_controllers=[self.lc])
 
             # setup a system in a different LC with only a Fedora distro
             self.lc1 = data_setup.create_labcontroller()
-            self.system8 = data_setup.create_system(arch=[u'i386', u'x86_64'])
+            self.system8 = data_setup.create_system(arch=['i386', 'x86_64'])
             self.system8.lab_controller = self.lc1
-            self.distro_tree8 = data_setup.create_distro_tree(osmajor=u'Fedora22',
-                                                              arch=u'i386',
-                                                              distro_tags=[u'RELEASED'],
+            self.distro_tree8 = data_setup.create_distro_tree(osmajor='Fedora22',
+                                                              arch='i386',
+                                                              distro_tags=['RELEASED'],
                                                               lab_controllers=[self.lc1])
             # setup a system in a different LC with a unknown distro
             self.lc2 = data_setup.create_labcontroller()
-            self.system9 = data_setup.create_system(arch=[u'i386', u'x86_64'])
+            self.system9 = data_setup.create_system(arch=['i386', 'x86_64'])
             self.system9.lab_controller = self.lc2
-            self.distro_tree9 = data_setup.create_distro_tree(osmajor=u'MyDistro',
-                                                              arch=u'x86_64',
-                                                              distro_tags=[u'RELEASED'],
+            self.distro_tree9 = data_setup.create_distro_tree(osmajor='MyDistro',
+                                                              arch='x86_64',
+                                                              distro_tags=['RELEASED'],
                                                               lab_controllers=[self.lc2])
 
     def test_select_inventory_distro_tree_released(self):

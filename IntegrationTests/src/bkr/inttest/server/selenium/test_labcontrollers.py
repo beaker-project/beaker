@@ -32,23 +32,23 @@ class LabControllerCreateTest(WebDriverTestCase):
 
     def test_lab_controller_add(self):
         b = self.browser
-        lc_name = data_setup.unique_name(u'lc%s.com')
-        lc_email = data_setup.unique_name(u'me@my%s.com')
-        lc_username = data_setup.unique_name(u'operator%s')
+        lc_name = data_setup.unique_name('lc%s.com')
+        lc_email = data_setup.unique_name('me@my%s.com')
+        lc_username = data_setup.unique_name('operator%s')
         self._add_lc(lc_name, lc_email, lc_username)
         b.find_element_by_xpath('//li[contains(., "%s")]' % lc_name)
 
         # check activity
         with session.begin():
             lc = LabController.by_name(lc_name)
-            self.assertEqual(lc.activity[0].field_name, u'Disabled')
-            self.assertEqual(lc.activity[0].action, u'Changed')
-            self.assertEqual(lc.activity[0].new_value, u'False')
-            self.assertEqual(lc.activity[1].field_name, u'User')
-            self.assertEqual(lc.activity[1].action, u'Changed')
+            self.assertEqual(lc.activity[0].field_name, 'Disabled')
+            self.assertEqual(lc.activity[0].action, 'Changed')
+            self.assertEqual(lc.activity[0].new_value, 'False')
+            self.assertEqual(lc.activity[1].field_name, 'User')
+            self.assertEqual(lc.activity[1].action, 'Changed')
             self.assertEqual(lc.activity[1].new_value, lc_username)
-            self.assertEqual(lc.activity[2].field_name, u'FQDN')
-            self.assertEqual(lc.activity[2].action, u'Changed')
+            self.assertEqual(lc.activity[2].field_name, 'FQDN')
+            self.assertEqual(lc.activity[2].action, 'Changed')
             self.assertEqual(lc.activity[2].new_value, lc_name)
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=998374
@@ -154,38 +154,38 @@ class LabControllerViewTest(WebDriverTestCase):
             self.assertEqual(sys.status, SystemStatus.broken)
 
             # check lc activity
-            self.assertEqual(self.lc.activity[0].field_name, u'Removed')
-            self.assertEqual(self.lc.activity[0].action, u'Changed')
-            self.assertEqual(self.lc.activity[0].new_value, u'True')
-            self.assertEqual(self.lc.activity[1].field_name, u'Disabled')
-            self.assertEqual(self.lc.activity[1].action, u'Changed')
-            self.assertEqual(self.lc.activity[1].new_value, u'True')
+            self.assertEqual(self.lc.activity[0].field_name, 'Removed')
+            self.assertEqual(self.lc.activity[0].action, 'Changed')
+            self.assertEqual(self.lc.activity[0].new_value, 'True')
+            self.assertEqual(self.lc.activity[1].field_name, 'Disabled')
+            self.assertEqual(self.lc.activity[1].action, 'Changed')
+            self.assertEqual(self.lc.activity[1].new_value, 'True')
 
             # check system activity
-            self.assertEqual(sys.activity[0].field_name, u'Lab Controller')
-            self.assertEqual(sys.activity[0].action, u'Changed')
+            self.assertEqual(sys.activity[0].field_name, 'Lab Controller')
+            self.assertEqual(sys.activity[0].action, 'Changed')
             self.assertEqual(sys.activity[0].new_value, None)
 
             # Check that queued commands are aborted when lab controller removed
             # https://bugzilla.redhat.com/show_bug.cgi?id=1362371
-            self.assertEqual(sys.activity[1].field_name, u'Power')
-            self.assertEqual(sys.activity[1].action, u'clear_logs')
-            self.assertEqual(sys.activity[1].new_value, u'Aborted: System disassociated from lab controller')
+            self.assertEqual(sys.activity[1].field_name, 'Power')
+            self.assertEqual(sys.activity[1].action, 'clear_logs')
+            self.assertEqual(sys.activity[1].new_value, 'Aborted: System disassociated from lab controller')
 
-            self.assertEqual(sys.activity[2].field_name, u'Power')
-            self.assertEqual(sys.activity[2].action, u'configure_netboot')
-            self.assertEqual(sys.activity[2].new_value, u'Aborted: System disassociated from lab controller')
+            self.assertEqual(sys.activity[2].field_name, 'Power')
+            self.assertEqual(sys.activity[2].action, 'configure_netboot')
+            self.assertEqual(sys.activity[2].new_value, 'Aborted: System disassociated from lab controller')
 
-            self.assertEqual(sys.activity[3].field_name, u'Power')
-            self.assertEqual(sys.activity[3].action, u'off')
-            self.assertEqual(sys.activity[3].new_value, u'Aborted: System disassociated from lab controller')
+            self.assertEqual(sys.activity[3].field_name, 'Power')
+            self.assertEqual(sys.activity[3].action, 'off')
+            self.assertEqual(sys.activity[3].new_value, 'Aborted: System disassociated from lab controller')
 
-            self.assertEqual(sys.activity[4].field_name, u'Power')
-            self.assertEqual(sys.activity[4].action, u'on')
-            self.assertEqual(sys.activity[4].new_value, u'Aborted: System disassociated from lab controller')
+            self.assertEqual(sys.activity[4].field_name, 'Power')
+            self.assertEqual(sys.activity[4].action, 'on')
+            self.assertEqual(sys.activity[4].new_value, 'Aborted: System disassociated from lab controller')
 
-            self.assertEqual(sys.activity[5].field_name, u'Status')
-            self.assertEqual(sys.activity[5].action, u'Changed')
+            self.assertEqual(sys.activity[5].field_name, 'Status')
+            self.assertEqual(sys.activity[5].action, 'Changed')
             self.assertEqual(sys.activity[5].new_value, 'Broken')
 
             # check that the status duration reflects the new system status
@@ -195,8 +195,8 @@ class LabControllerViewTest(WebDriverTestCase):
             self.assertEqual(job.status, TaskStatus.cancelled)
             # check distro tree activity
             self.assertEqual(distro_tree.activity[0].field_name,
-                              u'lab_controller_assocs')
-            self.assertEqual(distro_tree.activity[0].action, u'Removed')
+                              'lab_controller_assocs')
+            self.assertEqual(distro_tree.activity[0].action, 'Removed')
 
     def test_remove_and_restore(self):
         with session.begin():

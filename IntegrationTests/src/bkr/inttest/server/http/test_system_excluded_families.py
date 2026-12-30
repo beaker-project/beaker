@@ -19,12 +19,12 @@ class SystemExcludedFamiliesHTTPTest(DatabaseTestCase):
 
     def setUp(self):
         with session.begin():
-            self.owner = data_setup.create_user(password=u'owner')
-            self.system = data_setup.create_system(owner=self.owner, arch=u'i386')
+            self.owner = data_setup.create_user(password='owner')
+            self.system = data_setup.create_system(owner=self.owner, arch='i386')
             family, version = [
-                data_setup.create_distro_tree(osmajor=osmajor, osminor=u'3').distro.osversion
-                for osmajor in (u'ExcludedLinux1', u'ExcludedLinux2')]
-            i386 = Arch.by_name(u'i386')
+                data_setup.create_distro_tree(osmajor=osmajor, osminor='3').distro.osversion
+                for osmajor in ('ExcludedLinux1', 'ExcludedLinux2')]
+            i386 = Arch.by_name('i386')
             self.system.excluded_osmajor.append(
                 ExcludeOSMajor(osmajor=family.osmajor, arch=i386))
             self.system.excluded_osversion.append(
@@ -33,7 +33,7 @@ class SystemExcludedFamiliesHTTPTest(DatabaseTestCase):
         self.s = requests.Session()
 
     def login(self):
-        requests_login(self.s, user=self.owner.user_name, password=u'owner')
+        requests_login(self.s, user=self.owner.user_name, password='owner')
 
     def get(self):
         response = self.s.get(self.url)
@@ -60,8 +60,8 @@ class SystemExcludedFamiliesHTTPTest(DatabaseTestCase):
         self.assertEqual([added, VERSION], response.json()['entries'])
         self.assertEqual([added, VERSION], self.get())
         self.assertEqual({
-            (u'HTTP', u'Added', u'Excluded_families', u'', u'ExcludedLinux1.3/i386'),
-            (u'HTTP', u'Removed', u'Excluded_families', u'ExcludedLinux1/i386', u''),
+            ('HTTP', 'Added', 'Excluded_families', '', 'ExcludedLinux1.3/i386'),
+            ('HTTP', 'Removed', 'Excluded_families', 'ExcludedLinux1/i386', ''),
         }, self.get_activity())
 
     def test_empty_list_removes_all(self):
@@ -73,7 +73,7 @@ class SystemExcludedFamiliesHTTPTest(DatabaseTestCase):
     def test_keeps_exclusions_of_arches_the_system_does_not_have(self):
         with session.begin():
             i386 = self.system.arch.pop()
-            self.system.arch.append(Arch.by_name(u'x86_64'))
+            self.system.arch.append(Arch.by_name('x86_64'))
         self.login()
         self.assertEqual([], self.get())
         self.assertEqual([], self.put([]).json()['entries'])
@@ -83,7 +83,7 @@ class SystemExcludedFamiliesHTTPTest(DatabaseTestCase):
 
     def test_rejects_bad_entries(self):
         self.login()
-        for bad in (u'x', {}, dict(FAMILY, arch='s390x'), dict(FAMILY, osmajor='NotExist1'),
+        for bad in ('x', {}, dict(FAMILY, arch='s390x'), dict(FAMILY, osmajor='NotExist1'),
                     dict(FAMILY, osminor='99'), dict(FAMILY, osminor=3), dict(FAMILY, arch=None)):
             response = self.put([dict(FAMILY, osminor='3'), bad])
             self.assertEqual(400, response.status_code, bad)
@@ -95,7 +95,7 @@ class SystemExcludedFamiliesHTTPTest(DatabaseTestCase):
     def test_only_editors_can_change(self):
         self.assertEqual(401, self.put([]).status_code)
         with session.begin():
-            user = data_setup.create_user(password=u'password')
-        requests_login(self.s, user, u'password')
+            user = data_setup.create_user(password='password')
+        requests_login(self.s, user, 'password')
         self.assertEqual(403, self.put([]).status_code)
         self.assertEqual([FAMILY, VERSION], self.get())

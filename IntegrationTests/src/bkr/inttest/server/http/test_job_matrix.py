@@ -15,16 +15,16 @@ class JobMatrixHTTPTest(DatabaseTestCase):
 
     def setUp(self):
         with session.begin():
-            self.whiteboard = data_setup.unique_name(u'matrix job %s')
-            self.i386 = data_setup.create_distro_tree(arch=u'i386')
-            self.x86_64 = data_setup.create_distro_tree(arch=u'x86_64')
+            self.whiteboard = data_setup.unique_name('matrix job %s')
+            self.i386 = data_setup.create_distro_tree(arch='i386')
+            self.x86_64 = data_setup.create_distro_tree(arch='x86_64')
             self.job = self.create_job(TaskResult.pass_)
         self.s = requests.Session()
         self.s.headers['Accept'] = 'application/json'
 
     def create_job(self, result, **kwargs):
-        options = dict(whiteboard=self.whiteboard, recipe_whiteboard=u'first',
-                       distro_tree=self.i386, task_name=u'/matrix/task')
+        options = dict(whiteboard=self.whiteboard, recipe_whiteboard='first',
+                       distro_tree=self.i386, task_name='/matrix/task')
         options.update(kwargs)
         return data_setup.create_completed_job(result=result, **options)
 
@@ -105,9 +105,9 @@ class JobMatrixHTTPTest(DatabaseTestCase):
             self.assertEqual(400, self.get('job-matrix', **params).status_code)
 
     def test_lists_each_whiteboard_once_newest_first(self):
-        prefix = data_setup.unique_name(u'listed%s ')
+        prefix = data_setup.unique_name('listed%s ')
         with session.begin():
-            for name in (u'one', u'two', u'one'):
+            for name in ('one', 'two', 'one'):
                 self.create_job(TaskResult.pass_, whiteboard=prefix + name)
         self.assertEqual([prefix + 'one', prefix + 'two'],
                          self.get_whiteboards(prefix))

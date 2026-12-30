@@ -18,7 +18,7 @@ class SystemProvisionWebUITest(WebDriverTestCase):
         with session.begin():
             self.lc = data_setup.create_labcontroller()
             self.distro_tree = data_setup.create_distro_tree(
-                osmajor=u'RedHatEnterpriseLinux6',
+                osmajor='RedHatEnterpriseLinux6',
                 lab_controllers=[self.lc])
 
     def go_to_provision_tab(self, system, refresh=True):
@@ -51,7 +51,7 @@ class SystemProvisionWebUITest(WebDriverTestCase):
             system = data_setup.create_system(arch=None)
             new_distro = data_setup.create_distro_tree(distro_name='AnweshasLinux',
                                                        osmajor='AnweshasLinux',
-                                                       arch=u's390', lab_controllers=[lc])
+                                                       arch='s390', lab_controllers=[lc])
         b = self.browser
         login(b)
         tab = self.go_to_essentials_tab(system=system)
@@ -63,7 +63,7 @@ class SystemProvisionWebUITest(WebDriverTestCase):
         b.find_element_by_xpath(
             '//div[@id="essentials"]//span[@class="sync-status" and not(text())]')
         tab = self.go_to_provision_tab(system=system, refresh=False)
-        self.assertIn(u'AnweshasLinux',
+        self.assertIn('AnweshasLinux',
                       [option.text for option in
                        Select(tab.find_element_by_name('osmajor')).options])
 
@@ -93,7 +93,7 @@ class SystemProvisionWebUITest(WebDriverTestCase):
 
     def test_no_permission(self):
         with session.begin():
-            user = data_setup.create_user(password=u'testing')
+            user = data_setup.create_user(password='testing')
             system = data_setup.create_system(lab_controller=self.lc, shared=False)
         login(self.browser, user=user.user_name, password='testing')
         provision = self.go_to_provision_tab(system)
@@ -111,7 +111,7 @@ class SystemProvisionWebUITest(WebDriverTestCase):
     # https://bugzilla.redhat.com/show_bug.cgi?id=1144195
     def test_refreshing_commands_grid_is_triggered_by_provision(self):
         with session.begin():
-            user = data_setup.create_user(password=u'testing')
+            user = data_setup.create_user(password='testing')
             system = data_setup.create_system(owner=user, shared=True,
                                               lab_controller=self.lc)
         b = self.browser
@@ -144,8 +144,8 @@ class SystemProvisionWebUITest(WebDriverTestCase):
         # a lot of people were caught out by the change in Beaker 19 to make
         # the provision tab always provision.
         with session.begin():
-            owner = data_setup.create_user(password=u'owner')
+            owner = data_setup.create_user(password='owner')
             system = data_setup.create_system(owner=owner, lab_controller=self.lc)
-        login(self.browser, user=owner.user_name, password=u'owner')
+        login(self.browser, user=owner.user_name, password='owner')
         provision = self.go_to_provision_tab(system)
         provision.find_element_by_xpath('.//a[text()="Reserve Workflow"]')

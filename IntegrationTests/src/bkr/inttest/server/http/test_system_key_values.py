@@ -18,17 +18,17 @@ class SystemKeyValuesHTTPTest(DatabaseTestCase):
 
     def setUp(self):
         with session.begin():
-            self.owner = data_setup.create_user(password=u'owner')
+            self.owner = data_setup.create_user(password='owner')
             self.system = data_setup.create_system(owner=self.owner)
             self.system.date_modified = datetime(2020, 1, 1)
             self.system.key_values_string.extend([
-                Key_Value_String(Key.by_name(u'MODULE'), value) for value in (u'kvm', u'cciss')])
-            self.system.key_values_int.append(Key_Value_Int(Key.by_name(u'NR_DISKS'), 100))
+                Key_Value_String(Key.by_name('MODULE'), value) for value in ('kvm', 'cciss')])
+            self.system.key_values_int.append(Key_Value_Int(Key.by_name('NR_DISKS'), 100))
         self.url = get_server_base() + 'systems/%s/key-values/' % self.system.fqdn
         self.s = requests.Session()
 
     def login(self):
-        requests_login(self.s, user=self.owner.user_name, password=u'owner')
+        requests_login(self.s, user=self.owner.user_name, password='owner')
 
     def get(self):
         response = self.s.get(self.url)
@@ -47,7 +47,7 @@ class SystemKeyValuesHTTPTest(DatabaseTestCase):
             session.refresh(self.system)
             entry = self.system.activity[0]
             self.assertEqual(
-                (self.owner, u'HTTP', action, u'Key/Value', old, new),
+                (self.owner, 'HTTP', action, 'Key/Value', old, new),
                 (entry.user, entry.service, entry.action, entry.field_name,
                  entry.old_value, entry.new_value))
 
@@ -58,26 +58,26 @@ class SystemKeyValuesHTTPTest(DatabaseTestCase):
 
     def test_adds_a_string(self):
         self.login()
-        response = self.add(u'MODULE', u'ahci')
+        response = self.add('MODULE', 'ahci')
         self.assertEqual(201, response.status_code)
         self.assertIn(response.json(), self.get())
         self.assertIn(('MODULE', 'ahci'), self.get_pairs())
-        self.check_activity(u'Added', u'', u'MODULE/ahci')
+        self.check_activity('Added', '', 'MODULE/ahci')
         self.assertGreater(self.system.date_modified, datetime(2020, 1, 1))
 
     def test_adds_a_number(self):
         self.login()
-        for value in (5, u'6'):
-            self.assertEqual(201, self.add(u'NR_DISKS', value).status_code)
+        for value in (5, '6'):
+            self.assertEqual(201, self.add('NR_DISKS', value).status_code)
         self.assertEqual([('NR_DISKS', 5), ('NR_DISKS', 6), ('NR_DISKS', 100)],
                          self.get_pairs()[2:])
 
     def test_rejects_bad_values(self):
         self.login()
         for key_name, value in (
-                (u'NOT_A_KEY', u'1'), (None, u'1'), (u'NR_DISKS', u'many'), (u'NR_DISKS', 1.5),
-                (u'NR_DISKS', True), (u'NR_DISKS', None), (u'NR_DISKS', 2 ** 31),
-                (u'MODULE', u''), (u'MODULE', 1), (u'MODULE', None), (u'MODULE', u'x' * 65536)):
+                ('NOT_A_KEY', '1'), (None, '1'), ('NR_DISKS', 'many'), ('NR_DISKS', 1.5),
+                ('NR_DISKS', True), ('NR_DISKS', None), ('NR_DISKS', 2 ** 31),
+                ('MODULE', ''), ('MODULE', 1), ('MODULE', None), ('MODULE', 'x' * 65536)):
             self.assertEqual(400, self.add(key_name, value).status_code, (key_name, value))
         self.assertEqual(3, len(self.get()))
 
@@ -86,19 +86,19 @@ class SystemKeyValuesHTTPTest(DatabaseTestCase):
         for entry in self.get()[1:]:
             self.assertEqual(204, self.s.delete(self.url + entry['id']).status_code)
         self.assertEqual([('MODULE', 'cciss')], self.get_pairs())
-        self.check_activity(u'Removed', u'NR_DISKS/100', u'')
+        self.check_activity('Removed', 'NR_DISKS/100', '')
         self.assertEqual(404, self.s.delete(self.url + entry['id']).status_code)
 
     def test_only_editors_can_change(self):
         id = self.get()[0]['id']
 
         def statuses():
-            return [self.add(u'MODULE', u'ahci').status_code,
+            return [self.add('MODULE', 'ahci').status_code,
                     self.s.delete(self.url + id).status_code]
         self.assertEqual([401, 401], statuses())
         with session.begin():
-            user = data_setup.create_user(password=u'password')
-        requests_login(self.s, user, u'password')
+            user = data_setup.create_user(password='password')
+        requests_login(self.s, user, 'password')
         self.assertEqual([403, 403], statuses())
         self.assertEqual(3, len(self.get()))
 

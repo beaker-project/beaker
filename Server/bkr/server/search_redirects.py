@@ -26,32 +26,32 @@ def _move_date(value, days):
 def _quote(value):
     if re.match(r'[\w*./@-]+$', value, re.UNICODE):
         return value
-    return u'"%s"' % re.sub(r'[\'"]', '*', value)
+    return '"%s"' % re.sub(r'[\'"]', '*', value)
 
 
 def search_term(field, operation, value):
     """Return the search term which matches the same as a row of the search form."""
     value = value.strip()
     if not value:
-        return (u'%s:*' if operation in ('is not', 'contains') else u'-%s:*') % field
+        return ('%s:*' if operation in ('is not', 'contains') else '-%s:*') % field
     if operation == 'is':
-        return u'%s:%s' % (field, _quote(value))
+        return '%s:%s' % (field, _quote(value))
     if operation == 'is not':
-        return u'-%s:%s' % (field, _quote(value))
+        return '-%s:%s' % (field, _quote(value))
     if operation == 'contains':
-        return u'%s:%s' % (field, _quote(u'*%s*' % value))
+        return '%s:%s' % (field, _quote('*%s*' % value))
     if operation == 'less than':
-        return u'%s:[* TO %s}' % (field, value)
+        return '%s:[* TO %s}' % (field, value)
     if operation == 'greater than':
-        return u'%s:{%s TO *]' % (field, value)
+        return '%s:{%s TO *]' % (field, value)
     if operation == 'before':
-        return u'%s:[* TO %s]' % (field, _move_date(value, -1))
+        return '%s:[* TO %s]' % (field, _move_date(value, -1))
     if operation == 'after':
-        return u'%s:[%s TO *]' % (field, _move_date(value, 1))
+        return '%s:[%s TO *]' % (field, _move_date(value, 1))
     return None
 
 
 def redirect_to_search(terms, **params):
     """Redirect to the current page with the given search terms."""
     return redirect(absolute_url(
-        strip_webpath(request.path), q=u' '.join(term for term in terms if term), **params))
+        strip_webpath(request.path), q=' '.join(term for term in terms if term), **params))

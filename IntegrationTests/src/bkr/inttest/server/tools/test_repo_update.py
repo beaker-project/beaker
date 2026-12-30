@@ -65,13 +65,13 @@ class RepoUpdate(DatabaseTestCase):
         faux_local_harness = tempfile.mkdtemp('local_harness')
         self.addCleanup(shutil.rmtree, faux_local_harness)
         with session.begin():
-            lab_controller = data_setup.create_labcontroller(fqdn=u'dummylab.example.invalid')
+            lab_controller = data_setup.create_labcontroller(fqdn='dummylab.example.invalid')
             distro_tree = data_setup.create_distro_tree(
-                                osmajor=u'foobangmajor',
+                                osmajor='foobangmajor',
                                 harness_dir=False,
                                 lab_controllers=[lab_controller])
             distro_tree = data_setup.create_distro_tree(
-                                osmajor=u'foobazmajor',
+                                osmajor='foobazmajor',
                                 harness_dir=False,
                                 lab_controllers=[lab_controller])
         run_command('repo_update.py', 'beaker-repo-update',
@@ -82,9 +82,9 @@ class RepoUpdate(DatabaseTestCase):
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1027516
     def test_does_not_run_createrepo_unnecessarily(self):
-        osmajor = u'GreenBeretLinux99'
+        osmajor = 'GreenBeretLinux99'
         with session.begin():
-            lab_controller = data_setup.create_labcontroller(fqdn=u'dummylab.example.invalid')
+            lab_controller = data_setup.create_labcontroller(fqdn='dummylab.example.invalid')
             distro_tree = data_setup.create_distro_tree(osmajor=osmajor,
                                                         harness_dir=False,
                                                         lab_controllers=[lab_controller])
@@ -108,11 +108,11 @@ class RepoUpdate(DatabaseTestCase):
     def test_exclude_nonexistent_osmajor(self):
         with session.begin():
             osmajor = OSMajor.lazy_create(osmajor="exist")
-            lab_controller = data_setup.create_labcontroller(fqdn=u'dummylab.example.invalid')
+            lab_controller = data_setup.create_labcontroller(fqdn='dummylab.example.invalid')
             distro_tree = data_setup.create_distro_tree(osmajor=osmajor.osmajor,
                                                         harness_dir=False,
                                                         lab_controllers=[lab_controller])
-            nonexistent_osmajor = OSMajor.lazy_create(osmajor=u'notexist')
+            nonexistent_osmajor = OSMajor.lazy_create(osmajor='notexist')
         local_harness_dir = tempfile.mkdtemp(suffix='local')
         self.addCleanup(shutil.rmtree, local_harness_dir)
         self._create_remote_harness(osmajor.osmajor)
@@ -124,7 +124,7 @@ class RepoUpdate(DatabaseTestCase):
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1619969
     def test_replaces_bad_packages(self):
-        osmajor = u'MauveBeanieLinux3'
+        osmajor = 'MauveBeanieLinux3'
         package = 'tmp-distribution-beaker-task_test-2.0-5.noarch.rpm'
         with session.begin():
             data_setup.create_distro_tree(osmajor=osmajor)

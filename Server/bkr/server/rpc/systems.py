@@ -37,7 +37,7 @@ class SystemsController(object):
         .. versionadded:: 0.6
         """
         system = System.by_fqdn(fqdn, identity.current.user)
-        system.reserve_manually(service=u'XMLRPC')
+        system.reserve_manually(service='XMLRPC')
         return system.fqdn  # because turbogears makes us return something
 
     @expose
@@ -53,7 +53,7 @@ class SystemsController(object):
         .. versionadded:: 0.6
         """
         system = System.by_fqdn(fqdn, identity.current.user)
-        system.unreserve_manually_reserved(service=u'XMLRPC')
+        system.unreserve_manually_reserved(service='XMLRPC')
         return system.fqdn  # because turbogears makes us return something
 
     @expose
@@ -114,14 +114,14 @@ class SystemsController(object):
         system = System.by_fqdn(fqdn, identity.current.user)
         if not system.can_power(identity.current.user):
             raise InsufficientSystemPermissions(
-                u'User %s does not have permission to power system %s'
+                'User %s does not have permission to power system %s'
                 % (identity.current.user, system))
         if not force and system.user is not None \
                 and system.user != identity.current.user:
-            raise BX(u'System is in use')
+            raise BX('System is in use')
         if clear_netboot:
-            system.clear_netboot(service=u'XMLRPC')
-        system.action_power(action, service=u'XMLRPC', delay=delay)
+            system.clear_netboot(service='XMLRPC')
+        system.action_power(action, service='XMLRPC', delay=delay)
         return system.fqdn  # because turbogears makes us return something
 
     @expose
@@ -134,7 +134,7 @@ class SystemsController(object):
         .. verisonadded:: 0.9
         """
         system = System.by_fqdn(fqdn, identity.current.user)
-        system.clear_netboot(service=u'XMLRPC')
+        system.clear_netboot(service='XMLRPC')
         return system.fqdn  # because turbogears makes us return something
 
     @expose
@@ -176,19 +176,19 @@ class SystemsController(object):
         """
         system = System.by_fqdn(fqdn, identity.current.user)
         if not system.user == identity.current.user:
-            raise BX(u'Reserve a system before provisioning')
+            raise BX('Reserve a system before provisioning')
         distro_tree = DistroTree.by_id(distro_tree_id)
 
         # sanity check: does the distro tree apply to this system?
         if not system.compatible_with_distro_tree(arch=distro_tree.arch,
                                                   osmajor=distro_tree.distro.osversion.osmajor.osmajor,
                                                   osminor=distro_tree.distro.osversion.osminor):
-            raise BX(u'Distro tree %s cannot be provisioned on %s'
+            raise BX('Distro tree %s cannot be provisioned on %s'
                      % (distro_tree, system.fqdn))
         if not system.lab_controller:
-            raise BX(u'System is not attached to a lab controller')
+            raise BX('System is not attached to a lab controller')
         if not distro_tree.url_in_lab(system.lab_controller):
-            raise BX(u'Distro tree %s is not available in lab %s'
+            raise BX('Distro tree %s is not available in lab %s'
                      % (distro_tree, system.lab_controller))
 
         if identity.current.user.rootpw_expired:
@@ -219,21 +219,21 @@ class SystemsController(object):
             else ImageType.kernel
         by_initrd = ImageType.uinitrd if system.kernel_type and system.kernel_type.uboot \
             else ImageType.initrd
-        kernel_type = system.kernel_type if system.kernel_type else KernelType.by_name(u'default')
+        kernel_type = system.kernel_type if system.kernel_type else KernelType.by_name('default')
         installation.kernel_path = distro_tree.image_by_type(by_kernel, kernel_type).path
         installation.initrd_path = distro_tree.image_by_type(by_initrd, kernel_type).path
         installation.kernel_options = options.kernel_options_str
         installation.rendered_kickstart = rendered_kickstart
         system.installations.append(installation)
-        system.configure_netboot(installation=installation, service=u'XMLRPC')
+        system.configure_netboot(installation=installation, service='XMLRPC')
         system.record_activity(user=identity.current.user,
-                               service=u'XMLRPC', action=u'Provision',
-                               field=u'Distro Tree', old=u'',
-                               new=u'Success: %s' % distro_tree)
+                               service='XMLRPC', action='Provision',
+                               field='Distro Tree', old='',
+                               new='Success: %s' % distro_tree)
 
         if reboot:
             system.action_power(action='reboot', installation=installation,
-                                service=u'XMLRPC')
+                                service='XMLRPC')
 
         return system.fqdn  # because turbogears makes us return something
 

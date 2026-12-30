@@ -22,9 +22,9 @@ class DistroTreesFilterXmlRpcTest(XmlRpcTestCase):
             distro_tree_out = data_setup.create_distro_tree()
             session.flush()
             distro_tree_in.lab_controller_assocs[:] = [LabControllerDistroTree(
-                    lab_controller=good_lc, url=u'http://notimportant')]
+                    lab_controller=good_lc, url='http://notimportant')]
             distro_tree_out.lab_controller_assocs[:] = [LabControllerDistroTree(
-                    lab_controller=bad_lc, url=u'http://notimportant')]
+                    lab_controller=bad_lc, url='http://notimportant')]
         distro_trees = self.server.distrotrees.filter({'labcontroller': good_lc.fqdn})
         self.assertTrue(distro_tree_in.id in [d['distro_tree_id'] for d in distro_trees], distro_trees)
         self.assertTrue(distro_tree_out.id not in [d['distro_tree_id'] for d in distro_trees], distro_trees)
@@ -33,10 +33,10 @@ class DistroTreesFilterXmlRpcTest(XmlRpcTestCase):
     def test_xml_filter(self):
         with session.begin():
             distro_trees_in = [
-                data_setup.create_distro_tree(distro_tags=[u'MYTAG1']),
-                data_setup.create_distro_tree(distro_tags=[u'MYTAG2']),
+                data_setup.create_distro_tree(distro_tags=['MYTAG1']),
+                data_setup.create_distro_tree(distro_tags=['MYTAG2']),
             ]
-            distro_tree_out = data_setup.create_distro_tree(distro_tags=[u'MYTAG3'])
+            distro_tree_out = data_setup.create_distro_tree(distro_tags=['MYTAG3'])
         distro_trees = self.server.distrotrees.filter({'xml': '''
             <or>
                 <distro_tag value="MYTAG1" />

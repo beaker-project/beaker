@@ -94,7 +94,7 @@ def list_jobs(*criteria):
         )
         .order_by(Job.id.desc())
     )
-    text = request.args.get('q', u'').strip()
+    text = request.args.get('q', '').strip()
     sort_columns = dict(_SEARCH_COLUMNS, **_SORT_COLUMNS)
     if text and not _search_field_pattern.search(text):
         query = query.filter(Job.whiteboard.contains(text))
@@ -116,21 +116,21 @@ def _jobs_response(title, *criteria):
 
 @app.route('/jobs/', methods=['GET'], strict_slashes=False)
 def get_jobs():
-    return _jobs_response(u'Jobs')
+    return _jobs_response('Jobs')
 
 
 @app.route('/jobs/mine', methods=['GET'])
 @auth_required
 def get_my_jobs():
     user = identity.current.user
-    return _jobs_response(u'My Jobs', or_(Job.owner == user, Job.submitter == user))
+    return _jobs_response('My Jobs', or_(Job.owner == user, Job.submitter == user))
 
 
 @app.route('/jobs/mygroups', methods=['GET'])
 @auth_required
 def get_my_group_jobs():
     group_ids = [group.group_id for group in identity.current.user.groups]
-    return _jobs_response(u'My Group Jobs', Job.group_id.in_(group_ids))
+    return _jobs_response('My Group Jobs', Job.group_id.in_(group_ids))
 
 
 def _get_schema_errors(xmljob):
@@ -152,7 +152,7 @@ def submit_job():
     unless ignore_validation_errors is set.
     """
     if request.mimetype not in ('application/xml', 'text/xml'):
-        raise UnsupportedMediaType415(u'Request body must be job XML')
+        raise UnsupportedMediaType415('Request body must be job XML')
     ignore_errors = request.args.get(
         'ignore_validation_errors', type=stringbool, default=False)
     try:
@@ -163,7 +163,7 @@ def submit_job():
             session.flush()
     except Exception as e:
         log.exception('Failed to import job')
-        raise BadRequest400(u'Failed to import job because of: %s' % e)
+        raise BadRequest400('Failed to import job because of: %s' % e)
     if errors:
         response = jsonify({'errors': errors})
         response.status_code = 400

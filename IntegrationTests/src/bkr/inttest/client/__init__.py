@@ -21,7 +21,7 @@ class ClientTestCase(DatabaseTestCase): pass
 def create_client_config(username=data_setup.ADMIN_USER,
                          password=data_setup.ADMIN_PASSWORD,
                          hub_url=None,
-                         auth_method=u'password',
+                         auth_method='password',
                          cacert=None):
     if hub_url is None:
         hub_url = get_server_base()

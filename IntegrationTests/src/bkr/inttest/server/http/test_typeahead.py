@@ -27,14 +27,14 @@ class TypeaheadHTTPTest(DatabaseTestCase):
 
     def test_systems(self):
         with session.begin():
-            system = data_setup.create_system(fqdn=data_setup.unique_name(u'sys%s.typeahead.invalid'))
+            system = data_setup.create_system(fqdn=data_setup.unique_name('sys%s.typeahead.invalid'))
             data_setup.create_system()
         self.check_suggestions('systems', system.fqdn,
                 {'fqdn': system.fqdn, 'tokens': [system.fqdn]})
 
     def test_groups(self):
         with session.begin():
-            group = data_setup.create_group(group_name=data_setup.unique_name(u'typeahead%sgroup'))
+            group = data_setup.create_group(group_name=data_setup.unique_name('typeahead%sgroup'))
             data_setup.create_group()
         self.check_suggestions('groups', group.group_name,
                 {'group_name': group.group_name, 'display_name': group.display_name,
@@ -46,7 +46,7 @@ class TypeaheadHTTPTest(DatabaseTestCase):
 
     def test_pools(self):
         with session.begin():
-            pool = data_setup.create_system_pool(name=data_setup.unique_name(u'type-ahead pool%s'))
+            pool = data_setup.create_system_pool(name=data_setup.unique_name('type-ahead pool%s'))
             data_setup.create_system_pool()
         self.check_suggestions('pools', pool.name,
                 {'name': pool.name, 'tokens': ['type', 'ahead', pool.name.split()[1]]})

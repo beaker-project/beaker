@@ -86,14 +86,14 @@ class SystemLoanPermissionsHTTPTest(DatabaseTestCase):
 
     def setUp(self):
         with session.begin():
-            self.owner = data_setup.create_user(password=u'password')
-            self.user = data_setup.create_user(password=u'password')
+            self.owner = data_setup.create_user(password='password')
+            self.user = data_setup.create_user(password='password')
             self.system = data_setup.create_system(owner=self.owner, shared=False)
 
     def lend(self, recipient, comment=None, as_user=None):
         s = requests.Session()
         if as_user:
-            requests_login(s, user=as_user.user_name, password=u'password')
+            requests_login(s, user=as_user.user_name, password='password')
         else:
             requests_login(s)
         return post_json(get_server_base() + 'systems/%s/loans/' % self.system.fqdn,
@@ -101,7 +101,7 @@ class SystemLoanPermissionsHTTPTest(DatabaseTestCase):
 
     def return_loan(self, as_user):
         s = requests.Session()
-        requests_login(s, user=as_user.user_name, password=u'password')
+        requests_login(s, user=as_user.user_name, password='password')
         return patch_json(get_server_base() + 'systems/%s/loans/+current' % self.system.fqdn,
                 session=s, data={'finish': 'now'})
 
@@ -113,13 +113,13 @@ class SystemLoanPermissionsHTTPTest(DatabaseTestCase):
     def check_latest_activity(self, field_name, old_value, new_value):
         activity = self.system.dyn_activity\
                 .filter(SystemActivity.field_name == field_name).first()
-        self.assertEqual(activity.action, u'Changed')
-        self.assertEqual(activity.service, u'HTTP')
+        self.assertEqual(activity.action, 'Changed')
+        self.assertEqual(activity.service, 'HTTP')
         self.assertEqual(activity.old_value, old_value)
         self.assertEqual(activity.new_value, new_value)
 
     def test_return_loan(self):
-        comment = u'As I pee, sir, I see Pisa!'
+        comment = 'As I pee, sir, I see Pisa!'
         user_name = self.user.user_name
         response = self.lend({'user_name': user_name}, comment)
         response.raise_for_status()
@@ -127,14 +127,14 @@ class SystemLoanPermissionsHTTPTest(DatabaseTestCase):
         self.check_loaned_to(self.user)
         with session.begin():
             self.assertEqual(self.system.loan_comment, comment)
-            self.check_latest_activity(u'Loaned To', u'', user_name)
-            self.check_latest_activity(u'Loan Comment', u'', comment)
+            self.check_latest_activity('Loaned To', '', user_name)
+            self.check_latest_activity('Loan Comment', '', comment)
         self.return_loan(as_user=self.user).raise_for_status()
         self.check_loaned_to(None)
         with session.begin():
             self.assertIsNone(self.system.loan_comment)
-            self.check_latest_activity(u'Loaned To', user_name, u'')
-            self.check_latest_activity(u'Loan Comment', comment, u'')
+            self.check_latest_activity('Loaned To', user_name, '')
+            self.check_latest_activity('Loan Comment', comment, '')
 
     def test_can_lend_when_system_has_user(self):
         with session.begin():
@@ -163,7 +163,7 @@ class SystemLoanPermissionsHTTPTest(DatabaseTestCase):
         self.lend({'user_name': user2.user_name}).raise_for_status()
         self.check_loaned_to(user2)
         with session.begin():
-            self.check_latest_activity(u'Loaned To', self.user.user_name, user2.user_name)
+            self.check_latest_activity('Loaned To', self.user.user_name, user2.user_name)
 
     def test_user_with_perms_can_borrow(self):
         with session.begin():

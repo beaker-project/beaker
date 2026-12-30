@@ -20,8 +20,8 @@ class RemoveAccountTest(ClientTestCase):
 
     def test_remove_multiple_users(self):
         with session.begin():
-            user1 = data_setup.create_user(password=u'asdf')
-            user2 = data_setup.create_user(password=u'qwerty')
+            user1 = data_setup.create_user(password='asdf')
+            user2 = data_setup.create_user(password='qwerty')
 
         run_client(['bkr', 'remove-account', user1.user_name, user2.user_name])
         with session.begin():
@@ -42,7 +42,7 @@ class RemoveAccountTest(ClientTestCase):
 
     def test_non_admin_cannot_delete(self):
         with session.begin():
-            user3 = data_setup.create_user(password=u'qwerty')
+            user3 = data_setup.create_user(password='qwerty')
             client_config1 = create_client_config(username = user3.user_name,
                                                   password='qwerty')
         try:
@@ -63,7 +63,7 @@ class RemoveAccountTest(ClientTestCase):
             loaned_system = data_setup.create_system()
             loaned_system.loaned = user
             reserved_system = data_setup.create_system(status=SystemStatus.manual)
-            reserved_system.reserve_manually(service=u'testdata', user=user)
+            reserved_system.reserve_manually(service='testdata', user=user)
             reserved_system.custom_access_policy.add_rule(
                     SystemPermission.reserve, user=user)
             owned_pool = data_setup.create_system_pool(owning_user=user)
@@ -80,15 +80,15 @@ class RemoveAccountTest(ClientTestCase):
             # reservations should be released
             self.assertIsNone(reserved_system.user)
             self.assertEqual(reserved_system.activity[1].user.user_name, data_setup.ADMIN_USER)
-            self.assertEqual(reserved_system.activity[1].field_name, u'User')
-            self.assertEqual(reserved_system.activity[1].action, u'Returned')
+            self.assertEqual(reserved_system.activity[1].field_name, 'User')
+            self.assertEqual(reserved_system.activity[1].action, 'Returned')
             self.assertEqual(reserved_system.activity[1].old_value, user.user_name)
-            self.assertEqual(reserved_system.activity[1].new_value, u'')
+            self.assertEqual(reserved_system.activity[1].new_value, '')
             # loans should be returned
             self.assertIsNone(loaned_system.loaned)
             self.assertEqual(loaned_system.activity[0].user.user_name, data_setup.ADMIN_USER)
-            self.assertEqual(loaned_system.activity[0].field_name, u'Loaned To')
-            self.assertEqual(loaned_system.activity[0].action, u'Changed')
+            self.assertEqual(loaned_system.activity[0].field_name, 'Loaned To')
+            self.assertEqual(loaned_system.activity[0].action, 'Changed')
             self.assertEqual(loaned_system.activity[0].old_value, user.user_name)
             self.assertEqual(loaned_system.activity[0].new_value, None)
             # access policy rules should be removed
@@ -96,23 +96,23 @@ class RemoveAccountTest(ClientTestCase):
                     [rule for rule in reserved_system.custom_access_policy.rules
                      if rule.user == user])
             self.assertEqual(reserved_system.activity[0].user.user_name, data_setup.ADMIN_USER)
-            self.assertEqual(reserved_system.activity[0].field_name, u'Access Policy Rule')
-            self.assertEqual(reserved_system.activity[0].action, u'Removed')
+            self.assertEqual(reserved_system.activity[0].field_name, 'Access Policy Rule')
+            self.assertEqual(reserved_system.activity[0].action, 'Removed')
             self.assertEqual(reserved_system.activity[0].old_value,
-                    u'User:%s:reserve' % user.user_name)
+                    'User:%s:reserve' % user.user_name)
             self.assertEqual(reserved_system.activity[0].new_value, None)
             # systems owned by the user should be transferred to the caller
             self.assertEqual(owned_system.owner.user_name, data_setup.ADMIN_USER)
             self.assertEqual(owned_system.activity[0].user.user_name, data_setup.ADMIN_USER)
-            self.assertEqual(owned_system.activity[0].field_name, u'Owner')
-            self.assertEqual(owned_system.activity[0].action, u'Changed')
+            self.assertEqual(owned_system.activity[0].field_name, 'Owner')
+            self.assertEqual(owned_system.activity[0].action, 'Changed')
             self.assertEqual(owned_system.activity[0].old_value, user.user_name)
             self.assertEqual(owned_system.activity[0].new_value, data_setup.ADMIN_USER)
             # pools owned by the user should be transferred to the caller
             self.assertEqual(owned_pool.owner.user_name, data_setup.ADMIN_USER)
             self.assertEqual(owned_pool.activity[0].user.user_name, data_setup.ADMIN_USER)
-            self.assertEqual(owned_pool.activity[0].field_name, u'Owner')
-            self.assertEqual(owned_pool.activity[0].action, u'Changed')
+            self.assertEqual(owned_pool.activity[0].field_name, 'Owner')
+            self.assertEqual(owned_pool.activity[0].action, 'Changed')
             self.assertEqual(owned_pool.activity[0].old_value, user.user_name)
             self.assertEqual(owned_pool.activity[0].new_value, data_setup.ADMIN_USER)
             # group membership/ownership should be removed
@@ -120,8 +120,8 @@ class RemoveAccountTest(ClientTestCase):
             self.assertNotIn(user, group.users)
             self.assertFalse(group.has_owner(user))
             self.assertEqual(group.activity[-1].user.user_name, data_setup.ADMIN_USER)
-            self.assertEqual(group.activity[-1].field_name, u'User')
-            self.assertEqual(group.activity[-1].action, u'Removed')
+            self.assertEqual(group.activity[-1].field_name, 'User')
+            self.assertEqual(group.activity[-1].action, 'Removed')
             self.assertEqual(group.activity[-1].old_value, user.user_name)
             self.assertEqual(group.activity[-1].new_value, None)
 
@@ -140,7 +140,7 @@ class RemoveAccountTest(ClientTestCase):
     def test_invalid_newowner_errors(self):
         """If an invalid username is passed as a new owner, we expect the
         command to error without changing the system."""
-        invalid_username = u'asdfasdfasdf'
+        invalid_username = 'asdfasdfasdf'
         with session.begin():
             user = data_setup.create_user()
             data_setup.create_system()

@@ -77,7 +77,7 @@ class RecipeActivity(Activity):
                                            name='recipe_activity_recipe_id_fk'), nullable=False)
     object_id = synonym('recipe_id')
     object = relationship('Recipe', back_populates='activity')
-    __mapper_args__ = {'polymorphic_identity': u'recipe_activity'}
+    __mapper_args__ = {'polymorphic_identity': 'recipe_activity'}
 
     def object_name(self):
         return "Recipe: %s" % self.object.id
@@ -103,7 +103,7 @@ class RecipeSetActivity(Activity):
     recipeset_id = Column(Integer, ForeignKey('recipe_set.id'), nullable=False)
     object_id = synonym('recipeset_id')
     object = relationship('RecipeSet', back_populates='activity')
-    __mapper_args__ = {'polymorphic_identity': u'recipeset_activity'}
+    __mapper_args__ = {'polymorphic_identity': 'recipeset_activity'}
 
     def object_name(self):
         return "RecipeSet: %s" % self.object.id
@@ -184,7 +184,7 @@ class JobActivity(Activity):
     job_id = Column(Integer, ForeignKey('job.id'), nullable=False)
     object_id = synonym('job_id')
     object = relationship('Job', back_populates='activity')
-    __mapper_args__ = {'polymorphic_identity': u'job_activity'}
+    __mapper_args__ = {'polymorphic_identity': 'job_activity'}
 
     def object_name(self):
         return "Job: %s" % self.object.id
@@ -299,7 +299,7 @@ class Log(DeclarativeMappedObject):
         Also by convention we use '/' rather than empty string to mean "no
         subdirectory". It's all a bit weird...
         """
-        return re.sub(r'/+', '/', path or u'') or u'/'
+        return re.sub(r'/+', '/', path or '') or '/'
 
     @classmethod
     def lazy_create(cls, path=None, **kwargs):
@@ -841,7 +841,7 @@ class Job(TaskBase, ActivityMixin):
             job.whiteboard = kw.get('whiteboard')
         if job.owner.rootpw_expired:
             raise BX(
-                u"Your root password has expired, please change or clear it in order to submit jobs.")
+                "Your root password has expired, please change or clear it in order to submit jobs.")
 
         for distro_tree in distro_trees:
             recipeSet = RecipeSet(ttasks=2)
@@ -856,40 +856,40 @@ class Job(TaskBase, ActivityMixin):
                 system = kw.get('system')
                 # Some extra sanity checks, to help out the user
                 if system.status == SystemStatus.removed:
-                    raise BX(u'%s is removed' % system)
+                    raise BX('%s is removed' % system)
                 if not system.can_reserve(job.owner):
-                    raise BX(u'You do not have access to reserve %s' % system)
+                    raise BX('You do not have access to reserve %s' % system)
                 if not system.in_lab_with_distro_tree(distro_tree):
-                    raise BX(u'%s is not available on %s'
+                    raise BX('%s is not available on %s'
                                % (distro_tree, system.lab_controller))
                 if not system.compatible_with_distro_tree(
                         arch=distro_tree.arch,
                         osmajor=distro_tree.distro.osversion.osmajor.osmajor,
                         osminor=distro_tree.distro.osversion.osminor):
-                    raise BX(u'%s does not support %s' % (system, distro_tree))
+                    raise BX('%s does not support %s' % (system, distro_tree))
                 # Inlcude the XML definition so that cloning this job will act as expected.
-                recipe.host_requires = u'<hostRequires force="%s" />' % system.fqdn
+                recipe.host_requires = '<hostRequires force="%s" />' % system.fqdn
                 recipe.systems.append(system)
             elif pick == 'lab':
                 lab_controller = kw.get('lab')
                 if not distro_tree.url_in_lab(lab_controller):
-                    raise BX(u'%s is not available on %s'
+                    raise BX('%s is not available on %s'
                                % (distro_tree, lab_controller))
                 if not MachineRecipe.hypothetical_candidate_systems(job.owner,
                                                                     distro_tree=distro_tree,
                                                                     lab_controller=lab_controller).count():
-                    raise BX(u'No available systems compatible with %s on %s'
+                    raise BX('No available systems compatible with %s on %s'
                                % (distro_tree, lab_controller))
-                recipe.host_requires = (u'<hostRequires>'
-                                        u'<labcontroller op="=" value="%s" />'
-                                        u'<system_type op="=" value="Machine" />'
-                                        u'</hostRequires>'
+                recipe.host_requires = ('<hostRequires>'
+                                        '<labcontroller op="=" value="%s" />'
+                                        '<system_type op="=" value="Machine" />'
+                                        '</hostRequires>'
                                         % lab_controller.fqdn)
                 recipeSet.lab_controller = lab_controller
             else:
                 if not MachineRecipe.hypothetical_candidate_systems(job.owner,
                                                                     distro_tree=distro_tree).count():
-                    raise BX(u'No available systems compatible with %s'
+                    raise BX('No available systems compatible with %s'
                                % distro_tree)
                 pass  # leave hostrequires completely unset
             if kw.get('ks_meta'):
@@ -901,10 +901,10 @@ class Job(TaskBase, ActivityMixin):
             # Eventually we will want the option to add more tasks.
             # Add Install task
             recipe.tasks.append(RecipeTask.from_task(
-                Task.by_name(u'/distribution/check-install')))
+                Task.by_name('/distribution/check-install')))
             # Add Reserve task
             reserveTask = RecipeTask.from_task(
-                Task.by_name(u'/distribution/reservesys'))
+                Task.by_name('/distribution/reservesys'))
             if kw.get('reservetime'):
                 reserveTask.params.append(RecipeTaskParam(name='RESERVETIME',
                                                           value=kw.get('reservetime')
@@ -931,7 +931,7 @@ class Job(TaskBase, ActivityMixin):
         if kw.get('whiteboard'):
             job.whiteboard = kw.get('whiteboard')
         if job.owner.rootpw_expired:
-            raise ValueError(u'Your root password has expired,'
+            raise ValueError('Your root password has expired,'
                              'please change or clear it in order to submit jobs.')
         recipeSet = RecipeSet(ttasks=2)
         recipe = MachineRecipe(ttasks=2)
@@ -950,16 +950,16 @@ class Job(TaskBase, ActivityMixin):
                                            variant=distro_tree.variant)
         # Some extra sanity checks, to help out the user
         if system.status == SystemStatus.removed:
-            raise ValueError(u'%s is removed' % system)
+            raise ValueError('%s is removed' % system)
         if not system.can_reserve(job.owner):
-            raise ValueError(u'You do not have access to reserve %s' % system)
-        recipe.host_requires = u'<hostRequires force="%s" />' % system.fqdn
+            raise ValueError('You do not have access to reserve %s' % system)
+        recipe.host_requires = '<hostRequires force="%s" />' % system.fqdn
         recipe.systems.append(system)
         # Add Install task
-        install_task = RecipeTask.from_task(Task.by_name(u'/distribution/check-install'))
+        install_task = RecipeTask.from_task(Task.by_name('/distribution/check-install'))
         recipe.tasks.append(install_task)
         # Add inventory task
-        inventory_task = RecipeTask.from_task(Task.by_name(u'/distribution/inventory'))
+        inventory_task = RecipeTask.from_task(Task.by_name('/distribution/inventory'))
         recipe.tasks.append(inventory_task)
         recipeSet.recipes.append(recipe)
         job.recipesets.append(recipeSet)
@@ -990,7 +990,7 @@ class Job(TaskBase, ActivityMixin):
             try:
                 OSMajor.by_name(family)
             except NoResultFound:
-                err_msg = u'Family is invalid: %s' % family
+                err_msg = 'Family is invalid: %s' % family
                 log.exception(err_msg)
                 raise BX(err_msg)
 
@@ -1072,7 +1072,7 @@ class Job(TaskBase, ActivityMixin):
     @property
     def href(self):
         """Returns a relative URL for job's page."""
-        return urllib.parse.quote(u'/jobs/%s' % self.id)
+        return urllib.parse.quote('/jobs/%s' % self.id)
 
     def is_owner(self, user):
         if self.owner == user:
@@ -1108,7 +1108,7 @@ class Job(TaskBase, ActivityMixin):
             job.set("product", "%s" % self.product.name)
         job.append(node("whiteboard", self.whiteboard or ''))
         if self.extra_xml:
-            job.extend(etree.fromstring(u'<dummy>%s</dummy>' % self.extra_xml).getchildren())
+            job.extend(etree.fromstring('<dummy>%s</dummy>' % self.extra_xml).getchildren())
         return job
 
     def to_xml(self, clone=False, include_enclosing_job=True, **kwargs):
@@ -1349,7 +1349,7 @@ class BeakerTag(DeclarativeMappedObject):
     id = Column(Integer, primary_key=True, nullable=False)
     tag = Column(Unicode(20), nullable=False)
     type = Column(Unicode(40), nullable=False)
-    __mapper_args__ = {'polymorphic_on': type, 'polymorphic_identity': u'tag'}
+    __mapper_args__ = {'polymorphic_on': type, 'polymorphic_identity': 'tag'}
 
     def can_delete(self):
         raise NotImplementedError("Please implement 'can_delete'  on %s" % self.__class__.__name__)
@@ -1375,7 +1375,7 @@ class RetentionTag(BeakerTag):
     is_default = Column('default_', Boolean(create_constraint=False))
     expire_in_days = Column(Integer, default=0, nullable=False)
     needs_product = Column(Boolean, default=False, nullable=False)
-    __mapper_args__ = {'polymorphic_identity': u'retention_tag'}
+    __mapper_args__ = {'polymorphic_identity': 'retention_tag'}
     jobs = relationship(Job, back_populates='retention_tag', cascade_backrefs=False)
 
     def __init__(self, tag, is_default=False, **kwargs):
@@ -1554,8 +1554,8 @@ class RecipeSet(TaskBase, ActivityMixin):
                 for log in recipe.all_logs(load_parent=load_parent))
 
     def set_waived(self, waived):
-        self.record_activity(user=identity.current.user, service=u'XMLRPC',
-                             field=u'Waived', action=u'Changed',
+        self.record_activity(user=identity.current.user, service='XMLRPC',
+                             field='Waived', action='Changed',
                              old=str(self.waived), new=str(waived))
         self.waived = waived
 
@@ -1891,7 +1891,7 @@ class Recipe(TaskBase, ActivityMixin):
     log_server = Column(Unicode(255), index=True)
     virt_status = Column(RecipeVirtStatus.db_type(), index=True,
                          nullable=False, default=RecipeVirtStatus.possible)
-    __mapper_args__ = {'polymorphic_on': type, 'polymorphic_identity': u'recipe'}
+    __mapper_args__ = {'polymorphic_on': type, 'polymorphic_identity': 'recipe'}
     resource = relationship('RecipeResource', uselist=False, back_populates='recipe')
     watchdog = relationship(Watchdog, uselist=False,
                             cascade='all, delete, delete-orphan',
@@ -2442,7 +2442,7 @@ class Recipe(TaskBase, ActivityMixin):
             for guest in getattr(self, 'guests', []):
                 if (not guest.is_finished() and
                         guest.watchdog and not guest.watchdog.kill_time):
-                    guest.abort(msg=u'Aborted: host %s finished but guest never started'
+                    guest.abort(msg='Aborted: host %s finished but guest never started'
                                     % self.t_id)
 
     def _fix_zombie_tasks(self):
@@ -2505,7 +2505,7 @@ class Recipe(TaskBase, ActivityMixin):
                     by_initrd = ImageType.uinitrd
                 kernel_type = self.resource.system.kernel_type
             else:
-                kernel_type = KernelType.by_name(u'default')
+                kernel_type = KernelType.by_name('default')
             self.installation.kernel_path = self.distro_tree.image_by_type(
                 by_kernel, kernel_type).path
             self.installation.initrd_path = self.distro_tree.image_by_type(
@@ -2578,12 +2578,12 @@ class Recipe(TaskBase, ActivityMixin):
         if isinstance(self.resource, SystemResource):
             self.installation.system = self.resource.system
             self.resource.system.configure_netboot(installation=self.installation,
-                                                   service=u'Scheduler')
-            self.resource.system.action_power(action=u'reboot',
-                                              installation=self.installation, service=u'Scheduler')
+                                                   service='Scheduler')
+            self.resource.system.action_power(action='reboot',
+                                              installation=self.installation, service='Scheduler')
             self.resource.system.record_activity(user=self.recipeset.job.owner,
-                                                 service=u'Scheduler', action=u'Provision',
-                                                 field=u'Distro Tree', old=u'',
+                                                 service='Scheduler', action='Provision',
+                                                 field='Distro Tree', old='',
                                                  new=str(self.distro_tree))
         elif isinstance(self.resource, VirtResource):
             # Delayed import to avoid circular dependency
@@ -2738,7 +2738,7 @@ class Recipe(TaskBase, ActivityMixin):
     @property
     def href(self):
         """Returns a relative URL for recipe's page."""
-        return urllib.parse.quote(u'/recipes/%s' % self.id)
+        return urllib.parse.quote('/recipes/%s' % self.id)
 
     def can_edit(self, user=None):
         """Returns True iff the given user can edit this recipe"""
@@ -2892,7 +2892,7 @@ class GuestRecipe(Recipe):
     id = Column(Integer, ForeignKey('recipe.id'), primary_key=True)
     guestname = Column(UnicodeText)
     guestargs = Column(UnicodeText)
-    __mapper_args__ = {'polymorphic_identity': u'guest_recipe'}
+    __mapper_args__ = {'polymorphic_identity': 'guest_recipe'}
     hostrecipe = relationship('MachineRecipe', secondary=machine_guest_map,
                               uselist=False, back_populates='guests')
 
@@ -2984,7 +2984,7 @@ class MachineRecipe(Recipe):
     __tablename__ = 'machine_recipe'
     __table_args__ = {'mysql_engine': 'InnoDB'}
     id = Column(Integer, ForeignKey('recipe.id'), primary_key=True)
-    __mapper_args__ = {'polymorphic_identity': u'machine_recipe'}
+    __mapper_args__ = {'polymorphic_identity': 'machine_recipe'}
     guests = relationship(GuestRecipe, secondary=machine_guest_map,
                           back_populates='hostrecipe')
 
@@ -3017,7 +3017,7 @@ class MachineRecipe(Recipe):
         if not self.recipeset.job.owner.openstack_trust_id:
             return RecipeVirtStatus.skipped
         # OpenStack is i386/x86_64 only
-        if self.installation.arch.arch not in [u'i386', u'x86_64']:
+        if self.installation.arch.arch not in ['i386', 'x86_64']:
             return RecipeVirtStatus.precluded
         # Can't run VMs in a VM
         if self.guests:
@@ -3257,7 +3257,7 @@ class RecipeTask(TaskBase):
     version = Column(Unicode(255), index=True)
     # each RecipeTask must have either a fetch_url or a task reference
     fetch_url = Column(Unicode(2048))
-    fetch_subdir = Column(Unicode(2048), nullable=False, default=u'')
+    fetch_subdir = Column(Unicode(2048), nullable=False, default='')
     task_id = Column(Integer, ForeignKey('task.id'))
     task = relationship(Task)
     start_time = Column(DateTime)
@@ -3298,7 +3298,7 @@ class RecipeTask(TaskBase):
         """
         if name is None:
             if subdir:
-                name = u'%s %s' % (url, subdir)
+                name = '%s %s' % (url, subdir)
             else:
                 name = url
         return cls(name=name, fetch_url=url, fetch_subdir=subdir)
@@ -3548,7 +3548,7 @@ class RecipeTask(TaskBase):
             self.finish_time = datetime.utcnow()
         self._change_status(status)
         self.results.append(RecipeTaskResult(
-            path=u'/',
+            path='/',
             result=TaskResult.warn,
             score=0,
             log=msg))
@@ -4048,7 +4048,7 @@ class SystemResource(RecipeResource):
     def allocate(self):
         log.debug('Reserving system %s for recipe %s', self.system, self.recipe.id)
         self.reservation = self.system.reserve_for_recipe(
-            service=u'Scheduler',
+            service='Scheduler',
             user=self.recipe.recipeset.job.owner)
 
     def release(self):
@@ -4060,7 +4060,7 @@ class SystemResource(RecipeResource):
             return
         log.debug('Releasing system %s for recipe %s',
                   self.system, self.recipe.id)
-        self.system.unreserve(service=u'Scheduler',
+        self.system.unreserve(service='Scheduler',
                               reservation=self.reservation,
                               user=self.recipe.recipeset.job.owner)
 
@@ -4163,7 +4163,7 @@ class VirtResource(RecipeResource):
                                 'project/instances/%s/' % self.instance_id)
 
     def install_options(self, arch, osmajor, osminor):
-        yield InstallOptions.from_strings('hwclock_is_utc', u'console=tty0 console=ttyS0,115200n8',
+        yield InstallOptions.from_strings('hwclock_is_utc', 'console=tty0 console=ttyS0,115200n8',
                                           '')
 
     def release(self):

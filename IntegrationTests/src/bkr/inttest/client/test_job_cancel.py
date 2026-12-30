@@ -64,11 +64,11 @@ class JobCancelTest(ClientTestCase):
     # https://bugzilla.redhat.com/show_bug.cgi?id=995012
     def test_record_job_cancel(self):
         with session.begin():
-            job_owner = data_setup.create_user(password=u'owner')
+            job_owner = data_setup.create_user(password='owner')
             job = data_setup.create_job(owner=job_owner)
 
         run_client(['bkr', 'job-cancel', '--username', job_owner.user_name, '--password', 'owner', job.t_id])
-        self.assertEqual(job.activity[0].action, u'Cancelled')
+        self.assertEqual(job.activity[0].action, 'Cancelled')
         self.assertEqual(job.activity[0].user, job_owner)
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1124756
@@ -81,7 +81,7 @@ class JobCancelTest(ClientTestCase):
     def test_clear_rows_in_system_recipe_map(self):
         with session.begin():
             system = data_setup.create_system()
-            job_owner = data_setup.create_user(password=u'owner')
+            job_owner = data_setup.create_user(password='owner')
             job = data_setup.create_job(owner=job_owner)
             job.recipesets[0].recipes[0].systems[:] = [system]
         # check if rows in system_recipe_map
@@ -95,7 +95,7 @@ class JobCancelTest(ClientTestCase):
 
     def test_add_msg_when_cancelling_running_job_successful(self):
         with session.begin():
-            job_owner = data_setup.create_user(password=u'owner')
+            job_owner = data_setup.create_user(password='owner')
             job = data_setup.create_running_job(owner=job_owner)
 
         run_client(['bkr', 'job-cancel', job.t_id,
@@ -104,7 +104,7 @@ class JobCancelTest(ClientTestCase):
                     '--msg=test adding cancel message'])
         with session.begin():
             session.refresh(job)
-            self.assertEqual(job.activity[0].action, u'Cancelled')
+            self.assertEqual(job.activity[0].action, 'Cancelled')
             self.assertEqual(job.recipesets[0].recipes[0].tasks[0].results[0].log,
                     'test adding cancel message')
 

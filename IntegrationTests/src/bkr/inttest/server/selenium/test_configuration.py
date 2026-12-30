@@ -16,14 +16,14 @@ class ConfigurationTest(WebDriverTestCase):
 
     def setUp(self):
         with session.begin():
-            self.name = self.create_item(value=u'old')
+            self.name = self.create_item(value='old')
             self.number = self.create_item(value=1, numeric=True)
-            self.readonly = self.create_item(value=u'fixed', readonly=True)
+            self.readonly = self.create_item(value='fixed', readonly=True)
         self.browser = self.get_browser()
 
     def create_item(self, value, numeric=False, readonly=False):
-        name = data_setup.unique_name(u'setting%s')
-        item = ConfigItem(name=name, description=u'About %s' % name,
+        name = data_setup.unique_name('setting%s')
+        item = ConfigItem(name=name, description='About %s' % name,
                           numeric=numeric, readonly=readonly)
         session.add(item)
         self.add_value(item, value, timedelta(days=-1))
@@ -91,7 +91,7 @@ class ConfigurationTest(WebDriverTestCase):
         self.wait_for_modal_to_close()
         self.browser.find_element_by_xpath(
             '//tr[td[1]/a/text()="%s" and td[3]/text()="new"]' % self.name)
-        self.assert_values(self.name, [u'old', u'new'])
+        self.assert_values(self.name, ['old', 'new'])
 
     def test_changes_numeric_value(self):
         login(self.browser)
@@ -113,7 +113,7 @@ class ConfigurationTest(WebDriverTestCase):
         self.browser.find_element_by_xpath(
             '//tr[td[1]/a/text()="%s" and td[3]/text()="old" and '
             'contains(td[4]/text(), "2099-01-31 12:30:00")]' % self.name)
-        self.assert_values(self.name, [u'old', u'later'])
+        self.assert_values(self.name, ['old', 'later'])
 
     def test_rejects_invalid_date(self):
         login(self.browser)
@@ -122,7 +122,7 @@ class ConfigurationTest(WebDriverTestCase):
         self.submit(modal)
         self.assertIn('Invalid date and time',
                       modal.find_element_by_class_name('alert-error').text)
-        self.assert_values(self.name, [u'old'])
+        self.assert_values(self.name, ['old'])
 
     def test_rejects_past_date(self):
         login(self.browser)
@@ -131,17 +131,17 @@ class ConfigurationTest(WebDriverTestCase):
         self.submit(modal)
         self.assertIn('valid_from_at is in the past',
                       modal.find_element_by_class_name('alert-error').text)
-        self.assert_values(self.name, [u'old'])
+        self.assert_values(self.name, ['old'])
 
     def test_deletes_scheduled_value(self):
-        self.schedule(self.name, u'soon')
+        self.schedule(self.name, 'soon')
         login(self.browser)
         modal = self.open_modal(self.name)
         modal.find_element_by_xpath('.//tr[td[1]/text()="old" and not(.//button)]')
         modal.find_element_by_xpath('.//tr[td[1]/text()="soon"]//button').click()
         modal.find_element_by_xpath('.//tbody[tr/td[1]/text()="old" and '
                                     'not(tr/td[1]/text()="soon")]')
-        self.assert_values(self.name, [u'old'])
+        self.assert_values(self.name, ['old'])
 
     def test_clears_current_value(self):
         login(self.browser)
@@ -151,10 +151,10 @@ class ConfigurationTest(WebDriverTestCase):
             '//div[contains(@class, "modal")]//button[text()="OK"]').click()
         self.browser.find_element_by_xpath(
             '//tr[td[1]/a/text()="%s" and string(td[3])="" and not(.//button)]' % self.name)
-        self.assert_values(self.name, [u'old', None])
+        self.assert_values(self.name, ['old', None])
 
     def test_readonly_setting_cannot_be_changed(self):
-        self.schedule(self.readonly, u'soon')
+        self.schedule(self.readonly, 'soon')
         login(self.browser)
         self.open_page(self.readonly).find_element_by_xpath('self::*[not(.//button)]')
         modal = self.open_modal(self.readonly)

@@ -37,9 +37,9 @@ from bkr.server.model.types import mac_unix_padded_dialect
 
 log = logging.getLogger(__name__)
 
-ADMIN_USER = u'admin'
-ADMIN_PASSWORD = u'testing'
-ADMIN_EMAIL_ADDRESS = u'admin@example.com'
+ADMIN_USER = 'admin'
+ADMIN_PASSWORD = 'testing'
+ADMIN_EMAIL_ADDRESS = 'admin@example.com'
 
 def setup_model(override=True):
     from bkr.server.tools.init import init_db, populate_db
@@ -72,7 +72,7 @@ def unique_name(pattern):
 
 def create_product(product_name=None):
     if product_name is None:
-        product_name = unique_name(u'product%s')
+        product_name = unique_name('product%s')
     return Product.lazy_create(name=product_name)
 
 def create_distro_tag(tag=None):
@@ -82,18 +82,18 @@ def create_distro_tag(tag=None):
 
 def create_labcontroller(fqdn=None, user=None):
     if fqdn is None:
-        fqdn = unique_name(u'lab%s.testdata.invalid')
+        fqdn = unique_name('lab%s.testdata.invalid')
     try:
         lc = LabController.by_name(fqdn)
     except NoResultFound:
         if user is None:
-            user = User(user_name=u'host/%s' % fqdn,
-                    email_address=u'root@%s' % fqdn)
+            user = User(user_name='host/%s' % fqdn,
+                    email_address='root@%s' % fqdn)
         lc = LabController(fqdn=fqdn)
         lc.user = user
         session.add(lc)
-        group = Group.by_name(u'lab_controller')
-        group.add_member(user, service=u'testdata')
+        group = Group.by_name('lab_controller')
+        group.add_member(user, service='testdata')
         # Need to ensure it is inserted now, since we aren't using lazy_create
         # here so a subsequent call to create_labcontroller could try and
         # create the same LC again.
@@ -106,11 +106,11 @@ def create_user(user_name=None, password=None, display_name=None,
         email_address=None, notify_job_completion=True, notify_broken_system=True,
         notify_group_membership=True, notify_reservesys=True):
     if user_name is None:
-        user_name = unique_name(u'user%s')
+        user_name = unique_name('user%s')
     if display_name is None:
         display_name = user_name
     if email_address is None:
-        email_address = u'%s@example.com' % user_name
+        email_address = '%s@example.com' % user_name
     user = User.lazy_create(user_name=user_name)
     user.display_name = display_name
     user.email_address = email_address
@@ -125,10 +125,10 @@ def create_user(user_name=None, password=None, display_name=None,
 
 def create_admin(user_name=None, **kwargs):
     if user_name is None:
-        user_name = unique_name(u'admin%s')
+        user_name = unique_name('admin%s')
     user = create_user(user_name=user_name, **kwargs)
-    group = Group.by_name(u'admin')
-    group.add_member(user, service=u'testdata')
+    group = Group.by_name('admin')
+    group.add_member(user, service='testdata')
     return user
 
 def add_system_lab_controller(system,lc):
@@ -137,11 +137,11 @@ def add_system_lab_controller(system,lc):
 def create_group(permissions=None, group_name=None, display_name=None,
         owner=None, membership_type=GroupMembershipType.normal, root_password=None):
     if group_name is None:
-        group_name = unique_name(u'group%s')
+        group_name = unique_name('group%s')
     group = Group.lazy_create(group_name=group_name)
     group.root_password = root_password
     if display_name is None:
-        group.display_name = u'Group %s display name' % group_name
+        group.display_name = 'Group %s display name' % group_name
     else:
         group.display_name = display_name
 
@@ -149,8 +149,8 @@ def create_group(permissions=None, group_name=None, display_name=None,
     if group.membership_type == GroupMembershipType.ldap:
         assert owner is None, 'LDAP groups cannot have owners'
     if not owner:
-        owner = create_user(user_name=unique_name(u'group_owner_%s'))
-    group.add_member(owner, is_owner=True, service=u'testdata')
+        owner = create_user(user_name=unique_name('group_owner_%s'))
+    group.add_member(owner, is_owner=True, service='testdata')
 
     if permissions:
         group.permissions.extend(Permission.by_name(name) for name in permissions)
@@ -158,7 +158,7 @@ def create_group(permissions=None, group_name=None, display_name=None,
 
 def create_permission(name=None):
     if not name:
-        name = unique_name(u'permission%s')
+        name = unique_name('permission%s')
     permission = Permission(name)
     session.add(permission)
     return permission
@@ -166,7 +166,7 @@ def create_permission(name=None):
 def add_pool_to_system(system, pool):
     system.pools.append(pool)
 
-def create_distro(name=None, osmajor=u'DansAwesomeLinux6', osminor=u'9',
+def create_distro(name=None, osmajor='DansAwesomeLinux6', osminor='9',
                   arches=None, tags=None, harness_dir=True,
                   osmajor_installopts=None, date_created=None):
     osmajor = OSMajor.lazy_create(osmajor=osmajor)
@@ -177,7 +177,7 @@ def create_distro(name=None, osmajor=u'DansAwesomeLinux6', osminor=u'9',
         osversion.arches = [Arch.by_name(arch.arch if isinstance(arch, Arch) else arch)
                             for arch in arches]
     if not name:
-        name = unique_name(u'%s.%s-%%s' % (osmajor, osminor))
+        name = unique_name('%s.%s-%%s' % (osmajor, osminor))
     distro = Distro.lazy_create(name=name, osversion=osversion)
     if date_created is not None:
         distro.date_created = date_created
@@ -199,8 +199,8 @@ def create_distro(name=None, osmajor=u'DansAwesomeLinux6', osminor=u'9',
             os.makedirs(harness_dir)
     return distro
 
-def create_distro_tree(distro=None, distro_name=None, osmajor=u'DansAwesomeLinux6',
-        osminor=u'9', distro_tags=None, arch=u'i386', variant=u'Server',
+def create_distro_tree(distro=None, distro_name=None, osmajor='DansAwesomeLinux6',
+        osminor='9', distro_tags=None, arch='i386', variant='Server',
         lab_controllers=None, urls=None,  harness_dir=True,
         osmajor_installopts_arch=None, date_created=None, **kwargs):
     if distro is None:
@@ -211,15 +211,15 @@ def create_distro_tree(distro=None, distro_name=None, osmajor=u'DansAwesomeLinux
         distro_tree.date_created = date_created
     if distro_tree.arch not in distro.osversion.arches:
         distro.osversion.arches.append(distro_tree.arch)
-    distro_tree.repos.append(DistroTreeRepo(repo_id=variant, repo_type=u'variant', path=u''))
+    distro_tree.repos.append(DistroTreeRepo(repo_id=variant, repo_type='variant', path=''))
     distro_tree.images.append(DistroTreeImage(
             image_type=ImageType.kernel,
-            kernel_type=KernelType.by_name(u'default'),
-            path=u'pxeboot/vmlinuz'))
+            kernel_type=KernelType.by_name('default'),
+            path='pxeboot/vmlinuz'))
     distro_tree.images.append(DistroTreeImage(
             image_type=ImageType.initrd,
-            kernel_type=KernelType.by_name(u'default'),
-            path=u'pxeboot/initrd'))
+            kernel_type=KernelType.by_name('default'),
+            path='pxeboot/initrd'))
     session.flush() # to get an id
     # make it available in all lab controllers by default
     if lab_controllers is None:
@@ -239,7 +239,7 @@ def create_distro_tree(distro=None, distro_name=None, osmajor=u'DansAwesomeLinux
 
 def add_distro_tree_to_lab(distro_tree, lab_controller, urls=None):
     if urls is None:
-        urls = [u'%s://%s%s/distros/%s/%s/%s/os/' % (scheme,
+        urls = ['%s://%s%s/distros/%s/%s/%s/os/' % (scheme,
                 lab_controller.fqdn, scheme == 'nfs' and ':' or '',
                 distro_tree.distro.name, distro_tree.variant,
                 distro_tree.arch.arch) for scheme in ['nfs', 'http', 'ftp']]
@@ -278,7 +278,7 @@ def get_test_name():
     return test_name
 
 
-def create_system(arch=u'i386', type=SystemType.machine, status=None,
+def create_system(arch='i386', type=SystemType.machine, status=None,
         owner=None, fqdn=None, shared=True, exclude_osmajor=[],
         exclude_osversion=[], hypervisor=None, kernel_type=None,
         date_added=None, return_existing=False, private=False, with_power=True,
@@ -287,7 +287,7 @@ def create_system(arch=u'i386', type=SystemType.machine, status=None,
         owner = create_user()
     if fqdn is None:
         name = get_test_name()
-        fqdn = unique_name(u'system%s.' + name.replace('_', '.'))
+        fqdn = unique_name('system%s.' + name.replace('_', '.'))
     if status is None:
         status = SystemStatus.automated if lab_controller is not None else SystemStatus.manual
 
@@ -342,14 +342,14 @@ def create_system(arch=u'i386', type=SystemType.machine, status=None,
     log.debug('Created system %r', system)
     return system
 
-def create_system_pool(name=None, description=u'A system Pool',
+def create_system_pool(name=None, description='A system Pool',
                        owning_group=None, owning_user=None, systems=[]):
     if owning_group and owning_user:
         raise ValueError('Must supply either an owning user or an owning group')
     if not owning_group and not owning_user:
         owning_user = create_user()
     if name is None:
-        name = unique_name(u'test-system-pool-%s')
+        name = unique_name('test-system-pool-%s')
     pool = SystemPool(name=name, description=description,
                       owning_group=owning_group,
                       owning_user=owning_user,
@@ -360,16 +360,16 @@ def create_system_pool(name=None, description=u'A system Pool',
     log.debug('Created System Pool %s', pool.name)
     return pool
 
-def configure_system_power(system, power_type=u'ilo', address=None,
+def configure_system_power(system, power_type='ilo', address=None,
         user=None, password=None, power_id=None):
     if address is None:
-        address = u'%s_power_address' % system.fqdn
+        address = '%s_power_address' % system.fqdn
     if user is None:
-        user = u'%s_power_user' % system.fqdn
+        user = '%s_power_user' % system.fqdn
     if password is None:
-        password = u'%s_power_password' % system.fqdn
+        password = '%s_power_password' % system.fqdn
     if power_id is None:
-        power_id = unique_name(u'%s')
+        power_id = unique_name('%s')
     system.power = Power(power_type=PowerType.by_name(power_type),
             power_address=address, power_id=power_id,
             power_user=user, power_passwd=password)
@@ -377,8 +377,8 @@ def configure_system_power(system, power_type=u'ilo', address=None,
 def create_system_activity(user=None, **kw):
     if not user:
         user = create_user()
-    activity = SystemActivity(user, u'WEBUI', u'Changed', u'Loaned To',
-            unique_name(u'random_%s'), user.user_name)
+    activity = SystemActivity(user, 'WEBUI', 'Changed', 'Loaned To',
+            unique_name('random_%s'), user.user_name)
     session.add(activity)
     return activity
 
@@ -396,22 +396,22 @@ def create_system_status_history(system, statuses):
             start_time=ssd.finish_time))
 
 def create_task(name=None, exclude_arches=None, exclusive_arches=None,
-        exclude_osmajors=None, exclusive_osmajors=None, version=u'1.0-1',
-        uploader=None, owner=None, priority=u'Manual', valid=None, path=None,
+        exclude_osmajors=None, exclusive_osmajors=None, version='1.0-1',
+        uploader=None, owner=None, priority='Manual', valid=None, path=None,
         description=None, requires=None, runfor=None, type=None, avg_time=1200):
     if name is None:
-        name = unique_name(u'/distribution/test_task_%s')
+        name = unique_name('/distribution/test_task_%s')
     if path is None:
-        path = u'/mnt/tests/%s' % name
+        path = '/mnt/tests/%s' % name
     if description is None:
-        description = unique_name(u'description%s')
+        description = unique_name('description%s')
     if uploader is None:
-        uploader = create_user(user_name=u'task-uploader%s' % name.replace('/', '-'))
+        uploader = create_user(user_name='task-uploader%s' % name.replace('/', '-'))
     if owner is None:
-        owner = u'task-owner%s@example.invalid' % name.replace('/', '-')
+        owner = 'task-owner%s@example.invalid' % name.replace('/', '-')
     if valid is None:
         valid = True
-    rpm = u'example%s-%s.noarch.rpm' % (name.replace('/', '-'), version)
+    rpm = 'example%s-%s.noarch.rpm' % (name.replace('/', '-'), version)
 
     task = Task(name=name)
     task.rpm = rpm
@@ -423,7 +423,7 @@ def create_task(name=None, exclude_arches=None, exclusive_arches=None,
     task.path = path
     task.description = description
     task.avg_time = avg_time
-    task.license = u'GPLv99+'
+    task.license = 'GPLv99+'
     if type:
         for t in type:
             task.types.append(TaskType.lazy_create(type=t))
@@ -461,13 +461,13 @@ def create_tasks(xmljob):
             create_task(name=name)
 
 def create_recipe(distro_tree=None, task_list=None,
-        task_name=u'/distribution/reservesys', num_tasks=None, whiteboard=None,
+        task_name='/distribution/reservesys', num_tasks=None, whiteboard=None,
         role=None, ks_meta=None, cls=MachineRecipe, **kwargs):
     recipe = cls(ttasks=1)
     recipe.ks_meta = ks_meta
     recipe.whiteboard = whiteboard
     recipe.distro_tree = distro_tree
-    recipe.role = role or u'STANDALONE'
+    recipe.role = role or 'STANDALONE'
     custom_distro = kwargs.get('custom_distro', False)
 
     if not custom_distro:
@@ -477,14 +477,14 @@ def create_recipe(distro_tree=None, task_list=None,
         recipe.installation = recipe.distro_tree.create_installation_from_tree()
         recipe.distro_requires = lxml.etree.tostring(recipe.distro_tree.to_xml(), encoding=str)
     else:
-        name = kwargs.get('distro_name', u'MyAwesomeLinux1.0')
-        tree_url = kwargs.get('tree_url', u'ftp://dummylab.example.com/distros/MyAwesomeLinux1/')
-        initrd_path = kwargs.get('initrd_path', u'pxeboot/initrd')
-        kernel_path = kwargs.get('kernel_path', u'pxeboot/vmlinuz')
-        arch = kwargs.get('arch', u'i386')
-        variant = kwargs.get('variant', u'Server')
-        osmajor = kwargs.get('osmajor', u'DansAwesomeLinux6')
-        osminor = kwargs.get('osminor', u'0')
+        name = kwargs.get('distro_name', 'MyAwesomeLinux1.0')
+        tree_url = kwargs.get('tree_url', 'ftp://dummylab.example.com/distros/MyAwesomeLinux1/')
+        initrd_path = kwargs.get('initrd_path', 'pxeboot/initrd')
+        kernel_path = kwargs.get('kernel_path', 'pxeboot/vmlinuz')
+        arch = kwargs.get('arch', 'i386')
+        variant = kwargs.get('variant', 'Server')
+        osmajor = kwargs.get('osmajor', 'DansAwesomeLinux6')
+        osminor = kwargs.get('osminor', '0')
         arch = Arch.by_name(arch)
         recipe.installation = Installation(tree_url=tree_url, initrd_path=initrd_path, kernel_path=kernel_path, arch=arch,
                                            distro_name=name, osmajor=osmajor, osminor=osminor, variant=variant)
@@ -504,7 +504,7 @@ def create_recipe(distro_tree=None, task_list=None,
         task_list = [task]
     for t in task_list:
         rt = RecipeTask.from_task(t)
-        rt.role = u'STANDALONE'
+        rt.role = 'STANDALONE'
         recipe.tasks.append(rt)
     recipe.ttasks = len(task_list)
     return recipe
@@ -517,7 +517,7 @@ def create_guestrecipe(host, guestname=None, **kwargs):
 
 def create_retention_tag(name=None, default=False, needs_product=False):
     if name is None:
-        name = unique_name(u'tag%s')
+        name = unique_name('tag%s')
     new_tag = RetentionTag(name,is_default=default,needs_product=needs_product)
     session.add(new_tag)
     return new_tag
@@ -529,14 +529,14 @@ def create_job_for_recipes(recipes, **kwargs):
 def create_job_for_recipesets(recipesets, owner=None, whiteboard=None, cc=None,
         product=None, retention_tag=None, group=None, submitter=None, **kwargs):
     if retention_tag is None:
-        retention_tag = RetentionTag.by_tag(u'scratch') # Don't use default, unpredictable
+        retention_tag = RetentionTag.by_tag('scratch') # Don't use default, unpredictable
     else:
         retention_tag = RetentionTag.by_tag(retention_tag)
 
     if owner is None:
         owner = create_user()
     if whiteboard is None:
-        whiteboard = unique_name(u'job %s')
+        whiteboard = unique_name('job %s')
     job = Job(whiteboard=whiteboard, ttasks=sum(rs.ttasks for rs in recipesets),
         owner=owner, retention_tag=retention_tag, group=group, product=product,
         submitter=submitter)
@@ -654,29 +654,29 @@ def mark_recipe_tasks_finished(recipe, result=TaskResult.pass_,
 
     if not server_log:
         recipe.log_server = recipe.recipeset.lab_controller.fqdn
-        recipe.logs = [LogRecipe(path=u'recipe_path',filename=u'dummy.txt')]
+        recipe.logs = [LogRecipe(path='recipe_path',filename='dummy.txt')]
     else:
-        recipe.log_server = u'dummy-archive-server'
-        recipe.logs = [LogRecipe(server=u'http://dummy-archive-server/beaker/',
-                path=u'recipe_path', filename=u'dummy.txt' )]
+        recipe.log_server = 'dummy-archive-server'
+        recipe.logs = [LogRecipe(server='http://dummy-archive-server/beaker/',
+                path='recipe_path', filename='dummy.txt' )]
 
     if not server_log:
-        rt_log = lambda: LogRecipeTask(path=u'tasks', filename=u'dummy.txt')
+        rt_log = lambda: LogRecipeTask(path='tasks', filename='dummy.txt')
     else:
-        rt_log = lambda: LogRecipeTask(server=u'http://dummy-archive-server/beaker/',
-                path=u'tasks', filename=u'dummy.txt')
+        rt_log = lambda: LogRecipeTask(server='http://dummy-archive-server/beaker/',
+                path='tasks', filename='dummy.txt')
     if not server_log:
-        rtr_log = lambda: LogRecipeTaskResult(path=u'/', filename=u'result.txt')
+        rtr_log = lambda: LogRecipeTaskResult(path='/', filename='result.txt')
     else:
-        rtr_log = lambda: LogRecipeTaskResult(server=u'http://dummy-archive-server/beaker/',
-                path=u'/', filename=u'result.txt')
+        rtr_log = lambda: LogRecipeTaskResult(server='http://dummy-archive-server/beaker/',
+                path='/', filename='result.txt')
 
     for recipe_task in recipe.tasks[:num_tasks]:
         if recipe_task.start_time is None:
             recipe_task.start_time = start_time
         if result is not None:
             rtr = RecipeTaskResult(path=recipe_task.name, result=result,
-                    log=u'(%s)' % result, score=0)
+                    log='(%s)' % result, score=0)
             rtr.start_time = start_time
             rtr.logs = [rtr_log()]
             recipe_task.results.append(rtr)
@@ -707,7 +707,7 @@ def mark_recipe_scheduled(recipe, start_time=None, system=None, fqdn=None,
         if isinstance(recipe, MachineRecipe):
             if virt:
                 if not lab_controller:
-                    lab_controller = create_labcontroller(fqdn=u'dummylab.example.invalid')
+                    lab_controller = create_labcontroller(fqdn='dummylab.example.invalid')
                 if not instance_id:
                     instance_id = uuid.uuid4()
                 if not network_id:
@@ -725,7 +725,7 @@ def mark_recipe_scheduled(recipe, start_time=None, system=None, fqdn=None,
             else:
                 if not system:
                     if not lab_controller:
-                        lab_controller = create_labcontroller(fqdn=u'dummylab.example.invalid')
+                        lab_controller = create_labcontroller(fqdn='dummylab.example.invalid')
                     system = create_system(arch=recipe.arch.arch,
                             fqdn=fqdn, lab_controller=lab_controller)
                 recipe.resource = SystemResource(system=system)
@@ -804,7 +804,7 @@ def mark_recipe_installation_finished(recipe, fqdn=None, install_finished=None,
     if not recipe.resource.fqdn:
         # system reports its FQDN to Beaker in kickstart %post
         if fqdn is None:
-            fqdn = u'%s-for-recipe-%s' % (recipe.resource.__class__.__name__, recipe.id)
+            fqdn = '%s-for-recipe-%s' % (recipe.resource.__class__.__name__, recipe.id)
         recipe.resource.fqdn = fqdn
     recipe.installation.install_finished = install_finished or datetime.datetime.utcnow()
     recipe.installation.postinstall_finished = postinstall_finished or datetime.datetime.utcnow()
@@ -836,11 +836,11 @@ def playback_task_results(task, xmltask):
     # Start task
     task.start()
     # Record Result
-    task._result(TaskResult.from_string(xmltask.get('result')), u'/', 0, u'(%s)' % xmltask.get('result'))
+    task._result(TaskResult.from_string(xmltask.get('result')), '/', 0, '(%s)' % xmltask.get('result'))
     # Stop task
-    if xmltask.get('status') == u'Aborted':
+    if xmltask.get('status') == 'Aborted':
         task.abort()
-    elif xmltask.get('status') == u'Cancelled':
+    elif xmltask.get('status') == 'Cancelled':
         task._abort_cancel(TaskStatus.cancelled)
     else:
         task.stop()
@@ -862,16 +862,16 @@ def create_manual_reservation(system, start=None, finish=None, user=None):
     if user is None:
         user = create_user()
     system.reservations.append(Reservation(start_time=start,
-            finish_time=finish, type=u'manual', user=user))
+            finish_time=finish, type='manual', user=user))
     activity = SystemActivity(user=user,
-            service=u'WEBUI', action=u'Reserved', field_name=u'User',
-            old_value=u'', new_value=user.user_name)
+            service='WEBUI', action='Reserved', field_name='User',
+            old_value='', new_value=user.user_name)
     activity.created = start
     system.activity.append(activity)
     if finish:
         activity = SystemActivity(user=user,
-                service=u'WEBUI', action=u'Returned', field_name=u'User',
-                old_value=user.user_name, new_value=u'')
+                service='WEBUI', action='Returned', field_name='User',
+                old_value=user.user_name, new_value='')
         activity.created = finish
         system.activity.append(activity)
     else:
@@ -882,21 +882,21 @@ def unreserve_manual(system, finish=None):
         finish = datetime.datetime.utcnow()
     user = system.open_reservation.user
     activity = SystemActivity(user=user,
-            service=u'WEBUI', action=u'Returned', field_name=u'User',
-            old_value=user.user_name, new_value=u'')
+            service='WEBUI', action='Returned', field_name='User',
+            old_value=user.user_name, new_value='')
     activity.created = finish
     system.activity.append(activity)
     system.open_reservation.finish_time = finish
 
 def create_system_loan(system, start=None, finish=None, user=None,
-        comment=u'Test loan'):
+        comment='Test loan'):
     if user is None:
         user = create_user()
-    loan_activity = system.record_activity(user=user, service=u'testdata',
-            action=u'Changed', field=u'Loaned To',
-            old=system.loaned or u'', new=user)
-    loan_comment_activity = system.record_activity(user=user, service=u'testdata',
-            action=u'Changed', field=u'Loan Comment',
+    loan_activity = system.record_activity(user=user, service='testdata',
+            action='Changed', field='Loaned To',
+            old=system.loaned or '', new=user)
+    loan_comment_activity = system.record_activity(user=user, service='testdata',
+            action='Changed', field='Loan Comment',
             old=system.loan_comment, new=comment)
     if start is not None:
         loan_activity.created = start
@@ -905,11 +905,11 @@ def create_system_loan(system, start=None, finish=None, user=None,
         system.loaned = user
         system.loan_comment = comment
     else:
-        return_activity = system.record_activity(user=user, service=u'testdata',
-                action=u'Changed', field=u'Loaned To', old=user, new=u'')
+        return_activity = system.record_activity(user=user, service='testdata',
+                action='Changed', field='Loaned To', old=user, new='')
         return_activity.created = finish
-        return_comment_activity = system.record_activity(user=user, service=u'testdata',
-                action=u'Changed', field=u'Loan Comment', old=comment, new=u'')
+        return_comment_activity = system.record_activity(user=user, service='testdata',
+                action='Changed', field='Loan Comment', old=comment, new='')
         return_comment_activity.created = finish
 
 def create_device_class(device_class):
@@ -920,7 +920,7 @@ def create_device(device_class=None, **kwargs):
         kwargs['device_class_id'] = create_device_class(device_class).id
     return Device.lazy_create(**kwargs)
 
-def create_recipe_reservation(user, task_name=u'/distribution/reservesys', kill_time=0):
+def create_recipe_reservation(user, task_name='/distribution/reservesys', kill_time=0):
     recipe = create_recipe(task_name=task_name)
     create_job_for_recipes([recipe], owner=user)
     mark_recipe_running(recipe)

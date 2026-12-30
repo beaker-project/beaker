@@ -53,4 +53,4 @@ def get_kerberos_user_name(krb_request):
     client = _accept_token(token, principal,
                            config.get('identity.krb_auth_keytab'))
     log.debug('Accepted Kerberos login of %s', client)
-    return ensure_text(client).split(u'@')[0]
+    return ensure_text(client).split('@')[0]

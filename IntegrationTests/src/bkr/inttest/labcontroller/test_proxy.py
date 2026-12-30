@@ -147,31 +147,31 @@ class TaskResultTest(LabControllerTestCase):
 
     def test_xmlrpc_pass(self):
         s = xmlrpc.client.ServerProxy(self.get_proxy_url())
-        result_id = s.task_result(self.recipe.tasks[0].id, u'pass_',
-                u'/random/junk', 123, u'The thing worked')
-        self.check_result(result_id, TaskResult.pass_, u'/random/junk', 123,
-                u'The thing worked')
+        result_id = s.task_result(self.recipe.tasks[0].id, 'pass_',
+                '/random/junk', 123, 'The thing worked')
+        self.check_result(result_id, TaskResult.pass_, '/random/junk', 123,
+                'The thing worked')
 
     def test_xmlrpc_fail(self):
         s = xmlrpc.client.ServerProxy(self.get_proxy_url())
-        result_id = s.task_result(self.recipe.tasks[0].id, u'fail',
-                u'/random/junk', 456, u'The thing failed')
-        self.check_result(result_id, TaskResult.fail, u'/random/junk', 456,
-                u'The thing failed')
+        result_id = s.task_result(self.recipe.tasks[0].id, 'fail',
+                '/random/junk', 456, 'The thing failed')
+        self.check_result(result_id, TaskResult.fail, '/random/junk', 456,
+                'The thing failed')
 
     def test_xmlrpc_warn(self):
         s = xmlrpc.client.ServerProxy(self.get_proxy_url())
-        result_id = s.task_result(self.recipe.tasks[0].id, u'warn',
-                u'/random/junk', -1, u'The thing broke')
-        self.check_result(result_id, TaskResult.warn, u'/random/junk', -1,
-                u'The thing broke')
+        result_id = s.task_result(self.recipe.tasks[0].id, 'warn',
+                '/random/junk', -1, 'The thing broke')
+        self.check_result(result_id, TaskResult.warn, '/random/junk', -1,
+                'The thing broke')
 
     def test_xmlrpc_panic(self):
         s = xmlrpc.client.ServerProxy(self.get_proxy_url())
-        result_id = s.task_result(self.recipe.tasks[0].id, u'panic',
-                u'/random/junk', 0, u'The thing really broke')
-        self.check_result(result_id, TaskResult.panic, u'/random/junk', 0,
-                u'The thing really broke')
+        result_id = s.task_result(self.recipe.tasks[0].id, 'panic',
+                '/random/junk', 0, 'The thing really broke')
+        self.check_result(result_id, TaskResult.panic, '/random/junk', 0,
+                'The thing really broke')
 
     def test_POST_pass(self):
         results_url = '%srecipes/%s/tasks/%s/results/' % (self.get_proxy_url(),
@@ -182,8 +182,8 @@ class TaskResultTest(LabControllerTestCase):
         self.assertTrue(response.headers['Location'].startswith(results_url),
                 response.headers['Location'])
         result_id = int(posixpath.basename(response.headers['Location']))
-        self.check_result(result_id, TaskResult.pass_, u'/random/junk', 123,
-                u'The thing worked')
+        self.check_result(result_id, TaskResult.pass_, '/random/junk', 123,
+                'The thing worked')
 
     def test_POST_fail(self):
         results_url = '%srecipes/%s/tasks/%s/results/' % (self.get_proxy_url(),
@@ -194,8 +194,8 @@ class TaskResultTest(LabControllerTestCase):
         self.assertTrue(response.headers['Location'].startswith(results_url),
                 response.headers['Location'])
         result_id = int(posixpath.basename(response.headers['Location']))
-        self.check_result(result_id, TaskResult.fail, u'/random/junk', 456,
-                u'The thing failed')
+        self.check_result(result_id, TaskResult.fail, '/random/junk', 456,
+                'The thing failed')
 
     def test_POST_warn(self):
         results_url = '%srecipes/%s/tasks/%s/results/' % (self.get_proxy_url(),
@@ -206,8 +206,8 @@ class TaskResultTest(LabControllerTestCase):
         self.assertTrue(response.headers['Location'].startswith(results_url),
                 response.headers['Location'])
         result_id = int(posixpath.basename(response.headers['Location']))
-        self.check_result(result_id, TaskResult.warn, u'/random/junk', -1,
-                u'The thing broke')
+        self.check_result(result_id, TaskResult.warn, '/random/junk', -1,
+                'The thing broke')
 
     def test_POST_none(self):
         results_url = '%srecipes/%s/tasks/%s/results/' % (self.get_proxy_url(),
@@ -218,8 +218,8 @@ class TaskResultTest(LabControllerTestCase):
         self.assertTrue(response.headers['Location'].startswith(results_url),
                 response.headers['Location'])
         result_id = int(posixpath.basename(response.headers['Location']))
-        self.check_result(result_id, TaskResult.none, u'/random/junk', None,
-                u'See elsewhere for results')
+        self.check_result(result_id, TaskResult.none, '/random/junk', None,
+                'See elsewhere for results')
 
     def test_POST_skip(self):
         results_url = '%srecipes/%s/tasks/%s/results/' % (self.get_proxy_url(),
@@ -230,8 +230,8 @@ class TaskResultTest(LabControllerTestCase):
         self.assertTrue(response.headers['Location'].startswith(results_url),
                 response.headers['Location'])
         result_id = int(posixpath.basename(response.headers['Location']))
-        self.check_result(result_id, TaskResult.skip, u'/', None,
-                u'Did not run')
+        self.check_result(result_id, TaskResult.skip, '/', None,
+                'Did not run')
 
     def test_POST_missing_result(self):
         results_url = '%srecipes/%s/tasks/%s/results/' % (self.get_proxy_url(),
@@ -262,7 +262,7 @@ class TaskResultTest(LabControllerTestCase):
         with session.begin():
             RecipeTaskResult.__table__.insert().values([
                 {'recipe_task_id': self.recipe.tasks[0].id,
-                 'result': TaskResult.pass_, 'path': u'test-bz1293007',
+                 'result': TaskResult.pass_, 'path': 'test-bz1293007',
                  'score': i, 'start_time': datetime.datetime.utcnow()}
                 for i in range(7500)]).execute()
             session.expire(self.recipe.tasks[0])
@@ -281,9 +281,9 @@ class TaskResultTest(LabControllerTestCase):
         with session.begin():
             session.expire_all()
             self.assertEqual(len(self.recipe.tasks[0].results), 7501)
-            self.assertEqual(self.recipe.tasks[0].results[-1].path, u'/')
+            self.assertEqual(self.recipe.tasks[0].results[-1].path, '/')
             self.assertEqual(self.recipe.tasks[0].results[-1].log,
-                    u'Too many results in recipe')
+                    'Too many results in recipe')
 
 class TaskStatusTest(LabControllerTestCase):
 
@@ -317,7 +317,7 @@ class TaskStatusTest(LabControllerTestCase):
         # task. We want the task to stay Aborted, not Completed, so the stop
         # request should fail.
         with session.begin():
-            self.recipe.abort(u'someone ran rhts-abort -t recipe')
+            self.recipe.abort('someone ran rhts-abort -t recipe')
         s = xmlrpc.client.ServerProxy(self.get_proxy_url())
         try:
             s.task_stop(self.recipe.tasks[0].id, 'stop')
@@ -337,7 +337,7 @@ class TaskStatusTest(LabControllerTestCase):
             session.expire_all()
             task = self.recipe.tasks[0]
             self.assertEqual(task.status, TaskStatus.aborted)
-            self.assertEqual(task.results[-1].log, u'fooed the bar up')
+            self.assertEqual(task.results[-1].log, 'fooed the bar up')
 
     def test_POST_task_status(self):
         status_url = '%srecipes/%s/tasks/%s/status' % (self.get_proxy_url(),
@@ -387,7 +387,7 @@ class TaskStatusTest(LabControllerTestCase):
             session.expire_all()
             task = self.recipe.tasks[0]
             self.assertEqual(task.status, TaskStatus.aborted)
-            self.assertEqual(task.results[-1].log, u'fooed the bar up')
+            self.assertEqual(task.results[-1].log, 'fooed the bar up')
 
     def test_POST_missing_status(self):
         status_url = '%srecipes/%s/tasks/%s/status' % (self.get_proxy_url(),
@@ -407,10 +407,10 @@ class UpdateTaskTest(LabControllerTestCase):
 
     def setUp(self):
         with session.begin():
-            self.recipe = data_setup.create_recipe(task_name=u'/distribution/check-install')
+            self.recipe = data_setup.create_recipe(task_name='/distribution/check-install')
             self.recipe.tasks.extend([
                 RecipeTask.from_task(data_setup.create_task()),
-                RecipeTask.from_fetch_url(u'http://example.com/tasks/example.tar.bz2'),
+                RecipeTask.from_fetch_url('http://example.com/tasks/example.tar.bz2'),
             ])
             data_setup.create_job_for_recipes([self.recipe])
             data_setup.mark_recipe_running(self.recipe)
@@ -475,7 +475,7 @@ class UpdateTaskTest(LabControllerTestCase):
             session.expire_all()
             task = self.recipe.tasks[0]
             self.assertEqual(task.status, TaskStatus.aborted)
-            self.assertEqual(task.results[-1].log, u'fooed the bar up')
+            self.assertEqual(task.results[-1].log, 'fooed the bar up')
 
     def test_invalid_status_transition(self):
         task_url = '%srecipes/%s/tasks/%s/' % (self.get_proxy_url(),
@@ -515,10 +515,10 @@ class RecipeStatusTest(LabControllerTestCase):
             session.expire_all()
             self.assertEqual(self.recipe.tasks[0].status, TaskStatus.aborted)
             self.assertEqual(self.recipe.tasks[0].results[-1].log,
-                    u'fooed the bar up')
+                    'fooed the bar up')
             self.assertEqual(self.recipe.tasks[1].status, TaskStatus.aborted)
             self.assertEqual(self.recipe.tasks[1].results[-1].log,
-                    u'fooed the bar up')
+                    'fooed the bar up')
 
     def test_POST_recipe_abort(self):
         status_url = '%srecipes/%s/status' % (self.get_proxy_url(),
@@ -530,10 +530,10 @@ class RecipeStatusTest(LabControllerTestCase):
             session.expire_all()
             self.assertEqual(self.recipe.tasks[0].status, TaskStatus.aborted)
             self.assertEqual(self.recipe.tasks[0].results[-1].log,
-                    u'fooed the bar up')
+                    'fooed the bar up')
             self.assertEqual(self.recipe.tasks[1].status, TaskStatus.aborted)
             self.assertEqual(self.recipe.tasks[1].results[-1].log,
-                    u'fooed the bar up')
+                    'fooed the bar up')
 
 
 class WatchdogTest(LabControllerTestCase):
@@ -721,9 +721,9 @@ class InstallFailTest(LabControllerTestCase):
         with session.begin():
             session.expire_all()
             self.assertEqual(self.recipe.tasks[0].status, TaskStatus.aborted)
-            self.assertEqual(self.recipe.tasks[0].results[-1].log, u'Installation failed')
+            self.assertEqual(self.recipe.tasks[0].results[-1].log, 'Installation failed')
             self.assertEqual(self.recipe.tasks[1].status, TaskStatus.aborted)
-            self.assertEqual(self.recipe.tasks[1].results[-1].log, u'Installation failed')
+            self.assertEqual(self.recipe.tasks[1].results[-1].log, 'Installation failed')
 
 class PostrebootTest(LabControllerTestCase):
 
@@ -1053,7 +1053,7 @@ class LogUploadTest(LabControllerTestCase):
 
     def test_xmlrpc_result_log(self):
         with session.begin():
-            self.recipe.tasks[0].pass_(u'', 0, u'Pass')
+            self.recipe.tasks[0].pass_('', 0, 'Pass')
             result = self.recipe.tasks[0].results[0]
         s = xmlrpc.client.ServerProxy(self.get_proxy_url(), allow_none=True)
         s.result_upload_file(result.id, '/', 'result-log', 10, None, 0,
@@ -1080,7 +1080,7 @@ class LogUploadTest(LabControllerTestCase):
     # https://bugzilla.redhat.com/show_bug.cgi?id=962253
     def test_xmlrpc_result_log_after_finished(self):
         with session.begin():
-            self.recipe.tasks[0].pass_(u'', 0, u'Pass')
+            self.recipe.tasks[0].pass_('', 0, 'Pass')
             result = self.recipe.tasks[0].results[0]
             self.recipe.tasks[0].stop()
             assert self.recipe.tasks[0].is_finished()
@@ -1096,7 +1096,7 @@ class LogUploadTest(LabControllerTestCase):
     def test_PUT_result_log(self):
         with session.begin():
             task = self.recipe.tasks[0]
-            task.pass_(u'', 0, u'Pass')
+            task.pass_('', 0, 'Pass')
             result = self.recipe.tasks[0].results[0]
         upload_url = '%srecipes/%s/tasks/%s/results/%s/logs/PUT-result-log' % (
                 self.get_proxy_url(), self.recipe.id, task.id, result.id)
@@ -1129,7 +1129,7 @@ class LogUploadTest(LabControllerTestCase):
     def test_PUT_result_log_after_finished(self):
         with session.begin():
             task = self.recipe.tasks[0]
-            task.pass_(u'', 0, u'Pass')
+            task.pass_('', 0, 'Pass')
             result = self.recipe.tasks[0].results[0]
             task.stop()
             assert task.is_finished()
@@ -1182,21 +1182,21 @@ class LogUploadTest(LabControllerTestCase):
     # https://bugzilla.redhat.com/show_bug.cgi?id=1293007
     def test_max_logs_per_recipe_limit_is_enforced(self):
         with session.begin():
-            self.recipe.tasks[0].pass_(path=u'test-bz1293007',
-                    score=0, summary=u'Result with many logs')
+            self.recipe.tasks[0].pass_(path='test-bz1293007',
+                    score=0, summary='Result with many logs')
             task = self.recipe.tasks[0]
             result = task.results[0]
             # 4000 task logs, 3500 result logs
             session.execute(LogRecipeTask.__table__.insert().values([
                 {'recipe_task_id': task.id,
-                 'path': u'/', 'filename': u'bz1293007.log',
+                 'path': '/', 'filename': 'bz1293007.log',
                  'start_time': datetime.datetime.utcnow()}
                 for i in range(4000)]))
             session.expire(task)
             self.assertEqual(len(task.logs), 4000)
             session.execute(LogRecipeTaskResult.__table__.insert().values([
                 {'recipe_task_result_id': result.id,
-                 'path': u'/', 'filename': u'bz1293007.log',
+                 'path': '/', 'filename': 'bz1293007.log',
                  'start_time': datetime.datetime.utcnow()}
                 for i in range(3500)]))
             session.expire(result)
@@ -1227,8 +1227,8 @@ class LogUploadTest(LabControllerTestCase):
         with session.begin():
             session.expire_all()
             self.assertEqual(len(task.results), 2)
-            self.assertEqual(task.results[-1].path, u'/')
-            self.assertEqual(task.results[-1].log, u'Too many logs in recipe')
+            self.assertEqual(task.results[-1].path, '/')
+            self.assertEqual(task.results[-1].log, 'Too many logs in recipe')
 
 class LogIndexTest(LabControllerTestCase):
 
@@ -1237,15 +1237,15 @@ class LogIndexTest(LabControllerTestCase):
             self.recipe = data_setup.create_recipe()
             data_setup.create_job_for_recipes([self.recipe])
             data_setup.mark_recipe_running(self.recipe)
-            self.recipe.logs[:] = [LogRecipe(path=u'/', filename=u'console.log'),
-                    LogRecipe(path=u'some-dir', filename=u'some-file.txt')]
+            self.recipe.logs[:] = [LogRecipe(path='/', filename='console.log'),
+                    LogRecipe(path='some-dir', filename='some-file.txt')]
             self.task = self.recipe.tasks[0]
-            self.task.logs[:] = [LogRecipeTask(path=u'/', filename=u'TESTOUT.log'),
-                    LogRecipeTask(path=u'debug', filename=u'.task_beah_raw')]
-            self.task.pass_(u'', 0, u'Pass')
+            self.task.logs[:] = [LogRecipeTask(path='/', filename='TESTOUT.log'),
+                    LogRecipeTask(path='debug', filename='.task_beah_raw')]
+            self.task.pass_('', 0, 'Pass')
             self.result = self.recipe.tasks[0].results[0]
-            self.result.logs[:] = [LogRecipeTaskResult(path=u'/', filename=u'test.log'),
-                    LogRecipeTaskResult(path=u'some-dir', filename=u'some-file.txt')]
+            self.result.logs[:] = [LogRecipeTaskResult(path='/', filename='test.log'),
+                    LogRecipeTaskResult(path='some-dir', filename='some-file.txt')]
 
     def check_html_index(self, response, logs):
         self.assertEqual(response.headers['Content-Type'], 'text/html')
@@ -1312,9 +1312,9 @@ class GetInstallationForSystemTest(LabControllerTestCase):
         with session.begin():
             lab_controller = data_setup.create_labcontroller()
             self.tree_urls = [
-                u'http://example.invalid/installationforsystem/',
-                u'ftp://example.invalid/installationforsystem/',
-                u'nfs://example.invalid:/installationforsystem/',
+                'http://example.invalid/installationforsystem/',
+                'ftp://example.invalid/installationforsystem/',
+                'nfs://example.invalid:/installationforsystem/',
             ]
             self.distro_tree = data_setup.create_distro_tree(
                     lab_controllers=[lab_controller], urls=self.tree_urls)
@@ -1328,9 +1328,9 @@ class GetInstallationForSystemTest(LabControllerTestCase):
         installinfo = s.get_installation_for_system(self.recipe.resource.fqdn)
         self.assertItemsEqual(installinfo['distro_tree_urls'], self.tree_urls)
         self.assertEqual(installinfo['kernel_url'],
-                u'http://example.invalid/installationforsystem/pxeboot/vmlinuz')
+                'http://example.invalid/installationforsystem/pxeboot/vmlinuz')
         self.assertEqual(installinfo['initrd_url'],
-                u'http://example.invalid/installationforsystem/pxeboot/initrd')
+                'http://example.invalid/installationforsystem/pxeboot/initrd')
         self.assertEqual(installinfo['kernel_options'],
                          'inst.ks=%s netbootloader=pxelinux.0 noverifyssl'
                          % self.recipe.installation.rendered_kickstart.link)

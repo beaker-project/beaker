@@ -61,7 +61,7 @@ class SystemReturnTestWD(WebDriverTestCase):
             lc = data_setup.create_labcontroller()
             system = data_setup.create_system(shared=True,
                     status=SystemStatus.manual, lab_controller=lc)
-            user = data_setup.create_user(password=u'password')
+            user = data_setup.create_user(password='password')
         b = self.browser
         login(b, user.user_name, 'password')
         b.get(get_server_base() + 'view/%s' % system.fqdn)

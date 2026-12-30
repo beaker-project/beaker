@@ -20,7 +20,7 @@ class SearchJobsWD(WebDriverTestCase):
         with session.begin():
             self.running_job = data_setup.create_job()
             self.queued_job = data_setup.create_job(
-                whiteboard=data_setup.unique_name(u'default_search%s'))
+                whiteboard=data_setup.unique_name('default_search%s'))
             self.completed_job = data_setup.create_completed_job()
             data_setup.mark_job_queued(self.queued_job)
             data_setup.mark_job_running(self.running_job)

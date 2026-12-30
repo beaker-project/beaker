@@ -13,14 +13,14 @@ class DevicesTest(WebDriverTestCase):
 
     def setUp(self):
         with session.begin():
-            self.device_class = data_setup.unique_name(u'CLASS%s')
-            self.bus = data_setup.unique_name(u'bus%s')
+            self.device_class = data_setup.unique_name('CLASS%s')
+            self.bus = data_setup.unique_name('bus%s')
             self.device = data_setup.create_device(
                 device_class=self.device_class, bus=self.bus,
-                description=data_setup.unique_name(u'device%s'))
+                description=data_setup.unique_name('device%s'))
             self.other_device = data_setup.create_device(
-                device_class=data_setup.unique_name(u'CLASS%s'),
-                description=data_setup.unique_name(u'device%s'))
+                device_class=data_setup.unique_name('CLASS%s'),
+                description=data_setup.unique_name('device%s'))
             self.system = data_setup.create_system()
             self.system.devices.append(self.device)
             self.other_system = data_setup.create_system()
@@ -37,7 +37,7 @@ class DevicesTest(WebDriverTestCase):
         b = self.browser
         b.get(get_server_base() + 'devices')
         b.find_element_by_xpath('//title[text()="Devices"]')
-        search_systems_grid(b, u'description:%s' % self.device.description)
+        search_systems_grid(b, 'description:%s' % self.device.description)
         self.check_only_our_device_is_shown()
 
     def test_links_by_class_and_bus(self):

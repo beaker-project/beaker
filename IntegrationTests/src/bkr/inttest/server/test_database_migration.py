@@ -535,8 +535,8 @@ class MigrationTest(unittest.TestCase):
                                'Pool migrated from group group2'],
                               [pool.description for pool in created_pools])
         expected_system_pool_owners = {
-            u'group1': u'group1',
-            u'group2': u'group2',
+            'group1': 'group1',
+            'group2': 'group2',
         }
         for pool in expected_system_pool_owners.keys():
             p = self.migration_session.query(SystemPool).filter(SystemPool.name == pool).one()
@@ -545,9 +545,9 @@ class MigrationTest(unittest.TestCase):
                                   Group.group_name == pool).one())
 
         expected_system_pools_map = {
-            u'test.fqdn.name': [u'group1', u'group2'],
-            u'test1.fqdn.name': [u'group1'],
-            u'test2.fqdn.name': [u'group2'],
+            'test.fqdn.name': ['group1', 'group2'],
+            'test1.fqdn.name': ['group1'],
+            'test2.fqdn.name': ['group2'],
         }
         for system in expected_system_pools_map.keys():
             s = self.migration_session.query(System).filter(System.fqdn == system).one()
@@ -556,11 +556,11 @@ class MigrationTest(unittest.TestCase):
 
         min_user_id = min([user.id for user in self.migration_session.query(User).all()])
         for pool in created_pools:
-            self.assertEqual(pool.activity[-1].action, u'Created')
-            self.assertEqual(pool.activity[-1].field_name, u'Pool')
+            self.assertEqual(pool.activity[-1].action, 'Created')
+            self.assertEqual(pool.activity[-1].field_name, 'Pool')
             self.assertEqual(pool.activity[-1].user.user_id, min_user_id)
             self.assertEqual(pool.activity[-1].new_value, pool.name)
-            self.assertEqual(pool.activity[-1].service, u'Migration')
+            self.assertEqual(pool.activity[-1].service, 'Migration')
 
     def test_migrate_system_access_policies_to_custom_access_policies(self):
         with self.migration_metadata.bind.connect() as connection:
@@ -662,10 +662,10 @@ class MigrationTest(unittest.TestCase):
         # check that the most recent install options are kept, older ones are deleted
         installopts = self.migration_session.query(OSMajorInstallOptions) \
             .join(OSMajorInstallOptions.osmajor) \
-            .filter(OSMajor.osmajor == u'RedHatEnterpriseLinux6',
+            .filter(OSMajor.osmajor == 'RedHatEnterpriseLinux6',
                     OSMajorInstallOptions.arch == None) \
             .one()
-        self.assertEqual(installopts.ks_meta, u'testtwo')
+        self.assertEqual(installopts.ks_meta, 'testtwo')
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1257020
     def test_clear_removed_users_from_groups(self):
@@ -689,11 +689,11 @@ class MigrationTest(unittest.TestCase):
         bob = self.migration_session.query(User).get(2)
         self.assertNotIn(colonel, bob.groups)
         self.assertNotIn(bob, colonel.users)
-        self.assertEqual(colonel.activity[0].field_name, u'User')
-        self.assertEqual(colonel.activity[0].action, u'Removed')
-        self.assertEqual(colonel.activity[0].old_value, u'bob')
-        self.assertEqual(colonel.activity[0].service, u'Migration')
-        self.assertEqual(colonel.activity[0].user.user_name, u'admin')
+        self.assertEqual(colonel.activity[0].field_name, 'User')
+        self.assertEqual(colonel.activity[0].action, 'Removed')
+        self.assertEqual(colonel.activity[0].old_value, 'bob')
+        self.assertEqual(colonel.activity[0].service, 'Migration')
+        self.assertEqual(colonel.activity[0].user.user_name, 'admin')
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1257020
     def test_clear_removed_users_from_access_policies(self):
@@ -724,23 +724,23 @@ class MigrationTest(unittest.TestCase):
         # check that fred is removed from the system access policy
         system = self.migration_session.query(System).get(1)
         self.assertEqual([], system.custom_access_policy.rules)
-        self.assertEqual(system.activity[0].field_name, u'Access Policy Rule')
-        self.assertEqual(system.activity[0].action, u'Removed')
-        self.assertEqual(system.activity[0].old_value, u'<grant reserve to fred>')
-        self.assertEqual(system.activity[0].service, u'Migration')
-        self.assertEqual(system.activity[0].user.user_name, u'admin')
+        self.assertEqual(system.activity[0].field_name, 'Access Policy Rule')
+        self.assertEqual(system.activity[0].action, 'Removed')
+        self.assertEqual(system.activity[0].old_value, '<grant reserve to fred>')
+        self.assertEqual(system.activity[0].service, 'Migration')
+        self.assertEqual(system.activity[0].user.user_name, 'admin')
         # check that fred is removed from the pool access policy
         pool = self.migration_session.query(SystemPool).get(1)
         self.assertEqual([], pool.access_policy.rules)
-        self.assertEqual(pool.activity[0].field_name, u'Access Policy Rule')
-        self.assertEqual(pool.activity[0].action, u'Removed')
-        self.assertEqual(pool.activity[0].old_value, u'<grant loan_self to fred>')
-        self.assertEqual(pool.activity[0].service, u'Migration')
-        self.assertEqual(pool.activity[0].user.user_name, u'admin')
+        self.assertEqual(pool.activity[0].field_name, 'Access Policy Rule')
+        self.assertEqual(pool.activity[0].action, 'Removed')
+        self.assertEqual(pool.activity[0].old_value, '<grant loan_self to fred>')
+        self.assertEqual(pool.activity[0].service, 'Migration')
+        self.assertEqual(pool.activity[0].user.user_name, 'admin')
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1220610
     def test_migrate_ldap_groups(self):
-        group_name = u'my_ldap_group'
+        group_name = 'my_ldap_group'
         with self.migration_metadata.bind.connect() as connection:
             # populate empty database
             connection.execute(sql_dump('database-dumps/21.sql'))
@@ -795,8 +795,8 @@ class MigrationTest(unittest.TestCase):
         comments = self.migration_session.query(RecipeSetComment).all()
         self.assertEqual(len(comments), 1)
         self.assertEqual(comments[0].recipe_set_id, 1)
-        self.assertEqual(comments[0].comment, u'it broke')
-        self.assertEqual(comments[0].user.user_name, u'admin')
+        self.assertEqual(comments[0].comment, 'it broke')
+        self.assertEqual(comments[0].user.user_name, 'admin')
         self.assertEqual(comments[0].created, datetime.datetime(2015, 11, 5, 16, 32, 40))
         # check that the recipe set is waived
         recipeset = self.migration_session.query(RecipeSet).first()
@@ -823,7 +823,7 @@ class MigrationTest(unittest.TestCase):
         upgrade_db(self.migration_metadata)
         # check that the recipe is marked as reviewed by admin
         recipe = self.migration_session.query(Recipe).get(1)
-        self.assertEqual(recipe.get_reviewed_state(User.by_user_name(u'admin')), True)
+        self.assertEqual(recipe.get_reviewed_state(User.by_user_name('admin')), True)
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=991245
     def test_populate_installation_from_recipe_resource(self):
@@ -836,10 +836,10 @@ class MigrationTest(unittest.TestCase):
         upgrade_db(self.migration_metadata)
         # Check that installation has been populated for recipe 1 (system_resource)
         recipe = self.migration_session.query(Recipe).get(1)
-        self.assertEqual(recipe.installation.distro_tree.distro.name, u'distro')
-        self.assertEqual(recipe.installation.kernel_options, u'')  # populated below
-        self.assertEqual(recipe.installation.rendered_kickstart.kickstart, u'lol')
-        self.assertEqual(recipe.installation.system.fqdn, u'test.fqdn.name')
+        self.assertEqual(recipe.installation.distro_tree.distro.name, 'distro')
+        self.assertEqual(recipe.installation.kernel_options, '')  # populated below
+        self.assertEqual(recipe.installation.rendered_kickstart.kickstart, 'lol')
+        self.assertEqual(recipe.installation.system.fqdn, 'test.fqdn.name')
         self.assertEqual(recipe.installation.rebooted,
                          datetime.datetime(2016, 2, 16, 1, 0, 5))
         self.assertEqual(recipe.installation.install_started,
@@ -852,14 +852,14 @@ class MigrationTest(unittest.TestCase):
                          datetime.datetime(2016, 2, 16, 1, 0, 0))
         self.migration_session.close()
         # Run online data migration (two batches)
-        migration = DataMigration(name=u'commands-for-recipe-installations')
+        migration = DataMigration(name='commands-for-recipe-installations')
         finished = migration.migrate_one_batch(self.migration_metadata.bind)
         self.assertFalse(finished)
         finished = migration.migrate_one_batch(self.migration_metadata.bind)
         self.assertTrue(finished)
         # Check that commands have been associated with their installation
         recipe = self.migration_session.query(Recipe).get(1)
-        self.assertEqual(recipe.installation.kernel_options, u'ks=lol')
+        self.assertEqual(recipe.installation.kernel_options, 'ks=lol')
         installation_cmd = self.migration_session.query(Command).get(1)
         self.assertEqual(installation_cmd.installation, recipe.installation)
         manual_cmd = self.migration_session.query(Command).get(2)
@@ -868,9 +868,9 @@ class MigrationTest(unittest.TestCase):
         self.assertEqual(reprovision_cmd.installation, None)
         # Check that installation has been populated for recipe 2 (guest_resource)
         recipe = self.migration_session.query(Recipe).get(2)
-        self.assertEqual(recipe.installation.distro_tree.distro.name, u'distro')
-        self.assertEqual(recipe.installation.kernel_options, u'')
-        self.assertEqual(recipe.installation.rendered_kickstart.kickstart, u'lol2')
+        self.assertEqual(recipe.installation.distro_tree.distro.name, 'distro')
+        self.assertEqual(recipe.installation.kernel_options, '')
+        self.assertEqual(recipe.installation.rendered_kickstart.kickstart, 'lol2')
         self.assertIsNone(recipe.installation.system)
         self.assertIsNone(recipe.installation.rebooted)
         self.assertEqual(recipe.installation.install_started,
@@ -941,13 +941,13 @@ class MigrationTest(unittest.TestCase):
         with self.migration_metadata.bind.connect() as connection:
             self.assertEqual(
                 connection.scalar('SELECT status FROM job WHERE id = 1'),
-                u'Running')
+                'Running')
             self.assertEqual(
                 connection.scalar('SELECT status FROM recipe_set WHERE id = 1'),
-                u'Running')
+                'Running')
             self.assertEqual(
                 connection.scalar('SELECT status FROM recipe WHERE id = 1'),
-                u'Running')
+                'Running')
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1318524
     def test_command_queue_separated_from_activity(self):
@@ -980,23 +980,23 @@ class MigrationTest(unittest.TestCase):
         # command should be correctly populated
         cmd = self.migration_session.query(Command).get(1)
         self.assertEqual(cmd.user_id, 1)
-        self.assertEqual(cmd.service, u'Scheduler')
+        self.assertEqual(cmd.service, 'Scheduler')
         self.assertEqual(cmd.system_id, 1)
         self.assertEqual(cmd.queue_time, datetime.datetime(2016, 8, 11, 16, 47, 56))
-        self.assertEqual(cmd.action, u'on')
+        self.assertEqual(cmd.action, 'on')
         self.assertEqual(cmd.quiescent_period, 5)
         self.assertEqual(cmd.delay_until, None)
         self.assertEqual(cmd.status, CommandStatus.failed)
         self.assertEqual(cmd.error_message,
-                          u'ValueError: Power script /usr/lib/python2.7/site-packages/bk')
+                          'ValueError: Power script /usr/lib/python2.7/site-packages/bk')
         # old activity row should be gone
         self.assertIsNone(self.migration_session.query(Activity).filter_by(id=1).first())
         # insert a new command after upgrade, as if Beaker has been running for a while
         # (the downgrade has to cope with this properly:
         # https://bugzilla.redhat.com/show_bug.cgi?id=1376650)
         with self.migration_session.begin():
-            new_command = Command(user_id=1, service=u'testdata', system_id=1,
-                                  action=u'off', status=CommandStatus.running,
+            new_command = Command(user_id=1, service='testdata', system_id=1,
+                                  action='off', status=CommandStatus.running,
                                   quiescent_period=3,
                                   queue_time=datetime.datetime(2016, 9, 19, 11, 54, 7),
                                   start_time=datetime.datetime(2016, 9, 19, 11, 54, 27))
@@ -1013,28 +1013,28 @@ class MigrationTest(unittest.TestCase):
             self.assertEqual(activity_rows[0].user_id, 1)
             self.assertEqual(activity_rows[0].created,
                               datetime.datetime(2016, 8, 11, 16, 47, 56))
-            self.assertEqual(activity_rows[0].type, u'command_activity')
-            self.assertEqual(activity_rows[0].field_name, u'Command')
-            self.assertEqual(activity_rows[0].service, u'Scheduler')
-            self.assertEqual(activity_rows[0].action, u'on')
-            self.assertEqual(activity_rows[0].old_value, u'')
+            self.assertEqual(activity_rows[0].type, 'command_activity')
+            self.assertEqual(activity_rows[0].field_name, 'Command')
+            self.assertEqual(activity_rows[0].service, 'Scheduler')
+            self.assertEqual(activity_rows[0].action, 'on')
+            self.assertEqual(activity_rows[0].old_value, '')
             self.assertEqual(activity_rows[0].new_value,
-                              u'ValueError: Power script /usr/lib/python2.7/site-packages/bk')
+                              'ValueError: Power script /usr/lib/python2.7/site-packages/bk')
             self.assertEqual(activity_rows[2].id, 3)
             self.assertEqual(activity_rows[2].user_id, 1)
             self.assertEqual(activity_rows[2].created,
                               datetime.datetime(2016, 9, 19, 11, 54, 7))
-            self.assertEqual(activity_rows[2].type, u'command_activity')
-            self.assertEqual(activity_rows[2].field_name, u'Command')
-            self.assertEqual(activity_rows[2].service, u'testdata')
-            self.assertEqual(activity_rows[2].action, u'off')
-            self.assertEqual(activity_rows[2].old_value, u'')
-            self.assertEqual(activity_rows[2].new_value, u'')
+            self.assertEqual(activity_rows[2].type, 'command_activity')
+            self.assertEqual(activity_rows[2].field_name, 'Command')
+            self.assertEqual(activity_rows[2].service, 'testdata')
+            self.assertEqual(activity_rows[2].action, 'off')
+            self.assertEqual(activity_rows[2].old_value, '')
+            self.assertEqual(activity_rows[2].new_value, '')
             command_rows = connection.execute('SELECT * FROM command_queue ORDER BY id').fetchall()
             self.assertEqual(len(command_rows), 2)
             self.assertEqual(command_rows[0].id, 1)
             self.assertEqual(command_rows[0].system_id, 1)
-            self.assertEqual(command_rows[0].status, u'Failed')
+            self.assertEqual(command_rows[0].status, 'Failed')
             self.assertEqual(command_rows[0].delay_until, None)
             self.assertEqual(command_rows[0].quiescent_period, 5)
             self.assertEqual(command_rows[0].updated,
@@ -1042,7 +1042,7 @@ class MigrationTest(unittest.TestCase):
             self.assertEqual(command_rows[0].installation_id, None)
             self.assertEqual(command_rows[1].id, 3)  # not 2, due to renumbering
             self.assertEqual(command_rows[1].system_id, 1)
-            self.assertEqual(command_rows[1].status, u'Running')
+            self.assertEqual(command_rows[1].status, 'Running')
             self.assertEqual(command_rows[1].delay_until, None)
             self.assertEqual(command_rows[1].quiescent_period, 3)
             self.assertEqual(command_rows[1].updated,
@@ -1066,7 +1066,7 @@ class MigrationTest(unittest.TestCase):
         # check notifications have been set for bob
         user = self.migration_session.query(User).all()
 
-        self.assertEqual(user[1].user_name, u'bob')
+        self.assertEqual(user[1].user_name, 'bob')
 
         self.assertEqual(user[1].notify_job_completion, True)
         self.assertEqual(user[1].notify_broken_system, True)
@@ -1098,7 +1098,7 @@ class MigrationTest(unittest.TestCase):
         with self.migration_metadata.bind.connect() as connection:
             self.assertEqual(
                 connection.scalar('SELECT `when` FROM recipe_reservation WHERE id = 1'),
-                u'always')
+                'always')
 
     def test_remove_task_arch_and_osmajor_exclude_orphans_duplicates(self):
         with self.migration_metadata.bind.connect() as connection:
@@ -1191,7 +1191,7 @@ class MigrationTest(unittest.TestCase):
         with self.migration_metadata.bind.connect() as connection:
             self.assertEqual(connection.scalar('SELECT ipxe_image_id FROM openstack_region '
                                                 'WHERE lab_controller_id = 1'),
-                              u'deadbeef-dead-beef-dead-beefdeadbeef')
+                              'deadbeef-dead-beef-dead-beefdeadbeef')
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1337789
     def test_purged_jobs_are_also_deleted(self):
@@ -1234,7 +1234,7 @@ class MigrationTest(unittest.TestCase):
         # Do the schema upgrades
         upgrade_db(self.migration_metadata)
         # Do the data migration
-        migration = DataMigration(name=u're-purge-old-jobs-with-logs')
+        migration = DataMigration(name='re-purge-old-jobs-with-logs')
         finished = migration.migrate_one_batch(self.migration_metadata.bind)
         self.assertTrue(finished)
         # Job should be deleted, but not purged, so that beaker-log-delete will purge it again
@@ -1380,11 +1380,11 @@ class MigrationTest(unittest.TestCase):
         for recipe in self.migration_session.query(Recipe).all():
             self.assertIsNotNone(recipe.installation)
             self.assertEqual(recipe.installation.distro_tree_id, 1)
-            self.assertEqual(recipe.installation.arch.arch, u'i386')
-            self.assertEqual(recipe.installation.variant, u'Server')
-            self.assertEqual(recipe.installation.distro_name, u'Tiara9.9')
-            self.assertEqual(recipe.installation.osmajor, u'Tiara9')
-            self.assertEqual(recipe.installation.osminor, u'9')
+            self.assertEqual(recipe.installation.arch.arch, 'i386')
+            self.assertEqual(recipe.installation.variant, 'Server')
+            self.assertEqual(recipe.installation.distro_name, 'Tiara9.9')
+            self.assertEqual(recipe.installation.osmajor, 'Tiara9')
+            self.assertEqual(recipe.installation.osminor, '9')
         with self.migration_metadata.bind.connect() as connection:
             self.assertEqual(4,
                              connection.scalar('SELECT count(*) FROM installation;'))
@@ -1400,7 +1400,7 @@ class MigrationTest(unittest.TestCase):
         upgrade_db(self.migration_metadata)
         group = self.migration_session.query(Group).get(41)
         change_prio = self.migration_session.query(Permission) \
-            .filter_by(permission_name=u'change_prio').one()
+            .filter_by(permission_name='change_prio').one()
         self.assertEqual(group.permissions, [change_prio])
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1550361
@@ -1451,7 +1451,7 @@ class MigrationTest(unittest.TestCase):
         self.assertEqual('initrd.img', installation.initrd_path)
         self.assertEqual('vmlinuz', installation.kernel_path)
         self.assertEqual('Fedora27', installation.osmajor)
-        self.assertEqual(u'i386', installation.arch.arch)
+        self.assertEqual('i386', installation.arch.arch)
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1550361
     def test_upgrade_will_not_insert_duplicate_installation_rows(self):
@@ -1532,12 +1532,12 @@ class MigrationTest(unittest.TestCase):
         self.migration_session.close()
 
         # This migration has become a NOOP
-        migration = DataMigration(name=u'insert-installation-row-for-scheduled-recipes-before-25')
+        migration = DataMigration(name='insert-installation-row-for-scheduled-recipes-before-25')
         finished = migration.migrate_one_batch(self.migration_metadata.bind)
         self.assertTrue(finished)
 
         # This is the right data migration
-        migration = DataMigration(name=u'insert-installation-row-for-recipes-before-25-take-2')
+        migration = DataMigration(name='insert-installation-row-for-recipes-before-25-take-2')
         finished = migration.migrate_one_batch(self.migration_metadata.bind)
         self.assertTrue(finished)
 
@@ -1558,11 +1558,11 @@ class MigrationTest(unittest.TestCase):
 
         self.assertIsNotNone(row)
         self.assertEqual(row['distro_tree_id'], 1)
-        self.assertEqual(row['arch'], u'i386')
-        self.assertEqual(row['variant'], u'Server')
-        self.assertEqual(row['distro_name'], u'RHEL6')
-        self.assertEqual(row['osmajor'], u'RedHatEnterpriseLinux6')
-        self.assertEqual(row['osminor'], u'9')
+        self.assertEqual(row['arch'], 'i386')
+        self.assertEqual(row['variant'], 'Server')
+        self.assertEqual(row['distro_name'], 'RHEL6')
+        self.assertEqual(row['osmajor'], 'RedHatEnterpriseLinux6')
+        self.assertEqual(row['osminor'], '9')
         with self.migration_metadata.bind.connect() as connection:
             self.assertEqual(1,
                              connection.scalar('SELECT count(*) FROM installation;'))
@@ -1625,7 +1625,7 @@ class MigrationTest(unittest.TestCase):
         self.assertEqual(1, row_count)
         self.migration_session.close()
 
-        migration = DataMigration(name=u'insert-installation-row-for-recipes-before-25-take-2')
+        migration = DataMigration(name='insert-installation-row-for-recipes-before-25-take-2')
         finished = migration.migrate_one_batch(self.migration_metadata.bind)
         self.assertTrue(finished)
 
@@ -1647,11 +1647,11 @@ class MigrationTest(unittest.TestCase):
                                  'Installation row for recipeid %s (%s) should exist' % (
                                  recipe.id, recipe.status))
             self.assertEqual(row['distro_tree_id'], 1)
-            self.assertEqual(row['arch'], u'i386')
-            self.assertEqual(row['variant'], u'Server')
-            self.assertEqual(row['distro_name'], u'RHEL6')
-            self.assertEqual(row['osmajor'], u'RedHatEnterpriseLinux6')
-            self.assertEqual(row['osminor'], u'9')
+            self.assertEqual(row['arch'], 'i386')
+            self.assertEqual(row['variant'], 'Server')
+            self.assertEqual(row['distro_name'], 'RHEL6')
+            self.assertEqual(row['osmajor'], 'RedHatEnterpriseLinux6')
+            self.assertEqual(row['osminor'], '9')
         with self.migration_metadata.bind.connect() as connection:
             self.assertEqual(6,
                              connection.scalar('SELECT count(*) FROM installation;'))

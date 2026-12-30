@@ -94,517 +94,517 @@ class KickstartTest(unittest.TestCase):
         with session.begin():
             cls.lab_controller = create_lab_controller()
             cls.system = create_x86_64_automated(cls.lab_controller)
-            cls.system_s390x = data_setup.create_system(arch=u's390x',
-                fqdn=u'test02.test-kickstart.invalid', status=u'Automated',
+            cls.system_s390x = data_setup.create_system(arch='s390x',
+                fqdn='test02.test-kickstart.invalid', status='Automated',
                 lab_controller=cls.lab_controller)
             # set postreboot ksmeta for RHEL7
-            s390x = Arch.by_name(u's390x')
-            rhel7 = OSMajor.lazy_create(osmajor=u'RedHatEnterpriseLinux7')
+            s390x = Arch.by_name('s390x')
+            rhel7 = OSMajor.lazy_create(osmajor='RedHatEnterpriseLinux7')
             cls.system_s390x.provisions[s390x] = Provision(arch=s390x)
             cls.system_s390x.provisions[s390x].provision_families[rhel7] = \
-                ProvisionFamily(osmajor=rhel7, ks_meta=u'postreboot')
-            cls.system_armhfp = data_setup.create_system(arch=u'armhfp',
-                fqdn=u'test03.test-kickstart.invalid', status=u'Automated',
+                ProvisionFamily(osmajor=rhel7, ks_meta='postreboot')
+            cls.system_armhfp = data_setup.create_system(arch='armhfp',
+                fqdn='test03.test-kickstart.invalid', status='Automated',
                 lab_controller=cls.lab_controller)
 
-            cls.rhel58server = data_setup.create_distro(name=u'RHEL5-Server-U8',
-                osmajor=u'RedHatEnterpriseLinuxServer5', osminor=u'8')
+            cls.rhel58server = data_setup.create_distro(name='RHEL5-Server-U8',
+                osmajor='RedHatEnterpriseLinuxServer5', osminor='8')
             cls.rhel58server_x86_64 = data_setup.create_distro_tree(
-                distro=cls.rhel58server, variant=u'', arch=u'x86_64',
+                distro=cls.rhel58server, variant='', arch='x86_64',
                 lab_controllers=[cls.lab_controller],
-                urls=[u'http://lab.test-kickstart.invalid/distros/RHEL-5-Server/U8/x86_64/os/',
-                      u'nfs://lab.test-kickstart.invalid:/distros/RHEL-5-Server/U8/x86_64/os/'])
+                urls=['http://lab.test-kickstart.invalid/distros/RHEL-5-Server/U8/x86_64/os/',
+                      'nfs://lab.test-kickstart.invalid:/distros/RHEL-5-Server/U8/x86_64/os/'])
             cls.rhel58server_x86_64.repos[:] = [
-                DistroTreeRepo(repo_id=u'Cluster', repo_type=u'addon',
-                    path=u'Cluster'),
-                DistroTreeRepo(repo_id=u'ClusterStorage', repo_type=u'addon',
-                    path=u'ClusterStorage'),
-                DistroTreeRepo(repo_id=u'Server', repo_type=u'os',
-                    path=u'Server'),
-                DistroTreeRepo(repo_id=u'VT', repo_type=u'addon',
-                    path=u'VT'),
-                DistroTreeRepo(repo_id=u'debug', repo_type=u'debug',
-                    path=u'../debug'),
+                DistroTreeRepo(repo_id='Cluster', repo_type='addon',
+                    path='Cluster'),
+                DistroTreeRepo(repo_id='ClusterStorage', repo_type='addon',
+                    path='ClusterStorage'),
+                DistroTreeRepo(repo_id='Server', repo_type='os',
+                    path='Server'),
+                DistroTreeRepo(repo_id='VT', repo_type='addon',
+                    path='VT'),
+                DistroTreeRepo(repo_id='debug', repo_type='debug',
+                    path='../debug'),
             ]
             cls.rhel58server_ia64 = data_setup.create_distro_tree(
-                distro=cls.rhel58server, variant=u'', arch=u'ia64',
+                distro=cls.rhel58server, variant='', arch='ia64',
                 lab_controllers=[cls.lab_controller],
-                urls=[u'http://lab.test-kickstart.invalid/distros/RHEL-5-Server/U8/ia64/os/',
-                      u'nfs://lab.test-kickstart.invalid:/distros/RHEL-5-Server/U8/ia64/os/'])
+                urls=['http://lab.test-kickstart.invalid/distros/RHEL-5-Server/U8/ia64/os/',
+                      'nfs://lab.test-kickstart.invalid:/distros/RHEL-5-Server/U8/ia64/os/'])
             cls.rhel58server_ia64.repos[:] = [
-                DistroTreeRepo(repo_id=u'Cluster', repo_type=u'addon',
-                    path=u'Cluster'),
-                DistroTreeRepo(repo_id=u'ClusterStorage', repo_type=u'addon',
-                    path=u'ClusterStorage'),
-                DistroTreeRepo(repo_id=u'Server', repo_type=u'os',
-                    path=u'Server'),
-                DistroTreeRepo(repo_id=u'VT', repo_type=u'addon',
-                    path=u'VT'),
-                DistroTreeRepo(repo_id=u'debug', repo_type=u'debug',
-                    path=u'../debug'),
+                DistroTreeRepo(repo_id='Cluster', repo_type='addon',
+                    path='Cluster'),
+                DistroTreeRepo(repo_id='ClusterStorage', repo_type='addon',
+                    path='ClusterStorage'),
+                DistroTreeRepo(repo_id='Server', repo_type='os',
+                    path='Server'),
+                DistroTreeRepo(repo_id='VT', repo_type='addon',
+                    path='VT'),
+                DistroTreeRepo(repo_id='debug', repo_type='debug',
+                    path='../debug'),
             ]
 
             cls.rhel62 = create_rhel62()
             cls.rhel62_server_x86_64 = create_rhel62_server_x86_64(cls.lab_controller)
             cls.rhel62_server_ppc64 = data_setup.create_distro_tree(
-                distro=cls.rhel62, variant=u'Server', arch=u'ppc64',
+                distro=cls.rhel62, variant='Server', arch='ppc64',
                 lab_controllers=[cls.lab_controller],
-                urls=[u'http://lab.test-kickstart.invalid/distros/RHEL-6.2/Server/ppc64/os/',
-                      u'nfs://lab.test-kickstart.invalid:/distros/RHEL-6.2/Server/ppc64/os/'])
+                urls=['http://lab.test-kickstart.invalid/distros/RHEL-6.2/Server/ppc64/os/',
+                      'nfs://lab.test-kickstart.invalid:/distros/RHEL-6.2/Server/ppc64/os/'])
             cls.rhel62_server_ppc64.repos[:] = [
-                DistroTreeRepo(repo_id=u'Server', repo_type=u'os', path=u'Server'),
-                DistroTreeRepo(repo_id=u'optional-ppc64-os', repo_type=u'addon',
-                    path=u'../../optional/ppc64/os'),
-                DistroTreeRepo(repo_id=u'debug', repo_type=u'debug',
-                    path=u'../debug'),
-                DistroTreeRepo(repo_id=u'optional-ppc64-debug', repo_type=u'debug',
-                    path=u'../../optional/ppc64/debug'),
+                DistroTreeRepo(repo_id='Server', repo_type='os', path='Server'),
+                DistroTreeRepo(repo_id='optional-ppc64-os', repo_type='addon',
+                    path='../../optional/ppc64/os'),
+                DistroTreeRepo(repo_id='debug', repo_type='debug',
+                    path='../debug'),
+                DistroTreeRepo(repo_id='optional-ppc64-debug', repo_type='debug',
+                    path='../../optional/ppc64/debug'),
             ]
             cls.rhel62_server_s390x = data_setup.create_distro_tree(
-                distro=cls.rhel62, variant=u'Server', arch=u's390x',
+                distro=cls.rhel62, variant='Server', arch='s390x',
                 lab_controllers=[cls.lab_controller],
-                urls=[u'http://lab.test-kickstart.invalid/distros/RHEL-6.2/Server/s390x/os/',
-                      u'nfs://lab.test-kickstart.invalid:/distros/RHEL-6.2/Server/s390x/os/'])
+                urls=['http://lab.test-kickstart.invalid/distros/RHEL-6.2/Server/s390x/os/',
+                      'nfs://lab.test-kickstart.invalid:/distros/RHEL-6.2/Server/s390x/os/'])
             cls.rhel62_server_s390x.repos[:] = [
-                DistroTreeRepo(repo_id=u'Server', repo_type=u'os', path=u'Server'),
-                DistroTreeRepo(repo_id=u'optional-s390x-os', repo_type=u'addon',
-                    path=u'../../optional/s390x/os'),
-                DistroTreeRepo(repo_id=u'debug', repo_type=u'debug',
-                    path=u'../debug'),
-                DistroTreeRepo(repo_id=u'optional-s390x-debug', repo_type=u'debug',
-                    path=u'../../optional/s390x/debug'),
+                DistroTreeRepo(repo_id='Server', repo_type='os', path='Server'),
+                DistroTreeRepo(repo_id='optional-s390x-os', repo_type='addon',
+                    path='../../optional/s390x/os'),
+                DistroTreeRepo(repo_id='debug', repo_type='debug',
+                    path='../debug'),
+                DistroTreeRepo(repo_id='optional-s390x-debug', repo_type='debug',
+                    path='../../optional/s390x/debug'),
             ]
 
-            cls.rhel70nightly = data_setup.create_distro(name=u'RHEL-7.0-20120314.0',
-                osmajor=u'RedHatEnterpriseLinux7', osminor=u'0')
+            cls.rhel70nightly = data_setup.create_distro(name='RHEL-7.0-20120314.0',
+                osmajor='RedHatEnterpriseLinux7', osminor='0')
             cls.rhel70nightly_workstation_x86_64 = data_setup.create_distro_tree(
-                distro=cls.rhel70nightly, variant=u'Workstation', arch=u'x86_64',
+                distro=cls.rhel70nightly, variant='Workstation', arch='x86_64',
                 lab_controllers=[cls.lab_controller],
-                urls=[u'http://lab.test-kickstart.invalid/distros/RHEL-7.0-20120314.0/compose/Workstation/x86_64/os/',
-                      u'nfs+iso://lab.test-kickstart.invalid/distros/RHEL-7.0-20120314.0/compose/Workstation/x86_64/iso/'])
+                urls=['http://lab.test-kickstart.invalid/distros/RHEL-7.0-20120314.0/compose/Workstation/x86_64/os/',
+                      'nfs+iso://lab.test-kickstart.invalid/distros/RHEL-7.0-20120314.0/compose/Workstation/x86_64/iso/'])
             cls.rhel70nightly_workstation_x86_64.repos[:] = [
-                DistroTreeRepo(repo_id=u'repos_debug_Workstation_optional',
-                    repo_type=u'debug',
-                    path=u'../../../Workstation-optional/x86_64/debuginfo'),
-                DistroTreeRepo(repo_id=u'repos_debug_Workstation', repo_type=u'debug',
-                    path=u'../debuginfo'),
-                DistroTreeRepo(repo_id=u'repos_Workstation-optional', repo_type=u'addon',
-                    path=u'../../../Workstation-optional/x86_64/os'),
-                DistroTreeRepo(repo_id=u'repos_Workstation', repo_type=u'os', path=u'.'),
-                DistroTreeRepo(repo_id=u'repos_addons_ScalableFileSystem',
-                    repo_type=u'addon', path=u'addons/ScalableFileSystem'),
+                DistroTreeRepo(repo_id='repos_debug_Workstation_optional',
+                    repo_type='debug',
+                    path='../../../Workstation-optional/x86_64/debuginfo'),
+                DistroTreeRepo(repo_id='repos_debug_Workstation', repo_type='debug',
+                    path='../debuginfo'),
+                DistroTreeRepo(repo_id='repos_Workstation-optional', repo_type='addon',
+                    path='../../../Workstation-optional/x86_64/os'),
+                DistroTreeRepo(repo_id='repos_Workstation', repo_type='os', path='.'),
+                DistroTreeRepo(repo_id='repos_addons_ScalableFileSystem',
+                    repo_type='addon', path='addons/ScalableFileSystem'),
             ]
             cls.rhel70nightly_server_s390x = data_setup.create_distro_tree(
-                distro=cls.rhel70nightly, variant=u'Server', arch=u's390x',
+                distro=cls.rhel70nightly, variant='Server', arch='s390x',
                 lab_controllers=[cls.lab_controller],
-                urls=[u'http://lab.test-kickstart.invalid/distros/RHEL-7.0-20120314.0/compose/Server/s390x/os/'])
+                urls=['http://lab.test-kickstart.invalid/distros/RHEL-7.0-20120314.0/compose/Server/s390x/os/'])
             cls.rhel70nightly_server_s390x.repos[:] = [
-                DistroTreeRepo(repo_id=u'repos_debug_Server_optional',
-                    repo_type=u'debug',
-                    path=u'../../../Server-optional/s390x/debuginfo'),
-                DistroTreeRepo(repo_id=u'repos_debug_Server', repo_type=u'debug',
-                    path=u'../debuginfo'),
-                DistroTreeRepo(repo_id=u'repos_Server-optional', repo_type=u'addon',
-                    path=u'../../../Server-optional/s390x/os'),
-                DistroTreeRepo(repo_id=u'repos_Server', repo_type=u'os', path=u'.'),
+                DistroTreeRepo(repo_id='repos_debug_Server_optional',
+                    repo_type='debug',
+                    path='../../../Server-optional/s390x/debuginfo'),
+                DistroTreeRepo(repo_id='repos_debug_Server', repo_type='debug',
+                    path='../debuginfo'),
+                DistroTreeRepo(repo_id='repos_Server-optional', repo_type='addon',
+                    path='../../../Server-optional/s390x/os'),
+                DistroTreeRepo(repo_id='repos_Server', repo_type='os', path='.'),
             ]
             cls.rhel70nightly_server_ppc64 = data_setup.create_distro_tree(
-                distro=cls.rhel70nightly, variant=u'Server', arch=u'ppc64',
+                distro=cls.rhel70nightly, variant='Server', arch='ppc64',
                 lab_controllers=[cls.lab_controller],
-                urls=[u'http://lab.test-kickstart.invalid/distros/RHEL-7.0-20120314.0/compose/Server/ppc64/os/'])
+                urls=['http://lab.test-kickstart.invalid/distros/RHEL-7.0-20120314.0/compose/Server/ppc64/os/'])
             cls.rhel70nightly_server_ppc64.repos[:] = [
-                DistroTreeRepo(repo_id=u'repos_debug_Server_optional',
-                    repo_type=u'debug',
-                    path=u'../../../Server-optional/ppc64/debuginfo'),
-                DistroTreeRepo(repo_id=u'repos_debug_Server', repo_type=u'debug',
-                    path=u'../debuginfo'),
-                DistroTreeRepo(repo_id=u'repos_Server-optional', repo_type=u'addon',
-                    path=u'../../../Server-optional/ppc64/os'),
-                DistroTreeRepo(repo_id=u'repos_Server', repo_type=u'os', path=u'.'),
+                DistroTreeRepo(repo_id='repos_debug_Server_optional',
+                    repo_type='debug',
+                    path='../../../Server-optional/ppc64/debuginfo'),
+                DistroTreeRepo(repo_id='repos_debug_Server', repo_type='debug',
+                    path='../debuginfo'),
+                DistroTreeRepo(repo_id='repos_Server-optional', repo_type='addon',
+                    path='../../../Server-optional/ppc64/os'),
+                DistroTreeRepo(repo_id='repos_Server', repo_type='os', path='.'),
             ]
 
-            cls.rhel72 = data_setup.create_distro(name=u'RHEL-7.2-20151030.0',
-                osmajor=u'RedHatEnterpriseLinux7', osminor=u'2')
+            cls.rhel72 = data_setup.create_distro(name='RHEL-7.2-20151030.0',
+                osmajor='RedHatEnterpriseLinux7', osminor='2')
             cls.rhel72_server_ppc64 = data_setup.create_distro_tree(
-                distro=cls.rhel72, variant=u'Server', arch=u'ppc64',
+                distro=cls.rhel72, variant='Server', arch='ppc64',
                 lab_controllers=[cls.lab_controller],
-                urls=[u'http://lab.test-kickstart.invalid/distros/RHEL-7.2-20151030.0/Server/ppc64/os/'])
+                urls=['http://lab.test-kickstart.invalid/distros/RHEL-7.2-20151030.0/Server/ppc64/os/'])
             cls.rhel72_server_ppc64.repos[:] = [
-                DistroTreeRepo(repo_id=u'repos_debug_Server_optional',
-                    repo_type=u'debug',
-                    path=u'../../../Server-optional/ppc64/debuginfo'),
-                DistroTreeRepo(repo_id=u'repos_debug_Server', repo_type=u'debug',
-                    path=u'../debuginfo'),
-                DistroTreeRepo(repo_id=u'repos_Server-optional', repo_type=u'addon',
-                    path=u'../../../Server-optional/ppc64/os'),
-                DistroTreeRepo(repo_id=u'repos_Server', repo_type=u'os', path=u'.'),
+                DistroTreeRepo(repo_id='repos_debug_Server_optional',
+                    repo_type='debug',
+                    path='../../../Server-optional/ppc64/debuginfo'),
+                DistroTreeRepo(repo_id='repos_debug_Server', repo_type='debug',
+                    path='../debuginfo'),
+                DistroTreeRepo(repo_id='repos_Server-optional', repo_type='addon',
+                    path='../../../Server-optional/ppc64/os'),
+                DistroTreeRepo(repo_id='repos_Server', repo_type='os', path='.'),
             ]
 
-            cls.rhel7_alt_nightly = data_setup.create_distro(name=u'RHEL-ALT-7.6-20181023.n.0',
-                osmajor=u'RedHatEnterpriseLinuxAlternateArchitectures7', osminor=u'6')
+            cls.rhel7_alt_nightly = data_setup.create_distro(name='RHEL-ALT-7.6-20181023.n.0',
+                osmajor='RedHatEnterpriseLinuxAlternateArchitectures7', osminor='6')
             cls.rhel7_alt_workstation_x86_64 = data_setup.create_distro_tree(
-                distro=cls.rhel7_alt_nightly, variant=u'Workstation', arch=u'x86_64',
+                distro=cls.rhel7_alt_nightly, variant='Workstation', arch='x86_64',
                 lab_controllers=[cls.lab_controller],
-                urls=[u'http://lab.test-kickstart.invalid/distros/RHEL-ALT-7.6-20181023.n.0/compose/Workstation/x86_64/os/',
-                      u'nfs+iso://lab.test-kickstart.invalid/distros/RHEL-ALT-7.6-20181023.n.0/compose/Workstation/x86_64/iso/'])
+                urls=['http://lab.test-kickstart.invalid/distros/RHEL-ALT-7.6-20181023.n.0/compose/Workstation/x86_64/os/',
+                      'nfs+iso://lab.test-kickstart.invalid/distros/RHEL-ALT-7.6-20181023.n.0/compose/Workstation/x86_64/iso/'])
             cls.rhel7_alt_workstation_x86_64.repos[:] = [
-                DistroTreeRepo(repo_id=u'repos_debug_Workstation_optional',
-                    repo_type=u'debug',
-                    path=u'../../../Workstation-optional/x86_64/debuginfo'),
-                DistroTreeRepo(repo_id=u'repos_debug_Workstation', repo_type=u'debug',
-                    path=u'../debuginfo'),
-                DistroTreeRepo(repo_id=u'repos_Workstation-optional', repo_type=u'addon',
-                    path=u'../../../Workstation-optional/x86_64/os'),
-                DistroTreeRepo(repo_id=u'repos_Workstation', repo_type=u'os', path=u'.'),
-                DistroTreeRepo(repo_id=u'repos_addons_ScalableFileSystem',
-                    repo_type=u'addon', path=u'addons/ScalableFileSystem'),
+                DistroTreeRepo(repo_id='repos_debug_Workstation_optional',
+                    repo_type='debug',
+                    path='../../../Workstation-optional/x86_64/debuginfo'),
+                DistroTreeRepo(repo_id='repos_debug_Workstation', repo_type='debug',
+                    path='../debuginfo'),
+                DistroTreeRepo(repo_id='repos_Workstation-optional', repo_type='addon',
+                    path='../../../Workstation-optional/x86_64/os'),
+                DistroTreeRepo(repo_id='repos_Workstation', repo_type='os', path='.'),
+                DistroTreeRepo(repo_id='repos_addons_ScalableFileSystem',
+                    repo_type='addon', path='addons/ScalableFileSystem'),
             ]
 
-            cls.rhel76_alt_nightly = data_setup.create_distro(name=u'RHEL-ALT-7.6-20181031.n.0',
-                osmajor=u'RedHatEnterpriseLinuxAlternateArchitectures7', osminor=u'6')
+            cls.rhel76_alt_nightly = data_setup.create_distro(name='RHEL-ALT-7.6-20181031.n.0',
+                osmajor='RedHatEnterpriseLinuxAlternateArchitectures7', osminor='6')
 
             cls.rhel76_server_s390x = data_setup.create_distro_tree(
-                distro=cls.rhel76_alt_nightly, variant=u'Server', arch=u's390x',
+                distro=cls.rhel76_alt_nightly, variant='Server', arch='s390x',
                 lab_controllers=[cls.lab_controller],
-                urls=[u'http://lab.test-kickstart.invalid/distros/RHEL-ALT-7.6-20181031.n.0/compose/Server/s390x/os/'])
+                urls=['http://lab.test-kickstart.invalid/distros/RHEL-ALT-7.6-20181031.n.0/compose/Server/s390x/os/'])
 
             cls.rhel76_server_s390x.repos[:] = [
                 DistroTreeRepo(
-                    repo_id=u'Server-optional-debuginfo',
-                    repo_type=u'debug',
-                    path=u'../../../Server-optional/s390x/debug/tree'
+                    repo_id='Server-optional-debuginfo',
+                    repo_type='debug',
+                    path='../../../Server-optional/s390x/debug/tree'
                 ),
                 DistroTreeRepo(
-                    repo_id=u'Server-debuginfo',
-                    repo_type=u'debug',
-                    path=u'../../../Server/s390x/debug/tree'
+                    repo_id='Server-debuginfo',
+                    repo_type='debug',
+                    path='../../../Server/s390x/debug/tree'
                 ),
                 DistroTreeRepo(
-                    repo_id=u'Server-optional',
-                    repo_type=u'optional',
-                    path=u'../../../Server-optional/s390x/os'
+                    repo_id='Server-optional',
+                    repo_type='optional',
+                    path='../../../Server-optional/s390x/os'
                 ),
                 DistroTreeRepo(
-                    repo_id=u'Server',
-                    repo_type=u'variant',
-                    path=u'../../../Server/s390x/os'
+                    repo_id='Server',
+                    repo_type='variant',
+                    path='../../../Server/s390x/os'
                 )
             ]
 
-            cls.rhel8_nightly = data_setup.create_distro(name=u'RHEL-8.0-20181114.n.0',
-                osmajor=u'RedHatEnterpriseLinux8', osminor=u'0')
+            cls.rhel8_nightly = data_setup.create_distro(name='RHEL-8.0-20181114.n.0',
+                osmajor='RedHatEnterpriseLinux8', osminor='0')
 
             cls.rhel8_nightly_server = data_setup.create_distro_tree(
-                distro=cls.rhel8_nightly, variant=u'BaseOS', arch=u'x86_64',
+                distro=cls.rhel8_nightly, variant='BaseOS', arch='x86_64',
                 lab_controllers=[cls.lab_controller],
-                urls=[u'http://lab.test-kickstart.invalid/distros/RHEL-8.0-20181114.n.0/compose/BaseOS/x86_64/os/'])
+                urls=['http://lab.test-kickstart.invalid/distros/RHEL-8.0-20181114.n.0/compose/BaseOS/x86_64/os/'])
 
             cls.rhel8_nightly_server.repos[:] = [
                 DistroTreeRepo(
-                    repo_id=u'BaseOS-debuginfo',
-                    repo_type=u'debug',
-                    path=u'../../../BaseOS/x86_64/debug/tree'
+                    repo_id='BaseOS-debuginfo',
+                    repo_type='debug',
+                    path='../../../BaseOS/x86_64/debug/tree'
                 ),
                 DistroTreeRepo(
-                    repo_id=u'AppStream-debuginfo',
-                    repo_type=u'debug',
-                    path=u'../../../AppStream/x86_64/debug/tree'
+                    repo_id='AppStream-debuginfo',
+                    repo_type='debug',
+                    path='../../../AppStream/x86_64/debug/tree'
                 ),
                 DistroTreeRepo(
-                    repo_id=u'CRB-debuginfo',
-                    repo_type=u'debug',
-                    path=u'../../../CRB/x86_64/debug/tree'
+                    repo_id='CRB-debuginfo',
+                    repo_type='debug',
+                    path='../../../CRB/x86_64/debug/tree'
                 ),
                 DistroTreeRepo(
-                    repo_id=u'CRB',
-                    repo_type=u'variant',
-                    path=u'../../../CRB/x86_64/os'
+                    repo_id='CRB',
+                    repo_type='variant',
+                    path='../../../CRB/x86_64/os'
                 ),
                 DistroTreeRepo(
-                    repo_id=u'BaseOS',
-                    repo_type=u'variant',
-                    path=u'../../../BaseOS/x86_64/os'
+                    repo_id='BaseOS',
+                    repo_type='variant',
+                    path='../../../BaseOS/x86_64/os'
                 ),
                 DistroTreeRepo(
-                    repo_id=u'AppStream',
-                    repo_type=u'variant',
-                    path=u'../../../AppStream/x86_64/os'
+                    repo_id='AppStream',
+                    repo_type='variant',
+                    path='../../../AppStream/x86_64/os'
                 ),
             ]
 
             cls.rhel9_1122 = data_setup.create_distro(
-                name=u'RHEL-9.0.0-20201122.0',
-                osmajor=u'RedHatEnterpriseLinux9', osminor=u'0')
+                name='RHEL-9.0.0-20201122.0',
+                osmajor='RedHatEnterpriseLinux9', osminor='0')
 
             cls.rhel9_1122_baseos = data_setup.create_distro_tree(
-                distro=cls.rhel9_1122, variant=u'BaseOS', arch=u'x86_64',
+                distro=cls.rhel9_1122, variant='BaseOS', arch='x86_64',
                 lab_controllers=[cls.lab_controller],
-                urls=[u'http://lab.test-kickstart.invalid/distros/'
-                      u'RHEL-9.0.0-20201122.0/compose/BaseOS/x86_64/os/'])
+                urls=['http://lab.test-kickstart.invalid/distros/'
+                      'RHEL-9.0.0-20201122.0/compose/BaseOS/x86_64/os/'])
 
             cls.rhel9_1122_baseos.repos[:] = [
                 DistroTreeRepo(
-                    repo_id=u'BaseOS-debuginfo',
-                    repo_type=u'debug',
-                    path=u'../../../BaseOS/x86_64/debug/tree'
+                    repo_id='BaseOS-debuginfo',
+                    repo_type='debug',
+                    path='../../../BaseOS/x86_64/debug/tree'
                 ),
                 DistroTreeRepo(
-                    repo_id=u'AppStream-debuginfo',
-                    repo_type=u'debug',
-                    path=u'../../../AppStream/x86_64/debug/tree'
+                    repo_id='AppStream-debuginfo',
+                    repo_type='debug',
+                    path='../../../AppStream/x86_64/debug/tree'
                 ),
                 DistroTreeRepo(
-                    repo_id=u'CRB-debuginfo',
-                    repo_type=u'debug',
-                    path=u'../../../CRB/x86_64/debug/tree'
+                    repo_id='CRB-debuginfo',
+                    repo_type='debug',
+                    path='../../../CRB/x86_64/debug/tree'
                 ),
                 DistroTreeRepo(
-                    repo_id=u'CRB',
-                    repo_type=u'variant',
-                    path=u'../../../CRB/x86_64/os'
+                    repo_id='CRB',
+                    repo_type='variant',
+                    path='../../../CRB/x86_64/os'
                 ),
                 DistroTreeRepo(
-                    repo_id=u'BaseOS',
-                    repo_type=u'variant',
-                    path=u'../../../BaseOS/x86_64/os'
+                    repo_id='BaseOS',
+                    repo_type='variant',
+                    path='../../../BaseOS/x86_64/os'
                 ),
                 DistroTreeRepo(
-                    repo_id=u'AppStream',
-                    repo_type=u'variant',
-                    path=u'../../../AppStream/x86_64/os'
+                    repo_id='AppStream',
+                    repo_type='variant',
+                    path='../../../AppStream/x86_64/os'
                 ),
             ]
 
             cls.rhel10_0423 = data_setup.create_distro(
-                name=u'RHEL-10.0-20240423.83',
-                osmajor=u'RedHatEnterpriseLinux10', osminor=u'0')
+                name='RHEL-10.0-20240423.83',
+                osmajor='RedHatEnterpriseLinux10', osminor='0')
 
             cls.rhel10_0423_baseos = data_setup.create_distro_tree(
-                distro=cls.rhel10_0423, variant=u'BaseOS', arch=u'x86_64',
+                distro=cls.rhel10_0423, variant='BaseOS', arch='x86_64',
                 lab_controllers=[cls.lab_controller],
-                urls=[u'http://lab.test-kickstart.invalid/distros/'
-                      u'RHEL-10.0-20240423.83/compose/BaseOS/x86_64/os/'])
+                urls=['http://lab.test-kickstart.invalid/distros/'
+                      'RHEL-10.0-20240423.83/compose/BaseOS/x86_64/os/'])
 
             cls.rhel10_0423_baseos.repos[:] = [
                 DistroTreeRepo(
-                    repo_id=u'BaseOS-debuginfo',
-                    repo_type=u'debug',
-                    path=u'../../../BaseOS/x86_64/debug/tree'
+                    repo_id='BaseOS-debuginfo',
+                    repo_type='debug',
+                    path='../../../BaseOS/x86_64/debug/tree'
                 ),
                 DistroTreeRepo(
-                    repo_id=u'AppStream-debuginfo',
-                    repo_type=u'debug',
-                    path=u'../../../AppStream/x86_64/debug/tree'
+                    repo_id='AppStream-debuginfo',
+                    repo_type='debug',
+                    path='../../../AppStream/x86_64/debug/tree'
                 ),
                 DistroTreeRepo(
-                    repo_id=u'CRB-debuginfo',
-                    repo_type=u'debug',
-                    path=u'../../../CRB/x86_64/debug/tree'
+                    repo_id='CRB-debuginfo',
+                    repo_type='debug',
+                    path='../../../CRB/x86_64/debug/tree'
                 ),
                 DistroTreeRepo(
-                    repo_id=u'CRB',
-                    repo_type=u'variant',
-                    path=u'../../../CRB/x86_64/os'
+                    repo_id='CRB',
+                    repo_type='variant',
+                    path='../../../CRB/x86_64/os'
                 ),
                 DistroTreeRepo(
-                    repo_id=u'BaseOS',
-                    repo_type=u'variant',
-                    path=u'../../../BaseOS/x86_64/os'
+                    repo_id='BaseOS',
+                    repo_type='variant',
+                    path='../../../BaseOS/x86_64/os'
                 ),
                 DistroTreeRepo(
-                    repo_id=u'AppStream',
-                    repo_type=u'variant',
-                    path=u'../../../AppStream/x86_64/os'
+                    repo_id='AppStream',
+                    repo_type='variant',
+                    path='../../../AppStream/x86_64/os'
                 ),
             ]
 
-            cls.centos7 = data_setup.create_distro(name=u'CentOS-7',
-                osmajor=u'CentOS7', osminor=u'0')
+            cls.centos7 = data_setup.create_distro(name='CentOS-7',
+                osmajor='CentOS7', osminor='0')
             cls.centos7_x86_64 = data_setup.create_distro_tree(
-                distro=cls.centos7, variant=u'', arch=u'x86_64',
+                distro=cls.centos7, variant='', arch='x86_64',
                 lab_controllers=[cls.lab_controller],
-                urls=[u'http://lab.test-kickstart.invalid/distros/CentOS-7/os/x86_64/'])
+                urls=['http://lab.test-kickstart.invalid/distros/CentOS-7/os/x86_64/'])
             cls.centos7_x86_64.repos[:] = [
-                DistroTreeRepo(repo_id=u'distro', repo_type=u'distro', path=u'.'),
+                DistroTreeRepo(repo_id='distro', repo_type='distro', path='.'),
             ]
 
-            cls.f17 = data_setup.create_distro(name=u'Fedora-17',
-                osmajor=u'Fedora17', osminor=u'0')
+            cls.f17 = data_setup.create_distro(name='Fedora-17',
+                osmajor='Fedora17', osminor='0')
             cls.f17_armhfp = data_setup.create_distro_tree(
-                distro=cls.f17, variant=u'Fedora', arch=u'armhfp',
+                distro=cls.f17, variant='Fedora', arch='armhfp',
                 lab_controllers=[cls.lab_controller],
-                urls=[u'http://lab.test-kickstart.invalid/distros/F-17/GOLD/Fedora/armhfp/os/',
-                      u'nfs://lab.test-kickstart.invalid:/distros/F-17/GOLD/Fedora/armhfp/os/'])
+                urls=['http://lab.test-kickstart.invalid/distros/F-17/GOLD/Fedora/armhfp/os/',
+                      'nfs://lab.test-kickstart.invalid:/distros/F-17/GOLD/Fedora/armhfp/os/'])
             cls.f17_armhfp.repos[:] = [
-                DistroTreeRepo(repo_id=u'debug', repo_type=u'debug', path=u'../debug'),
+                DistroTreeRepo(repo_id='debug', repo_type='debug', path='../debug'),
             ]
 
-            cls.f18 = data_setup.create_distro(name=u'Fedora-18',
-                osmajor=u'Fedora18', osminor=u'0')
+            cls.f18 = data_setup.create_distro(name='Fedora-18',
+                osmajor='Fedora18', osminor='0')
             cls.f18_x86_64 = data_setup.create_distro_tree(
-                distro=cls.f18, variant=u'Fedora', arch=u'x86_64',
+                distro=cls.f18, variant='Fedora', arch='x86_64',
                 lab_controllers=[cls.lab_controller],
-                urls=[u'http://lab.test-kickstart.invalid/distros/F-18/GOLD/Fedora/x86_64/os/',
-                      u'nfs://lab.test-kickstart.invalid:/distros/F-18/GOLD/Fedora/x86_64/os/'])
+                urls=['http://lab.test-kickstart.invalid/distros/F-18/GOLD/Fedora/x86_64/os/',
+                      'nfs://lab.test-kickstart.invalid:/distros/F-18/GOLD/Fedora/x86_64/os/'])
             cls.f18_x86_64.repos[:] = [
-                DistroTreeRepo(repo_id=u'debug', repo_type=u'debug', path=u'../debug'),
+                DistroTreeRepo(repo_id='debug', repo_type='debug', path='../debug'),
             ]
             cls.f18_armhfp = data_setup.create_distro_tree(
-                distro=cls.f18, variant=u'Fedora', arch=u'armhfp',
+                distro=cls.f18, variant='Fedora', arch='armhfp',
                 lab_controllers=[cls.lab_controller],
-                urls=[u'http://lab.test-kickstart.invalid/distros/F-18/GOLD/Fedora/armhfp/os/',
-                      u'nfs://lab.test-kickstart.invalid:/distros/F-18/GOLD/Fedora/armhfp/os/'])
+                urls=['http://lab.test-kickstart.invalid/distros/F-18/GOLD/Fedora/armhfp/os/',
+                      'nfs://lab.test-kickstart.invalid:/distros/F-18/GOLD/Fedora/armhfp/os/'])
 
             cls.f18_armhfp.images.extend([DistroTreeImage(
-                    image_type=ImageType.kernel, kernel_type=KernelType.by_name(u'highbank'),
+                    image_type=ImageType.kernel, kernel_type=KernelType.by_name('highbank'),
                     path='images/pxeboot/vmlinuz-highbank'),
                 DistroTreeImage(
-                    image_type=ImageType.uimage, kernel_type=KernelType.by_name(u'highbank'),
+                    image_type=ImageType.uimage, kernel_type=KernelType.by_name('highbank'),
                     path='images/pxeboot/uImage-highbank'),
                 DistroTreeImage(
-                    image_type=ImageType.initrd, kernel_type=KernelType.by_name(u'highbank'),
+                    image_type=ImageType.initrd, kernel_type=KernelType.by_name('highbank'),
                     path='images/pxeboot/initrd-highbank.img'),
                 DistroTreeImage(
-                    image_type=ImageType.uinitrd, kernel_type=KernelType.by_name(u'highbank'),
+                    image_type=ImageType.uinitrd, kernel_type=KernelType.by_name('highbank'),
                     path='images/pxeboot/uInitrd-highbank'),DistroTreeImage(
-                    image_type=ImageType.kernel, kernel_type=KernelType.by_name(u'mvebu'),
+                    image_type=ImageType.kernel, kernel_type=KernelType.by_name('mvebu'),
                     path='images/pxeboot/vmlinuz-mvebu'),
                 DistroTreeImage(
-                    image_type=ImageType.uimage, kernel_type=KernelType.by_name(u'mvebu'),
+                    image_type=ImageType.uimage, kernel_type=KernelType.by_name('mvebu'),
                     path='images/pxeboot/uImage-mvebu'),
                 DistroTreeImage(
-                    image_type=ImageType.initrd, kernel_type=KernelType.by_name(u'mvebu'),
+                    image_type=ImageType.initrd, kernel_type=KernelType.by_name('mvebu'),
                     path='images/pxeboot/initrd-mvebu.img'),
                 DistroTreeImage(
-                    image_type=ImageType.uinitrd, kernel_type=KernelType.by_name(u'mvebu'),
+                    image_type=ImageType.uinitrd, kernel_type=KernelType.by_name('mvebu'),
                     path='images/pxeboot/uInitrd-mvebu'),
             ])
             cls.f18_armhfp.repos[:] = [
-                DistroTreeRepo(repo_id=u'debug', repo_type=u'debug', path=u'../debug'),
+                DistroTreeRepo(repo_id='debug', repo_type='debug', path='../debug'),
             ]
 
-            cls.f21 = data_setup.create_distro(name=u'Fedora-21',
-                osmajor=u'Fedora21', osminor=u'0')
+            cls.f21 = data_setup.create_distro(name='Fedora-21',
+                osmajor='Fedora21', osminor='0')
             cls.f21_x86_64 = data_setup.create_distro_tree(
-                distro=cls.f21, variant=u'Everything', arch=u'x86_64',
+                distro=cls.f21, variant='Everything', arch='x86_64',
                 lab_controllers=[cls.lab_controller],
-                urls=[u'http://lab.test-kickstart.invalid/distros/F-21/GOLD/Everything/x86_64/os/',
-                      u'nfs://lab.test-kickstart.invalid:/distros/F-21/GOLD/Everything/x86_64/os/'])
+                urls=['http://lab.test-kickstart.invalid/distros/F-21/GOLD/Everything/x86_64/os/',
+                      'nfs://lab.test-kickstart.invalid:/distros/F-21/GOLD/Everything/x86_64/os/'])
             cls.f21_x86_64.repos[:] = [
-                DistroTreeRepo(repo_id=u'debug', repo_type=u'debug', path=u'../debug'),
+                DistroTreeRepo(repo_id='debug', repo_type='debug', path='../debug'),
             ]
             cls.f21_aarch64 = data_setup.create_distro_tree(
-                distro=cls.f21, variant=u'Everything', arch=u'aarch64',
+                distro=cls.f21, variant='Everything', arch='aarch64',
                 lab_controllers=[cls.lab_controller],
-                urls=[u'http://lab.test-kickstart.invalid/distros/F-21/GOLD/Everything/aarch64/os/',
-                      u'nfs://lab.test-kickstart.invalid:/distros/F-21/GOLD/Everything/aarch64/os/'])
+                urls=['http://lab.test-kickstart.invalid/distros/F-21/GOLD/Everything/aarch64/os/',
+                      'nfs://lab.test-kickstart.invalid:/distros/F-21/GOLD/Everything/aarch64/os/'])
             cls.f21_aarch64.repos[:] = [
-                DistroTreeRepo(repo_id=u'debug', repo_type=u'debug', path=u'../debug'),
+                DistroTreeRepo(repo_id='debug', repo_type='debug', path='../debug'),
             ]
             cls.f21_ppc = data_setup.create_distro_tree(
-                distro=cls.f21, variant=u'Everything', arch=u'ppc',
+                distro=cls.f21, variant='Everything', arch='ppc',
                 lab_controllers=[cls.lab_controller],
-                urls=[u'http://lab.test-kickstart.invalid/distros/F-21/GOLD/Everything/ppc/os/',
-                      u'nfs://lab.test-kickstart.invalid:/distros/F-21/GOLD/Everything/ppc/os/'])
+                urls=['http://lab.test-kickstart.invalid/distros/F-21/GOLD/Everything/ppc/os/',
+                      'nfs://lab.test-kickstart.invalid:/distros/F-21/GOLD/Everything/ppc/os/'])
             cls.f21_ppc.repos[:] = [
-                DistroTreeRepo(repo_id=u'debug', repo_type=u'debug', path=u'../debug'),
+                DistroTreeRepo(repo_id='debug', repo_type='debug', path='../debug'),
             ]
             cls.f21_ppc64 = data_setup.create_distro_tree(
-                distro=cls.f21, variant=u'Everything', arch=u'ppc64',
+                distro=cls.f21, variant='Everything', arch='ppc64',
                 lab_controllers=[cls.lab_controller],
-                urls=[u'http://lab.test-kickstart.invalid/distros/F-21/GOLD/Everything/ppc64/os/',
-                      u'nfs://lab.test-kickstart.invalid:/distros/F-21/GOLD/Everything/ppc64/os/'])
+                urls=['http://lab.test-kickstart.invalid/distros/F-21/GOLD/Everything/ppc64/os/',
+                      'nfs://lab.test-kickstart.invalid:/distros/F-21/GOLD/Everything/ppc64/os/'])
             cls.f21_ppc64.repos[:] = [
-                DistroTreeRepo(repo_id=u'debug', repo_type=u'debug', path=u'../debug'),
+                DistroTreeRepo(repo_id='debug', repo_type='debug', path='../debug'),
             ]
             cls.f21_ppc64le = data_setup.create_distro_tree(
-                distro=cls.f21, variant=u'Everything', arch=u'ppc64le',
+                distro=cls.f21, variant='Everything', arch='ppc64le',
                 lab_controllers=[cls.lab_controller],
-                urls=[u'http://lab.test-kickstart.invalid/distros/F-21/GOLD/Everything/ppc64le/os/',
-                      u'nfs://lab.test-kickstart.invalid:/distros/F-21/GOLD/Everything/ppc64le/os/'])
+                urls=['http://lab.test-kickstart.invalid/distros/F-21/GOLD/Everything/ppc64le/os/',
+                      'nfs://lab.test-kickstart.invalid:/distros/F-21/GOLD/Everything/ppc64le/os/'])
             cls.f21_ppc64le.repos[:] = [
-                DistroTreeRepo(repo_id=u'debug', repo_type=u'debug', path=u'../debug'),
+                DistroTreeRepo(repo_id='debug', repo_type='debug', path='../debug'),
             ]
 
             cls.f30 = data_setup.create_distro(
-                name=u'Fedora-30', osmajor=u'Fedora30', osminor=u'0')
+                name='Fedora-30', osmajor='Fedora30', osminor='0')
             cls.f30_x86_64 = data_setup.create_distro_tree(
-                distro=cls.f30, variant=u'Everything', arch=u'x86_64',
+                distro=cls.f30, variant='Everything', arch='x86_64',
                 lab_controllers=[cls.lab_controller],
-                urls=[u'http://lab.test-kickstart.invalid/distros/F-30/GOLD/Everything/x86_64/os/',
-                      u'nfs://lab.test-kickstart.invalid:/distros/F-30/GOLD/Everything/x86_64/os/'])
+                urls=['http://lab.test-kickstart.invalid/distros/F-30/GOLD/Everything/x86_64/os/',
+                      'nfs://lab.test-kickstart.invalid:/distros/F-30/GOLD/Everything/x86_64/os/'])
             cls.f30_x86_64.repos[:] = [
-                DistroTreeRepo(repo_id=u'debug', repo_type=u'debug', path=u'../debug'),
+                DistroTreeRepo(repo_id='debug', repo_type='debug', path='../debug'),
             ]
 
             cls.f31 = data_setup.create_distro(
-                name=u'Fedora-31', osmajor=u'Fedora31', osminor=u'0')
+                name='Fedora-31', osmajor='Fedora31', osminor='0')
             cls.f31_x86_64 = data_setup.create_distro_tree(
-                distro=cls.f31, variant=u'Everything', arch=u'x86_64',
+                distro=cls.f31, variant='Everything', arch='x86_64',
                 lab_controllers=[cls.lab_controller],
-                urls=[u'http://lab.test-kickstart.invalid/distros/F-31/GOLD/Everything/x86_64/os/',
-                      u'nfs://lab.test-kickstart.invalid:/distros/F-31/GOLD/Everything/x86_64/os/'])
+                urls=['http://lab.test-kickstart.invalid/distros/F-31/GOLD/Everything/x86_64/os/',
+                      'nfs://lab.test-kickstart.invalid:/distros/F-31/GOLD/Everything/x86_64/os/'])
             cls.f31_x86_64.repos[:] = [
-                DistroTreeRepo(repo_id=u'debug', repo_type=u'debug', path=u'../debug'),
+                DistroTreeRepo(repo_id='debug', repo_type='debug', path='../debug'),
             ]
 
-            cls.frawhide = data_setup.create_distro(name=u'Fedora-rawhide',
-                osmajor=u'Fedorarawhide', osminor=u'0')
+            cls.frawhide = data_setup.create_distro(name='Fedora-rawhide',
+                osmajor='Fedorarawhide', osminor='0')
             cls.frawhide_x86_64 = data_setup.create_distro_tree(
-                distro=cls.frawhide, variant=u'Fedora', arch=u'x86_64',
+                distro=cls.frawhide, variant='Fedora', arch='x86_64',
                 lab_controllers=[cls.lab_controller],
-                urls=[u'http://lab.test-kickstart.invalid/distros/development/rawhide/x86_64/os/',
-                      u'nfs://lab.test-kickstart.invalid/distros/development/rawhide/x86_64/os/'])
+                urls=['http://lab.test-kickstart.invalid/distros/development/rawhide/x86_64/os/',
+                      'nfs://lab.test-kickstart.invalid/distros/development/rawhide/x86_64/os/'])
             cls.frawhide_x86_64.repos[:] = [
-                DistroTreeRepo(repo_id=u'debug', repo_type=u'debug', path=u'../debug'),
+                DistroTreeRepo(repo_id='debug', repo_type='debug', path='../debug'),
             ]
             cls.frawhide_ppc64 = data_setup.create_distro_tree(
-                distro=cls.frawhide, variant=u'Fedora', arch=u'ppc64',
+                distro=cls.frawhide, variant='Fedora', arch='ppc64',
                 lab_controllers=[cls.lab_controller],
-                urls=[u'http://lab.test-kickstart.invalid/distros/development/rawhide/ppc64/os/',
-                      u'nfs://lab.test-kickstart.invalid/distros/development/rawhide/ppc64/os/'])
+                urls=['http://lab.test-kickstart.invalid/distros/development/rawhide/ppc64/os/',
+                      'nfs://lab.test-kickstart.invalid/distros/development/rawhide/ppc64/os/'])
             cls.frawhide_ppc64.repos[:] = [
-                DistroTreeRepo(repo_id=u'debug', repo_type=u'debug', path=u'../debug'),
+                DistroTreeRepo(repo_id='debug', repo_type='debug', path='../debug'),
             ]
             cls.frawhide_ppc64le = data_setup.create_distro_tree(
-                distro=cls.frawhide, variant=u'Fedora', arch=u'ppc64le',
+                distro=cls.frawhide, variant='Fedora', arch='ppc64le',
                 lab_controllers=[cls.lab_controller],
-                urls=[u'http://lab.test-kickstart.invalid/distros/development/rawhide/ppc64le/os/',
-                      u'nfs://lab.test-kickstart.invalid/distros/development/rawhide/ppc64le/os/'])
+                urls=['http://lab.test-kickstart.invalid/distros/development/rawhide/ppc64le/os/',
+                      'nfs://lab.test-kickstart.invalid/distros/development/rawhide/ppc64le/os/'])
             cls.frawhide_ppc64le.repos[:] = [
-                DistroTreeRepo(repo_id=u'debug', repo_type=u'debug', path=u'../debug'),
+                DistroTreeRepo(repo_id='debug', repo_type='debug', path='../debug'),
             ]
 
             cls.frawhide_aarch64 = data_setup.create_distro_tree(
-                distro=cls.frawhide, variant=u'Fedora', arch=u'aarch64',
+                distro=cls.frawhide, variant='Fedora', arch='aarch64',
                 lab_controllers=[cls.lab_controller],
-                urls=[u'http://lab.test-kickstart.invalid/distros/development/rawhide/aarch64/os/',
-                      u'nfs://lab.test-kickstart.invalid/distros/development/rawhide/aarch64/os/'])
+                urls=['http://lab.test-kickstart.invalid/distros/development/rawhide/aarch64/os/',
+                      'nfs://lab.test-kickstart.invalid/distros/development/rawhide/aarch64/os/'])
             cls.frawhide_aarch64.repos[:] = [
-                DistroTreeRepo(repo_id=u'debug', repo_type=u'debug', path=u'../debug'),
+                DistroTreeRepo(repo_id='debug', repo_type='debug', path='../debug'),
             ]
 
-            cls.atomic = data_setup.create_distro(name=u'Atomic-Host',
-                osmajor=u'AtomicHost', osminor=u'0')
+            cls.atomic = data_setup.create_distro(name='Atomic-Host',
+                osmajor='AtomicHost', osminor='0')
             cls.atomic_x86_64 = data_setup.create_distro_tree(
-                distro=cls.atomic, variant=u'', arch=u'x86_64',
+                distro=cls.atomic, variant='', arch='x86_64',
                 lab_controllers=[cls.lab_controller],
-                urls=[u'http://lab.test-kickstart.invalid/distros/atomic/images/PXE/'])
+                urls=['http://lab.test-kickstart.invalid/distros/atomic/images/PXE/'])
 
             atomic_osmajor = cls.atomic_x86_64.distro.osversion.osmajor
             OSMajorInstallOptions(osmajor=atomic_osmajor, arch=cls.atomic_x86_64.arch,
-                ks_meta=u'has_rpmostree bootloader_type=extlinux')
+                ks_meta='has_rpmostree bootloader_type=extlinux')
 
-            cls.rhvh = data_setup.create_distro(name=u'RHVH 4.0',
-                osmajor=u'RHVH4', osminor=u'0')
+            cls.rhvh = data_setup.create_distro(name='RHVH 4.0',
+                osmajor='RHVH4', osminor='0')
             cls.rhvh_x86_64 = data_setup.create_distro_tree(
-                distro=cls.rhvh, variant=u'RHVH', arch=u'x86_64',
+                distro=cls.rhvh, variant='RHVH', arch='x86_64',
                 lab_controllers=[cls.lab_controller],
-                urls=[u'http://lab.test-kickstart.invalid/distros/rhvh'])
+                urls=['http://lab.test-kickstart.invalid/distros/rhvh'])
 
             rhvh_osmajor = cls.rhvh_x86_64.distro.osversion.osmajor
             OSMajorInstallOptions(osmajor=rhvh_osmajor, arch=cls.rhvh_x86_64.arch,
-                ks_meta=u"autopart_type=thinp")
+                ks_meta="autopart_type=thinp")
 
 
         # This forces any subsequent access of the above ORM objects to retrieve
@@ -894,10 +894,10 @@ class KickstartTest(unittest.TestCase):
 
     def test_rhel6_unsupported_hardware(self):
 
-        system = data_setup.create_system(arch=u'x86_64', status=u'Automated',
+        system = data_setup.create_system(arch='x86_64', status='Automated',
                 lab_controller=self.lab_controller)
         system.provisions[system.arch[0]] = Provision(arch=system.arch[0],
-                ks_meta=u'unsupported_hardware')
+                ks_meta='unsupported_hardware')
 
         recipe = self.provision_recipe('''
             <job>
@@ -1038,11 +1038,11 @@ class KickstartTest(unittest.TestCase):
                       recipe.installation.rendered_kickstart.kickstart)
 
     def test_rhel7_manual(self):
-        system = data_setup.create_system(arch=u'x86_64', status=u'Automated',
+        system = data_setup.create_system(arch='x86_64', status='Automated',
                                           fqdn='test-manual-1.test-kickstart.invalid',
                                           lab_controller=self.lab_controller)
         system.provisions[system.arch[0]] = Provision(arch=system.arch[0],
-                ks_meta=u'manual')
+                ks_meta='manual')
 
         recipe = self.provision_recipe('''
             <job>
@@ -1191,11 +1191,11 @@ class KickstartTest(unittest.TestCase):
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1676571
     def test_rhel8_manual(self):
-        system = data_setup.create_system(arch=u'x86_64', status=u'Automated',
+        system = data_setup.create_system(arch='x86_64', status='Automated',
                                           fqdn='test-manual-1.test-kickstart.invalid',
                                           lab_controller=self.lab_controller)
         system.provisions[system.arch[0]] = Provision(arch=system.arch[0],
-                                                      ks_meta=u'manual')
+                                                      ks_meta='manual')
         recipe = self.provision_recipe('''
             <job>
                 <whiteboard/>
@@ -1222,11 +1222,11 @@ class KickstartTest(unittest.TestCase):
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1676571
     def test_rhel8_manual_vnc(self):
-        system = data_setup.create_system(arch=u'x86_64', status=u'Automated',
+        system = data_setup.create_system(arch='x86_64', status='Automated',
                                           fqdn='test-manual-1.test-kickstart.invalid',
                                           lab_controller=self.lab_controller)
         system.provisions[system.arch[0]] = Provision(arch=system.arch[0],
-                                                      ks_meta=u'manual mode=vnc')
+                                                      ks_meta='manual mode=vnc')
         recipe = self.provision_recipe('''
             <job>
                 <whiteboard/>
@@ -1539,7 +1539,7 @@ python-glanceclient
         group = data_setup.create_group(group_name='group1',
                                         root_password=root_password)
         group.add_member(self.user)
-        system = data_setup.create_system(arch=u'x86_64', status=u'Automated',
+        system = data_setup.create_system(arch='x86_64', status='Automated',
                 lab_controller=self.lab_controller)
         session.commit()
         session.begin()
@@ -1575,7 +1575,7 @@ python-glanceclient
         group = data_setup.create_group(group_name='group1',
                                         root_password=crypted_root_password)
         group.add_member(self.user)
-        system = data_setup.create_system(arch=u'x86_64', status=u'Automated',
+        system = data_setup.create_system(arch='x86_64', status='Automated',
                 lab_controller=self.lab_controller)
         session.commit()
         session.begin()
@@ -1604,10 +1604,10 @@ python-glanceclient
             recipe.installation.rendered_kickstart.kickstart)
 
     def test_ignoredisk(self):
-        system = data_setup.create_system(arch=u'x86_64', status=u'Automated',
+        system = data_setup.create_system(arch='x86_64', status='Automated',
                 lab_controller=self.lab_controller)
         system.provisions[system.arch[0]] = Provision(arch=system.arch[0],
-                ks_meta=u'ignoredisk=--only-use=sda')
+                ks_meta='ignoredisk=--only-use=sda')
         recipe = self.provision_recipe('''
             <job>
                 <whiteboard/>
@@ -1631,10 +1631,10 @@ python-glanceclient
                 recipe.installation.rendered_kickstart.kickstart)
 
     def test_skipx(self):
-        system = data_setup.create_system(arch=u'x86_64', status=u'Automated',
+        system = data_setup.create_system(arch='x86_64', status='Automated',
                 lab_controller=self.lab_controller)
         system.provisions[system.arch[0]] = Provision(arch=system.arch[0],
-                ks_meta=u'skipx')
+                ks_meta='skipx')
         recipe = self.provision_recipe('''
             <job>
                 <whiteboard/>
@@ -1658,11 +1658,11 @@ python-glanceclient
                 recipe.installation.rendered_kickstart.kickstart)
 
     def test_rhel6_manual(self):
-        system = data_setup.create_system(arch=u'x86_64', status=u'Automated',
+        system = data_setup.create_system(arch='x86_64', status='Automated',
                                           fqdn='test-manual-1.test-kickstart.invalid',
                                           lab_controller=self.lab_controller)
         system.provisions[system.arch[0]] = Provision(arch=system.arch[0],
-                ks_meta=u'manual')
+                ks_meta='manual')
         recipe = self.provision_recipe('''
             <job>
                 <whiteboard/>
@@ -1685,7 +1685,7 @@ python-glanceclient
                          recipe.installation.rendered_kickstart.kickstart)
 
     def test_leavebootorder(self):
-        system = data_setup.create_system(arch=[u'ppc64', u'ppc64le'], status=u'Automated',
+        system = data_setup.create_system(arch=['ppc64', 'ppc64le'], status='Automated',
                 lab_controller=self.lab_controller)
         # ppc64
         system.provisions[system.arch[0]] = Provision(arch=system.arch[0])
@@ -1754,10 +1754,10 @@ python-glanceclient
         self.assertNotIn('--leavebootorder', recipe.installation.rendered_kickstart.kickstart)
 
     def test_grubport(self):
-        system = data_setup.create_system(arch=u'x86_64', status=u'Automated',
+        system = data_setup.create_system(arch='x86_64', status='Automated',
                 lab_controller=self.lab_controller)
         system.provisions[system.arch[0]] = Provision(arch=system.arch[0],
-                ks_meta=u'grubport=0x02f8')
+                ks_meta='grubport=0x02f8')
         recipe = self.provision_recipe('''
             <job>
                 <whiteboard/>
@@ -1779,10 +1779,10 @@ python-glanceclient
         self.assertIn('for file in /boot/grub2/grub.cfg /boot/efi/EFI/redhat/grub.cfg ; do', recipe.installation.rendered_kickstart.kickstart)
 
     def test_grubport_rhel9(self):
-        system = data_setup.create_system(arch=u'x86_64', status=u'Automated',
+        system = data_setup.create_system(arch='x86_64', status='Automated',
                 lab_controller=self.lab_controller)
         system.provisions[system.arch[0]] = Provision(arch=system.arch[0],
-                ks_meta=u'grubport=0x02f8')
+                ks_meta='grubport=0x02f8')
         recipe = self.provision_recipe('''
             <job>
                 <whiteboard/>
@@ -1804,10 +1804,10 @@ python-glanceclient
         self.assertIn('for file in /boot/grub2/grub.cfg ; do', recipe.installation.rendered_kickstart.kickstart)
 
     def test_rhel5_devices(self):
-        system = data_setup.create_system(arch=u'x86_64', status=u'Automated',
+        system = data_setup.create_system(arch='x86_64', status='Automated',
                 lab_controller=self.lab_controller)
         system.provisions[system.arch[0]] = Provision(arch=system.arch[0],
-                ks_meta=u'scsidevices=cciss')
+                ks_meta='scsidevices=cciss')
         recipe = self.provision_recipe('''
             <job>
                 <whiteboard/>
@@ -1828,10 +1828,10 @@ python-glanceclient
                 recipe.installation.rendered_kickstart.kickstart)
 
     def test_rhel6_devices(self):
-        system = data_setup.create_system(arch=u'x86_64', status=u'Automated',
+        system = data_setup.create_system(arch='x86_64', status='Automated',
                 lab_controller=self.lab_controller)
         system.provisions[system.arch[0]] = Provision(arch=system.arch[0],
-                ks_meta=u'scsidevices=cciss')
+                ks_meta='scsidevices=cciss')
         recipe = self.provision_recipe('''
             <job>
                 <whiteboard/>
@@ -1853,10 +1853,10 @@ python-glanceclient
                 recipe.installation.rendered_kickstart.kickstart)
 
     def test_kopts_post(self):
-        system = data_setup.create_system(arch=u'x86_64', status=u'Automated',
+        system = data_setup.create_system(arch='x86_64', status='Automated',
                 lab_controller=self.lab_controller)
         system.provisions[system.arch[0]] = Provision(arch=system.arch[0],
-                kernel_options_post=u'console=ttyS0,9600n8 pci=nomsi')
+                kernel_options_post='console=ttyS0,9600n8 pci=nomsi')
         recipe = self.provision_recipe('''
             <job>
                 <whiteboard/>
@@ -1911,13 +1911,13 @@ logvol /butter --name=butter --vgname=TestVolume001 --size=25600 --fstype btrfs
                 recipe.installation.rendered_kickstart.kickstart)
 
     def test_sshkeys_group(self):
-        self.user.sshpubkeys.append(SSHPubKey(u'ssh-rsa', u'neveroddoreven', u'description'))
+        self.user.sshpubkeys.append(SSHPubKey('ssh-rsa', 'neveroddoreven', 'description'))
         user2 = data_setup.create_user()
-        user2.sshpubkeys.append(SSHPubKey(u'ssh-rsa', u'murderforajarofredrum', u'description'))
+        user2.sshpubkeys.append(SSHPubKey('ssh-rsa', 'murderforajarofredrum', 'description'))
         group = data_setup.create_group(group_name=data_setup.unique_name('group%s'))
         group.add_member(self.user)
         group.add_member(user2)
-        system = data_setup.create_system(arch=u'x86_64', status=u'Automated',
+        system = data_setup.create_system(arch='x86_64', status='Automated',
                 lab_controller=self.lab_controller)
         recipe = self.provision_recipe('''
             <job group="%s">
@@ -1951,8 +1951,8 @@ chmod go-w /root /root/.ssh /root/.ssh/authorized_keys
 
     def test_sshkeys(self):
         self.user.root_password = '$1$beaker$yMeLK4p1IVkFa80RyTkpE.'
-        self.user.sshpubkeys.append(SSHPubKey(u'ssh-rsa', u'lolthisismykey', u'description'))
-        system = data_setup.create_system(arch=u'x86_64', status=u'Automated',
+        self.user.sshpubkeys.append(SSHPubKey('ssh-rsa', 'lolthisismykey', 'description'))
+        system = data_setup.create_system(arch='x86_64', status='Automated',
                 lab_controller=self.lab_controller)
         recipe = self.provision_recipe('''
             <job>
@@ -1984,8 +1984,8 @@ chmod go-w /root /root/.ssh /root/.ssh/authorized_keys
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=832226
     def test_sshkeys_s390x(self):
-        self.user.sshpubkeys.append(SSHPubKey(u'ssh-rsa', u'AAAAhhh', u'help'))
-        system = data_setup.create_system(arch=u's390x', status=u'Automated',
+        self.user.sshpubkeys.append(SSHPubKey('ssh-rsa', 'AAAAhhh', 'help'))
+        system = data_setup.create_system(arch='s390x', status='Automated',
                 lab_controller=self.lab_controller)
         recipe = self.provision_recipe('''
             <job>
@@ -2285,8 +2285,8 @@ END
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=801676
     def test_custom_kickstart_ssh_keys(self):
-        self.user.sshpubkeys.append(SSHPubKey(u'ssh-rsa', u'lolthisismykey', u'description'))
-        system = data_setup.create_system(arch=u'x86_64', status=u'Automated',
+        self.user.sshpubkeys.append(SSHPubKey('ssh-rsa', 'lolthisismykey', 'description'))
+        system = data_setup.create_system(arch='x86_64', status='Automated',
                 lab_controller=self.lab_controller)
         recipe = self.provision_recipe('''
             <job>
@@ -2879,9 +2879,9 @@ sed -i -e '/\[updates\]/,/^\[/s/enabled=1/enabled=0/' /etc/yum.repos.d/fedora-up
     # https://bugzilla.redhat.com/show_bug.cgi?id=834147
     def test_ftp_no_http(self):
         ftp_lc = data_setup.create_labcontroller()
-        system = data_setup.create_system(arch=u'x86_64', lab_controller=ftp_lc)
+        system = data_setup.create_system(arch='x86_64', lab_controller=ftp_lc)
         self.rhel62_server_x86_64.lab_controller_assocs.append(
-                LabControllerDistroTree(lab_controller=ftp_lc, url=u'ftp://something/'))
+                LabControllerDistroTree(lab_controller=ftp_lc, url='ftp://something/'))
         session.flush()
         recipe = self.provision_recipe('''
             <job>
@@ -3081,8 +3081,8 @@ network --bootproto=dhcp --device=66:77:88:99:aa:bb
 ''', k)
 
     def test_highbank(self):
-        system = data_setup.create_system(arch=u'armhfp', status=u'Automated',
-                lab_controller=self.lab_controller, kernel_type=u'highbank')
+        system = data_setup.create_system(arch='armhfp', status='Automated',
+                lab_controller=self.lab_controller, kernel_type='highbank')
         session.flush()
         recipe = self.provision_recipe('''
             <job>
@@ -3104,8 +3104,8 @@ network --bootproto=dhcp --device=66:77:88:99:aa:bb
         self.assertTrue('Highbank Fedora' in k, k)
 
     def test_mvebu(self):
-        system = data_setup.create_system(arch=u'armhfp', status=u'Automated',
-                lab_controller=self.lab_controller, kernel_type=u'mvebu')
+        system = data_setup.create_system(arch='armhfp', status='Automated',
+                lab_controller=self.lab_controller, kernel_type='mvebu')
         session.flush()
         recipe = self.provision_recipe('''
             <job>
@@ -3128,8 +3128,8 @@ network --bootproto=dhcp --device=66:77:88:99:aa:bb
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=728410
     def test_per_system_packages(self):
-        system = data_setup.create_system(fqdn=u'bz728410-system-with-packages',
-                arch=u'x86_64', status=u'Automated',
+        system = data_setup.create_system(fqdn='bz728410-system-with-packages',
+                arch='x86_64', status='Automated',
                 lab_controller=self.lab_controller)
         session.flush()
         recipe = self.provision_recipe('''
@@ -3152,11 +3152,11 @@ network --bootproto=dhcp --device=66:77:88:99:aa:bb
         self.assertTrue('special-weird-driver-package' in k.splitlines(), k)
 
     def test_packages_arent_duplicated(self):
-        system = data_setup.create_system(fqdn=u'testForPackageDuplication',
-                arch=u'x86_64', status=u'Automated',
+        system = data_setup.create_system(fqdn='testForPackageDuplication',
+                arch='x86_64', status='Automated',
                 lab_controller=self.lab_controller)
-        task1 = data_setup.create_task(requires=[u'requires1'])
-        task2 = data_setup.create_task(requires=[u'requires1'])
+        task1 = data_setup.create_task(requires=['requires1'])
+        task2 = data_setup.create_task(requires=['requires1'])
         recipe = self.provision_recipe('''
             <job>
                 <whiteboard/>
@@ -3219,7 +3219,7 @@ httpd
         # names because Anaconda only accepts real package names in %packages.
         # But, for completelness, we ensure colons are preserved as is in the
         # kickstart.
-        task = data_setup.create_task(requires=[u'some::weird::package'])
+        task = data_setup.create_task(requires=['some::weird::package'])
         recipe = self.provision_recipe('''
             <job>
                 <whiteboard/>
@@ -3425,10 +3425,10 @@ part /mnt/testarea2 --size=10240 --fstype btrfs
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1088761
     def test_x86_efi_partition(self):
-        efi_system = data_setup.create_system(arch=u'x86_64',
-                status=u'Automated', lab_controller=self.lab_controller)
+        efi_system = data_setup.create_system(arch='x86_64',
+                status='Automated', lab_controller=self.lab_controller)
         efi_system.key_values_string.append(Key_Value_String(
-                key=Key.by_name(u'NETBOOT_METHOD'), key_value=u'efigrub'))
+                key=Key.by_name('NETBOOT_METHOD'), key_value='efigrub'))
         recipe = self.provision_recipe('''
             <job>
                 <whiteboard/>
@@ -3478,10 +3478,10 @@ part /mnt/testarea2 --size=10240 --fstype btrfs
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1510710
     def test_x86_efi_partition_with_grub2(self):
-        newer_efi_system = data_setup.create_system(arch=u'x86_64',
-                status=u'Automated', lab_controller=self.lab_controller)
+        newer_efi_system = data_setup.create_system(arch='x86_64',
+                status='Automated', lab_controller=self.lab_controller)
         newer_efi_system.key_values_string.append(Key_Value_String(
-                key=Key.by_name(u'NETBOOT_METHOD'), key_value=u'grub2'))
+                key=Key.by_name('NETBOOT_METHOD'), key_value='grub2'))
         recipe = self.provision_recipe('''
             <job>
                 <whiteboard/>
@@ -3553,9 +3553,9 @@ part /mnt/testarea2 --size=10240 --fstype btrfs
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1162513
     def test_ppc_prep_boot_partition(self):
-        system = data_setup.create_system(arch=[u'ppc', u'ppc64', u'ppc64le'],
-                status=u'Automated', lab_controller=self.lab_controller)
-        for arch in [u'ppc', u'ppc64', u'ppc64le']:
+        system = data_setup.create_system(arch=['ppc', 'ppc64', 'ppc64le'],
+                status='Automated', lab_controller=self.lab_controller)
+        for arch in ['ppc', 'ppc64', 'ppc64le']:
             recipe = self.provision_recipe('''
                 <job>
                     <whiteboard/>
@@ -3605,8 +3605,8 @@ part /boot --recommended --asprimary --fstype ext4 --ondisk=vdb
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1219965
     def test_aarch64_efi_partition(self):
-        efi_system = data_setup.create_system(arch=u'aarch64',
-                status=u'Automated', lab_controller=self.lab_controller)
+        efi_system = data_setup.create_system(arch='aarch64',
+                status='Automated', lab_controller=self.lab_controller)
         recipe = self.provision_recipe('''
             <job>
                 <whiteboard/>
@@ -3915,7 +3915,7 @@ part /boot --recommended --asprimary --fstype ext4 --ondisk=vdb
 
         # Manual provision
         self.system.provisions[self.system.arch[0]] = Provision(arch=self.system.arch[0],
-                                                                ks_meta=u'remote_post=http://path/to/myscript')
+                                                                ks_meta='remote_post=http://path/to/myscript')
         tree = self.rhel62_server_x86_64
         install_options = self.system.manual_provision_install_options(tree)
         ks = generate_kickstart(install_options=install_options,
@@ -3928,11 +3928,11 @@ part /boot --recommended --asprimary --fstype ext4 --ondisk=vdb
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1123700
     def test_systemd(self):
-        distro_tree = data_setup.create_distro_tree(osmajor=u'CustomRHEL7',
-                variant=u'Server', arch=u'x86_64',
+        distro_tree = data_setup.create_distro_tree(osmajor='CustomRHEL7',
+                variant='Server', arch='x86_64',
                 lab_controllers=[self.lab_controller])
         osmajor = distro_tree.distro.osversion.osmajor
-        osmajor.install_options_by_arch[None] = OSMajorInstallOptions(ks_meta=u'systemd=True')
+        osmajor.install_options_by_arch[None] = OSMajorInstallOptions(ks_meta='systemd=True')
         session.flush()
         recipe = self.provision_recipe('''
             <job>
@@ -4000,9 +4000,9 @@ part /boot --recommended --asprimary --fstype ext4 --ondisk=vdb
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1139951
     def test_guest_kickstarts_use_osmajor_custom_install_options(self):
-        osmajor = OSMajor.by_name(u'Fedora18')
+        osmajor = OSMajor.by_name('Fedora18')
         osmajor.install_options_by_arch[None] = OSMajorInstallOptions(
-                ks_meta=u'!has_systemd')
+                ks_meta='!has_systemd')
         recipe = self.provision_recipe('''
             <job>
                 <whiteboard/>
@@ -4030,9 +4030,9 @@ part /boot --recommended --asprimary --fstype ext4 --ondisk=vdb
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1139951
     def test_dynamic_virt_kickstarts_use_osmajor_custom_install_options(self):
-        osmajor = OSMajor.by_name(u'Fedora18')
+        osmajor = OSMajor.by_name('Fedora18')
         osmajor.install_options_by_arch[None] = OSMajorInstallOptions(
-                ks_meta=u'!has_systemd')
+                ks_meta='!has_systemd')
         recipe = self.provision_recipe('''
             <job>
                 <whiteboard/>

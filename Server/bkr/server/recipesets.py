@@ -39,8 +39,8 @@ def get_recipeset(id):
 def _update_recipeset(recipeset, data=None):
     if not data:
         data = {}
-    def record_activity(field, old=None, new=None, action=u'Changed'):
-        recipeset.record_activity(user=identity.current.user, service=u'HTTP',
+    def record_activity(field, old=None, new=None, action='Changed'):
+        recipeset.record_activity(user=identity.current.user, service='HTTP',
                 action=action, field=field, old=old, new=new)
     with convert_internal_errors():
         if 'priority' in data:
@@ -53,7 +53,7 @@ def _update_recipeset(recipeset, data=None):
                     raise Forbidden403('Cannot set recipe set %s priority to %s, '
                             'permitted priorities are: %s'
                             % (recipeset.id, priority, ' '.join(str(pri) for pri in allowed)))
-                record_activity(u'Priority', old=recipeset.priority.value, new=priority.value)
+                record_activity('Priority', old=recipeset.priority.value, new=priority.value)
                 recipeset.priority = priority
         if 'waived' in data:
             if not isinstance(data['waived'], bool):
@@ -62,7 +62,7 @@ def _update_recipeset(recipeset, data=None):
             if waived != recipeset.waived:
                 if not recipeset.can_waive(identity.current.user):
                     raise Forbidden403('Cannot waive recipe set %s' % recipeset.id)
-                record_activity(u'Waived', old=str(recipeset.waived), new=str(waived))
+                record_activity('Waived', old=str(recipeset.waived), new=str(waived))
                 recipeset.waived = waived
 
 @app.route('/recipesets/<int:id>', methods=['PATCH'])
@@ -142,8 +142,8 @@ def update_recipeset_status(id):
     if status != TaskStatus.cancelled:
         raise BadRequest400('Status must be "Cancelled"')
     with convert_internal_errors():
-        recipeset.record_activity(user=identity.current.user, service=u'HTTP',
-                field=u'Status', action=u'Cancelled')
+        recipeset.record_activity(user=identity.current.user, service='HTTP',
+                field='Status', action='Cancelled')
         recipeset.cancel(msg=msg)
     return '', 204
 

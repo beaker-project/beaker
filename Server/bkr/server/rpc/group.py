@@ -144,16 +144,16 @@ class Groups(object):
         password = kw.get('root_password')
 
         if ldap and not identity.current.user.is_admin():
-            raise BX(u'Only admins can create LDAP groups')
+            raise BX('Only admins can create LDAP groups')
         if ldap and not config.get("identity.ldap.enabled", False):
-            raise BX(u'LDAP is not enabled')
+            raise BX('LDAP is not enabled')
         try:
             group = Group.by_name(group_name)
         except NoResultFound:
             group = Group()
             session.add(group)
-            group.record_activity(user=identity.current.user, service=u'XMLRPC',
-                    field=u'Group', action=u'Created')
+            group.record_activity(user=identity.current.user, service='XMLRPC',
+                    field='Group', action='Created')
             group.display_name = display_name
             group.group_name = group_name
             group.description = description
@@ -163,10 +163,10 @@ class Groups(object):
                 group.refresh_ldap_members()
             else:
                 group.add_member(identity.current.user, is_owner=True,
-                        service=u'XMLRPC', agent=identity.current.user)
+                        service='XMLRPC', agent=identity.current.user)
             return 'Group created: %s.' % group_name
         else:
-            raise BX(u'Group already exists: %s.' % group_name)
+            raise BX('Group already exists: %s.' % group_name)
 
     # XML-RPC method for modifying a group
     @expose
@@ -203,13 +203,13 @@ class Groups(object):
         try:
             group = Group.by_name(group_name)
         except NoResultFound:
-            raise BX(u'Group does not exist: %s.' % group_name)
+            raise BX('Group does not exist: %s.' % group_name)
 
         if group.membership_type == GroupMembershipType.ldap:
             if not identity.current.user.is_admin():
-                raise BX(u'Only admins can modify LDAP groups')
+                raise BX('Only admins can modify LDAP groups')
             if kw.get('add_member', None) or kw.get('remove_member', None):
-                raise BX(u'Cannot edit membership of an LDAP group')
+                raise BX('Cannot edit membership of an LDAP group')
 
         user = identity.current.user
         if not group.can_edit(user):
@@ -223,53 +223,53 @@ class Groups(object):
                 pass
             else:
                 if group_name != group.group_name:
-                    raise BX(u'Failed to update group %s: Group name already exists: %s' %
+                    raise BX('Failed to update group %s: Group name already exists: %s' %
                                (group.group_name, group_name))
 
-            group.set_name(user, u'XMLRPC', kw.get('group_name', None))
+            group.set_name(user, 'XMLRPC', kw.get('group_name', None))
 
         display_name = kw.get('display_name', None)
         if display_name:
-            group.set_display_name(user, u'XMLRPC', display_name)
+            group.set_display_name(user, 'XMLRPC', display_name)
 
         root_password = kw.get('root_password', None)
         if root_password:
-            group.set_root_password(user, u'XMLRPC', root_password)
+            group.set_root_password(user, 'XMLRPC', root_password)
 
         if kw.get('add_member', None):
             username = kw.get('add_member')
             user = User.by_user_name(username)
             if user is None:
-                raise BX(u'User does not exist %s' % username)
+                raise BX('User does not exist %s' % username)
             if user.removed:
-                raise BX(u'Cannot add deleted user %s to group' % user.user_name)
+                raise BX('Cannot add deleted user %s to group' % user.user_name)
 
             if user not in group.users:
-                group.add_member(user, service=u'XMLRPC',
+                group.add_member(user, service='XMLRPC',
                         agent=identity.current.user)
                 mail.group_membership_notify(user, group,
                                                 agent = identity.current.user,
                                                 action='Added')
             else:
-                raise BX(u'User %s is already in group %s' % (username, group.group_name))
+                raise BX('User %s is already in group %s' % (username, group.group_name))
 
         if kw.get('remove_member', None):
             username = kw.get('remove_member')
             user = User.by_user_name(username)
 
             if user is None:
-                raise BX(u'User does not exist %s' % username)
+                raise BX('User does not exist %s' % username)
 
             if user not in group.users:
-                raise BX(u'No user %s in group %s' % (username, group.group_name))
+                raise BX('No user %s in group %s' % (username, group.group_name))
             else:
                 if not group.can_remove_member(identity.current.user, user.user_id):
-                    raise BX(u'Cannot remove member')
+                    raise BX('Cannot remove member')
 
                 groupUsers = group.users
                 for usr in groupUsers:
                     if usr.user_id == user.user_id:
-                        group.remove_member(user, service=u'XMLRPC',
+                        group.remove_member(user, service='XMLRPC',
                                 agent=identity.current.user)
                         removed = user
                         mail.group_membership_notify(user, group,
@@ -297,7 +297,7 @@ class Groups(object):
         try:
             group = Group.by_name(group_name)
         except NoResultFound:
-            raise BX(u'Group does not exist: %s.' % group_name)
+            raise BX('Group does not exist: %s.' % group_name)
 
         users=[]
         for u in group.users:

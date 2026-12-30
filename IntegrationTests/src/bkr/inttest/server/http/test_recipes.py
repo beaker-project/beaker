@@ -136,8 +136,8 @@ class RecipeHTTPTest(DatabaseTestCase):
             job = data_setup.create_completed_job(server_log=True)
             recipe = job.recipesets[0].recipes[0]
             rt = recipe.tasks[0]
-            rt.logs = [LogRecipeTask(server=u'http://dummy-archive-server/',
-                                     filename=u'taskout.log')]
+            rt.logs = [LogRecipeTask(server='http://dummy-archive-server/',
+                                     filename='taskout.log')]
         # Client is looking for TESTOUT.log (old filename from Beah)
         # but the task only has taskout.log (new filename from Restraint)
         # so we expect to be redirected to that.
@@ -151,22 +151,22 @@ class RecipeHTTPTest(DatabaseTestCase):
     def test_anonymous_cannot_update_recipe(self):
         response = patch_json(get_server_base() +
                 'recipes/%s' % self.recipe.id,
-                data={'whiteboard': u'testwhiteboard'})
+                data={'whiteboard': 'testwhiteboard'})
         self.assertEqual(response.status_code, 401)
 
     def test_can_update_recipe_whiteboard(self):
         s = requests.Session()
-        requests_login(s, user=self.owner, password=u'theowner')
+        requests_login(s, user=self.owner, password='theowner')
         response = patch_json(get_server_base() +
                 'recipes/%s' % self.recipe.id,
-                session=s, data={'whiteboard': u'newwhiteboard'})
+                session=s, data={'whiteboard': 'newwhiteboard'})
         response.raise_for_status()
         with session.begin():
             session.expire_all()
             self.assertEqual(self.recipe.whiteboard, 'newwhiteboard')
-            self.assertEqual(self.recipe.activity[0].field_name, u'Whiteboard')
-            self.assertEqual(self.recipe.activity[0].action, u'Changed')
-            self.assertEqual(self.recipe.activity[0].new_value, u'newwhiteboard')
+            self.assertEqual(self.recipe.activity[0].field_name, 'Whiteboard')
+            self.assertEqual(self.recipe.activity[0].action, 'Changed')
+            self.assertEqual(self.recipe.activity[0].new_value, 'newwhiteboard')
 
     def test_anonymous_cannot_update_reservation_request(self):
         response = patch_json(get_server_base() +
@@ -178,7 +178,7 @@ class RecipeHTTPTest(DatabaseTestCase):
         with session.begin():
             data_setup.mark_job_complete(self.job)
         s = requests.Session()
-        requests_login(s, user=self.owner, password=u'theowner')
+        requests_login(s, user=self.owner, password='theowner')
         response = patch_json(get_server_base() +
                 'recipes/%s/reservation-request' % self.recipe_with_reservation_request.id,
                 session=s, data={'reserve': True, 'duration': False})
@@ -188,7 +188,7 @@ class RecipeHTTPTest(DatabaseTestCase):
         with session.begin():
             data_setup.mark_job_running(self.job)
         s = requests.Session()
-        requests_login(s, user=self.owner, password=u'theowner')
+        requests_login(s, user=self.owner, password='theowner')
         response = patch_json(get_server_base() +
                 'recipes/%s/reservation-request' % self.recipe_with_reservation_request.id,
                 session=s, data={'reserve': True, 'duration': 605000})
@@ -199,7 +199,7 @@ class RecipeHTTPTest(DatabaseTestCase):
             data_setup.mark_job_running(self.job)
         # On a recipe with reservation request
         s = requests.Session()
-        requests_login(s, user=self.owner, password=u'theowner')
+        requests_login(s, user=self.owner, password='theowner')
         response = patch_json(get_server_base() +
                 'recipes/%s/reservation-request' % self.recipe_with_reservation_request.id,
                 session=s, data={'reserve': True, 'duration': 300, 'when': 'onfail'})
@@ -209,22 +209,22 @@ class RecipeHTTPTest(DatabaseTestCase):
             self.assertEqual(self.recipe_with_reservation_request.reservation_request.when,
                     RecipeReservationCondition.onfail)
             self.assertEqual(self.recipe_with_reservation_request.activity[0].field_name,
-                    u'Reservation Condition')
+                    'Reservation Condition')
             self.assertEqual(self.recipe_with_reservation_request.activity[0].action,
-                    u'Changed')
+                    'Changed')
             self.assertEqual(self.recipe_with_reservation_request.activity[0].new_value,
-                    u'onfail')
+                    'onfail')
             self.assertEqual(self.recipe_with_reservation_request.reservation_request.duration,
                     300)
             self.assertEqual(self.recipe_with_reservation_request.activity[1].field_name,
-                    u'Reservation Request')
+                    'Reservation Request')
             self.assertEqual(self.recipe_with_reservation_request.activity[1].action,
-                    u'Changed')
+                    'Changed')
             self.assertEqual(self.recipe_with_reservation_request.activity[1].new_value,
-                    u'300')
+                    '300')
         # On a recipe without reservation request
         s = requests.Session()
-        requests_login(s, user=self.owner, password=u'theowner')
+        requests_login(s, user=self.owner, password='theowner')
         response = patch_json(get_server_base() +
                 'recipes/%s/reservation-request' % self.recipe_without_reservation_request.id,
                 session=s, data={'reserve': True, 'duration': 300, 'when': 'onfail'})
@@ -235,25 +235,25 @@ class RecipeHTTPTest(DatabaseTestCase):
             self.assertEqual(self.recipe_without_reservation_request.reservation_request.when,
                     RecipeReservationCondition.onfail)
             self.assertEqual(self.recipe_without_reservation_request.activity[0].field_name,
-                    u'Reservation Condition')
+                    'Reservation Condition')
             self.assertEqual(self.recipe_without_reservation_request.activity[0].action,
-                    u'Changed')
+                    'Changed')
             self.assertEqual(self.recipe_without_reservation_request.activity[0].new_value,
-                    u'onfail')
+                    'onfail')
             self.assertEqual(self.recipe_without_reservation_request.reservation_request.duration,
                     300)
             self.assertEqual(self.recipe_without_reservation_request.activity[1].field_name,
-                    u'Reservation Request')
+                    'Reservation Request')
             self.assertEqual(self.recipe_without_reservation_request.activity[1].action,
-                    u'Changed')
+                    'Changed')
             self.assertEqual(self.recipe_without_reservation_request.activity[1].new_value,
-                    u'300')
+                    '300')
 
     def test_can_update_reservation_request_to_not_reserve_the_system(self):
         with session.begin():
             data_setup.mark_job_running(self.job)
         s = requests.Session()
-        requests_login(s, user=self.owner, password=u'theowner')
+        requests_login(s, user=self.owner, password='theowner')
         response = patch_json(get_server_base() +
                 'recipes/%s/reservation-request' % self.recipe_with_reservation_request.id,
                 session=s, data={'reserve': False})
@@ -263,15 +263,15 @@ class RecipeHTTPTest(DatabaseTestCase):
             session.expire_all()
             self.assertFalse(self.recipe_with_reservation_request.reservation_request)
             self.assertEqual(self.recipe_with_reservation_request.activity[0].field_name,
-                    u'Reservation Request')
+                    'Reservation Request')
             self.assertEqual(self.recipe_with_reservation_request.activity[0].action,
-                    u'Changed')
+                    'Changed')
             self.assertEqual(self.recipe_with_reservation_request.activity[0].new_value,
                     None)
 
     def test_rejects_unrecognised_reserve_conditions(self):
         s = requests.Session()
-        requests_login(s, user=self.owner, password=u'theowner')
+        requests_login(s, user=self.owner, password='theowner')
         response = patch_json(get_server_base() +
                 'recipes/%s/reservation-request' % self.recipe_with_reservation_request.id,
                 session=s, data={'reserve': True, 'when': 'slartibartfast'})
@@ -279,7 +279,7 @@ class RecipeHTTPTest(DatabaseTestCase):
         self.assertEqual(response.text,
                 'Invalid value for RecipeReservationCondition: '
                 '%s is not one of onabort, onfail, onwarn, always'
-                % repr(u'slartibartfast'))
+                % repr('slartibartfast'))
 
     def test_anonymous_has_no_reviewed_state(self):
         # Reviewed state is per-user so anonymous should get "reviewed": null 
@@ -294,7 +294,7 @@ class RecipeHTTPTest(DatabaseTestCase):
         with session.begin():
             self.recipe.set_reviewed_state(self.owner, True)
         s = requests.Session()
-        requests_login(s, user=self.owner, password=u'theowner')
+        requests_login(s, user=self.owner, password='theowner')
         response = patch_json(get_server_base() + 'recipes/%s' % self.recipe.id,
                 session=s, data={'reviewed': False})
         response.raise_for_status()
@@ -307,11 +307,11 @@ class RecipeListHTTPTest(DatabaseTestCase):
 
     def setUp(self):
         with session.begin():
-            self.owner = data_setup.create_user(password=u'theowner')
-            self.distro_tree = data_setup.create_distro_tree(arch=u'ppc64le')
+            self.owner = data_setup.create_user(password='theowner')
+            self.distro_tree = data_setup.create_distro_tree(arch='ppc64le')
             self.recipe = data_setup.create_recipe(
                 distro_tree=self.distro_tree,
-                whiteboard=data_setup.unique_name(u'whiteboard%s'))
+                whiteboard=data_setup.unique_name('whiteboard%s'))
             data_setup.create_job_for_recipes([self.recipe], owner=self.owner)
             self.other_recipe = data_setup.create_recipe()
             data_setup.create_job_for_recipes([self.other_recipe])
@@ -328,7 +328,7 @@ class RecipeListHTTPTest(DatabaseTestCase):
     def test_entry(self):
         with session.begin():
             system = data_setup.create_system(
-                arch=u'ppc64le', lab_controller=data_setup.create_labcontroller())
+                arch='ppc64le', lab_controller=data_setup.create_labcontroller())
             data_setup.mark_recipe_complete(self.recipe, system=system)
             self.recipe.recipeset.job._mark_clean()
             self.recipe.ttasks, self.recipe.ntasks, self.recipe.ptasks = 5, 1, 1
@@ -382,7 +382,7 @@ class RecipeListHTTPTest(DatabaseTestCase):
     def test_negative_search_includes_recipes_without_a_value(self):
         with session.begin():
             system = data_setup.create_system(
-                arch=u'ppc64le', lab_controller=data_setup.create_labcontroller())
+                arch='ppc64le', lab_controller=data_setup.create_labcontroller())
             data_setup.mark_recipe_running(self.recipe, system=system)
         query = 'id:%s -system:' + system.fqdn
         self.assertEqual(self.get_ids(q=query % self.other_recipe.id), [self.other_recipe.id])
@@ -407,7 +407,7 @@ class RecipeListHTTPTest(DatabaseTestCase):
 
     def test_my_recipes(self):
         s = requests.Session()
-        requests_login(s, user=self.owner, password=u'theowner')
+        requests_login(s, user=self.owner, password='theowner')
         entries = self.get('recipes/mine', session=s)['entries']
         self.assertEqual([entry['id'] for entry in entries], [self.recipe.id])
 
@@ -419,9 +419,9 @@ class RecipeListHTTPTest(DatabaseTestCase):
     def test_possible_systems(self):
         with session.begin():
             user = data_setup.create_user()
-            loaned = data_setup.create_system(fqdn=data_setup.unique_name(u'a%s.example.com'))
+            loaned = data_setup.create_system(fqdn=data_setup.unique_name('a%s.example.com'))
             loaned.loaned = user
-            used = data_setup.create_system(fqdn=data_setup.unique_name(u'b%s.example.com'))
+            used = data_setup.create_system(fqdn=data_setup.unique_name('b%s.example.com'))
             used.user = user
             data_setup.create_system()
             self.recipe.systems[:] = [used, loaned]
@@ -444,7 +444,7 @@ class RecipeTasksHTTPTest(DatabaseTestCase):
 
     def setUp(self):
         with session.begin():
-            self.owner = data_setup.create_user(password=u'theowner')
+            self.owner = data_setup.create_user(password='theowner')
             tasks = [data_setup.create_task() for _ in range(3)]
             self.recipe = data_setup.create_recipe(task_list=tasks)
             self.job = data_setup.create_job_for_recipes([self.recipe], owner=self.owner)
@@ -489,7 +489,7 @@ class RecipeTasksHTTPTest(DatabaseTestCase):
 
     def test_does_not_mark_the_recipe_as_reviewed(self):
         s = requests.Session()
-        requests_login(s, user=self.owner, password=u'theowner')
+        requests_login(s, user=self.owner, password='theowner')
         self.get(session=s).raise_for_status()
         with session.begin():
             session.expire_all()

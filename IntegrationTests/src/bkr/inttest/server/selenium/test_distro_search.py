@@ -16,12 +16,12 @@ class DistroSearchTest(WebDriverTestCase):
     def setUp(self):
         with session.begin():
             data_setup.create_labcontroller()
-            self.osmajor = data_setup.unique_name(u'SearchLinux%s')
+            self.osmajor = data_setup.unique_name('SearchLinux%s')
             self.released = data_setup.create_distro(
-                osmajor=self.osmajor, osminor=u'1', tags=[u'STABLE', u'RELEASED'])
+                osmajor=self.osmajor, osminor='1', tags=['STABLE', 'RELEASED'])
             data_setup.create_distro_tree(distro=self.released)
             self.unreleased = data_setup.create_distro(
-                osmajor=self.osmajor, osminor=u'2', tags=[u'STABLE'])
+                osmajor=self.osmajor, osminor='2', tags=['STABLE'])
             data_setup.create_distro_tree(distro=self.unreleased)
         self.browser = self.get_browser()
 
@@ -39,10 +39,10 @@ class DistroSearchTest(WebDriverTestCase):
         b = self.browser
         b.get(get_server_base() + 'distros')
         b.find_element_by_xpath('//title[text()="Distros"]')
-        search_systems_grid(b, u'osmajor:%s tags:RELEASED' % self.osmajor)
+        search_systems_grid(b, 'osmajor:%s tags:RELEASED' % self.osmajor)
         self.check_rows(self.released)
         b.find_element_by_xpath('//span[contains(text(), "Items found: 1")]')
-        search_systems_grid(b, u'osmajor:%s -tags:RELEASED' % self.osmajor)
+        search_systems_grid(b, 'osmajor:%s -tags:RELEASED' % self.osmajor)
         self.check_rows(self.unreleased)
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=972397

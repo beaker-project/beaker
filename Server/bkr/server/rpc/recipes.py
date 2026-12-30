@@ -240,7 +240,7 @@ class Recipes(object):
         try:
             recipe = Recipe.by_id(recipe_id)
         except InvalidRequestError:
-            raise BX(u'Invalid Recipe ID %s' % recipe_id)
+            raise BX('Invalid Recipe ID %s' % recipe_id)
         if not recipe.installation:
             raise BX('Recipe %s not provisioned yet' % recipe_id)
         recipe.installation.postinstall_finished = datetime.utcnow()
@@ -283,7 +283,7 @@ class Recipes(object):
             int(recipe_id)
         except ValueError:
             system = System.by_fqdn(recipe_id, identity.current.user)
-            system.action_power('reboot', service=u'XMLRPC', delay=30)
+            system.action_power('reboot', service='XMLRPC', delay=30)
             return system.fqdn
 
         try:
@@ -292,7 +292,7 @@ class Recipes(object):
             raise BX('Invalid recipe ID %s' % recipe_id)
         if isinstance(recipe.resource, SystemResource):
             recipe.resource.system.action_power('reboot',
-                    service=u'XMLRPC', delay=30)
+                    service='XMLRPC', delay=30)
         return True
 
     @expose

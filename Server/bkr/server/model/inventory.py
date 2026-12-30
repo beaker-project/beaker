@@ -69,7 +69,7 @@ class SystemActivity(Activity):
             nullable=False, index=True)
     object_id = synonym('system_id')
     object = relationship('System', back_populates='activity')
-    __mapper_args__ = {'polymorphic_identity': u'system_activity'}
+    __mapper_args__ = {'polymorphic_identity': 'system_activity'}
 
     def object_name(self):
         return "System: %s" % self.object.fqdn
@@ -190,8 +190,8 @@ class Command(DeclarativeMappedObject):
 
     def log_to_system_history(self):
         self.system.record_activity(user=self.user, service=self.service,
-                action=self.action, field=u'Power', old=u'',
-                new=self.error_message and u'%s: %s' % (self.status, self.error_message)
+                action=self.action, field='Power', old='',
+                new=self.error_message and '%s: %s' % (self.status, self.error_message)
                     or str(self.status))
 
     def abort(self, msg=None):
@@ -299,7 +299,7 @@ class System(DeclarativeMappedObject, ActivityMixin):
     hypervisor_id = Column(Integer, ForeignKey('hypervisor.id'))
     hypervisor = relationship('Hypervisor')
     kernel_type_id = Column(Integer, ForeignKey('kernel_type.id'),
-           default=select([KernelType.id], limit=1).where(KernelType.kernel_type==u'default').correlate(None),
+           default=select([KernelType.id], limit=1).where(KernelType.kernel_type=='default').correlate(None),
            nullable=False)
     kernel_type = relationship('KernelType')
     devices = relationship('Device', secondary=system_device_map,
@@ -452,7 +452,7 @@ class System(DeclarativeMappedObject, ActivityMixin):
         for key in fields.keys():
             require = xmldoc.createElement(key)
             require.setAttribute('op', '=')
-            value = getattr(self, fields[key], None) or u''
+            value = getattr(self, fields[key], None) or ''
             require.setAttribute('value', str(value))
             xmland.appendChild(require)
         host_requires.appendChild(xmland)
@@ -658,7 +658,7 @@ class System(DeclarativeMappedObject, ActivityMixin):
 
     @hybrid_method
     def visible_to_user(self, user):
-        if user.is_admin() or user.has_permission(u'secret_visible'):
+        if user.is_admin() or user.has_permission('secret_visible'):
             return True
         return ((self.custom_access_policy and
                  self.active_access_policy.grants(user, SystemPermission.view)) or
@@ -668,7 +668,7 @@ class System(DeclarativeMappedObject, ActivityMixin):
 
     @visible_to_user.expression
     def visible_to_user(cls, user): #pylint: disable=E0213
-        if user.is_admin() or user.has_permission(u'secret_visible'):
+        if user.is_admin() or user.has_permission('secret_visible'):
             return true()
         return or_(SystemAccessPolicy.grants(user, SystemPermission.view),
                 cls.owner == user,
@@ -808,17 +808,17 @@ class System(DeclarativeMappedObject, ActivityMixin):
     def has_manual_reservation(self, user):
         """Does the specified user currently have a manual reservation?"""
         reservation = self.open_reservation
-        return (reservation and reservation.type == u'manual' and
+        return (reservation and reservation.type == 'manual' and
                 user and self.user == user)
 
     def unreserve_manually_reserved(self, *args, **kw):
         open_reservation = self.open_reservation
         if not open_reservation:
-            raise BX(u'System %s is not currently reserved' % self.fqdn)
+            raise BX('System %s is not currently reserved' % self.fqdn)
         reservation_type = open_reservation.type
         if reservation_type == 'recipe':
             recipe_id = open_reservation.recipe.id
-            raise BX(u'Currently running R:%s' % recipe_id)
+            raise BX('Currently running R:%s' % recipe_id)
         self.unreserve(reservation=open_reservation, *args, **kw)
         return open_reservation
 
@@ -879,8 +879,8 @@ class System(DeclarativeMappedObject, ActivityMixin):
         # Currently we just examine NETBOOT_METHOD which is a hack,
         # this bug is about doing something better:
         # https://bugzilla.redhat.com/show_bug.cgi?id=1112439
-        return any(kv.key.key_name == u'NETBOOT_METHOD' and
-                (kv.key_value == u'efigrub' or kv.key_value == u'grub2')
+        return any(kv.key.key_name == 'NETBOOT_METHOD' and
+                (kv.key_value == 'efigrub' or kv.key_value == 'grub2')
                 for kv in self.key_values_string)
 
     @hybrid_method
@@ -1174,17 +1174,17 @@ class System(DeclarativeMappedObject, ActivityMixin):
 
         if user != self.loaned:
             self.record_activity(user=identity.current.user, service=service,
-                    action=u'Changed', field=u'Loaned To',
-                    old=u'%s' % self.loaned if self.loaned else '',
-                    new=u'%s' % user if user else '')
+                    action='Changed', field='Loaned To',
+                    old='%s' % self.loaned if self.loaned else '',
+                    new='%s' % user if user else '')
             self.loaned = user
             mail.system_loan_notify(self, user, identity.current.user)
 
         if self.loan_comment != comment:
             self.record_activity(user=identity.current.user, service=service,
-                    action=u'Changed', field=u'Loan Comment',
-                    old=u'%s' % self.loan_comment if self.loan_comment else '',
-                    new=u'%s' % comment if comment else '')
+                    action='Changed', field='Loan Comment',
+                    old='%s' % self.loan_comment if self.loan_comment else '',
+                    new='%s' % comment if comment else '')
             self.loan_comment = comment
 
         return loaning_to if loaning_to else ''
@@ -1232,8 +1232,8 @@ class System(DeclarativeMappedObject, ActivityMixin):
                 else:
                     self.key_values_int.remove(kv)
                     self.record_activity(user=identity.current.user,
-                            service=u'XMLRPC', action=u'Removed', field=u'Key/Value',
-                            old=u'%s/%s' % (kv.key.key_name, kv.key_value),
+                            service='XMLRPC', action='Removed', field='Key/Value',
+                            old='%s/%s' % (kv.key.key_name, kv.key_value),
                             new=None)
         for kv in list(self.key_values_string):
             if kv.key in keys_to_update:
@@ -1242,23 +1242,23 @@ class System(DeclarativeMappedObject, ActivityMixin):
                 else:
                     self.key_values_string.remove(kv)
                     self.record_activity(user=identity.current.user,
-                            service=u'XMLRPC', action=u'Removed', field=u'Key/Value',
-                            old=u'%s/%s' % (kv.key.key_name, kv.key_value),
+                            service='XMLRPC', action='Removed', field='Key/Value',
+                            old='%s/%s' % (kv.key.key_name, kv.key_value),
                             new=None)
 
         # Now we can just add the new ones
         for key, value in new_int_kvs:
             self.key_values_int.append(Key_Value_Int(key, value))
             self.record_activity(user=identity.current.user,
-                    service=u'XMLRPC', action=u'Added',
-                    field=u'Key/Value', old=None,
-                    new=u'%s/%s' % (key.key_name, value))
+                    service='XMLRPC', action='Added',
+                    field='Key/Value', old=None,
+                    new='%s/%s' % (key.key_name, value))
         for key, value in new_string_kvs:
             self.key_values_string.append(Key_Value_String(key, value))
             self.record_activity(user=identity.current.user,
-                    service=u'XMLRPC', action=u'Added',
-                    field=u'Key/Value', old=None,
-                    new=u'%s/%s' % (key.key_name, value))
+                    service='XMLRPC', action='Added',
+                    field='Key/Value', old=None,
+                    new='%s/%s' % (key.key_name, value))
 
         self.date_modified = datetime.utcnow()
         return 0
@@ -1274,7 +1274,7 @@ class System(DeclarativeMappedObject, ActivityMixin):
         if self.checksum == md5sum:
             return 0
         self.record_activity(user=identity.current.user,
-                service=u'XMLRPC', action=u'Changed', field=u'checksum',
+                service='XMLRPC', action='Changed', field='checksum',
                 old=self.checksum, new=md5sum)
         self.checksum = md5sum
         for key in inventory:
@@ -1283,7 +1283,7 @@ class System(DeclarativeMappedObject, ActivityMixin):
                     continue
                 setattr(self, key, inventory[key])
                 self.record_activity(user=identity.current.user,
-                        service=u'XMLRPC', action=u'Changed',
+                        service='XMLRPC', action='Changed',
                         field=key, old=None, new=inventory[key])
             else:
                 try:
@@ -1303,8 +1303,8 @@ class System(DeclarativeMappedObject, ActivityMixin):
             hvisor = None
         if self.hypervisor != hvisor:
             self.record_activity(user=identity.current.user,
-                    service=u'XMLRPC', action=u'Changed',
-                    field=u'Hypervisor', old=self.hypervisor, new=hvisor)
+                    service='XMLRPC', action='Changed',
+                    field='Hypervisor', old=self.hypervisor, new=hvisor)
             self.hypervisor = hvisor
 
     def updateArch(self, archinfo):
@@ -1313,8 +1313,8 @@ class System(DeclarativeMappedObject, ActivityMixin):
             if new_arch not in self.arch:
                 self.arch.append(new_arch)
                 self.record_activity(user=identity.current.user,
-                        service=u'XMLRPC', action=u'Added',
-                        field=u'Arch', old=None, new=new_arch.arch)
+                        service='XMLRPC', action='Added',
+                        field='Arch', old=None, new=new_arch.arch)
 
     def updateDisk(self, diskinfo):
         for olddisk in list(self.disks):
@@ -1326,17 +1326,17 @@ class System(DeclarativeMappedObject, ActivityMixin):
             if not exists:
                 self.disks.remove(olddisk)
                 self.record_activity(user=identity.current.user,
-                        service=u'XMLRPC', action=u'Removed',
-                        field=u'Disk:size', old=str(olddisk.size))
+                        service='XMLRPC', action='Removed',
+                        field='Disk:size', old=str(olddisk.size))
                 self.record_activity(user=identity.current.user,
-                        service=u'XMLRPC', action=u'Removed',
-                        field=u'Disk:sector_size', old=str(olddisk.sector_size))
+                        service='XMLRPC', action='Removed',
+                        field='Disk:sector_size', old=str(olddisk.sector_size))
                 self.record_activity(user=identity.current.user,
-                        service=u'XMLRPC', action=u'Removed',
-                        field=u'Disk:phys_sector_size', old=str(olddisk.phys_sector_size))
+                        service='XMLRPC', action='Removed',
+                        field='Disk:phys_sector_size', old=str(olddisk.phys_sector_size))
                 self.record_activity(user=identity.current.user,
-                        service=u'XMLRPC', action=u'Removed',
-                        field=u'Disk:model', old=olddisk.model)
+                        service='XMLRPC', action='Removed',
+                        field='Disk:model', old=olddisk.model)
 
         for newdisk in diskinfo['Disks']:
             exists = False
@@ -1347,18 +1347,18 @@ class System(DeclarativeMappedObject, ActivityMixin):
             if not exists:
                 self.disks.append(Disk(**newdisk))
                 self.record_activity(user=identity.current.user,
-                        service=u'XMLRPC', action=u'Added',
-                        field=u'Disk:size', new=str(newdisk['size']))
+                        service='XMLRPC', action='Added',
+                        field='Disk:size', new=str(newdisk['size']))
                 self.record_activity(user=identity.current.user,
-                        service=u'XMLRPC', action=u'Added',
-                        field=u'Disk:sector_size', new=str(newdisk['sector_size']))
+                        service='XMLRPC', action='Added',
+                        field='Disk:sector_size', new=str(newdisk['sector_size']))
                 self.record_activity(user=identity.current.user,
-                        service=u'XMLRPC', action=u'Added',
-                        field=u'Disk:phys_sector_size',
+                        service='XMLRPC', action='Added',
+                        field='Disk:phys_sector_size',
                         new=str(newdisk['phys_sector_size']))
                 self.record_activity(user=identity.current.user,
-                        service=u'XMLRPC', action=u'Added',
-                        field=u'Disk:model', new=str(newdisk['model']))
+                        service='XMLRPC', action='Added',
+                        field='Disk:model', new=str(newdisk['model']))
 
     def updateDevices(self, deviceinfo):
         currentDevices = []
@@ -1376,16 +1376,16 @@ class System(DeclarativeMappedObject, ActivityMixin):
             if mydevice not in self.devices:
                 self.devices.append(mydevice)
                 self.record_activity(user=identity.current.user,
-                        service=u'XMLRPC', action=u'Added',
-                        field=u'Device', old=None, new=mydevice.id)
+                        service='XMLRPC', action='Added',
+                        field='Device', old=None, new=mydevice.id)
             currentDevices.append(mydevice)
         # Remove any old entries
         for device in self.devices[:]:
             if device not in currentDevices:
                 self.devices.remove(device)
                 self.record_activity(user=identity.current.user,
-                        service=u'XMLRPC', action=u'Removed',
-                        field=u'Device', old=device.id, new=None)
+                        service='XMLRPC', action='Removed',
+                        field='Device', old=device.id, new=None)
 
     def updateCpu(self, cpuinfo):
         # Remove all old CPU data
@@ -1408,8 +1408,8 @@ class System(DeclarativeMappedObject, ActivityMixin):
 
         self.cpu = cpu
         self.record_activity(user=identity.current.user,
-                service=u'XMLRPC', action=u'Changed',
-                field=u'CPU', old=None,
+                service='XMLRPC', action='Changed',
+                field='CPU', old=None,
                 new=None) # XXX find a good way to record the actual changes
 
     def updateNuma(self, numainfo):
@@ -1418,8 +1418,8 @@ class System(DeclarativeMappedObject, ActivityMixin):
         if numainfo.get('nodes', None) is not None:
             self.numa = Numa(nodes=numainfo['nodes'])
         self.record_activity(user=identity.current.user,
-                service=u'XMLRPC', action=u'Changed',
-                field=u'NUMA', old=None,
+                service='XMLRPC', action='Changed',
+                field='NUMA', old=None,
                 new=None) # XXX find a good way to record the actual changes
 
     def excluded_osmajor_byarch(self, arch):
@@ -1497,14 +1497,14 @@ class System(DeclarativeMappedObject, ActivityMixin):
         # Prefer x86_64 over i386, ppc64 over ppc64le, s390x over s390
         if supported_distro_trees.count():
             supported_distro_tree_archs = [dt.arch.arch for dt in supported_distro_trees.all()]
-            if u'x86_64' in  supported_distro_tree_archs and len(supported_distro_tree_archs) != 1:
-                supported_distro_trees = supported_distro_trees.filter(DistroTree.arch==Arch.by_name(u'x86_64'))
-            if u'ppc64' in supported_distro_tree_archs and len(supported_distro_tree_archs) != 1:
-                supported_distro_trees = supported_distro_trees.filter(DistroTree.arch==Arch.by_name(u'ppc64'))
-            if u's390x' in  supported_distro_tree_archs and len(supported_distro_tree_archs) != 1:
-                supported_distro_trees = supported_distro_trees.filter(DistroTree.arch==Arch.by_name(u's390x'))
+            if 'x86_64' in  supported_distro_tree_archs and len(supported_distro_tree_archs) != 1:
+                supported_distro_trees = supported_distro_trees.filter(DistroTree.arch==Arch.by_name('x86_64'))
+            if 'ppc64' in supported_distro_tree_archs and len(supported_distro_tree_archs) != 1:
+                supported_distro_trees = supported_distro_trees.filter(DistroTree.arch==Arch.by_name('ppc64'))
+            if 's390x' in  supported_distro_tree_archs and len(supported_distro_tree_archs) != 1:
+                supported_distro_trees = supported_distro_trees.filter(DistroTree.arch==Arch.by_name('s390x'))
 
-            released = supported_distro_trees.filter(Distro.tags.contains(u'RELEASED'))
+            released = supported_distro_trees.filter(Distro.tags.contains('RELEASED'))
             if released.count():
                 distro_tree = released.order_by(Distro.date_created.desc()).first()
             else:
@@ -1513,13 +1513,13 @@ class System(DeclarativeMappedObject, ActivityMixin):
         else:
             return None
 
-    def action_release(self, service=u'Scheduler'):
+    def action_release(self, service='Scheduler'):
         # Attempt to remove Netboot entry and turn off machine
         self.clear_netboot(service=service)
         if self.release_action == ReleaseAction.power_off:
-            self.action_power(action=u'off', service=service)
+            self.action_power(action='off', service=service)
         elif self.release_action == ReleaseAction.leave_on:
-            self.action_power(action=u'on', service=service)
+            self.action_power(action='on', service=service)
         elif self.release_action == ReleaseAction.reprovision:
             if self.reprovision_distro_tree:
                 # There are plenty of things that can go wrong here if the 
@@ -1548,14 +1548,14 @@ class System(DeclarativeMappedObject, ActivityMixin):
                         else ImageType.kernel
                     by_initrd = ImageType.uinitrd if self.kernel_type and self.kernel_type.uboot \
                         else ImageType.initrd
-                    kernel_type = self.kernel_type if self.kernel_type else KernelType.by_name(u'default')
+                    kernel_type = self.kernel_type if self.kernel_type else KernelType.by_name('default')
                     installation.kernel_path = self.reprovision_distro_tree.image_by_type(by_kernel, kernel_type).path
                     installation.initrd_path = self.reprovision_distro_tree.image_by_type(by_initrd, kernel_type).path
                     installation.kernel_options = install_options.kernel_options_str
                     installation.rendered_kickstart = rendered_kickstart
                     self.installations.append(installation)
                     self.configure_netboot(installation=installation, service=service)
-                    self.action_power(action=u'reboot', installation=installation,
+                    self.action_power(action='reboot', installation=installation,
                             service=service)
                 except Exception:
                     log.exception('Failed to re-provision %s on %s, ignoring',
@@ -1564,23 +1564,23 @@ class System(DeclarativeMappedObject, ActivityMixin):
             raise ValueError('Not a valid ReleaseAction: %r' % self.release_action)
 
 
-    def configure_netboot(self, installation, service=u'Scheduler'):
+    def configure_netboot(self, installation, service='Scheduler'):
         if not self.lab_controller:
             return
-        self.enqueue_command(u'clear_logs', service=service,
+        self.enqueue_command('clear_logs', service=service,
                 installation=installation)
-        return self.enqueue_command(u'configure_netboot', service=service,
+        return self.enqueue_command('configure_netboot', service=service,
                 installation=installation)
 
-    def action_power(self, action=u'reboot', installation=None,
-            service=u'Scheduler', delay=0):
+    def action_power(self, action='reboot', installation=None,
+            service='Scheduler', delay=0):
         if not self.lab_controller or not self.power:
             return
-        if action == u'reboot':
-            self.enqueue_command(u'off', service=service,
+        if action == 'reboot':
+            self.enqueue_command('off', service=service,
                     installation=installation, delay=delay,
                     quiescent_period=self.power.power_quiescent_period)
-            return self.enqueue_command(u'on', service=service,
+            return self.enqueue_command('on', service=service,
                     installation=installation, delay=delay,
                     quiescent_period=self.power.power_quiescent_period)
         else:
@@ -1588,10 +1588,10 @@ class System(DeclarativeMappedObject, ActivityMixin):
                     installation=installation, delay=delay,
                     quiescent_period=self.power.power_quiescent_period)
 
-    def clear_netboot(self, installation=None, service=u'Scheduler'):
+    def clear_netboot(self, installation=None, service='Scheduler'):
         if not self.lab_controller:
             return
-        return self.enqueue_command(u'clear_netboot', service=service,
+        return self.enqueue_command('clear_netboot', service=service,
                 installation=installation)
 
     def enqueue_command(self, action, service, installation=None,
@@ -1622,20 +1622,20 @@ class System(DeclarativeMappedObject, ActivityMixin):
     @property
     def href(self):
         """Returns a relative URL for this system's page."""
-        return urllib.parse.quote((u'/view/%s' % self.fqdn).encode('utf8'))
+        return urllib.parse.quote(('/view/%s' % self.fqdn).encode('utf8'))
 
     def report_problem_href(self, **kwargs):
         return url('/report_problem', system_id=self.id, **kwargs)
 
-    def mark_broken(self, reason, recipe=None, service=u'Scheduler'):
+    def mark_broken(self, reason, recipe=None, service='Scheduler'):
         """Sets the system status to Broken and notifies its owner."""
         try:
             user = identity.current.user
         except Exception:
             user = None
         log.warning('Marking system %s as broken' % self.fqdn)
-        self.record_activity(user=user, service=service, action=u'Changed',
-                field=u'Status', old=str(self.status), new=u'Broken')
+        self.record_activity(user=user, service=service, action='Changed',
+                field='Status', old=str(self.status), new='Broken')
         self.status = SystemStatus.broken
         self.date_modified = datetime.utcnow()
         mail.broken_system_notify(self, reason, recipe)
@@ -1658,8 +1658,8 @@ class System(DeclarativeMappedObject, ActivityMixin):
         status_change_subquery = session.query(func.max(SystemActivity.created))\
             .filter(and_(
                 SystemActivity.system_id == self.id,
-                SystemActivity.field_name == u'Status',
-                SystemActivity.action == u'Changed'))\
+                SystemActivity.field_name == 'Status',
+                SystemActivity.action == 'Changed'))\
             .subquery()
         nonsuspicious_aborted_recipe_subquery = self.dyn_recipes\
             .filter(not_(Recipe.is_suspiciously_aborted))\
@@ -1675,7 +1675,7 @@ class System(DeclarativeMappedObject, ActivityMixin):
         if count >= 2:
             # Broken!
             metrics.increment('counters.suspicious_aborts')
-            reason = str(u'System has a run of aborted recipes '
+            reason = str('System has a run of aborted recipes '
                     'with reliable distros')
             log.warn(reason)
             self.mark_broken(reason=reason)
@@ -1685,28 +1685,28 @@ class System(DeclarativeMappedObject, ActivityMixin):
             user = identity.current.user
         self._check_can_reserve(user)
         if not self.can_reserve_manually(user):
-            raise BX(u'Cannot manually reserve automated system, '
+            raise BX('Cannot manually reserve automated system, '
                     'without borrowing it first. Schedule a job instead')
-        return self._reserve(service, user, u'manual')
+        return self._reserve(service, user, 'manual')
 
     def reserve_for_recipe(self, service, user=None):
         if user is None:
             user = identity.current.user
         self._check_can_reserve(user)
-        return self._reserve(service, user, u'recipe')
+        return self._reserve(service, user, 'recipe')
 
     def _check_can_reserve(self, user):
         # Throw an exception if the given user can't reserve the system.
         if self.user is not None and self.user == user:
-            raise StaleSystemUserException(u'User %s has already reserved '
+            raise StaleSystemUserException('User %s has already reserved '
                 'system %s' % (user, self))
         if not self.can_reserve(user):
-            raise InsufficientSystemPermissions(u'User %s cannot '
+            raise InsufficientSystemPermissions('User %s cannot '
                 'reserve system %s' % (user, self))
         if self.loaned:
             # loans give exclusive rights to reserve
             if user != self.loaned and user != self.owner:
-                raise InsufficientSystemPermissions(u'User %s cannot reserve '
+                raise InsufficientSystemPermissions('User %s cannot reserve '
                         'system %s while it is loaned to user %s'
                         % (user, self, self.loaned))
 
@@ -1717,15 +1717,15 @@ class System(DeclarativeMappedObject, ActivityMixin):
                 and_(System.id == self.id,
                      System.user_id == None)),
                 user_id=user.user_id).rowcount != 1:
-            raise StaleSystemUserException(u'System %r is already '
+            raise StaleSystemUserException('System %r is already '
                 'reserved' % self)
         self.user = user # do it here too, so that the ORM is aware
         self.scheduler_status = SystemSchedulerStatus.reserved
         reservation = Reservation(user=user, type=reservation_type)
         self.reservations.append(reservation)
         self.record_activity(user=user,
-                service=service, action=u'Reserved', field=u'User',
-                old=u'', new=user.user_name)
+                service=service, action='Reserved', field='User',
+                old='', new=user.user_name)
         log.debug('Created reservation for system %r with type %r, service %r, user %r',
                 self, reservation_type, service, user)
         return reservation
@@ -1735,10 +1735,10 @@ class System(DeclarativeMappedObject, ActivityMixin):
             user = identity.current.user
 
         if self.user is None:
-            raise BX(u'System is not reserved')
+            raise BX('System is not reserved')
         if not self.can_unreserve(user):
             raise InsufficientSystemPermissions(
-                    u'User %s cannot unreserve system %s, reserved by %s'
+                    'User %s cannot unreserve system %s, reserved by %s'
                     % (user, self, self.user))
 
         # Update reservation atomically first, to avoid races
@@ -1748,17 +1748,17 @@ class System(DeclarativeMappedObject, ActivityMixin):
                 and_(Reservation.id == my_reservation_id,
                      Reservation.finish_time == None)),
                 finish_time=datetime.utcnow()).rowcount != 1:
-            raise BX(u'System does not have an open reservation')
+            raise BX('System does not have an open reservation')
         session.expire(reservation, ['finish_time'])
         old_user = self.user
         self.user = None
         self.scheduler_status = SystemSchedulerStatus.pending
         self.action_release(service=service)
         self.record_activity(user=user,
-                service=service, action=u'Returned', field=u'User',
-                old=old_user.user_name, new=u'')
+                service=service, action='Returned', field='User',
+                old=old_user.user_name, new='')
 
-    def add_note(self, text, user, service=u'WEBUI'):
+    def add_note(self, text, user, service='WEBUI'):
         note = Note(user=user, text=text)
         self.notes.append(note)
         self.record_activity(user=user, service=service,
@@ -1909,7 +1909,7 @@ class SystemPoolActivity(Activity):
     pool_id = Column(Integer, ForeignKey('system_pool.id'), nullable=False)
     object_id = synonym('pool_id')
     object = relationship('SystemPool', back_populates='activity')
-    __mapper_args__ = {'polymorphic_identity': u'system_pool_activity'}
+    __mapper_args__ = {'polymorphic_identity': 'system_pool_activity'}
 
     def object_name(self):
         return "System Pool: %s" % self.object.name
@@ -2017,7 +2017,7 @@ class SystemPool(DeclarativeMappedObject, ActivityMixin):
     @property
     def href(self):
         """Returns a relative URL for this system pool's page."""
-        return urllib.parse.quote((u'/pools/%s/' % self.name).encode('utf8'))
+        return urllib.parse.quote(('/pools/%s/' % self.name).encode('utf8'))
 
     @property
     def owner(self):
@@ -2037,9 +2037,9 @@ class SystemPool(DeclarativeMappedObject, ActivityMixin):
                 self.owning_group = group
         if old_owner != self.owner:
             self.record_activity(user=identity.current.user, service=service,
-                                 action=u'Changed', field=u'Owner',
-                                 old=u'%s' % old_owner,
-                                 new=u'%s' % self.owner)
+                                 action='Changed', field='Owner',
+                                 old='%s' % old_owner,
+                                 new='%s' % self.owner)
 
 
 class SystemCc(DeclarativeMappedObject):
@@ -2248,30 +2248,30 @@ class SystemAccessPolicyRule(DeclarativeMappedObject):
         How we represent this rule in activity records.
         """
         if self.group:
-            return u'Group:%s:%s' % (self.group.group_name, self.permission)
+            return 'Group:%s:%s' % (self.group.group_name, self.permission)
         elif self.user:
-            return u'User:%s:%s' % (self.user.user_name, self.permission)
+            return 'User:%s:%s' % (self.user.user_name, self.permission)
         elif self.everybody:
-            return u'Everybody::%s' % self.permission
+            return 'Everybody::%s' % self.permission
 
-    def record_creation(self, service=u'WEBUI'):
+    def record_creation(self, service='WEBUI'):
         if self.policy.system_pool:
             object = self.policy.system_pool
         else:
             object = self.policy.system
         object.record_activity(user=identity.current.user, service=service,
-                               action=u'Added',
-                               field=u'Access Policy Rule',
+                               action='Added',
+                               field='Access Policy Rule',
                                new=self.activity_value)
 
-    def record_deletion(self, service=u'WEBUI'):
+    def record_deletion(self, service='WEBUI'):
         if self.policy.system_pool:
             object = self.policy.system_pool
         else:
             object = self.policy.system
         object.record_activity(user=identity.current.user, service=service,
-                               action=u'Removed',
-                               field=u'Access Policy Rule',
+                               action='Removed',
+                               field='Access Policy Rule',
                                old=self.activity_value)
 
 class Provision(DeclarativeMappedObject):
@@ -2706,7 +2706,7 @@ class Key(DeclarativeMappedObject):
     # to the structured columns instead (and to avoid the costly queries that 
     # sometimes result).
     # * PCIID replaced by Device/Vendor_id
-    obsoleted_keys = [u'PCIID']
+    obsoleted_keys = ['PCIID']
 
     @classmethod
     def get_all_keys(cls):

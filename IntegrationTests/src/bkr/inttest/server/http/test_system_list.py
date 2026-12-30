@@ -31,60 +31,60 @@ class SystemListHTTPTest(DatabaseTestCase):
 
     def setUp(self):
         with session.begin():
-            self.user = data_setup.create_user(password=u'password')
-            self.vendor = data_setup.unique_name(u'vendor%s')
+            self.user = data_setup.create_user(password='password')
+            self.vendor = data_setup.unique_name('vendor%s')
             self.lc = data_setup.create_labcontroller()
             self.full = self.create_system(
-                fqdn=data_setup.unique_name(u'a%s.example.invalid'),
-                arch=[u'i386', u'x86_64'], lab_controller=self.lc, model=u'M1',
-                serial=u'S1', location=u'rack 1', lender=u'Acme', memory=2048,
+                fqdn=data_setup.unique_name('a%s.example.invalid'),
+                arch=['i386', 'x86_64'], lab_controller=self.lc, model='M1',
+                serial='S1', location='rack 1', lender='Acme', memory=2048,
                 type=SystemType.laptop, status=SystemStatus.manual,
                 loaned=data_setup.create_user())
-            self.full.loan_comment = u'for testing'
-            self.full.hypervisor = Hypervisor.by_name(u'KVM')
+            self.full.loan_comment = 'for testing'
+            self.full.hypervisor = Hypervisor.by_name('KVM')
             self.full.date_added = datetime(2020, 1, 2, 3, 4, 5)
             self.full.date_lastcheckin = datetime(2021, 1, 2, 3, 4, 5)
             self.full.numa = Numa(nodes=4)
-            self.full.cpu = Cpu(vendor=u'GenuineIntel', model=42, model_name=u'Xeon',
+            self.full.cpu = Cpu(vendor='GenuineIntel', model=42, model_name='Xeon',
                                 family=6, stepping=7, speed=2400.0, processors=8, cores=4,
-                                sockets=2, flags=[u'vmx', u'lm'])
-            self.full.disks[:] = [Disk(model=u'big', size=1000, sector_size=4096,
+                                sockets=2, flags=['vmx', 'lm'])
+            self.full.disks[:] = [Disk(model='big', size=1000, sector_size=4096,
                                        phys_sector_size=4096)]
             self.full.devices.append(Device.lazy_create(
-                vendor_id=u'8086', device_id=u'1234', subsys_vendor_id=u'0000',
-                subsys_device_id=u'0000', bus=u'pci', driver=u'e1000',
-                description=u'Network card', fw_version=None,
-                device_class_id=DeviceClass.lazy_create(device_class=u'NETWORK').id))
-            self.full.key_values_int.append(Key_Value_Int(Key.by_name(u'MEMORY'), 2048))
+                vendor_id='8086', device_id='1234', subsys_vendor_id='0000',
+                subsys_device_id='0000', bus='pci', driver='e1000',
+                description='Network card', fw_version=None,
+                device_class_id=DeviceClass.lazy_create(device_class='NETWORK').id))
+            self.full.key_values_int.append(Key_Value_Int(Key.by_name('MEMORY'), 2048))
             self.full.key_values_string.append(
-                Key_Value_String(Key.by_name(u'VENDOR'), u'Acme'))
-            self.full.notes.append(Note(text=u'visible', user=self.user))
-            deleted = Note(text=u'gone', user=self.user)
+                Key_Value_String(Key.by_name('VENDOR'), 'Acme'))
+            self.full.notes.append(Note(text='visible', user=self.user))
+            deleted = Note(text='gone', user=self.user)
             deleted.deleted = datetime.utcnow()
             self.full.notes.append(deleted)
             self.pool = data_setup.create_system_pool(systems=[self.full])
-            data_setup.configure_system_power(self.full, power_type=u'drac')
+            data_setup.configure_system_power(self.full, power_type='drac')
             self.borrower = data_setup.create_user()
             data_setup.create_manual_reservation(self.full, datetime(2022, 1, 2, 3, 4, 5),
                                                  user=self.borrower)
             self.plain = self.create_system(
-                fqdn=data_setup.unique_name(u'b%s.example.invalid'), with_power=False)
+                fqdn=data_setup.unique_name('b%s.example.invalid'), with_power=False)
         self.s = requests.Session()
         self.s.headers['Accept'] = 'application/json'
 
     def create_system(self, **kwargs):
         return data_setup.create_system(vendor=self.vendor, **kwargs)
 
-    def get(self, q=u'', **params):
-        params['q'] = (u'vendor:%s %s' % (self.vendor, q)).strip()
+    def get(self, q='', **params):
+        params['q'] = ('vendor:%s %s' % (self.vendor, q)).strip()
         return self.s.get(get_server_base() + 'systems', params=params)
 
-    def get_entries(self, q=u'', **params):
+    def get_entries(self, q='', **params):
         response = self.get(q, **params)
         response.raise_for_status()
         return response.json()['entries']
 
-    def get_fqdns(self, q=u'', **params):
+    def get_fqdns(self, q='', **params):
         return [entry['fqdn'] for entry in self.get_entries(q, **params)]
 
     def test_describes_systems(self):
@@ -126,37 +126,37 @@ class SystemListHTTPTest(DatabaseTestCase):
         self.assertEqual(([], []), (plain['pools'], plain['notes']))
 
     def test_filters_by_every_field(self):
-        for q in (u'id:%s' % self.full.id,
-                  u'fqdn:%s*' % self.full.fqdn[:-3],
-                  u'status:Manual type:Laptop',
-                  u'model:M1', u'serial:S1', u'location:"rack 1"', u'lender:Acme',
-                  u'memory:[2000 TO 3000]', u'hypervisor:KVM', u'numa_nodes:4',
-                  u'arches:x86_64', u'pools:%s' % self.pool.name,
-                  u'owner:%s' % self.full.owner.user_name,
-                  u'user:%s' % self.borrower.user_name,
-                  u'loaned_to:%s' % self.full.loaned.user_name,
-                  u'loan_comment:*testing*', u'lab_controller:%s' % self.lc.fqdn,
-                  u'power_type:drac', u'notes:visible', u'added_at:2020-01-02',
-                  u'inventoried_at:[2021-01-01 TO 2021-02-01]', u'reserved_at:2022-01-02',
-                  u'cpu.vendor:GenuineIntel', u'cpu.cores:4', u'cpu.speed:[2000 TO *]',
-                  u'cpu.flags:vmx cpu.flags:lm',
-                  u'devices.id:%s' % self.full.devices[0].id,
-                  u'devices.class:NETWORK devices.driver:e1000',
-                  u'devices.description:Network*', u'disks.size:[500 TO *]',
-                  u'disks.model:big', u'key.MEMORY:[2000 TO *]', u'key.VENDOR:Acme'):
+        for q in ('id:%s' % self.full.id,
+                  'fqdn:%s*' % self.full.fqdn[:-3],
+                  'status:Manual type:Laptop',
+                  'model:M1', 'serial:S1', 'location:"rack 1"', 'lender:Acme',
+                  'memory:[2000 TO 3000]', 'hypervisor:KVM', 'numa_nodes:4',
+                  'arches:x86_64', 'pools:%s' % self.pool.name,
+                  'owner:%s' % self.full.owner.user_name,
+                  'user:%s' % self.borrower.user_name,
+                  'loaned_to:%s' % self.full.loaned.user_name,
+                  'loan_comment:*testing*', 'lab_controller:%s' % self.lc.fqdn,
+                  'power_type:drac', 'notes:visible', 'added_at:2020-01-02',
+                  'inventoried_at:[2021-01-01 TO 2021-02-01]', 'reserved_at:2022-01-02',
+                  'cpu.vendor:GenuineIntel', 'cpu.cores:4', 'cpu.speed:[2000 TO *]',
+                  'cpu.flags:vmx cpu.flags:lm',
+                  'devices.id:%s' % self.full.devices[0].id,
+                  'devices.class:NETWORK devices.driver:e1000',
+                  'devices.description:Network*', 'disks.size:[500 TO *]',
+                  'disks.model:big', 'key.MEMORY:[2000 TO *]', 'key.VENDOR:Acme'):
             self.assertEqual([self.full.fqdn], self.get_fqdns(q), q)
-        self.assertEqual([], self.get_fqdns(u'notes:gone'))
+        self.assertEqual([], self.get_fqdns('notes:gone'))
 
     def test_excluding_a_value_keeps_systems_which_have_none(self):
-        for q in (u'-hypervisor:KVM', u'-cpu.flags:vmx', u'-user:%s' % self.borrower.user_name,
-                  u'-lab_controller:%s' % self.lc.fqdn, u'-power_type:drac',
-                  u'-key.VENDOR:Acme', u'-disks.model:big', u'-arches:x86_64'):
+        for q in ('-hypervisor:KVM', '-cpu.flags:vmx', '-user:%s' % self.borrower.user_name,
+                  '-lab_controller:%s' % self.lc.fqdn, '-power_type:drac',
+                  '-key.VENDOR:Acme', '-disks.model:big', '-arches:x86_64'):
             self.assertEqual([self.plain.fqdn], self.get_fqdns(q), q)
 
     def test_term_without_a_field_searches_the_main_ones(self):
         self.assertEqual([self.full.fqdn], self.get_fqdns(self.pool.name))
         self.assertEqual([self.full.fqdn], self.get_fqdns(self.borrower.user_name))
-        self.assertEqual([], self.get_fqdns(u'visible'))
+        self.assertEqual([], self.get_fqdns('visible'))
 
     def test_sorts_by_every_field(self):
         both = [self.full.fqdn, self.plain.fqdn]
@@ -186,12 +186,12 @@ class SystemListHTTPTest(DatabaseTestCase):
             self.assertEqual(401, self.get(scope=scope).status_code)
         with session.begin():
             closed = self.create_system(
-                fqdn=data_setup.unique_name(u'c%s.example.invalid'), shared=False)
+                fqdn=data_setup.unique_name('c%s.example.invalid'), shared=False)
             loaned = self.create_system(
-                fqdn=data_setup.unique_name(u'd%s.example.invalid'), shared=False,
+                fqdn=data_setup.unique_name('d%s.example.invalid'), shared=False,
                 loaned=self.user)
             self.create_system(status=SystemStatus.broken)
-        login(self.s, user=self.user.user_name, password=u'password')
+        login(self.s, user=self.user.user_name, password='password')
         self.assertEqual([self.full.fqdn, self.plain.fqdn, loaned.fqdn],
                          self.get_fqdns(scope='available'))
         self.assertEqual([self.plain.fqdn, loaned.fqdn], self.get_fqdns(scope='free'))
@@ -205,7 +205,7 @@ class SystemListHTTPTest(DatabaseTestCase):
             hidden = self.create_system(private=True)
             fqdn = hidden.fqdn
         self.assertNotIn(fqdn, self.get_fqdns())
-        login(self.s, user=self.user.user_name, password=u'password')
+        login(self.s, user=self.user.user_name, password='password')
         self.assertNotIn(fqdn, self.get_fqdns())
         with session.begin():
             hidden.custom_access_policy.add_rule(SystemPermission.view, user=self.user)
@@ -214,21 +214,21 @@ class SystemListHTTPTest(DatabaseTestCase):
     def test_only_systems_which_can_run_the_distro_tree(self):
         with session.begin():
             distro_tree = data_setup.create_distro_tree(
-                arch=u'x86_64', lab_controllers=[self.lc])
+                arch='x86_64', lab_controllers=[self.lc])
             osversion = distro_tree.distro.osversion
-            compatible = self.create_system(arch=u'x86_64', lab_controller=self.lc)
-            self.create_system(arch=u'i386', lab_controller=self.lc)
-            self.create_system(arch=u'x86_64',
+            compatible = self.create_system(arch='x86_64', lab_controller=self.lc)
+            self.create_system(arch='i386', lab_controller=self.lc)
+            self.create_system(arch='x86_64',
                                lab_controller=data_setup.create_labcontroller())
-            self.create_system(arch=u'x86_64', lab_controller=self.lc,
+            self.create_system(arch='x86_64', lab_controller=self.lc,
                                exclude_osmajor=[osversion.osmajor])
-            self.create_system(arch=u'x86_64', lab_controller=self.lc,
+            self.create_system(arch='x86_64', lab_controller=self.lc,
                                exclude_osversion=[osversion])
         self.assertEqual(sorted([self.full.fqdn, compatible.fqdn]),
                          sorted(self.get_fqdns(distro_tree_id=distro_tree.id)))
 
     def test_rejects_bad_parameters(self):
         self.assertEqual(400, self.get(scope='nonsense').status_code)
-        self.assertEqual(400, self.get(u'key.NONSENSE:1').status_code)
+        self.assertEqual(400, self.get('key.NONSENSE:1').status_code)
         for id in ('99999999', 'nonsense', ''):
             self.assertEqual(400, self.get(distro_tree_id=id).status_code, id)

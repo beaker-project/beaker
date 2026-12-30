@@ -31,12 +31,12 @@ def reserve_system_page():
             distro_tree = DistroTree.by_id(int(distro_tree_id))
         except (NoResultFound, ValueError):
             response = redirect(absolute_url('/reserveworkflow/'))
-            response.set_cookie('tg_flash', u'Invalid distro tree id %s' % distro_tree_id)
+            response.set_cookie('tg_flash', 'Invalid distro tree id %s' % distro_tree_id)
             return response
         if not search_systems('available', distro_tree_id=distro_tree_id).count():
-            message = u'No Systems compatible with %s' % distro_tree
+            message = 'No Systems compatible with %s' % distro_tree
     return render_systems_grid(
-        u'Reserve Systems', message,
+        'Reserve Systems', message,
         grid_view_type='ReserveSystemsView',
         view_options={'reserve_params': params},
         grid_collection_data=list_systems('available', distro_tree_id),

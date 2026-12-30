@@ -36,7 +36,7 @@ class RecipeTasks(object):
                 .filter(RecipeTask.recipe_id == recipetask.recipe_id)\
                 .filter(RecipeTaskResult.log == msg)\
                 .with_entities(func.count(RecipeTaskResult.id)).scalar() == 0:
-            recipetask.warn(u'/', 0, msg)
+            recipetask.warn('/', 0, msg)
             # Need to explicitly commit here because the caller will be raising
             # an exception, which would otherwise roll everything back.
             session.commit()
@@ -51,7 +51,7 @@ class RecipeTasks(object):
                 .join(LogRecipeTaskResult.parent, RecipeTaskResult.recipetask)\
                 .filter(RecipeTask.recipe_id == recipetask.recipe_id).count()
         if (task_log_count + result_log_count) >= max_logs:
-            self._warn_once(recipetask, u'Too many logs in recipe')
+            self._warn_once(recipetask, 'Too many logs in recipe')
             raise ValueError('Too many logs in recipe %s' % recipetask.recipe_id)
 
     def _check_result_limit(self, recipetask):
@@ -61,8 +61,8 @@ class RecipeTasks(object):
         result_count = RecipeTaskResult.query.join(RecipeTaskResult.recipetask)\
                 .filter(RecipeTask.recipe_id == recipetask.recipe_id).count()
         if result_count >= max_results_per_recipe:
-            self._warn_once(recipetask, u'Too many results in recipe')
-            raise ValueError(u'Too many results in recipe %s' % recipetask.recipe_id)
+            self._warn_once(recipetask, 'Too many results in recipe')
+            raise ValueError('Too many results in recipe %s' % recipetask.recipe_id)
 
     @expose
     @identity.require(identity.not_anonymous())
@@ -130,12 +130,12 @@ class RecipeTasks(object):
                 raise BX('No lab controller passed in and not currently logged in')
 
             if not labcontroller:
-                raise BX(u'Invalid login: %s, must log in as a lab controller' % identity.current.user)
+                raise BX('Invalid login: %s, must log in as a lab controller' % identity.current.user)
         else:
             try:
                 labcontroller = LabController.by_name(lc)
             except InvalidRequestError:
-                raise BX(u'Invalid lab controller: %s' % lc)
+                raise BX('Invalid lab controller: %s' % lc)
 
         return [dict(recipe_id = w.recipe.id,
                      system = w.recipe.resource.fqdn,

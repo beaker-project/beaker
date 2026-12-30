@@ -29,7 +29,7 @@ class SystemSearchTest(WebDriverTestCase):
 
     def setUp(self):
         with session.begin():
-            self.user = data_setup.create_user(password=u'password')
+            self.user = data_setup.create_user(password='password')
             self.system = data_setup.create_system(loaned=self.user)
             self.another_system = data_setup.create_system(loaned=self.user)
         self.browser = self.get_browser()
@@ -52,7 +52,7 @@ class SystemSearchTest(WebDriverTestCase):
             self.system.status = SystemStatus.manual
             self.another_system.status = SystemStatus.broken
         b = self.browser
-        login(b, user=self.user.user_name, password=u'password')
+        login(b, user=self.user.user_name, password='password')
         modal = self.open_query_builder('mine')
         self.fill_row(modal, 0, 'Status', '=', 'Manual')
         modal.find_element_by_css_selector('button[type=submit]').click()
@@ -61,9 +61,9 @@ class SystemSearchTest(WebDriverTestCase):
     def test_builds_query_by_multiple_key_values(self):
         with session.begin():
             self.system.key_values_string.append(
-                Key_Value_String(Key.by_name(u'CPUMODEL'), u'foocodename'))
+                Key_Value_String(Key.by_name('CPUMODEL'), 'foocodename'))
             self.system.key_values_int.append(
-                Key_Value_Int(Key.by_name(u'DISKSPACE'), 1024))
+                Key_Value_Int(Key.by_name('DISKSPACE'), 1024))
         modal = self.open_query_builder()
         self.fill_row(modal, 0, 'Key CPUMODEL', '=', 'foocodename')
         modal.find_element_by_class_name('add').click()
@@ -93,19 +93,19 @@ class SystemSearchTest(WebDriverTestCase):
     # https://bugzilla.redhat.com/show_bug.cgi?id=1215024
     def test_closing_script_tag_in_key_name_is_escaped(self):
         with session.begin():
-            Key.lazy_create(key_name=u'</script>')
+            Key.lazy_create(key_name='</script>')
         modal = self.open_query_builder()
         Select(modal.find_element_by_name('field'))\
             .select_by_visible_text('Key </script>')
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1295998
     def test_closing_script_tag_in_search_is_escaped(self):
-        bad_string = u'</script><script>alert(1)</script>'
+        bad_string = '</script><script>alert(1)</script>'
         with session.begin():
             self.system.location = bad_string
         b = self.browser
         b.get(get_server_base())
-        search_systems_grid(b, u'location:"%s"' % bad_string)
+        search_systems_grid(b, 'location:"%s"' % bad_string)
         check_systems_grid(b, present=[self.system], absent=[self.another_system])
         b.refresh()
         check_systems_grid(b, present=[self.system], absent=[self.another_system])
@@ -114,9 +114,9 @@ class SystemSearchTest(WebDriverTestCase):
     def test_old_search_link(self):
         with session.begin():
             self.system.hypervisor = None
-            self.another_system.hypervisor = Hypervisor.by_name(u'KVM')
+            self.another_system.hypervisor = Hypervisor.by_name('KVM')
         b = self.browser
-        login(b, user=self.user.user_name, password=u'password')
+        login(b, user=self.user.user_name, password='password')
         b.get(get_server_base() + 'mine'
               '?systemsearch-0.table=System%2FHypervisor'
               '&systemsearch-0.operation=is'

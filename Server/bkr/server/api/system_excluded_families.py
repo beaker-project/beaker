@@ -17,7 +17,7 @@ def _entry_key(exclusion):
     if isinstance(exclusion, ExcludeOSMajor):
         return exclusion.arch.arch, exclusion.osmajor.osmajor, None
     osversion = exclusion.osversion
-    return exclusion.arch.arch, osversion.osmajor.osmajor, osversion.osminor or u''
+    return exclusion.arch.arch, osversion.osmajor.osmajor, osversion.osminor or ''
 
 
 def _find_exclusions(system):
@@ -35,7 +35,7 @@ def list_excluded_families(system):
     return {'entries': [
         {'arch': arch, 'osmajor': osmajor, 'osminor': osminor}
         for arch, osmajor, osminor in sorted(
-            keys, key=lambda key: (key[0], key[1], key[2] is not None, key[2] or u''))]}
+            keys, key=lambda key: (key[0], key[1], key[2] is not None, key[2] or ''))]}
 
 
 def _parse_entry(entry):
@@ -64,13 +64,13 @@ def _find_excludable(key, arches, osmajors, osversions):
 
 def _describe(key):
     arch, osmajor, osminor = key
-    family = osmajor if osminor is None else u'%s.%s' % (osmajor, osminor)
-    return u'%s/%s' % (family, arch)
+    family = osmajor if osminor is None else '%s.%s' % (osmajor, osminor)
+    return '%s/%s' % (family, arch)
 
 
-def _record_change(system, action, old=u'', new=u''):
-    system.record_activity(user=identity.current.user, service=u'HTTP', action=action,
-                           field=u'Excluded_families', old=old, new=new)
+def _record_change(system, action, old='', new=''):
+    system.record_activity(user=identity.current.user, service='HTTP', action=action,
+                           field='Excluded_families', old=old, new=new)
 
 
 @app.route('/systems/<fqdn>/excluded-families', methods=['GET'])
@@ -94,7 +94,7 @@ def update_system_excluded_families(fqdn):
     arches = {arch.arch: arch for arch in system.arch}
     osmajors = {osmajor.osmajor: osmajor for osmajor in OSMajor.query}
     osversions = {
-        (osversion.osmajor.osmajor, osversion.osminor or u''): osversion
+        (osversion.osmajor.osmajor, osversion.osminor or ''): osversion
         for osversion in OSVersion.query.join(OSVersion.osmajor).options(
             contains_eager(OSVersion.osmajor))}
     added = [(key, _find_excludable(key, arches, osmajors, osversions))
@@ -105,7 +105,7 @@ def update_system_excluded_families(fqdn):
             system.excluded_osmajor.append(ExcludeOSMajor(arch=arch, osmajor=excludable))
         else:
             system.excluded_osversion.append(ExcludeOSVersion(arch=arch, osversion=excludable))
-        _record_change(system, u'Added', new=_describe(key))
+        _record_change(system, 'Added', new=_describe(key))
     for key, exclusions in current.items():
         if key in wanted:
             continue
@@ -114,5 +114,5 @@ def update_system_excluded_families(fqdn):
                 system.excluded_osmajor.remove(exclusion)
             else:
                 system.excluded_osversion.remove(exclusion)
-        _record_change(system, u'Removed', old=_describe(key))
+        _record_change(system, 'Removed', old=_describe(key))
     return jsonify(list_excluded_families(system))

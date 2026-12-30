@@ -16,23 +16,23 @@ class JobSubmitTest(ClientTestCase):
 
     @with_transaction
     def setUp(self):
-        data_setup.create_product(product_name=u'the_product')
-        data_setup.create_group(group_name=u'somegroup')
-        self.user_foo = data_setup.create_user(password=u'foo')
-        self.user_bar = data_setup.create_user(password=u'bar')
-        self.bot = data_setup.create_user(password=u'bot')
+        data_setup.create_product(product_name='the_product')
+        data_setup.create_group(group_name='somegroup')
+        self.user_foo = data_setup.create_user(password='foo')
+        self.user_bar = data_setup.create_user(password='bar')
+        self.bot = data_setup.create_user(password='bot')
         # Add bot as delegate submission of foo
-        self.user_foo.add_submission_delegate(self.bot, service=u'testdata')
+        self.user_foo.add_submission_delegate(self.bot, service='testdata')
 
     def test_submit_job(self):
         with session.begin():
-            user = data_setup.create_user(password=u'password')
-            group = data_setup.create_group(group_name=u'somegroup')
+            user = data_setup.create_user(password='password')
+            group = data_setup.create_group(group_name='somegroup')
             group.add_member(user)
 
         # Test submitting on behalf of user's group
         config = create_client_config(username=user.user_name,
-                                       password=u'password')
+                                       password='password')
         out = run_client(['bkr', 'job-submit',
                 pkg_resources.resource_filename('bkr.inttest', 'complete-job.xml')],
                          config=config)
@@ -54,7 +54,7 @@ class JobSubmitTest(ClientTestCase):
         self.assertIn("You must define either <distroRequires/> or <distro/> element", str(cm.exception))
 
     def job_xml_with_encoding(self, encoding, funny_chars):
-        return (u'''<?xml version="1.0" encoding="%s"?>
+        return ('''<?xml version="1.0" encoding="%s"?>
             <job>
                 <whiteboard>job with encoding in XML declaration %s</whiteboard>
                 <recipeSet>
@@ -72,10 +72,10 @@ class JobSubmitTest(ClientTestCase):
     # https://bugzilla.redhat.com/show_bug.cgi?id=768167
     def test_doesnt_barf_on_xml_encoding_declaration(self):
         out = run_client(['bkr', 'job-submit', '-'],
-                input=self.job_xml_with_encoding('UTF-8', u'яяя'))
+                input=self.job_xml_with_encoding('UTF-8', 'яяя'))
         self.assertTrue(out.startswith('Submitted:'), out)
         out = run_client(['bkr', 'job-submit', '-'],
-                input=self.job_xml_with_encoding('ISO-8859-1', u'äóß'))
+                input=self.job_xml_with_encoding('ISO-8859-1', 'äóß'))
         self.assertTrue(out.startswith('Submitted:'), out)
         # This should work, but it seems to be a bug in xml.dom.minidom:
         # http://bugs.python.org/issue15877
@@ -111,7 +111,7 @@ class JobSubmitTest(ClientTestCase):
                 '--username', bot_name,
                 '--password', 'bot',
                 '--job-owner', user_bar_name],
-                input=self.job_xml_with_encoding('UTF-8', u'яяя'))
+                input=self.job_xml_with_encoding('UTF-8', 'яяя'))
         error = cm.exception
         msg = '%s is not a valid submission delegate for %s' \
             % (bot_name, user_bar_name)
@@ -124,7 +124,7 @@ class JobSubmitTest(ClientTestCase):
             '--username', bot_name,
             '--password', 'bot',
             '--job-owner', user_foo_name],
-            input=self.job_xml_with_encoding('UTF-8', u'яяя'))
+            input=self.job_xml_with_encoding('UTF-8', 'яяя'))
         self.assertTrue('Submitted:' in out)
         last_job = Job.query.order_by(Job.id.desc()).first()
         self.assertEqual(user_foo_name, last_job.owner.user_name)

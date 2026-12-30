@@ -55,7 +55,7 @@ class BeakerUsage(object):
         """
         Get expiring reservations
         """
-        tasks = Task.by_name(u'/distribution/reservesys')
+        tasks = Task.by_name('/distribution/reservesys')
         query = Recipe.query\
             .join(Recipe.recipeset).join(RecipeSet.job).filter(Job.owner == self.user)\
             .join(Recipe.watchdog).join(Watchdog.recipetask)\

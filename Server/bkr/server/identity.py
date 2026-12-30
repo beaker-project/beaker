@@ -215,7 +215,7 @@ current = CurrentIdentity()
 class IdentityFailure(Exception):
 
     def __init__(self, message=None):
-        super(IdentityFailure, self).__init__(message or u'Please log in')
+        super(IdentityFailure, self).__init__(message or 'Please log in')
 
 class IdentityPredicate(object):
 
@@ -226,7 +226,7 @@ class NotAnonymousPredicate(IdentityPredicate):
 
     def check(self):
         if current.anonymous:
-            raise IdentityFailure(u'Anonymous access denied')
+            raise IdentityFailure('Anonymous access denied')
 
 not_anonymous = NotAnonymousPredicate
 
@@ -237,9 +237,9 @@ class InGroupPredicate(IdentityPredicate):
 
     def check(self):
         if current.user is None:
-            raise IdentityFailure(u'Anonymous access denied')
+            raise IdentityFailure('Anonymous access denied')
         if not current.user.in_group([self.group_name]):
-            raise IdentityFailure(u'Not member of group: %s' % self.group_name)
+            raise IdentityFailure('Not member of group: %s' % self.group_name)
 
 in_group = InGroupPredicate
 
@@ -252,7 +252,7 @@ class HasPermissionPredicate(IdentityPredicate):
         if current.user is None:
             raise IdentityFailure()
         if not current.user.has_permission(self.permission_name):
-            raise IdentityFailure(u'Permission denied: %s' % self.permission_name)
+            raise IdentityFailure('Permission denied: %s' % self.permission_name)
 
 has_permission = HasPermissionPredicate
 

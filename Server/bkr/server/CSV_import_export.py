@@ -174,9 +174,9 @@ class CSV(object):
                 else:
                     newdata = None
                 if str(newdata) != str(current_data):
-                    system.record_activity(user=identity.current.user, service=u'CSV',
-                            action=u'Changed', field=key,
-                            old=u'%s' % current_data, new=u'%s' % newdata)
+                    system.record_activity(user=identity.current.user, service='CSV',
+                            action='Changed', field=key,
+                            old='%s' % current_data, new='%s' % newdata)
                     setattr(csv_object,key,newdata)
 
     def to_datastruct(self):
@@ -219,8 +219,8 @@ class CSV_System(CSV):
                 if str(newdata) != str(current_data):
                     setattr(system,key,newdata)
                     system.record_activity(user=identity.current.user,
-                            service=u'CSV', action=u'Changed', field=key,
-                            old=u'%s' % current_data, new=u'%s' % newdata)
+                            service='CSV', action='Changed', field=key,
+                            old='%s' % current_data, new='%s' % newdata)
         # import arch
         if 'arch' in data:
             arch_objs = []
@@ -235,8 +235,8 @@ class CSV_System(CSV):
                     arch_objs.append(arch_obj)
             if system.arch != arch_objs:
                 system.record_activity(user=identity.current.user,
-                        service=u'CSV', action=u'Changed', field=u'arch',
-                        old=u'%s' % system.arch, new=u'%s' % arch_objs)
+                        service='CSV', action='Changed', field='arch',
+                        old='%s' % system.arch, new='%s' % arch_objs)
                 system.arch = arch_objs
 
         # import cc
@@ -246,8 +246,8 @@ class CSV_System(CSV):
                 cc_objs = data['cc'].split(',')
             if system.cc != cc_objs:
                 system.record_activity(user=identity.current.user,
-                        service=u'CSV', action=u'Changed', field=u'cc',
-                        old=u'%s' % system.cc, new=u'%s' % cc_objs)
+                        service='CSV', action='Changed', field='cc',
+                        old='%s' % system.cc, new='%s' % cc_objs)
                 system.cc = cc_objs
 
         # import labController
@@ -262,8 +262,8 @@ class CSV_System(CSV):
                 lab_controller = None
             if system.lab_controller != lab_controller:
                 system.record_activity(user=identity.current.user,
-                        service=u'CSV', action=u'Changed', field=u'lab_controller',
-                        old=u'%s' % system.lab_controller, new=u'%s' % lab_controller)
+                        service='CSV', action='Changed', field='lab_controller',
+                        old='%s' % system.lab_controller, new='%s' % lab_controller)
                 system.lab_controller = lab_controller
 
         # import owner
@@ -280,8 +280,8 @@ class CSV_System(CSV):
                 owner = None
             if system.owner != owner:
                 system.record_activity(user=identity.current.user,
-                        service=u'CSV', action=u'Changed', field=u'owner',
-                        old=u'%s' % system.owner, new=u'%s' % owner)
+                        service='CSV', action='Changed', field='owner',
+                        old='%s' % system.owner, new='%s' % owner)
                 system.owner = owner
         # import status
         if 'status' in data and data['status']:
@@ -292,8 +292,8 @@ class CSV_System(CSV):
                                  (system.fqdn, data['status']))
             if system.status != systemstatus:
                 system.record_activity(user=identity.current.user,
-                        service=u'CSV', action=u'Changed', field=u'status',
-                        old=u'%s' % system.status, new=u'%s' % systemstatus)
+                        service='CSV', action='Changed', field='status',
+                        old='%s' % system.status, new='%s' % systemstatus)
                 system.status = systemstatus
 
         # import type
@@ -307,8 +307,8 @@ class CSV_System(CSV):
                                  (system.fqdn, data['type']))
             if system.type != systemtype:
                 system.record_activity(user=identity.current.user,
-                        service=u'CSV', action=u'Changed', field=u'type',
-                        old=u'%s' % system.type, new=u'%s' % systemtype)
+                        service='CSV', action='Changed', field='type',
+                        old='%s' % system.type, new='%s' % systemtype)
                 system.type = systemtype
         # import secret
         if 'secret' in data:
@@ -326,16 +326,16 @@ class CSV_System(CSV):
                 # remove 'view everybody' rule
                 for rule in system.custom_access_policy.rules:
                     if rule.permission == SystemPermission.view and rule.everybody:
-                        system.record_activity(user=identity.current.user, service=u'HTTP',
-                                field=u'Access Policy Rule', action=u'Removed',
+                        system.record_activity(user=identity.current.user, service='HTTP',
+                                field='Access Policy Rule', action='Removed',
                                 old=repr(rule))
                         session.delete(rule)
             if not secret and not view_everybody:
                 # add rule granting 'view everybody'
                 new_rule = system.custom_access_policy.add_rule(everybody=True,
                         permission=SystemPermission.view)
-                system.record_activity(user=identity.current.user, service=u'HTTP',
-                        field=u'Access Policy Rule', action=u'Added',
+                system.record_activity(user=identity.current.user, service='HTTP',
+                        field='Access Policy Rule', action='Added',
                         new=repr(new_rule))
 
     def __init__(self, system):
@@ -394,8 +394,8 @@ class CSV_Power(CSV):
                     newdata = None
                 current_data = getattr(csv_object, key, None)
                 if str(newdata) != str(current_data):
-                    system.record_activity(user=identity.current.user, service=u'CSV',
-                            action=u'Changed', field=key, old=u'***', new=u'***')
+                    system.record_activity(user=identity.current.user, service='CSV',
+                            action='Changed', field=key, old='***', new='***')
                     setattr(csv_object,key,newdata)
 
         # import power_type
@@ -410,9 +410,9 @@ class CSV_Power(CSV):
                                                          data['power_type']))
                 return False
             if csv_object.power_type != power_type:
-                system.record_activity(user=identity.current.user, service=u'CSV',
-                        action=u'Changed', field=u'power_type',
-                        old=u'%s' % csv_object.power_type, new=u'%s' % power_type)
+                system.record_activity(user=identity.current.user, service='CSV',
+                        action='Changed', field='power_type',
+                        old='%s' % csv_object.power_type, new='%s' % power_type)
                 csv_object.power_type = power_type
 
         return True
@@ -504,18 +504,18 @@ class CSV_Exclude(CSV):
                     exclude_osversion = ExcludeOSVersion(osversion=osversion,
                                                          arch=arch)
                     system.excluded_osversion.append(exclude_osversion)
-                    system.record_activity(user=identity.current.user, service=u'CSV',
-                            action=u'Added', field=u'Excluded_families',
-                            old=u'', new=u'%s/%s' % (osversion, arch))
+                    system.record_activity(user=identity.current.user, service='CSV',
+                            action='Added', field='Excluded_families',
+                            old='', new='%s/%s' % (osversion, arch))
             else:
                 if data['excluded'] == 'False':
                     for old_osversion in system.excluded_osversion_byarch(arch):
                         if old_osversion.osversion == osversion:
                             system.record_activity(user=identity.current.user,
-                                    service=u'CSV', action=u'Removed',
-                                    field=u'Excluded_families',
-                                    old=u'%s/%s' % (old_osversion.osversion, arch),
-                                    new=u'')
+                                    service='CSV', action='Removed',
+                                    field='Excluded_families',
+                                    old='%s/%s' % (old_osversion.osversion, arch),
+                                    new='')
                             session.delete(old_osversion)
         if not data['update'] and data['family']:
             try:
@@ -528,16 +528,16 @@ class CSV_Exclude(CSV):
                 if data['excluded'].lower() == 'true':
                     exclude_osmajor = ExcludeOSMajor(osmajor=osmajor, arch=arch)
                     system.excluded_osmajor.append(exclude_osmajor)
-                    system.record_activity(user=identity.current.user, service=u'CSV',
-                            action=u'Added', field=u'Excluded_families',
-                            old=u'', new=u'%s/%s' % (osmajor, arch))
+                    system.record_activity(user=identity.current.user, service='CSV',
+                            action='Added', field='Excluded_families',
+                            old='', new='%s/%s' % (osmajor, arch))
             else:
                 if data['excluded'].lower() == 'false':
                     for old_osmajor in system.excluded_osmajor_byarch(arch):
                         if old_osmajor.osmajor == osmajor:
-                            system.record_activity(user=identity.current.user, service=u'CSV',
-                                    action=u'Removed', field=u'Excluded_families',
-                                    old=u'%s/%s' % (old_osmajor.osmajor, arch), new=u'')
+                            system.record_activity(user=identity.current.user, service='CSV',
+                                    action='Removed', field='Excluded_families',
+                                    old='%s/%s' % (old_osmajor.osmajor, arch), new='')
                             session.delete(old_osmajor)
         return True
 
@@ -650,18 +650,18 @@ class CSV_Install(CSV):
             installlog = '%s' % arch
 
         if 'ks_meta' in data and prov.ks_meta != data['ks_meta']:
-            system.record_activity(user=identity.current.user, service=u'CSV',
-                    action=u'Changed', field=u'InstallOption:ks_meta:%s' % installlog,
+            system.record_activity(user=identity.current.user, service='CSV',
+                    action='Changed', field='InstallOption:ks_meta:%s' % installlog,
                     old=prov.ks_meta, new=data['ks_meta'])
             prov.ks_meta = data['ks_meta']
         if 'kernel_options' in data and prov.kernel_options != data['kernel_options']:
-            system.record_activity(user=identity.current.user, service=u'CSV',
-                    action=u'Changed', field=u'InstallOption:kernel_options:%s' % installlog,
+            system.record_activity(user=identity.current.user, service='CSV',
+                    action='Changed', field='InstallOption:kernel_options:%s' % installlog,
                     old=prov.kernel_options, new=data['kernel_options'])
             prov.kernel_options = data['kernel_options']
         if 'kernel_options_post' in data and prov.kernel_options_post != data['kernel_options_post']:
-            system.record_activity(user=identity.current.user, service=u'CSV',
-                    action=u'Changed', field=u'InstallOption:kernel_options_post:%s' % installlog,
+            system.record_activity(user=identity.current.user, service='CSV',
+                    action='Changed', field='InstallOption:kernel_options_post:%s' % installlog,
                     old=prov.kernel_options_post, new=data['kernel_options_post'])
             prov.kernel_options_post = data['kernel_options_post']
 
@@ -756,17 +756,17 @@ class CSV_KeyValue(CSV):
             deleted = smart_bool(data['deleted'])
         if deleted:
             if key_value in system_key_values:
-                system.record_activity(user=identity.current.user, service=u'CSV',
-                        action=u'Removed', field=u'Key/Value',
-                        old=u'%s/%s' % (data['key'],data['key_value']), new=u'')
+                system.record_activity(user=identity.current.user, service='CSV',
+                        action='Removed', field='Key/Value',
+                        old='%s/%s' % (data['key'],data['key_value']), new='')
                 system_key_values.remove(key_value)
                 if not key_value.id:
                     session.expunge(key_value)
         else:
             if key_value not in system_key_values:
-                system.record_activity(user=identity.current.user, service=u'CSV',
-                        action=u'Added', field=u'Key/Value', old=u'',
-                        new=u'%s/%s' % (data['key'],data['key_value']))
+                system.record_activity(user=identity.current.user, service='CSV',
+                        action='Added', field='Key/Value', old='',
+                        new='%s/%s' % (data['key'],data['key_value']))
                 system_key_values.append(key_value)
 
         session.add(key_value)
@@ -805,11 +805,11 @@ class CSV_GroupUser(CSV):
                 deleted = smart_bool(data['deleted'])
             if deleted:
                 if group in user.groups:
-                    group.remove_member(user, service=u'CSV',
+                    group.remove_member(user, service='CSV',
                             agent=identity.current.user)
             else:
                 if group not in user.groups:
-                    group.add_member(user, service=u'CSV',
+                    group.add_member(user, service='CSV',
                             agent=identity.current.user)
         else:
             log.append("%s: group can't be empty!" % user)
@@ -847,15 +847,15 @@ class CSV_SystemPool(CSV):
                 deleted = smart_bool(data['deleted'])
             if deleted:
                 if pool in system.pools:
-                    system.record_activity(user=identity.current.user, service=u'CSV',
-                            action=u'Removed', field=u'pool',
-                            old=u'%s' % pool, new=u'')
+                    system.record_activity(user=identity.current.user, service='CSV',
+                            action='Removed', field='pool',
+                            old='%s' % pool, new='')
                     system.pools.remove(pool)
             else:
                 if pool not in system.pools:
                     system.pools.append(pool)
-                    system.record_activity(user=identity.current.user, service=u'CSV',
-                                           action=u'Added', field=u'pool', old=u'', new=u'%s' % pool)
+                    system.record_activity(user=identity.current.user, service='CSV',
+                                           action='Added', field='pool', old='', new='%s' % pool)
         else:
             log.append("%s: pool can't be empty!" % system.fqdn)
             return False

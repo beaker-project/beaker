@@ -14,7 +14,7 @@ class JobWatchTest(ClientTestCase):
     
     def test_watch_job(self):
         with session.begin():
-            job = data_setup.create_job(whiteboard=u'jobwb')
+            job = data_setup.create_job(whiteboard='jobwb')
         p = start_client(['bkr', 'job-watch', job.t_id])
         self.assertEqual(p.stdout.readline(),
                 'Watching tasks (this may be safely interrupted)...\n')
@@ -32,7 +32,7 @@ class JobWatchTest(ClientTestCase):
     
     def test_watch_recipe(self):
         with session.begin():
-            job = data_setup.create_job(recipe_whiteboard=u'recipewb')
+            job = data_setup.create_job(recipe_whiteboard='recipewb')
             recipe = job.recipesets[0].recipes[0]
         p = start_client(['bkr', 'job-watch', recipe.t_id])
         self.assertEqual(p.stdout.readline(),
@@ -80,7 +80,7 @@ class JobWatchTest(ClientTestCase):
     # https://bugzilla.redhat.com/show_bug.cgi?id=1415104 
     def test_exits_141_when_pipe_is_closed(self):
         with session.begin():
-            job = data_setup.create_job(whiteboard=u'jobwb')
+            job = data_setup.create_job(whiteboard='jobwb')
         p = start_client(['bkr', 'job-watch', job.t_id])
         self.assertEqual(p.stdout.readline(),
                 'Watching tasks (this may be safely interrupted)...\n')

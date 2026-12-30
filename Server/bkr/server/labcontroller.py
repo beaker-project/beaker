@@ -44,11 +44,11 @@ def restore_labcontroller(labcontroller):
     labcontroller.disabled = False
 
     labcontroller.record_activity(
-        user=identity.current.user, service=u'HTTP',
-        field=u'Disabled', action=u'Changed', old=str(True), new=str(False))
+        user=identity.current.user, service='HTTP',
+        field='Disabled', action='Changed', old=str(True), new=str(False))
     labcontroller.record_activity(
-        user=identity.current.user, service=u'HTTP',
-        field=u'Removed', action=u'Changed', old=str(True), new=str(False))
+        user=identity.current.user, service='HTTP',
+        field='Removed', action='Changed', old=str(True), new=str(False))
 
 def remove_labcontroller(labcontroller):
     """
@@ -64,7 +64,7 @@ def remove_labcontroller(labcontroller):
         sys.abort_queued_commands("System disassociated from lab controller")
     # de-associate systems
     System.record_bulk_activity(systems, user=identity.current.user,
-                                service=u'HTTP', action=u'Changed', field=u'Lab Controller',
+                                service='HTTP', action='Changed', field='Lab Controller',
                                 old=labcontroller.fqdn, new=None)
     systems.update({'lab_controller_id': None},
                    synchronize_session=False)
@@ -80,17 +80,17 @@ def remove_labcontroller(labcontroller):
         .filter(LabControllerDistroTree.lab_controller == labcontroller)
     DistroTree.record_bulk_activity(
         distro_tree_assocs.join(LabControllerDistroTree.distro_tree),
-        user=identity.current.user, service=u'HTTP',
-        action=u'Removed', field=u'lab_controller_assocs',
+        user=identity.current.user, service='HTTP',
+        action='Removed', field='lab_controller_assocs',
         old=labcontroller.fqdn, new=None)
     distro_tree_assocs.delete(synchronize_session=False)
     labcontroller.disabled = True
     labcontroller.record_activity(
-        user=identity.current.user, service=u'HTTP',
-        field=u'Disabled', action=u'Changed', old=str(False), new=str(True))
+        user=identity.current.user, service='HTTP',
+        field='Disabled', action='Changed', old=str(False), new=str(True))
     labcontroller.record_activity(
-        user=identity.current.user, service=u'HTTP',
-        field=u'Removed', action=u'Changed', old=str(False), new=str(True))
+        user=identity.current.user, service='HTTP',
+        field='Removed', action='Changed', old=str(False), new=str(True))
 
 def find_user_or_create(user_name):
     user = User.by_user_name(user_name)
@@ -111,7 +111,7 @@ def update_user(user, display_name=None, email_address=None, password=''):
     if password:
         user.password = password
 
-    group = Group.by_name(u'lab_controller')
+    group = Group.by_name('lab_controller')
     if group not in user.groups:
         group.add_member(user, agent=identity.current.user)
     return user
@@ -160,8 +160,8 @@ def update_labcontroller(fqdn):
                 raise BadRequest400('FQDN %s already in use' % new_fqdn)
 
             labcontroller.record_activity(
-                user=identity.current.user, service=u'HTTP',
-                field=u'fqdn', action=u'Changed', old=labcontroller.fqdn, new=new_fqdn)
+                user=identity.current.user, service='HTTP',
+                field='fqdn', action='Changed', old=labcontroller.fqdn, new=new_fqdn)
             labcontroller.fqdn = new_fqdn
             labcontroller.user.display_name = new_fqdn
             fqdn_changed = True
@@ -175,8 +175,8 @@ def update_labcontroller(fqdn):
                     password=data.get('password', user.password)
                 )
                 labcontroller.record_activity(
-                    user=identity.current.user, service=u'HTTP',
-                    field=u'User', action=u'Changed',
+                    user=identity.current.user, service='HTTP',
+                    field='User', action='Changed',
                     old=labcontroller.user.user_name, new=user.user_name)
                 labcontroller.user = user
         if 'email_address' in data:
@@ -187,8 +187,8 @@ def update_labcontroller(fqdn):
             labcontroller.user.password = data.get('password')
         if labcontroller.disabled != data.get('disabled', labcontroller.disabled):
             labcontroller.record_activity(
-                user=identity.current.user, service=u'HTTP',
-                field=u'disabled', action=u'Changed',
+                user=identity.current.user, service='HTTP',
+                field='disabled', action='Changed',
                 old=str(labcontroller.disabled), new=data['disabled'])
             labcontroller.disabled = data['disabled']
 
@@ -251,18 +251,18 @@ def _create_labcontroller_helper(data):
         )
         labcontroller = LabController(fqdn=data['fqdn'], disabled=False)
         labcontroller.record_activity(
-            user=identity.current.user, service=u'HTTP',
-            action=u'Changed', field=u'FQDN', old=u'', new=data['fqdn'])
+            user=identity.current.user, service='HTTP',
+            action='Changed', field='FQDN', old='', new=data['fqdn'])
 
         labcontroller.user = user
         labcontroller.record_activity(
-            user=identity.current.user, service=u'HTTP',
-            action=u'Changed', field=u'User', old=u'', new=user.user_name)
+            user=identity.current.user, service='HTTP',
+            action='Changed', field='User', old='', new=user.user_name)
 
         # For backwards compatibility
         labcontroller.record_activity(
-            user=identity.current.user, service=u'HTTP',
-            action=u'Changed', field=u'Disabled', old=u'', new=str(labcontroller.disabled))
+            user=identity.current.user, service='HTTP',
+            action='Changed', field='Disabled', old='', new=str(labcontroller.disabled))
 
         session.add(labcontroller)
         # flush it so we return an id, otherwise we'll end up back in here from

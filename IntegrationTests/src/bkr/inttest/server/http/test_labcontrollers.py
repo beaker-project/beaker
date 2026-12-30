@@ -18,7 +18,7 @@ from bkr.inttest.server.requests_utils import login as web_login, post_json, pat
 class LabControllerHTTPTest(DatabaseTestCase):
 
     def setUp(self):
-        self.lc_fqdn = u'lab.domain.com'
+        self.lc_fqdn = 'lab.domain.com'
         with session.begin():
             self.lc_user = data_setup.create_admin(password='theowner')
             self.user_password = '_'
@@ -52,7 +52,7 @@ class LabControllerHTTPTest(DatabaseTestCase):
             lc = LabController.query.filter_by(fqdn=data['fqdn']).one()
             self.assertEqual(lc.user.user_name, data['user_name'])
             self.assertEqual(lc.user.email_address, data['email_address'])
-            self.assertIn(Group.by_name(u'lab_controller'), lc.user.groups)
+            self.assertIn(Group.by_name('lab_controller'), lc.user.groups)
 
     def test_creates_labcontroller_with_existing_user(self):
         """Verify that a new lab controller is created with an existing user."""
@@ -81,7 +81,7 @@ class LabControllerHTTPTest(DatabaseTestCase):
             # The existing user's display name and email address should be overridden.
             self.assertEqual(lc.user.display_name, lc.fqdn)
             self.assertEqual(lc.user.email_address, 'different@redhat.com' )
-            self.assertIn(Group.by_name(u'lab_controller'), lc.user.groups)
+            self.assertIn(Group.by_name('lab_controller'), lc.user.groups)
 
     def test_creates_labcontroller_with_existing_labcontroller_user(self):
         """Verifies adding a new lab controller with a user associated to an
@@ -147,14 +147,14 @@ class LabControllerHTTPTest(DatabaseTestCase):
             headers={'Accept': 'application/json'}
         )
         expected = {
-            u'fqdn': self.lc.fqdn,
-            u'id': self.lc.id,
-            u'disabled': self.lc.disabled,
-            u'is_removed': bool(self.lc.removed),
-            u'removed': self.lc.removed,
-            u'display_name': self.lc.user.display_name,
-            u'email_address': self.lc.user.email_address,
-            u'user_name': self.lc.user.user_name
+            'fqdn': self.lc.fqdn,
+            'id': self.lc.id,
+            'disabled': self.lc.disabled,
+            'is_removed': bool(self.lc.removed),
+            'removed': self.lc.removed,
+            'display_name': self.lc.user.display_name,
+            'email_address': self.lc.user.email_address,
+            'user_name': self.lc.user.user_name
         }
         self.assertEqual(response.status_code, 200)
         self.assertDictEqual(expected, response.json())
@@ -283,12 +283,12 @@ class LabControllerHTTPTest(DatabaseTestCase):
         response = patch_json(
             get_server_base() + 'labcontrollers/' + self.lc.fqdn,
             session=s,
-            data={'password': u'newpassword'})
+            data={'password': 'newpassword'})
         self.assertEqual(response.status_code, 200)
 
         with session.begin():
             session.expire_all()
-            self.assertTrue(self.lc.user.check_password(u'newpassword'))
+            self.assertTrue(self.lc.user.check_password('newpassword'))
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1339034
     def test_update_email_address(self):
@@ -297,12 +297,12 @@ class LabControllerHTTPTest(DatabaseTestCase):
         response = patch_json(
             get_server_base() + 'labcontrollers/' + self.lc.fqdn,
             session=s,
-            data={'email_address': u'new_email_address@beaker-project.org'})
+            data={'email_address': 'new_email_address@beaker-project.org'})
         self.assertEqual(response.status_code, 200)
 
         with session.begin():
             session.expire_all()
-            self.assertEqual(self.lc.user.email_address, u'new_email_address@beaker-project.org')
+            self.assertEqual(self.lc.user.email_address, 'new_email_address@beaker-project.org')
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1339034
     def test_changes_user_and_fqdn_successfully(self):
@@ -365,7 +365,7 @@ class LabControllerHTTPTest(DatabaseTestCase):
         response = patch_json(
             get_server_base() + 'labcontrollers/' + self.lc.fqdn,
             session=s,
-            data={'fqdn': u''})
+            data={'fqdn': ''})
         self.assertEqual(response.status_code, 400)
         self.assertIn('Lab controller FQDN must not be empty', response.text)
 
@@ -375,7 +375,7 @@ class LabControllerHTTPTest(DatabaseTestCase):
         response = patch_json(
             get_server_base() + 'labcontrollers/' + self.lc.fqdn,
             session=s,
-            data={'fqdn': u'invalid_lc_fqdn'})
+            data={'fqdn': 'invalid_lc_fqdn'})
         self.assertEqual(response.status_code, 400)
         self.assertIn('Invalid FQDN for lab controller', response.text)
 

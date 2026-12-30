@@ -13,16 +13,16 @@ from bkr.server.model import OSMajor, OSMajorInstallOptions, OSVersion, session
 class OSVersionsHTTPTestCase(DatabaseTestCase):
 
     def setUp(self):
-        self.osmajor = data_setup.unique_name(u'ApiLinux%s')
-        self.alias = data_setup.unique_name(u'al%s')
+        self.osmajor = data_setup.unique_name('ApiLinux%s')
+        self.alias = data_setup.unique_name('al%s')
         with session.begin():
             tree = data_setup.create_distro_tree(
-                osmajor=self.osmajor, osminor=u'3', arch=u'ppc64')
+                osmajor=self.osmajor, osminor='3', arch='ppc64')
             osversion = tree.distro.osversion
             osversion.osmajor.alias = self.alias
             self.id = osversion.id
             osversion.arches = [tree.arch]
-            self.user = data_setup.create_user(password=u'notadmin')
+            self.user = data_setup.create_user(password='notadmin')
         self.version_url = '%sos-versions/%s' % (get_server_base(), self.id)
         self.major_url = '%sos-majors/%s' % (get_server_base(), self.osmajor)
         self.options_url = self.major_url + '/install-options'
@@ -43,7 +43,7 @@ class OSVersionsPermissionsTest(OSVersionsHTTPTestCase):
         self.assert_denied(401)
 
     def test_non_admin_is_denied(self):
-        login(self.s, user=self.user.user_name, password=u'notadmin')
+        login(self.s, user=self.user.user_name, password='notadmin')
         self.assert_denied(403)
 
 
@@ -56,7 +56,7 @@ class OSVersionsTest(OSVersionsHTTPTestCase):
 
     def test_lists_os_versions(self):
         with session.begin():
-            data_setup.create_distro(osmajor=self.osmajor, osminor=u'1')
+            data_setup.create_distro(osmajor=self.osmajor, osminor='1')
         entries = self.search('osmajor:%s' % self.osmajor)
         self.assertEqual(['1', '3'], [entry['osminor'] for entry in entries])
         self.assertEqual({'id': self.id, 'osmajor': self.osmajor, 'alias': self.alias,
@@ -99,7 +99,7 @@ class OSVersionsTest(OSVersionsHTTPTestCase):
 
     def test_rejects_invalid_arches(self):
         login(self.s)
-        for arches in (u'ia64', [1], [u'nosucharch']):
+        for arches in ('ia64', [1], ['nosucharch']):
             response = patch_json(self.version_url, session=self.s,
                                   data={'arches': arches})
             self.assertEqual(400, response.status_code, arches)
@@ -128,7 +128,7 @@ class OSMajorsTest(OSVersionsHTTPTestCase):
     # https://bugzilla.redhat.com/show_bug.cgi?id=1173362
     def test_clearing_alias_stores_null(self):
         login(self.s)
-        for alias in (None, u''):
+        for alias in (None, ''):
             with session.begin():
                 OSMajor.by_name(self.osmajor).alias = self.alias
             response = patch_json(self.major_url, session=self.s, data={'alias': alias})
@@ -139,8 +139,8 @@ class OSMajorsTest(OSVersionsHTTPTestCase):
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1173362
     def test_cannot_save_duplicate_alias(self):
-        other = data_setup.unique_name(u'OtherLinux%s')
-        other_alias = data_setup.unique_name(u'ol%s')
+        other = data_setup.unique_name('OtherLinux%s')
+        other_alias = data_setup.unique_name('ol%s')
         with session.begin():
             OSMajor.lazy_create(osmajor=other).alias = other_alias
         login(self.s)
@@ -152,7 +152,7 @@ class OSMajorsTest(OSVersionsHTTPTestCase):
 
     def test_rejects_invalid_alias(self):
         login(self.s)
-        for alias in (1, u'x' * 26):
+        for alias in (1, 'x' * 26):
             response = patch_json(self.major_url, session=self.s, data={'alias': alias})
             self.assertEqual(400, response.status_code, alias)
 
@@ -204,7 +204,7 @@ class OSMajorInstallOptionsTest(OSVersionsHTTPTestCase):
     def test_rejects_invalid_install_options(self):
         self.put([{'arch': None, 'ks_meta': 'kept'}])
         for entries in (None,
-                        [u'ia64'],
+                        ['ia64'],
                         [{'arch': 'nosucharch'}],
                         [{'arch': 1}],
                         [{'arch': 'ia64', 'ks_meta': 1}],

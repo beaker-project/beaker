@@ -34,9 +34,9 @@ class UserHTTPTest(DatabaseTestCase):
 
     def test_get_self(self):
         with session.begin():
-            user = data_setup.create_user(password=u'password')
+            user = data_setup.create_user(password='password')
         s = requests.Session()
-        requests_login(s, user=user.user_name, password=u'password')
+        requests_login(s, user=user.user_name, password='password')
         response = s.get(get_server_base() + 'users/+self',
                          headers={'Accept': 'application/json'})
         response.raise_for_status()
@@ -45,14 +45,14 @@ class UserHTTPTest(DatabaseTestCase):
 
     def test_get_self_for_proxied_user(self):
         with session.begin():
-            group = data_setup.create_group(permissions=[u'proxy_auth'])
-            proxying_user = data_setup.create_user(password=u'password')
+            group = data_setup.create_group(permissions=['proxy_auth'])
+            proxying_user = data_setup.create_user(password='password')
             group.add_member(proxying_user)
             proxied_user = data_setup.create_user()
         s = requests.Session()
         response = s.post(get_server_base() + 'auth/login_password',
                           json={'username': proxying_user.user_name,
-                                'password': u'password',
+                                'password': 'password',
                                 'proxy_user': proxied_user.user_name})
         response.raise_for_status()
         response = s.get(get_server_base() + 'users/+self',
@@ -73,7 +73,7 @@ class UserHTTPTest(DatabaseTestCase):
         response.raise_for_status()
         with session.begin():
             session.expire_all()
-            user = User.by_user_name(u'fbaggins')
+            user = User.by_user_name('fbaggins')
             self.assertEqual(response.json()['id'], user.user_id)
             self.assertEqual(response.json()['user_name'], 'fbaggins')
 
@@ -127,8 +127,8 @@ class UserHTTPTest(DatabaseTestCase):
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1086505
     def test_non_ascii_username_and_display_name(self):
-        user_name = u'ломоносов'
-        display_name = u'Михаил Ломоносов'
+        user_name = 'ломоносов'
+        display_name = 'Михаил Ломоносов'
         email = 'lomonosov@example.ru'
         s = requests.Session()
         requests_login(s)
@@ -140,7 +140,7 @@ class UserHTTPTest(DatabaseTestCase):
 
         # Test that search works as well
         response = s.get(get_server_base() + 'users/',
-                         params={'q': u'user_name:%s' % user_name},
+                         params={'q': 'user_name:%s' % user_name},
                          headers={'Accept': 'application/json'})
         response.raise_for_status()
         self.assertEqual(response.json()['count'], 1)
@@ -164,7 +164,7 @@ class UserHTTPTest(DatabaseTestCase):
         self.assertEqual(response.json()['user_name'], 'sgamgee')
         with session.begin():
             session.expire_all()
-            self.assertEqual(user.user_name, u'sgamgee')
+            self.assertEqual(user.user_name, 'sgamgee')
 
     def test_renaming_user_to_existing_username_gives_409(self):
         with session.begin():
@@ -180,9 +180,9 @@ class UserHTTPTest(DatabaseTestCase):
 
     def test_regular_users_cannot_rename_themselves(self):
         with session.begin():
-            user = data_setup.create_user(password=u'password')
+            user = data_setup.create_user(password='password')
         s = requests.Session()
-        requests_login(s, user=user.user_name, password=u'password')
+        requests_login(s, user=user.user_name, password='password')
         response = patch_json(get_server_base() + 'users/%s' % user.user_name,
                               session=s, data={'user_name': 'gandalf'})
         self.assertEqual(response.status_code, 403)
@@ -190,27 +190,27 @@ class UserHTTPTest(DatabaseTestCase):
 
     def test_update_display_name(self):
         with session.begin():
-            user = data_setup.create_user(display_name=u'Frodo Baggins')
+            user = data_setup.create_user(display_name='Frodo Baggins')
         s = requests.Session()
         requests_login(s)
         response = patch_json(get_server_base() + 'users/%s' % user.user_name,
-                              data={'display_name': u'Frodo Gamgee'}, session=s)
+                              data={'display_name': 'Frodo Gamgee'}, session=s)
         response.raise_for_status()
         with session.begin():
             session.expire_all()
-            self.assertEqual(user.display_name, u'Frodo Gamgee')
+            self.assertEqual(user.display_name, 'Frodo Gamgee')
 
     def test_update_email_address(self):
         with session.begin():
-            user = data_setup.create_user(email_address=u'frodo@theshire.co.nz')
+            user = data_setup.create_user(email_address='frodo@theshire.co.nz')
         s = requests.Session()
         requests_login(s)
         response = patch_json(get_server_base() + 'users/%s' % user.user_name,
-                              data={'email_address': u'frodo@mordor.com'}, session=s)
+                              data={'email_address': 'frodo@mordor.com'}, session=s)
         response.raise_for_status()
         with session.begin():
             session.expire_all()
-            self.assertEqual(user.email_address, u'frodo@mordor.com')
+            self.assertEqual(user.email_address, 'frodo@mordor.com')
 
     def test_invalid_email_address(self):
         with session.begin():
@@ -219,27 +219,27 @@ class UserHTTPTest(DatabaseTestCase):
         requests_login(s)
 
         response = patch_json(get_server_base() + 'users/%s' % user.user_name,
-                              data={'email_address': u'asdf'}, session=s)
+                              data={'email_address': 'asdf'}, session=s)
         self.assertEqual(response.status_code, 400)
         self.assertIn('Invalid email address', response.text)
 
         response = patch_json(get_server_base() + 'users/%s' % user.user_name,
-                              data={'email_address': u''}, session=s)
+                              data={'email_address': ''}, session=s)
         self.assertEqual(response.status_code, 400)
         self.assertIn('Email address must not be empty', response.text)
 
     def test_set_password(self):
         with session.begin():
             user = data_setup.create_user()
-            user.password = u'frodo'
+            user.password = 'frodo'
         s = requests.Session()
         requests_login(s)
         response = patch_json(get_server_base() + 'users/%s' % user.user_name,
-                              data={'password': u'bilbo'}, session=s)
+                              data={'password': 'bilbo'}, session=s)
         response.raise_for_status()
         with session.begin():
             session.expire_all()
-            self.assertTrue(user.check_password(u'bilbo'))
+            self.assertTrue(user.check_password('bilbo'))
 
     def test_set_root_password(self):
         with session.begin():
@@ -247,19 +247,19 @@ class UserHTTPTest(DatabaseTestCase):
         s = requests.Session()
         requests_login(s)
         response = patch_json(get_server_base() + 'users/%s' % user.user_name,
-                              data={'root_password': u'D6BeK7Cq9a4M'}, session=s)
+                              data={'root_password': 'D6BeK7Cq9a4M'}, session=s)
         response.raise_for_status()
         with session.begin():
             session.expire_all()
             self.assertIsNotNone(user._root_password)
 
     def test_set_plaintext_and_hashed_root_password(self):
-        clear_password = u'gyfrinachol'
-        hashed_password = u'$1$NaCl$O34mAzBXtER6obhoIodu8.'
+        clear_password = 'gyfrinachol'
+        hashed_password = '$1$NaCl$O34mAzBXtER6obhoIodu8.'
         with session.begin():
-            user = data_setup.create_user(password=u'password')
+            user = data_setup.create_user(password='password')
         s = requests.Session()
-        requests_login(s, user=user.user_name, password=u'password')
+        requests_login(s, user=user.user_name, password='password')
         for root_password in (clear_password, hashed_password):
             response = patch_json(get_server_base() + 'users/%s' % user.user_name,
                                   data={'root_password': root_password}, session=s)
@@ -273,17 +273,17 @@ class UserHTTPTest(DatabaseTestCase):
 
     def test_weak_root_password_is_rejected(self):
         with session.begin():
-            user = data_setup.create_user(password=u'password')
+            user = data_setup.create_user(password='password')
         s = requests.Session()
-        requests_login(s, user=user.user_name, password=u'password')
+        requests_login(s, user=user.user_name, password='password')
         response = patch_json(get_server_base() + 'users/%s' % user.user_name,
-                              data={'root_password': u's3cr3t'}, session=s)
+                              data={'root_password': 's3cr3t'}, session=s)
         self.assertEqual(response.status_code, 400)
         # The required length depends on the libpwquality version
         self.assertTrue(re.search('The root password is shorter than . characters',
                                   response.text), response.text)
         response = patch_json(get_server_base() + 'users/%s' % user.user_name,
-                              data={'root_password': u's3cr3tive'}, session=s)
+                              data={'root_password': 's3cr3tive'}, session=s)
         self.assertEqual(response.status_code, 400)
         self.assertIn('The root password fails the dictionary check - '
                       'it is based on a dictionary word', response.text)
@@ -294,11 +294,11 @@ class UserHTTPTest(DatabaseTestCase):
         flags = ['notify_job_completion', 'notify_broken_system', 'notify_system_loan',
                  'notify_group_membership', 'notify_reservesys']
         with session.begin():
-            user = data_setup.create_user(password=u'password')
+            user = data_setup.create_user(password='password')
             for flag in flags:
                 setattr(user, flag, True)
         s = requests.Session()
-        requests_login(s, user=user.user_name, password=u'password')
+        requests_login(s, user=user.user_name, password='password')
         for flag in flags:
             response = patch_json(get_server_base() + 'users/%s' % user.user_name,
                                   data={flag: False}, session=s)
@@ -310,11 +310,11 @@ class UserHTTPTest(DatabaseTestCase):
     def test_clear_root_password(self):
         with session.begin():
             user = data_setup.create_user()
-            user.root_password = u'D6BeK7Cq9a4M'
+            user.root_password = 'D6BeK7Cq9a4M'
         s = requests.Session()
         requests_login(s)
         response = patch_json(get_server_base() + 'users/%s' % user.user_name,
-                              data={'root_password': u''}, session=s)
+                              data={'root_password': ''}, session=s)
         response.raise_for_status()
         with session.begin():
             session.expire_all()
@@ -332,9 +332,9 @@ class UserHTTPTest(DatabaseTestCase):
         with session.begin():
             session.expire_all()
             self.assertEqual(len(user.sshpubkeys), 1)
-            self.assertEqual(user.sshpubkeys[0].keytype, u'ssh-rsa')
-            self.assertEqual(user.sshpubkeys[0].pubkey, u'abc')
-            self.assertEqual(user.sshpubkeys[0].ident, u'dummypassword@example.invalid')
+            self.assertEqual(user.sshpubkeys[0].keytype, 'ssh-rsa')
+            self.assertEqual(user.sshpubkeys[0].pubkey, 'abc')
+            self.assertEqual(user.sshpubkeys[0].ident, 'dummypassword@example.invalid')
 
     def test_add_ecdsa_ssh_public_key(self):
         # ecdsa-sha2-nistp521 is longer than the old 16-char keytype column,
@@ -350,8 +350,8 @@ class UserHTTPTest(DatabaseTestCase):
         with session.begin():
             session.expire_all()
             self.assertEqual(len(user.sshpubkeys), 1)
-            self.assertEqual(user.sshpubkeys[0].keytype, u'ecdsa-sha2-nistp521')
-            self.assertEqual(user.sshpubkeys[0].ident, u'frodo@theshire.co.nz')
+            self.assertEqual(user.sshpubkeys[0].keytype, 'ecdsa-sha2-nistp521')
+            self.assertEqual(user.sshpubkeys[0].ident, 'frodo@theshire.co.nz')
 
     def test_add_ssh_public_key_with_long_comment(self):
         # longer than the old 63-char ident column
@@ -359,10 +359,10 @@ class UserHTTPTest(DatabaseTestCase):
             user = data_setup.create_user()
         s = requests.Session()
         requests_login(s)
-        ident = u'this is a very long comment which exceeds the old sixty-three character column limit'
+        ident = 'this is a very long comment which exceeds the old sixty-three character column limit'
         response = s.post(get_server_base() + 'users/%s/ssh-public-keys/' % user.user_name,
                           headers={'Content-Type': 'text/plain'},
-                          data=u'ssh-rsa abc %s' % ident)
+                          data='ssh-rsa abc %s' % ident)
         response.raise_for_status()
         with session.begin():
             session.expire_all()
@@ -383,7 +383,7 @@ class UserHTTPTest(DatabaseTestCase):
         response.raise_for_status()
         with session.begin():
             session.expire_all()
-            self.assertEqual(user.sshpubkeys[-1].ident, u'me@example.com')
+            self.assertEqual(user.sshpubkeys[-1].ident, 'me@example.com')
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=830475
     def test_multiple_ssh_keys_not_accepted(self):
@@ -398,7 +398,7 @@ class UserHTTPTest(DatabaseTestCase):
     def test_duplicate_ssh_key_not_accepted(self):
         with session.begin():
             user = data_setup.create_user()
-            user.sshpubkeys.append(SSHPubKey(u'ssh-rsa', u'uniquekey', u'domain@example.com'))
+            user.sshpubkeys.append(SSHPubKey('ssh-rsa', 'uniquekey', 'domain@example.com'))
         response = self.post_ssh_public_key(user, 'ssh-rsa uniquekey different_domain@xample.com')
         self.assertEqual(response.status_code, 400)
         self.assertEqual(response.text, 'Duplicate SSH public key')
@@ -430,8 +430,8 @@ class UserHTTPTest(DatabaseTestCase):
     def test_delete_ssh_public_key(self):
         with session.begin():
             user = data_setup.create_user()
-            user.sshpubkeys.append(SSHPubKey(keytype=u'ssh-rsa',
-                                             pubkey=u'abc', ident=u'asdf@example.invalid'))
+            user.sshpubkeys.append(SSHPubKey(keytype='ssh-rsa',
+                                             pubkey='abc', ident='asdf@example.invalid'))
         s = requests.Session()
         requests_login(s)
         response = s.delete(get_server_base() + 'users/%s/ssh-public-keys/%s'
@@ -460,7 +460,7 @@ class UserHTTPTest(DatabaseTestCase):
         s = requests.Session()
         requests_login(s)
         response = post_json(get_server_base() + 'users/%s/submission-delegates/' % user.user_name,
-                             session=s, data={'user_name': u'randuseriosgfsy89238'})
+                             session=s, data={'user_name': 'randuseriosgfsy89238'})
         self.assertEqual(response.status_code, 400)
         self.assertEqual(response.text,
                          'Submission delegate randuseriosgfsy89238 does not exist')
@@ -483,7 +483,7 @@ class UserHTTPTest(DatabaseTestCase):
         with session.begin():
             user = data_setup.create_user()
             other_user = data_setup.create_user()
-            user.add_submission_delegate(other_user, service=u'testdata')
+            user.add_submission_delegate(other_user, service='testdata')
         s = requests.Session()
         requests_login(s)
         response = s.delete(get_server_base() + 'users/%s/submission-delegates/' % user.user_name,
@@ -527,7 +527,7 @@ class UserHTTPTest(DatabaseTestCase):
             loaned_system = data_setup.create_system()
             loaned_system.loaned = user
             reserved_system = data_setup.create_system(status=SystemStatus.manual)
-            reserved_system.reserve_manually(service=u'testdata', user=user)
+            reserved_system.reserve_manually(service='testdata', user=user)
             reserved_system.custom_access_policy.add_rule(
                 SystemPermission.reserve, user=user)
             owned_pool = data_setup.create_system_pool(owning_user=user)
@@ -553,28 +553,28 @@ class UserHTTPTest(DatabaseTestCase):
             self.assertEqual([],
                              [rule for rule in reserved_system.custom_access_policy.rules
                               if rule.user == user])
-            self.assertEqual(reserved_system.activity[0].field_name, u'Access Policy Rule')
-            self.assertEqual(reserved_system.activity[0].action, u'Removed')
+            self.assertEqual(reserved_system.activity[0].field_name, 'Access Policy Rule')
+            self.assertEqual(reserved_system.activity[0].action, 'Removed')
             self.assertEqual(reserved_system.activity[0].old_value,
-                             u'User:%s:reserve' % user.user_name)
+                             'User:%s:reserve' % user.user_name)
             # systems owned by the user should be transferred to the caller
             self.assertEqual(owned_system.owner.user_name, data_setup.ADMIN_USER)
-            self.assertEqual(owned_system.activity[0].field_name, u'Owner')
-            self.assertEqual(owned_system.activity[0].action, u'Changed')
+            self.assertEqual(owned_system.activity[0].field_name, 'Owner')
+            self.assertEqual(owned_system.activity[0].action, 'Changed')
             self.assertEqual(owned_system.activity[0].old_value, user.user_name)
             self.assertEqual(owned_system.activity[0].new_value, data_setup.ADMIN_USER)
             # pools owned by the user should be transferred to the caller
             self.assertEqual(owned_pool.owner.user_name, data_setup.ADMIN_USER)
-            self.assertEqual(owned_pool.activity[0].field_name, u'Owner')
-            self.assertEqual(owned_pool.activity[0].action, u'Changed')
+            self.assertEqual(owned_pool.activity[0].field_name, 'Owner')
+            self.assertEqual(owned_pool.activity[0].action, 'Changed')
             self.assertEqual(owned_pool.activity[0].old_value, user.user_name)
             self.assertEqual(owned_pool.activity[0].new_value, data_setup.ADMIN_USER)
             # group membership/ownership should be removed
             self.assertNotIn(group, user.groups)
             self.assertNotIn(user, group.users)
             self.assertFalse(group.has_owner(user))
-            self.assertEqual(group.activity[-1].field_name, u'User')
-            self.assertEqual(group.activity[-1].action, u'Removed')
+            self.assertEqual(group.activity[-1].field_name, 'User')
+            self.assertEqual(group.activity[-1].action, 'Removed')
             self.assertEqual(group.activity[-1].old_value, user.user_name)
 
     def test_user_resource_counts_are_accurate_when_removing(self):
@@ -635,7 +635,7 @@ class UserHTTPTest(DatabaseTestCase):
         s = requests.Session()
         requests_login(s)
         response = put_json(get_server_base() + 'users/%s/keystone-trust' % user.user_name,
-                            session=s, data={'openstack_username': u'dummyuser'})
+                            session=s, data={'openstack_username': 'dummyuser'})
         self.assertEqual(response.status_code, 400)
         self.assertIn('OpenStack Integration is not enabled', response.text)
 

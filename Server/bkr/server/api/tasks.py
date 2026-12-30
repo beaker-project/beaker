@@ -84,19 +84,19 @@ def upload_task():
     """Add the task from the uploaded RPM, or update it if it is in the library already."""
     upload = request.files.get('task_rpm')
     if not upload or not upload.filename:
-        raise BadRequest400(u'No task RPM specified')
+        raise BadRequest400('No task RPM specified')
     filename = upload.filename
     if '/' in filename:
-        raise BadRequest400(u'Task RPM name must not contain slashes')
+        raise BadRequest400('Task RPM name must not contain slashes')
     if len(filename) > 255:
-        raise BadRequest400(u'Task RPM name should be <= 255 characters')
+        raise BadRequest400('Task RPM name should be <= 255 characters')
     if os.path.exists(Task.get_rpm_path(filename)):
-        raise Conflict409(u'Failed to import because we already have %s' % filename)
+        raise Conflict409('Failed to import because we already have %s' % filename)
     try:
         task = Task.update_task(filename, lambda f: siphon(upload.stream, f))
     except (BX, ValueError, rpm.error, ParserError, ParserWarning) as e:
         log.exception('Failed to import %s', filename)
-        raise BadRequest400(u'Failed to import task: %s' % e)
+        raise BadRequest400('Failed to import task: %s' % e)
     response = jsonify(task.to_dict())
     response.status_code = 201
     response.headers.add('Location', absolute_url('/tasks/%s' % task.id))
@@ -107,7 +107,7 @@ def _get_task(task_id):
     try:
         return Task.by_id(task_id)
     except DatabaseLookupError:
-        raise NotFound404(u'No such task with ID: %s' % task_id)
+        raise NotFound404('No such task with ID: %s' % task_id)
 
 
 @app.route('/tasks/<int:task_id>', methods=['GET'])
@@ -161,7 +161,7 @@ def get_executed_tasks():
 @app.route('/tasks//<path:name>', methods=['GET'])
 def get_task_by_name(name):
     try:
-        task = Task.by_name(u'/' + name.strip('/'))
+        task = Task.by_name('/' + name.strip('/'))
     except DatabaseLookupError as e:
         raise NotFound404(str(e))
     return redirect(absolute_url('/tasks/%s' % task.id))

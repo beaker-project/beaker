@@ -21,7 +21,7 @@ class GroupsGridTest(WebDriverTestCase):
         with session.begin():
             group = data_setup.create_group()
             other_group = data_setup.create_group(
-                    group_name=data_setup.unique_name(u'aardvark%s'))
+                    group_name=data_setup.unique_name('aardvark%s'))
         b = self.browser
         b.get(get_server_base() + 'groups/')
         b.find_element_by_class_name('search-query').send_keys(
@@ -32,11 +32,11 @@ class GroupsGridTest(WebDriverTestCase):
     def test_can_search_normal_groups_by_member_username(self):
         with session.begin():
             group = data_setup.create_group(
-                    group_name=data_setup.unique_name(u'aardvark%s'))
+                    group_name=data_setup.unique_name('aardvark%s'))
             member = data_setup.create_user()
             group.add_member(member)
             other_group = data_setup.create_group(
-                    group_name=data_setup.unique_name(u'aardvark%s'))
+                    group_name=data_setup.unique_name('aardvark%s'))
         b = self.browser
         b.get(get_server_base() + 'groups/')
         b.find_element_by_class_name('search-query').send_keys(
@@ -53,7 +53,7 @@ class GroupsGridTest(WebDriverTestCase):
             # to prove we really are filtering by ownership, not just 
             # membership.
             other_group = data_setup.create_group(
-                    group_name=data_setup.unique_name(u'aardvark%s'))
+                    group_name=data_setup.unique_name('aardvark%s'))
             other_group.add_member(owner, is_owner=False)
         b = self.browser
         b.get(get_server_base() + 'groups/')
@@ -67,9 +67,9 @@ class GroupsGridTest(WebDriverTestCase):
         with session.begin():
             member = data_setup.create_user()
             group = data_setup.create_group(
-                    group_name=data_setup.unique_name(u'aardvark%s'))
+                    group_name=data_setup.unique_name('aardvark%s'))
             inverted_group = data_setup.create_group(
-               group_name=data_setup.unique_name(u'aardvark%s'),
+               group_name=data_setup.unique_name('aardvark%s'),
                membership_type=GroupMembershipType.inverted)
         b = self.browser
         b.get(get_server_base() + 'groups/')
@@ -80,7 +80,7 @@ class GroupsGridTest(WebDriverTestCase):
                 absent=[group])
 
     def test_group_link_escapes_uri_characters(self):
-        bad_group_name = u'!@#$%^&*()_+{}|:><?'
+        bad_group_name = '!@#$%^&*()_+{}|:><?'
         with session.begin():
             group = data_setup.create_group(group_name=bad_group_name)
         b = self.browser
@@ -95,7 +95,7 @@ class GroupCreationTest(WebDriverTestCase):
 
     def setUp(self):
         with session.begin():
-            self.owner = data_setup.create_user(password=u'owner')
+            self.owner = data_setup.create_user(password='owner')
         self.browser = self.get_browser()
 
     def test_create_new_group(self):

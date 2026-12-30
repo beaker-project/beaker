@@ -20,13 +20,13 @@ class SystemNoteHTTPTest(DatabaseTestCase):
 
     def setUp(self):
         with session.begin():
-            self.owner = data_setup.create_user(password=u'owner')
+            self.owner = data_setup.create_user(password='owner')
             self.system = data_setup.create_system(owner=self.owner)
 
     def test_add_note(self):
         note_text = 'sometimes it breaks'
         s = requests.Session()
-        requests_login(s, user=self.owner.user_name, password=u'owner')
+        requests_login(s, user=self.owner.user_name, password='owner')
         response = post_json(get_server_base() + 'systems/%s/notes/' % self.system.fqdn,
                 session=s, data={'text': note_text})
         response.raise_for_status()
@@ -40,7 +40,7 @@ class SystemNoteHTTPTest(DatabaseTestCase):
 
     def test_empty_notes_are_rejected(self):
         s = requests.Session()
-        requests_login(s, user=self.owner.user_name, password=u'owner')
+        requests_login(s, user=self.owner.user_name, password='owner')
         response = post_json(get_server_base() + 'systems/%s/notes/' % self.system.fqdn,
                 session=s, data={'text': ''})
         self.assertEqual(response.status_code, 400)
@@ -48,7 +48,7 @@ class SystemNoteHTTPTest(DatabaseTestCase):
 
     def test_get_note(self):
         with session.begin():
-            note_text = u'sometimes it works'
+            note_text = 'sometimes it works'
             self.system.notes.append(Note(text=note_text, user=self.owner))
             session.flush()
             note_id = self.system.notes[0].id
@@ -64,12 +64,12 @@ class SystemNoteHTTPTest(DatabaseTestCase):
         # which hides them by default in the UI. "Obsoleted" would be a better
         # word but "deleted" is what we have.
         with session.begin():
-            note_text = u'some obsolete info'
+            note_text = 'some obsolete info'
             self.system.notes.append(Note(text=note_text, user=self.owner))
             session.flush()
             note_id = self.system.notes[0].id
         s = requests.Session()
-        requests_login(s, user=self.owner.user_name, password=u'owner')
+        requests_login(s, user=self.owner.user_name, password='owner')
         response = patch_json(get_server_base() + 'systems/%s/notes/%s'
                 % (self.system.fqdn, note_id), session=s, data={'deleted': 'now'})
         response.raise_for_status()
@@ -90,42 +90,42 @@ class SystemNoteHTTPTest(DatabaseTestCase):
             self.system.custom_access_policy.add_rule(
                     permission=SystemPermission.edit_system, user=user)
         s = requests.Session()
-        requests_login(s, user=user.user_name, password=u'password')
+        requests_login(s, user=user.user_name, password='password')
         response = post_json(get_server_base() + 'systems/%s/notes/' % self.system.fqdn,
                 session=s, data={'text': 'asdf'})
         response.raise_for_status()
 
     def test_user_with_edit_permission_can_delete_note(self):
         with session.begin():
-            self.system.notes.append(Note(text=u'asdf', user=self.owner))
+            self.system.notes.append(Note(text='asdf', user=self.owner))
             session.flush()
             note_id = self.system.notes[0].id
             user = data_setup.create_user(password='password')
             self.system.custom_access_policy.add_rule(
                     permission=SystemPermission.edit_system, user=user)
         s = requests.Session()
-        requests_login(s, user=user.user_name, password=u'password')
+        requests_login(s, user=user.user_name, password='password')
         response = patch_json(get_server_base() + 'systems/%s/notes/%s'
                 % (self.system.fqdn, note_id), session=s, data={'deleted': 'now'})
         response.raise_for_status()
 
     def test_unprivileged_user_cannot_add_note(self):
         with session.begin():
-            unprivileged = data_setup.create_user(password=u'password')
+            unprivileged = data_setup.create_user(password='password')
         s = requests.Session()
-        requests_login(s, user=unprivileged.user_name, password=u'password')
+        requests_login(s, user=unprivileged.user_name, password='password')
         response = post_json(get_server_base() + 'systems/%s/notes/' % self.system.fqdn,
                 session=s, data={'text': 'asdf'})
         self.assertEqual(response.status_code, 403)
 
     def test_unprivileged_user_cannot_delete_note(self):
         with session.begin():
-            self.system.notes.append(Note(text=u'asdf', user=self.owner))
+            self.system.notes.append(Note(text='asdf', user=self.owner))
             session.flush()
             note_id = self.system.notes[0].id
-            unprivileged = data_setup.create_user(password=u'password')
+            unprivileged = data_setup.create_user(password='password')
         s = requests.Session()
-        requests_login(s, user=unprivileged.user_name, password=u'password')
+        requests_login(s, user=unprivileged.user_name, password='password')
         response = patch_json(get_server_base() + 'systems/%s/notes/%s'
                 % (self.system.fqdn, note_id), session=s, data={'deleted': 'now'})
         self.assertEqual(response.status_code, 403)
@@ -137,7 +137,7 @@ class SystemNoteHTTPTest(DatabaseTestCase):
 
     def test_anonymous_cannot_delete_note(self):
         with session.begin():
-            self.system.notes.append(Note(text=u'asdf', user=self.owner))
+            self.system.notes.append(Note(text='asdf', user=self.owner))
             session.flush()
             note_id = self.system.notes[0].id
         response = patch_json(get_server_base() + 'systems/%s/notes/%s'

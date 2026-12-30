@@ -25,9 +25,9 @@ class TestBeakerd(DatabaseTestCase):
         cls.distro_tree2 = data_setup.create_distro_tree()
         session.flush()
         cls.distro_tree1.lab_controller_assocs = [LabControllerDistroTree(
-                lab_controller=lab2, url=u'http://notimportant')]
+                lab_controller=lab2, url='http://notimportant')]
         cls.distro_tree2.lab_controller_assocs = [LabControllerDistroTree(
-                lab_controller=lab1, url=u'http://notimportant')]
+                lab_controller=lab1, url='http://notimportant')]
 
         # Create a user
         user = data_setup.create_user()

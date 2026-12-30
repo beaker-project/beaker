@@ -54,7 +54,7 @@ class GroupActivity(Activity):
             nullable=False, index=True)
     object_id = synonym('group_id')
     object = relationship('Group', back_populates='activity')
-    __mapper_args__ = {'polymorphic_identity': u'group_activity'}
+    __mapper_args__ = {'polymorphic_identity': 'group_activity'}
 
     def object_name(self):
         return "Group: %s" % self.object.display_name
@@ -72,7 +72,7 @@ class UserActivity(Activity):
     object_id = Column('user_id', Integer, ForeignKey('tg_user.user_id'), nullable=False)
     object = relationship('User', back_populates='user_activity',
             primaryjoin='UserActivity.object_id == User.user_id')
-    __mapper_args__ = {'polymorphic_identity': u'user_activity'}
+    __mapper_args__ = {'polymorphic_identity': 'user_activity'}
 
     def object_name(self):
         return "User: %s" % self.object.display_name
@@ -227,20 +227,20 @@ class User(DeclarativeMappedObject, ActivityMixin):
 
     # XXX I would rather do this as a setter on 'submission_delegates'
     # but don't think I can with non declarative
-    def add_submission_delegate(self, delegate, service=u'WEBUI'):
+    def add_submission_delegate(self, delegate, service='WEBUI'):
         if delegate.is_delegate_for(self):
             raise NoChangeException('%s is already a'
                 ' submission delegate for %s' % (delegate, self))
         else:
             self.submission_delegates.append(delegate)
             self.record_activity(user=self, service=service,
-                field=u'Submission delegate', action=u'Added', old=None,
+                field='Submission delegate', action='Added', old=None,
                 new=delegate.user_name)
 
-    def remove_submission_delegate(self, delegate, service=u'WEBUI'):
+    def remove_submission_delegate(self, delegate, service='WEBUI'):
         self.submission_delegates.remove(delegate)
         self.record_activity(user=self, service=service,
-            field=u'Submission delegate', action=u'Removed',
+            field='Submission delegate', action='Removed',
             old=delegate.user_name, new=None)
 
     def is_delegate_for(self, user):
@@ -251,7 +251,7 @@ class User(DeclarativeMappedObject, ActivityMixin):
     @property
     def href(self):
         """Returns a relative URL for this user's page."""
-        return (u'/users/%s' % urllib.parse.quote(self.user_name.encode('utf8')))
+        return ('/users/%s' % urllib.parse.quote(self.user_name.encode('utf8')))
 
     @classmethod
     def by_id(cls, user_id):
@@ -461,7 +461,7 @@ class User(DeclarativeMappedObject, ActivityMixin):
         if self._root_password:
             return self._root_password
         else:
-            pw = ConfigItem.by_name(u'root_password').current_value()
+            pw = ConfigItem.by_name('root_password').current_value()
             if pw:
                 salt = ''.join(random.choice(string.digits + string.ascii_letters)
                                 for i in range(8))
@@ -473,7 +473,7 @@ class User(DeclarativeMappedObject, ActivityMixin):
     def rootpw_expiry(self):
         if not self._root_password:
             return
-        validity = ConfigItem.by_name(u'root_password_validity').current_value()
+        validity = ConfigItem.by_name('root_password_validity').current_value()
         if validity:
             return self.rootpw_changed + timedelta(days=validity)
 
@@ -488,7 +488,7 @@ class User(DeclarativeMappedObject, ActivityMixin):
         return self.user_name
 
     def is_admin(self):
-        return u'admin' in [group.group_name for group in self.groups]
+        return 'admin' in [group.group_name for group in self.groups]
 
     @hybrid_method
     def in_group(self, check_groups):
@@ -710,13 +710,13 @@ class Group(DeclarativeMappedObject, ActivityMixin):
 
     def is_protected_group(self):
         """Some group names are predefined by Beaker and cannot be modified"""
-        return self.group_name in (u'admin', u'lab_controller')
+        return self.group_name in ('admin', 'lab_controller')
 
     def set_root_password(self, user, service, password):
         if self.root_password != password:
             self.root_password = password
             self.record_activity(user=user, service=service,
-                field=u'Root Password', old='*****', new='*****')
+                field='Root Password', old='*****', new='*****')
 
     def set_name(self, user, service, group_name):
         """
@@ -725,11 +725,11 @@ class Group(DeclarativeMappedObject, ActivityMixin):
         old_group_name = self.group_name
         if group_name != old_group_name:
             if self.is_protected_group():
-                raise BX(u'Cannot rename protected group %r as %r'
+                raise BX('Cannot rename protected group %r as %r'
                                               % (old_group_name, group_name))
             self.group_name = group_name
             self.record_activity(user=user, service=service,
-                                 field=u'Name',
+                                 field='Name',
                                  old=old_group_name, new=group_name)
 
     def set_display_name(self, user, service, display_name):
@@ -740,7 +740,7 @@ class Group(DeclarativeMappedObject, ActivityMixin):
         if display_name != old_display_name:
             self.display_name = display_name
             self.record_activity(user=user, service=service,
-                                 field=u'Display Name',
+                                 field='Display Name',
                                  old=old_display_name, new=display_name)
 
     def set_description(self, user, service, description):
@@ -751,7 +751,7 @@ class Group(DeclarativeMappedObject, ActivityMixin):
         if description != old_description:
             self.description = description
             self.record_activity(user=user, service=service,
-                                 field=u'Description',
+                                 field='Description',
                                  old=old_description, new=description)
 
     def can_modify_membership(self, user):
@@ -759,56 +759,56 @@ class Group(DeclarativeMappedObject, ActivityMixin):
 
     can_modify_ownership = can_modify_membership
 
-    def add_member(self, user, is_owner=False, service=u'HTTP', agent=None):
+    def add_member(self, user, is_owner=False, service='HTTP', agent=None):
         self.user_group_assocs.append(UserGroup(user=user, is_owner=is_owner))
         self.record_activity(user=agent, service=service,
-                             action=u'Added', field=u'User', old=None,
+                             action='Added', field='User', old=None,
                              new=str(user))
         if is_owner:
             self.record_activity(user=agent, service=service,
-                                 action=u'Added', field=u'Owner', old=None,
+                                 action='Added', field='Owner', old=None,
                                  new=str(user))
 
-    def remove_member(self, user, service=u'HTTP', agent=None):
+    def remove_member(self, user, service='HTTP', agent=None):
         assoc, = [a for a in self.user_group_assocs if a.user == user]
         self.user_group_assocs.remove(assoc)
         self.record_activity(user=agent, service=service,
-                             action=u'Removed', field=u'User', old=str(user),
+                             action='Removed', field='User', old=str(user),
                              new=None)
 
-    def grant_ownership(self, user, service=u'HTTP', agent=None):
+    def grant_ownership(self, user, service='HTTP', agent=None):
         if any(assc.user == user for assc in self.user_group_assocs):
             assoc, = [a for a in self.user_group_assocs if a.user == user]
             assoc.is_owner = True
             self.record_activity(user=agent, service=service,
-                                 action=u'Added', field=u'Owner', old=None,
+                                 action='Added', field='Owner', old=None,
                                  new=str(user))
         else:
             self.add_member(user, is_owner=True, service=service, agent=agent)
 
-    def revoke_ownership(self, user, service=u'HTTP', agent=None):
+    def revoke_ownership(self, user, service='HTTP', agent=None):
         assoc, = [a for a in self.user_group_assocs if a.user == user]
         assoc.is_owner = False
-        self.record_activity(user=agent, service=service, field=u'Owner',
+        self.record_activity(user=agent, service=service, field='Owner',
                              action='Removed', old=user.user_name, new=None)
 
-    def exclude_user(self, user, service=u'HTTP', agent=None):
+    def exclude_user(self, user, service='HTTP', agent=None):
         if not self.membership_type == GroupMembershipType.inverted:
             raise RuntimeError('Cannot exclude users from normal groups')
         if self.has_owner(user):
             self.revoke_ownership(user)
         self.excluded_user_group_assocs.append(ExcludedUserGroup(user=user))
-        self.record_activity(user=agent, service=service, field=u'User',
-                             action=u'Excluded', old=None, new=str(user))
+        self.record_activity(user=agent, service=service, field='User',
+                             action='Excluded', old=None, new=str(user))
 
-    def readd_user(self, user, service=u'HTTP', agent=None):
+    def readd_user(self, user, service='HTTP', agent=None):
         if not self.membership_type == GroupMembershipType.inverted:
             raise RuntimeError('Cannot re-add users to normal groups')
         assoc, = [euga for euga in self.excluded_user_group_assocs
                 if euga.user == user]
         self.excluded_user_group_assocs.remove(assoc)
         self.record_activity(user=agent, service=service,
-                             action=u'Re-added', field=u'User',
+                             action='Re-added', field='User',
                              old=str(user), new=None)
 
     def refresh_ldap_members(self, ldapcon=None):
@@ -824,10 +824,10 @@ class Group(DeclarativeMappedObject, ActivityMixin):
         removed_members = existing.difference(refreshed)
         for user in removed_members:
             log.debug('Removing %r from %r', user, self)
-            self.remove_member(user, service=u'LDAP')
+            self.remove_member(user, service='LDAP')
         for user in added_members:
             log.debug('Adding %r to %r', user, self)
-            self.add_member(user, service=u'LDAP')
+            self.add_member(user, service='LDAP')
 
     def _ldap_members(self, ldapcon):
         # Supports only RFC2307 style, with group members listed by username in

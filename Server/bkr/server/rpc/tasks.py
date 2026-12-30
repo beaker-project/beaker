@@ -149,7 +149,7 @@ class Tasks(object):
         if len(task_rpm_name) > 255:
             raise BX("Task RPM name should be <= 255 characters")
         if os.path.exists("%s" % rpm_path):
-            raise BX(u'Cannot import duplicate task %s' % task_rpm_name)
+            raise BX('Cannot import duplicate task %s' % task_rpm_name)
 
         def write_data(f):
             f.write(task_rpm_data.data)

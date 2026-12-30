@@ -15,7 +15,7 @@ class LabControllerModifyTest(ClientTestCase):
         with session.begin():
             lc = data_setup.create_labcontroller()
             data_setup.create_labcontroller()
-        new_fqdn = data_setup.unique_name(u'lab%s.testdata.invalid')
+        new_fqdn = data_setup.unique_name('lab%s.testdata.invalid')
         run_client(['bkr', 'labcontroller-modify',
                     '--fqdn', new_fqdn,
                     lc.fqdn])
@@ -27,7 +27,7 @@ class LabControllerModifyTest(ClientTestCase):
         with session.begin():
             lc = data_setup.create_labcontroller()
             another_lc = data_setup.create_labcontroller()
-        data_setup.unique_name(u'lab%s.testdata.invalid')
+        data_setup.unique_name('lab%s.testdata.invalid')
         try:
             run_client(['bkr', 'labcontroller-modify',
                         '--fqdn', another_lc.fqdn,
@@ -52,22 +52,22 @@ class LabControllerModifyTest(ClientTestCase):
         with session.begin():
             lc = data_setup.create_labcontroller()
         run_client(['bkr', 'labcontroller-modify',
-                    '--password', u'newpassword',
+                    '--password', 'newpassword',
                     lc.fqdn])
         with session.begin():
             session.expire_all()
-            self.assertTrue(lc.user.check_password(u'newpassword'))
+            self.assertTrue(lc.user.check_password('newpassword'))
 
     def test_change_email_address(self):
         with session.begin():
             lc = data_setup.create_labcontroller()
             user = data_setup.create_user()
         run_client(['bkr', 'labcontroller-modify',
-                    '--email', u'newaddress@beaker-project.com',
+                    '--email', 'newaddress@beaker-project.com',
                     lc.fqdn])
         with session.begin():
             session.expire_all()
-            self.assertEqual(lc.user.email_address, u'newaddress@beaker-project.com')
+            self.assertEqual(lc.user.email_address, 'newaddress@beaker-project.com')
 
     def test_enable_the_lab_controller(self):
         with session.begin():
@@ -94,7 +94,7 @@ class LabControllerModifyTest(ClientTestCase):
 
     def test_create_the_lab_controller_if_it_does_not_exist(self):
         with session.begin():
-            fqdn = data_setup.unique_name(u'lc%s.com')
+            fqdn = data_setup.unique_name('lc%s.com')
             user = data_setup.create_user()
         run_client(['bkr', 'labcontroller-modify',
                     '--user', user.user_name,

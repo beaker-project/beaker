@@ -63,9 +63,9 @@ def _create_key_value(key, value):
     return Key_Value_Int(key, number)
 
 
-def _record_change(system, action, old=u'', new=u''):
-    system.record_activity(user=identity.current.user, service=u'HTTP', action=action,
-                           field=u'Key/Value', old=old, new=new)
+def _record_change(system, action, old='', new=''):
+    system.record_activity(user=identity.current.user, service='HTTP', action=action,
+                           field='Key/Value', old=old, new=new)
     system.date_modified = datetime.utcnow()
 
 
@@ -88,7 +88,7 @@ def add_system_key_value(fqdn):
         system.key_values_int.append(key_value)
     else:
         system.key_values_string.append(key_value)
-    _record_change(system, u'Added', new=u'%s/%s' % (key.key_name, key_value.key_value))
+    _record_change(system, 'Added', new='%s/%s' % (key.key_name, key_value.key_value))
     session.flush()
     response = jsonify(_serialize_key_value(key_value))
     response.status_code = 201
@@ -102,7 +102,7 @@ def delete_system_key_value(fqdn, id):
     for key_values in (system.key_values_int, system.key_values_string):
         for key_value in key_values:
             if _key_value_id(key_value) == id:
-                _record_change(system, u'Removed', old=u'%s/%s' % (
+                _record_change(system, 'Removed', old='%s/%s' % (
                     key_value.key.key_name, key_value.key_value))
                 key_values.remove(key_value)
                 return '', 204

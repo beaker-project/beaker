@@ -20,11 +20,11 @@ class SystemCommandsHTTPTest(DatabaseTestCase):
 
     def setUp(self):
         with session.begin():
-            self.owner = data_setup.create_user(password=u'owner')
+            self.owner = data_setup.create_user(password='owner')
             self.system = data_setup.create_system(owner=self.owner, shared=True,
                     lab_controller=data_setup.create_labcontroller())
             data_setup.configure_system_power(self.system)
-            self.unprivileged = data_setup.create_user(password=u'unprivileged')
+            self.unprivileged = data_setup.create_user(password='unprivileged')
             data_setup.create_running_job(system=self.system)
 
     def check_cannot_run_command(self, action, user, password, system, error_message):
@@ -71,13 +71,13 @@ class SystemCommandsHTTPTest(DatabaseTestCase):
     def test_can_filter_commands_by_start_time(self):
         with session.begin():
             self.system.command_queue.extend([
-                Command(action=u'interrupt', service=u'testdata',
+                Command(action='interrupt', service='testdata',
                     status=CommandStatus.queued),
-                Command(action=u'off', service=u'testdata',
+                Command(action='off', service='testdata',
                     status=CommandStatus.completed,
                     start_time=datetime.datetime(2016, 9, 7, 0, 0, 1),
                     finish_time=datetime.datetime(2016, 9, 7, 0, 0, 2)),
-                Command(action=u'on', service=u'testdata',
+                Command(action='on', service='testdata',
                     status=CommandStatus.completed,
                     start_time=datetime.datetime(2016, 9, 6, 0, 0, 1),
                     finish_time=datetime.datetime(2016, 9, 6, 0, 0, 2)),
@@ -87,14 +87,14 @@ class SystemCommandsHTTPTest(DatabaseTestCase):
     def test_can_filter_commands_by_finish_time(self):
         with session.begin():
             self.system.command_queue.extend([
-                Command(action=u'interrupt', service=u'testdata',
+                Command(action='interrupt', service='testdata',
                     status=CommandStatus.running,
                     start_time=datetime.datetime(2015, 12, 7, 0, 0, 0)),
-                Command(action=u'off', service=u'testdata',
+                Command(action='off', service='testdata',
                     status=CommandStatus.completed,
                     start_time=datetime.datetime(2015, 12, 6, 0, 0, 2),
                     finish_time=datetime.datetime(2015, 12, 7, 0, 0, 0)),
-                Command(action=u'on', service=u'testdata',
+                Command(action='on', service='testdata',
                     status=CommandStatus.completed,
                     start_time=datetime.datetime(2015, 12, 6, 0, 0, 1),
                     finish_time=datetime.datetime(2015, 12, 6, 0, 0, 2)),

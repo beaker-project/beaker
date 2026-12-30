@@ -70,7 +70,7 @@ class Distros(object):
 
     @expose
     @identity.require(identity.has_permission('distro_expire'))
-    def expire(self, name, service=u'XMLRPC'):
+    def expire(self, name, service='XMLRPC'):
         distro = Distro.by_name(name)
         distro.expire(service)
 
@@ -170,7 +170,7 @@ class Distros(object):
             if osversion != distro.osversion:
                 edited.append('%s' % distro.name)
                 distro.activity.append(DistroActivity(user=identity.current.user,
-                        service=u'XMLRPC', field_name=u'osversion', action=u'Changed',
+                        service='XMLRPC', field_name='osversion', action='Changed',
                         old_value=str(distro.osversion),
                         new_value=str(osversion)))
                 distro.osversion = osversion
@@ -198,8 +198,8 @@ class Distros(object):
             if tag not in distro.tags:
                 added.append('%s' % distro.name)
                 distro.activity.append(DistroActivity(
-                        user=identity.current.user, service=u'XMLRPC',
-                        action=u'Added', field_name=u'Tag',
+                        user=identity.current.user, service='XMLRPC',
+                        action='Added', field_name='Tag',
                         old_value=None, new_value=tag))
                 distro.tags.append(tag)
         return added
@@ -216,8 +216,8 @@ class Distros(object):
             if tag in distro.tags:
                 removed.append('%s' % distro.name)
                 distro.activity.append(DistroActivity(
-                        user=identity.current.user, service=u'XMLRPC',
-                        action=u'Removed', field_name=u'Tag',
+                        user=identity.current.user, service='XMLRPC',
+                        action='Removed', field_name='Tag',
                         old_value=tag, new_value=None))
                 distro.tags.remove(tag)
         return removed

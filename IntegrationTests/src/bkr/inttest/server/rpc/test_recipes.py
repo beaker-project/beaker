@@ -16,9 +16,9 @@ class RecipesXmlRpcTest(XmlRpcTestCase):
     def setUp(self):
         with session.begin():
             self.lc = data_setup.create_labcontroller()
-            self.lc.user.password = u'logmein'
+            self.lc.user.password = 'logmein'
         self.server = self.get_server()
-        self.server.auth.login_password(self.lc.user.user_name, u'logmein')
+        self.server.auth.login_password(self.lc.user.user_name, 'logmein')
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=817518
     def test_by_log_server_only_returns_completed_recipesets(self):
@@ -126,11 +126,11 @@ class RecipesXmlRpcTest(XmlRpcTestCase):
         with session.begin():
             system = data_setup.create_system(lab_controller=self.lc)
             recipe = data_setup.create_recipe()
-            recipe.logs.append(LogRecipe(filename=u'test.log'))
+            recipe.logs.append(LogRecipe(filename='test.log'))
             data_setup.create_job_for_recipes([recipe])
         logs = self.server.recipes.files(recipe.id)
         self.assertEqual(len(logs), 1)
-        self.assertEqual(logs[0]['filename'], u'test.log')
+        self.assertEqual(logs[0]['filename'], 'test.log')
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=963492
     def test_duplicate_logs_are_filtered_out(self):
@@ -141,9 +141,9 @@ class RecipesXmlRpcTest(XmlRpcTestCase):
             job = data_setup.create_running_job()
             recipe = job.recipesets[0].recipes[0]
             recipe.logs.extend([
-                LogRecipe(path=u'/', filename=u'imadupe.log'),
-                LogRecipe(path=u'/', filename=u'imadupe.log'),
+                LogRecipe(path='/', filename='imadupe.log'),
+                LogRecipe(path='/', filename='imadupe.log'),
             ])
         logs = self.server.recipes.files(recipe.id)
         self.assertEqual(len(logs), 1)
-        self.assertEqual(logs[0]['filename'], u'imadupe.log')
+        self.assertEqual(logs[0]['filename'], 'imadupe.log')

@@ -24,15 +24,15 @@ class SystemAccessPolicyWebUITest(WebDriverTestCase):
             # create an assortment of different rules
             p = self.system.custom_access_policy
             p.add_rule(permission=SystemPermission.edit_system,
-                    group=data_setup.create_group(group_name=u'detectives'))
+                    group=data_setup.create_group(group_name='detectives'))
             p.add_rule(permission=SystemPermission.loan_self,
-                    group=data_setup.create_group(group_name=u'sidekicks'))
+                    group=data_setup.create_group(group_name='sidekicks'))
             p.add_rule(permission=SystemPermission.loan_self,
-                    group=data_setup.create_group(group_name=u'test?123#123'))
+                    group=data_setup.create_group(group_name='test?123#123'))
             p.add_rule(permission=SystemPermission.control_system,
-                    user=data_setup.create_user(user_name=u'poirot', password=u'testing'))
+                    user=data_setup.create_user(user_name='poirot', password='testing'))
             p.add_rule(permission=SystemPermission.loan_any,
-                    user=data_setup.create_user(user_name=u'hastings'))
+                    user=data_setup.create_user(user_name='hastings'))
             p.add_rule(permission=SystemPermission.reserve, everybody=True)
         self.browser = self.get_browser()
 
@@ -114,7 +114,7 @@ class SystemAccessPolicyWebUITest(WebDriverTestCase):
 
     def test_add_rule_for_new_user(self):
         with session.begin():
-            data_setup.create_user(user_name=u'marple')
+            data_setup.create_user(user_name='marple')
         b = self.browser
         login(b, user=self.system_owner.user_name, password='owner')
         b.get(get_server_base() + 'view/%s/' % self.system.fqdn)
@@ -144,12 +144,12 @@ class SystemAccessPolicyWebUITest(WebDriverTestCase):
         pane = b.find_element_by_id('access-policy')
         # type the group name before it exists
         with session.begin():
-            self.assertEqual(Group.query.filter_by(group_name=u'beatles').first(), None)
+            self.assertEqual(Group.query.filter_by(group_name='beatles').first(), None)
         group_input = pane.find_element_by_xpath('.//input[@placeholder="Group name"]')
         group_input.send_keys('beatles')
         # group is created
         with session.begin():
-            data_setup.create_group(group_name=u'beatles')
+            data_setup.create_group(group_name='beatles')
         # type it again
         group_input.send_keys(Keys.CONTROL, 'a')
         group_input.send_keys('beatles')

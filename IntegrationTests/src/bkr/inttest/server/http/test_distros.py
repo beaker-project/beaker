@@ -17,13 +17,13 @@ from bkr.server.model import LogRecipeTask, Permission
 class DistrosHTTPTest(DatabaseTestCase):
 
     def setUp(self):
-        self.prefix = data_setup.unique_name(u'httpdistro%s')
+        self.prefix = data_setup.unique_name('httpdistro%s')
         with session.begin():
             data_setup.create_labcontroller()
-            self.old = self.create_distro(u'A', u'AOldLinux1', u'1', datetime(2020, 1, 15),
-                                          tags=[u'STABLE', u'RELEASED'])
-            self.new = self.create_distro(u'B', u'BNewLinux2', u'2', datetime(2021, 1, 15),
-                                          tags=[u'STABLE'])
+            self.old = self.create_distro('A', 'AOldLinux1', '1', datetime(2020, 1, 15),
+                                          tags=['STABLE', 'RELEASED'])
+            self.new = self.create_distro('B', 'BNewLinux2', '2', datetime(2021, 1, 15),
+                                          tags=['STABLE'])
 
     def create_distro(self, suffix, osmajor, osminor, date_created, tags):
         distro = data_setup.create_distro(name=self.prefix + suffix, osmajor=osmajor,
@@ -32,14 +32,14 @@ class DistrosHTTPTest(DatabaseTestCase):
         data_setup.create_distro_tree(distro=distro)
         return distro
 
-    def get(self, q=u'', **params):
-        params['q'] = (u'name:%s* %s' % (self.prefix, q)).strip()
+    def get(self, q='', **params):
+        params['q'] = ('name:%s* %s' % (self.prefix, q)).strip()
         response = requests.get(get_server_base() + 'distros', params=params,
                                 headers={'Accept': 'application/json'})
         response.raise_for_status()
         return response.json()
 
-    def get_ids(self, q=u'', **params):
+    def get_ids(self, q='', **params):
         return [entry['id'] for entry in self.get(q, **params)['entries']]
 
     def test_describes_distros_newest_first(self):
@@ -60,11 +60,11 @@ class DistrosHTTPTest(DatabaseTestCase):
         self.assertEqual([self.old.id], self.get_ids())
 
     def test_filters_by_every_field(self):
-        for q in (u'id:%s' % self.old.id, u'name:%s' % self.old.name, u'osmajor:AOldLinux1',
-                  u'osminor:1', u'created_at:2020-01-15', u'created_at:[* TO 2020-12-31]',
-                  u'tags:RELEASED', u'RELEASED'):
+        for q in ('id:%s' % self.old.id, 'name:%s' % self.old.name, 'osmajor:AOldLinux1',
+                  'osminor:1', 'created_at:2020-01-15', 'created_at:[* TO 2020-12-31]',
+                  'tags:RELEASED', 'RELEASED'):
             self.assertEqual([self.old.id], self.get_ids(q), q)
-        self.assertEqual([self.new.id], self.get_ids(u'-tags:RELEASED'))
+        self.assertEqual([self.new.id], self.get_ids('-tags:RELEASED'))
 
     def test_sorts_by_every_field(self):
         ids = [self.old.id, self.new.id]
@@ -84,28 +84,28 @@ class DistroHTTPTest(DatabaseTestCase):
         with session.begin():
             self.lc = data_setup.create_labcontroller()
             self.distro = data_setup.create_distro(
-                osmajor=u'DetailLinux', osminor=u'3', tags=[u'SAD'],
+                osmajor='DetailLinux', osminor='3', tags=['SAD'],
                 date_created=datetime(2020, 1, 15))
             self.tree = data_setup.create_distro_tree(
-                distro=self.distro, variant=u'Client', arch=u'x86_64', lab_controllers=[self.lc])
+                distro=self.distro, variant='Client', arch='x86_64', lab_controllers=[self.lc])
         self.url = get_server_base() + 'distros/%s' % self.distro.id
         self.s = requests.Session()
         self.s.headers['Accept'] = 'application/json'
 
     def login_as_tagger(self):
         with session.begin():
-            user = data_setup.create_user(password=u'tagger')
+            user = data_setup.create_user(password='tagger')
             group = data_setup.create_group()
-            group.permissions.append(Permission.by_name(u'tag_distro'))
+            group.permissions.append(Permission.by_name('tag_distro'))
             group.add_member(user)
-        requests_login(self.s, user, u'tagger')
+        requests_login(self.s, user, 'tagger')
         return user
 
     def check_activity(self, action, old, new):
         with session.begin():
             session.refresh(self.distro)
             activity = self.distro.activity[0]
-            self.assertEqual((u'HTTP', u'Tag', action, old, new),
+            self.assertEqual(('HTTP', 'Tag', action, old, new),
                              (activity.service, activity.field_name, activity.action,
                               activity.old_value, activity.new_value))
 
@@ -141,7 +141,7 @@ class DistroHTTPTest(DatabaseTestCase):
         response = post_json(self.url + '/tags/', session=self.s, data={'tag': ' HAPPY '})
         self.assertEqual(204, response.status_code)
         self.assertEqual(['HAPPY', 'SAD'], self.s.get(self.url).json()['tags'])
-        self.check_activity(u'Added', None, u'HAPPY')
+        self.check_activity('Added', None, 'HAPPY')
 
     def test_adding_a_tag_twice_changes_nothing(self):
         self.login_as_tagger()
@@ -163,7 +163,7 @@ class DistroHTTPTest(DatabaseTestCase):
         self.login_as_tagger()
         self.assertEqual(204, self.s.delete(self.url + '/tags/SAD').status_code)
         self.assertEqual([], self.s.get(self.url).json()['tags'])
-        self.check_activity(u'Removed', u'SAD', None)
+        self.check_activity('Removed', 'SAD', None)
         self.assertEqual(404, self.s.delete(self.url + '/tags/SAD').status_code)
 
     def test_permission_is_needed_to_change_tags(self):
@@ -173,8 +173,8 @@ class DistroHTTPTest(DatabaseTestCase):
                     self.s.delete(self.url + '/tags/SAD').status_code]
         self.assertEqual([401, 401], statuses())
         with session.begin():
-            user = data_setup.create_user(password=u'password')
-        requests_login(self.s, user, u'password')
+            user = data_setup.create_user(password='password')
+        requests_login(self.s, user, 'password')
         self.assertEqual([403, 403], statuses())
         self.assertEqual(['SAD'], self.s.get(self.url).json()['tags'])
 
@@ -184,18 +184,18 @@ class DistroExecutedTasksHTTPTest(DatabaseTestCase):
     def setUp(self):
         with session.begin():
             self.lc = data_setup.create_labcontroller()
-            self.tree = data_setup.create_distro_tree(variant=u'Client', arch=u'x86_64')
-            self.done = self.create_recipe(self.tree, u'done')
+            self.tree = data_setup.create_distro_tree(variant='Client', arch='x86_64')
+            self.done = self.create_recipe(self.tree, 'done')
             data_setup.mark_recipe_complete(self.done, lab_controller=self.lc)
-            self.running = self.create_recipe(self.tree, u'running')
+            self.running = self.create_recipe(self.tree, 'running')
             data_setup.mark_recipe_running(self.running, lab_controller=self.lc)
-            self.other = self.create_recipe(data_setup.create_distro_tree(), u'done')
+            self.other = self.create_recipe(data_setup.create_distro_tree(), 'done')
             data_setup.mark_recipe_complete(self.other, lab_controller=self.lc)
 
     def create_recipe(self, distro_tree, whiteboard):
         recipe = data_setup.create_recipe(
             distro_tree=distro_tree, whiteboard=whiteboard,
-            task_name=data_setup.unique_name(u'/executed/%s'))
+            task_name=data_setup.unique_name('/executed/%s'))
         data_setup.create_job_for_recipes([recipe])
         return recipe
 
@@ -243,7 +243,7 @@ class DistroExecutedTasksHTTPTest(DatabaseTestCase):
     def test_pages_are_full_when_tasks_have_many_logs(self):
         with session.begin():
             for i in range(3):
-                self.running.tasks[0].logs.append(LogRecipeTask(filename=u'%s.log' % i))
+                self.running.tasks[0].logs.append(LogRecipeTask(filename='%s.log' % i))
         ids = [self.running.tasks[0].id, self.done.tasks[0].id]
         self.assertEqual(ids, self.get_ids(page_size=2))
         self.assertEqual(ids[1:], self.get_ids(page_size=1, page=2))
@@ -257,11 +257,11 @@ class DistroExecutedTasksHTTPTest(DatabaseTestCase):
 
     def test_filters(self):
         task = self.done.tasks[0]
-        for q in (u'id:%s' % task.id, u'recipe_id:%s' % self.done.id, u'whiteboard:done',
-                  u'name:%s' % task.name, u'system:%s' % self.done.resource.fqdn,
-                  u'status:Completed', u'result:Pass', u'finished_at:*'):
+        for q in ('id:%s' % task.id, 'recipe_id:%s' % self.done.id, 'whiteboard:done',
+                  'name:%s' % task.name, 'system:%s' % self.done.resource.fqdn,
+                  'status:Completed', 'result:Pass', 'finished_at:*'):
             self.assertEqual([task.id], self.get_ids(q=q), q)
-        self.assertEqual(2, len(self.get_ids(q=u'variant:Client arch:x86_64')))
+        self.assertEqual(2, len(self.get_ids(q='variant:Client arch:x86_64')))
 
     def test_sorts(self):
         ids = [self.done.tasks[0].id, self.running.tasks[0].id]

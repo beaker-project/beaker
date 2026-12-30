@@ -25,7 +25,7 @@ def _render_new_job_page(title, job_xml=None):
 @app.route('/jobs/new', methods=['GET'])
 @auth_required
 def new_job_page():
-    return _render_new_job_page(u'New Job')
+    return _render_new_job_page('New Job')
 
 
 @app.route('/jobs/clone', methods=['GET'])
@@ -37,15 +37,15 @@ def clone_job_page():
         try:
             xml = Job.by_id(job_id).to_xml(clone=True)
         except InvalidRequestError:
-            return redirect_to_jobs(u'Invalid job id %s' % job_id)
-        title = u'Clone Job %s' % job_id
+            return redirect_to_jobs('Invalid job id %s' % job_id)
+        title = 'Clone Job %s' % job_id
     elif recipeset_id:
         try:
             recipeset = RecipeSet.by_id(recipeset_id)
         except InvalidRequestError:
-            return redirect_to_jobs(u'Invalid recipeset id %s' % recipeset_id)
+            return redirect_to_jobs('Invalid recipeset id %s' % recipeset_id)
         xml = recipeset.to_xml(clone=True, include_enclosing_job=True)
-        title = u'Clone Recipeset %s' % recipeset_id
+        title = 'Clone Recipeset %s' % recipeset_id
     else:
         return redirect(absolute_url('/jobs/new'))
     return _render_new_job_page(

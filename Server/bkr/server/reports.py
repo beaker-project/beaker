@@ -15,7 +15,7 @@ from bkr.server.util import url
 def reserve_report_page():
     return render_template(
         'backgrid.html',
-        title=u'Reserve Report',
+        title='Reserve Report',
         grid_collection_type='Reservations',
         grid_collection_data=list_reservations(),
         grid_collection_url=url('/reservations'),

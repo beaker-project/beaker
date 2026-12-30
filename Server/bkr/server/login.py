@@ -23,15 +23,15 @@ def login_page():
     # already been authenticated through REMOTE_USER.
     if not identity.current.anonymous:
         return redirect(forward_url)
-    message = u'Please log in.'
+    message = 'Please log in.'
     if request.method == 'POST':
-        user = User.by_user_name(request.values.get('user_name', u''))
+        user = User.by_user_name(request.values.get('user_name', ''))
         if user is not None and user.can_log_in() and \
                 user.check_password(request.values.get('password')):
             identity.set_authentication(user)
             return redirect(forward_url)
-        message = (u'The credentials you supplied were not correct or '
-                   u'did not grant access to this resource.')
+        message = ('The credentials you supplied were not correct or '
+                   'did not grant access to this resource.')
     return make_response(render_template(
         'login.html',
         message=message,

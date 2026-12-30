@@ -48,7 +48,7 @@ class SystemQuickUsageTest(WebDriverTestCase):
     def test_action_buttons(self):
         """ Check that the right action buttons appear in the right circumstances. """
         with session.begin():
-            user = data_setup.create_user(password=u'asdflol')
+            user = data_setup.create_user(password='asdflol')
             no_access = data_setup.create_system(shared=False)
             lc1 = data_setup.create_labcontroller()
             borrowable = data_setup.create_system(lab_controller=lc1)
@@ -67,7 +67,7 @@ class SystemQuickUsageTest(WebDriverTestCase):
                     SystemPermission.loan_any, user=user)
             manual = data_setup.create_system(status=SystemStatus.manual, shared=True)
             taken = data_setup.create_system(status=SystemStatus.manual, shared=True)
-            taken.reserve_manually(user=user, service=u'testdata')
+            taken.reserve_manually(user=user, service='testdata')
         login(self.browser, user=user.user_name, password='asdflol')
         self.go_to_system_view(no_access)
         self.assertEqual(self.action_button_labels(), ['Request Loan'])

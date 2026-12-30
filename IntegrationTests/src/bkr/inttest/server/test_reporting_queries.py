@@ -193,11 +193,11 @@ class ReportingQueryTest(DatabaseTestCase):
         # recipes/reservations straddle the boundary of the reporting period
         # to test we clamp them properly
         data_setup.create_completed_job(owner=user,
-                distro_tree=data_setup.create_distro_tree(arch=u'ia64'),
+                distro_tree=data_setup.create_distro_tree(arch='ia64'),
                 start_time=datetime.datetime(2012, 9, 30, 12, 0, 0),
                 finish_time=datetime.datetime(2012, 10, 1, 1, 30, 0))
         data_setup.create_completed_job(owner=user,
-                distro_tree=data_setup.create_distro_tree(arch=u'ppc64'),
+                distro_tree=data_setup.create_distro_tree(arch='ppc64'),
                 start_time=datetime.datetime(2012, 10, 31, 22, 0, 0),
                 finish_time=datetime.datetime(2012, 11, 1, 10, 0, 0))
         session.flush()
@@ -215,19 +215,19 @@ class ReportingQueryTest(DatabaseTestCase):
         # recipes/reservations straddle the boundary of the reporting period
         # to test we clamp them properly
         data_setup.create_completed_job(owner=user,
-                distro_tree=data_setup.create_distro_tree(arch=u'ia64'),
+                distro_tree=data_setup.create_distro_tree(arch='ia64'),
                 start_time=datetime.datetime(2012, 9, 30, 23, 0, 0),
                 finish_time=datetime.datetime(2012, 10, 1, 1, 0, 0))
         data_setup.create_manual_reservation(user=user,
-                system=data_setup.create_system(arch=u'ia64'),
+                system=data_setup.create_system(arch='ia64'),
                 start=datetime.datetime(2012, 10, 31, 22, 30, 0),
                 finish=datetime.datetime(2012, 11, 1, 1, 0, 0))
         data_setup.create_completed_job(owner=user,
-                distro_tree=data_setup.create_distro_tree(arch=u'ppc64'),
+                distro_tree=data_setup.create_distro_tree(arch='ppc64'),
                 start_time=datetime.datetime(2012, 9, 30, 20, 0, 0),
                 finish_time=datetime.datetime(2012, 10, 1, 2, 0, 0))
         data_setup.create_manual_reservation(user=user,
-                system=data_setup.create_system(arch=u'ppc64'),
+                system=data_setup.create_system(arch='ppc64'),
                 start=datetime.datetime(2012, 10, 31, 23, 0, 0),
                 finish=datetime.datetime(2012, 11, 1, 10, 0, 0))
         session.flush()
@@ -317,7 +317,7 @@ class ReportingQueryTest(DatabaseTestCase):
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=193142
     def test_systems_by_cpu_type(self):
-        vendor = u'AcmeCorp'
+        vendor = 'AcmeCorp'
         common_cpu_family = 1
         common_cpu_stepping = 2
         rare_cpu_family = 3
@@ -354,10 +354,10 @@ class ReportingQueryTest(DatabaseTestCase):
     # https://bugzilla.redhat.com/show_bug.cgi?id=193142
     def test_systems_by_cpu_core_count(self):
         for _ in range(3):
-            data_setup.create_system(arch=u'i386').cpu = Cpu(cores=39)
+            data_setup.create_system(arch='i386').cpu = Cpu(cores=39)
         for _ in range(3):
-            data_setup.create_system(arch=u'i386').cpu = Cpu(cores=41)
-        data_setup.create_system(arch=u'i386', memory=None) # un-inventoried
+            data_setup.create_system(arch='i386').cpu = Cpu(cores=41)
+        data_setup.create_system(arch='i386', memory=None) # un-inventoried
         session.flush()
         system_counts = dict(((arch, cpu_cores), count) for arch, cpu_cores, count in
                 self.execute_reporting_query('system-count-by-arch-cpu-cores'))
@@ -367,8 +367,8 @@ class ReportingQueryTest(DatabaseTestCase):
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=193142
     def test_systems_by_vendor(self):
-        common_vendor = u'Pink Slime Corp.'
-        rare_vendor = u'Quality Meats, Inc.'
+        common_vendor = 'Pink Slime Corp.'
+        rare_vendor = 'Quality Meats, Inc.'
         for _ in range(2):
             data_setup.create_system().vendor = rare_vendor
         for _ in range(20):
@@ -387,10 +387,10 @@ class ReportingQueryTest(DatabaseTestCase):
     def test_systems_by_memory(self):
         # system.memory is in MB but the report rounds to GB
         for _ in range(3):
-            data_setup.create_system(arch=u'i386', memory=39 * 1024)
+            data_setup.create_system(arch='i386', memory=39 * 1024)
         for _ in range(3):
-            data_setup.create_system(arch=u'i386', memory=41 * 1024)
-        data_setup.create_system(arch=u'i386', memory=None) # un-inventoried
+            data_setup.create_system(arch='i386', memory=41 * 1024)
+        data_setup.create_system(arch='i386', memory=None) # un-inventoried
         session.flush()
         system_counts = dict(((arch, memory_gb), count) for arch, memory_gb, count in
                 self.execute_reporting_query('system-count-by-arch-memory-gb'))
@@ -423,9 +423,9 @@ class ReportingQueryTest(DatabaseTestCase):
         for _ in range(3):
             system.activity.append(SystemActivity(user=data_setup.create_user(),
                     created=datetime.datetime(2012, 10, 15, 0, 0),
-                    service=u'testdata', action=u'Reported problem',
-                    field_name=u'Status', old_value=None,
-                    new_value=u'Why does it always b0rk?'))
+                    service='testdata', action='Reported problem',
+                    field_name='Status', old_value=None,
+                    new_value='Why does it always b0rk?'))
         session.flush()
         row, = [row for row in self.execute_reporting_query('system-breakages')
                 if row.fqdn == system.fqdn]
@@ -440,25 +440,25 @@ class ReportingQueryTest(DatabaseTestCase):
         # they will know if any Beaker schema changes will affect these 
         # queries.
 
-        cee_users = data_setup.create_group(group_name=u'cee-users')
-        cee_user = data_setup.create_user(user_name=u'billybob')
+        cee_users = data_setup.create_group(group_name='cee-users')
+        cee_user = data_setup.create_user(user_name='billybob')
         cee_users.add_member(cee_user)
         # Create a system which has been manually reserved
-        reserved_system = data_setup.create_system(fqdn=u'gsslab.reserved', status='Manual')
+        reserved_system = data_setup.create_system(fqdn='gsslab.reserved', status='Manual')
         data_setup.create_manual_reservation(reserved_system, user=cee_user,
                 start=datetime.datetime(2016, 1, 1, 0, 0))
         # Create a system which is loaned out
-        loaned_system = data_setup.create_system(fqdn=u'gsslab.loaned', status='Manual')
+        loaned_system = data_setup.create_system(fqdn='gsslab.loaned', status='Manual')
         data_setup.create_system_loan(loaned_system, user=cee_user,
                 start=datetime.datetime(2016, 1, 2, 0, 0))
         # Create a system which has been provisioned with RHEL7.1
-        provisioned_system = data_setup.create_system(fqdn=u'gsslab.provisioned',
+        provisioned_system = data_setup.create_system(fqdn='gsslab.provisioned',
                 status='Automated', lab_controller=data_setup.create_labcontroller())
-        recipe = data_setup.create_recipe(distro_name=u'RHEL-7.1', variant=u'Server')
+        recipe = data_setup.create_recipe(distro_name='RHEL-7.1', variant='Server')
         data_setup.create_job_for_recipes([recipe], owner=cee_user)
         data_setup.mark_recipe_complete(recipe, system=provisioned_system)
         # Create a non-CEE system which has been provisioned 20 times
-        noncee_provisioned_system = data_setup.create_system(fqdn=u'noncee.provisioned',
+        noncee_provisioned_system = data_setup.create_system(fqdn='noncee.provisioned',
                 status='Automated', lab_controller=data_setup.create_labcontroller())
         for _ in range(20):
             recipe = data_setup.create_recipe()
@@ -471,46 +471,46 @@ class ReportingQueryTest(DatabaseTestCase):
 
         rows = self.execute_reporting_query('cee/reserved-systems').fetchall()
         self.assertEqual(len(rows), 1)
-        self.assertEqual(rows[0].fqdn, u'gsslab.reserved')
+        self.assertEqual(rows[0].fqdn, 'gsslab.reserved')
         self.assertEqual(rows[0].start_time, datetime.datetime(2016, 1, 1, 0, 0))
 
         rows = self.execute_reporting_query('cee/loaned-systems').fetchall()
         self.assertEqual(len(rows), 1)
-        self.assertEqual(rows[0].fqdn, u'gsslab.loaned')
+        self.assertEqual(rows[0].fqdn, 'gsslab.loaned')
 
         rows = self.execute_reporting_query('cee/loaned-systems-by-date').fetchall()
         self.assertEqual(len(rows), 1)
-        self.assertEqual(rows[0].fqdn, u'gsslab.loaned')
+        self.assertEqual(rows[0].fqdn, 'gsslab.loaned')
         self.assertEqual(rows[0].loan_date, datetime.datetime(2016, 1, 2, 0, 0))
 
         rows = self.execute_reporting_query('cee/system-provisions').fetchall()
         self.assertEqual(len(rows), 1)
-        self.assertEqual(rows[0].fqdn, u'gsslab.provisioned')
+        self.assertEqual(rows[0].fqdn, 'gsslab.provisioned')
         self.assertEqual(rows[0].count, 1)
 
         rows = self.execute_reporting_query('cee/system-reservations').fetchall()
         self.assertEqual(len(rows), 2)
-        self.assertEqual(rows[0].fqdn, u'gsslab.provisioned')
+        self.assertEqual(rows[0].fqdn, 'gsslab.provisioned')
         self.assertEqual(rows[0].count, 1)
-        self.assertEqual(rows[1].fqdn, u'gsslab.reserved')
+        self.assertEqual(rows[1].fqdn, 'gsslab.reserved')
         self.assertEqual(rows[1].count, 1)
 
         rows = self.execute_reporting_query('cee/system-distrotrees').fetchall()
         self.assertEqual(len(rows), 1)
-        self.assertEqual(rows[0].fqdn, u'gsslab.provisioned')
-        self.assertEqual(rows[0].operatingsystem, u'RHEL-7.1 Server i386')
+        self.assertEqual(rows[0].fqdn, 'gsslab.provisioned')
+        self.assertEqual(rows[0].operatingsystem, 'RHEL-7.1 Server i386')
 
         rows = self.execute_reporting_query('cee/provisions-by-distrotree').fetchall()
         self.assertEqual(len(rows), 1)
-        self.assertEqual(rows[0].operatingsystem, u'RHEL-7.1 Server i386')
+        self.assertEqual(rows[0].operatingsystem, 'RHEL-7.1 Server i386')
         self.assertEqual(rows[0].count, 1)
 
         rows = self.execute_reporting_query('cee/provisions-by-user').fetchall()
         self.assertEqual(len(rows), 1)
-        self.assertEqual(rows[0].user_name, u'billybob')
+        self.assertEqual(rows[0].user_name, 'billybob')
         self.assertEqual(rows[0].count, 21)
 
         rows = self.execute_reporting_query('cee/non-cee-provisions-by-user').fetchall()
         self.assertEqual(len(rows), 1)
-        self.assertEqual(rows[0].fqdn, u'noncee.provisioned')
+        self.assertEqual(rows[0].fqdn, 'noncee.provisioned')
         self.assertEqual(rows[0].count, 20)

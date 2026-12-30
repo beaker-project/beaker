@@ -23,14 +23,14 @@ class BrokenSystemNotificationTest(DatabaseTestCase):
 
     def test_broken_system_notification_on(self):
         with session.begin():
-            owner = data_setup.create_user(email_address=u'ackbar@calamari.gov')
+            owner = data_setup.create_user(email_address='ackbar@calamari.gov')
             lc = data_setup.create_labcontroller()
-            system = data_setup.create_system(fqdn=u'home-one', owner=owner,
-                    lender=u"Uncle Bob's Dodgy Shop", location=u'shed out the back',
-                    lab_controller=lc, vendor=u'Acorn', arch=u'i386')
-            system.arch.append(Arch.by_name(u'x86_64'))
-            data_setup.configure_system_power(system, power_type=u'drac',
-                    address=u'pdu2.home-one', power_id=u'42')
+            system = data_setup.create_system(fqdn='home-one', owner=owner,
+                    lender="Uncle Bob's Dodgy Shop", location='shed out the back',
+                    lab_controller=lc, vendor='Acorn', arch='i386')
+            system.arch.append(Arch.by_name('x86_64'))
+            data_setup.configure_system_power(system, power_type='drac',
+                    address='pdu2.home-one', power_id='42')
 
         mail_capture_thread.start_capturing()
         with session.begin():
@@ -65,18 +65,18 @@ class BrokenSystemNotificationTest(DatabaseTestCase):
     # https://bugzilla.redhat.com/show_bug.cgi?id=1136748
     def test_broken_system_notification_off(self):
         with session.begin():
-            owner = data_setup.create_user(email_address=u'derp@derpmail.com',
+            owner = data_setup.create_user(email_address='derp@derpmail.com',
                                            notify_broken_system=False)
             lc = data_setup.create_labcontroller()
-            system = data_setup.create_system(fqdn=u'home-two', owner=owner,
-                                              lender=u"Aunty Jane's Dodgy Shop",
-                                              location=u'shed out the front',
+            system = data_setup.create_system(fqdn='home-two', owner=owner,
+                                              lender="Aunty Jane's Dodgy Shop",
+                                              location='shed out the front',
                                               lab_controller=lc,
-                                              vendor=u'Acorn', arch=u'i386')
-            system.arch.append(Arch.by_name(u'x86_64'))
-            data_setup.configure_system_power(system, power_type=u'drac',
-                                              address=u'pdu3.home-one',
-                                              power_id=u'42')
+                                              vendor='Acorn', arch='i386')
+            system.arch.append(Arch.by_name('x86_64'))
+            data_setup.configure_system_power(system, power_type='drac',
+                                              address='pdu3.home-one',
+                                              power_id='42')
         mail_capture_thread.start_capturing()
         with session.begin():
             bkr.server.mail.broken_system_notify(system, reason="It's not a tarp!")
@@ -91,15 +91,15 @@ class SystemReservationNotificationTest(DatabaseTestCase):
     def test_system_reserved_notification_on(self):
         with session.begin():
             owner = data_setup.create_user(
-                    email_address=u'lizlemon@kabletown.com')
-            system = data_setup.create_system(fqdn=u'funcooker.ge.invalid',
+                    email_address='lizlemon@kabletown.com')
+            system = data_setup.create_system(fqdn='funcooker.ge.invalid',
                     lab_controller=data_setup.create_labcontroller())
-            distro_tree = data_setup.create_distro_tree(distro_name=u'MicrowaveOS-20141016.0',
-                    variant=u'ThreeHeats', arch=u'x86_64')
+            distro_tree = data_setup.create_distro_tree(distro_name='MicrowaveOS-20141016.0',
+                    variant='ThreeHeats', arch='x86_64')
             job = data_setup.create_running_job(owner=owner, system=system,
                     distro_tree=distro_tree,
-                    whiteboard=u'Chain Reaction of Mental Anguish',
-                    recipe_whiteboard=u'Christmas Attack Zone')
+                    whiteboard='Chain Reaction of Mental Anguish',
+                    recipe_whiteboard='Christmas Attack Zone')
             recipe = job.recipesets[0].recipes[0]
 
         mail_capture_thread.start_capturing()
@@ -115,7 +115,7 @@ class SystemReservationNotificationTest(DatabaseTestCase):
                 '[Beaker System Reserved] funcooker.ge.invalid')
         self.assertEqual(msg['X-Beaker-Notification'], 'system-reservation')
 
-        expected_mail_body = u"""\
+        expected_mail_body = """\
 **  **  **  **  **  **  **  **  **  **  **  **  **  **  **  **  **  **
                  This System is reserved by lizlemon@kabletown.com
 
@@ -148,17 +148,17 @@ class SystemReservationNotificationTest(DatabaseTestCase):
     def test_reserved_openstack_instance(self):
         with session.begin():
             owner = data_setup.create_user(
-                    email_address=u'jackdonaghy@kabletown.com')
-            distro_tree = data_setup.create_distro_tree(distro_name=u'MicrowaveOS-20141016.1',
-                    variant=u'ThreeHeats', arch=u'x86_64')
+                    email_address='jackdonaghy@kabletown.com')
+            distro_tree = data_setup.create_distro_tree(distro_name='MicrowaveOS-20141016.1',
+                    variant='ThreeHeats', arch='x86_64')
             job = data_setup.create_job(owner=owner,
                     distro_tree=distro_tree,
-                    whiteboard=u'Operation Righteous Cowboy Lightning',
-                    recipe_whiteboard=u'Everything Sunny All the Time Always')
+                    whiteboard='Operation Righteous Cowboy Lightning',
+                    recipe_whiteboard='Everything Sunny All the Time Always')
             recipe = job.recipesets[0].recipes[0]
             data_setup.mark_recipe_running(recipe,
                     virt=True, instance_id=uuid.UUID('00000000-1111-2222-3333-444444444444'),
-                    fqdn=u'bitenuker.ge.invalid')
+                    fqdn='bitenuker.ge.invalid')
 
         mail_capture_thread.start_capturing()
         with session.begin():
@@ -173,7 +173,7 @@ class SystemReservationNotificationTest(DatabaseTestCase):
                 '[Beaker System Reserved] bitenuker.ge.invalid')
         self.assertEqual(msg['X-Beaker-Notification'], 'system-reservation')
 
-        expected_mail_body = u"""\
+        expected_mail_body = """\
 **  **  **  **  **  **  **  **  **  **  **  **  **  **  **  **  **  **
                  This System is reserved by jackdonaghy@kabletown.com
 
@@ -206,15 +206,15 @@ class SystemReservationNotificationTest(DatabaseTestCase):
     # https://bugzilla.redhat.com/show_bug.cgi?id=1136748
     def test_system_reserved_notification_off(self):
         with session.begin():
-            owner = data_setup.create_user(email_address=u'derp@derptown.com',
+            owner = data_setup.create_user(email_address='derp@derptown.com',
                                            notify_reservesys=False)
-            system = data_setup.create_system(fqdn=u'funcooker.ge.valid',
+            system = data_setup.create_system(fqdn='funcooker.ge.valid',
                     lab_controller=data_setup.create_labcontroller())
-            distro_tree = data_setup.create_distro_tree(arch=u'x86_64')
+            distro_tree = data_setup.create_distro_tree(arch='x86_64')
             job = data_setup.create_running_job(owner=owner, system=system,
                     distro_tree=distro_tree,
-                    whiteboard=u'This is a whiteboard',
-                    recipe_whiteboard=u'This is another whiteboard')
+                    whiteboard='This is a whiteboard',
+                    recipe_whiteboard='This is another whiteboard')
 
         mail_capture_thread.start_capturing()
         with session.begin():
@@ -273,7 +273,7 @@ class JobCompletionNotificationTest(DatabaseTestCase):
         with session.begin():
             job_owner = data_setup.create_user()
             job = data_setup.create_job(owner=job_owner,
-                    cc=[u'dan@example.com', u'ray@example.com'])
+                    cc=['dan@example.com', 'ray@example.com'])
             session.flush()
             data_setup.mark_job_complete(job)
 
@@ -298,7 +298,7 @@ class JobCompletionNotificationTest(DatabaseTestCase):
         self.assertEqual(len(captured_mails), 1)
         sender, rcpts, raw_msg = captured_mails[0]
         msg = email.message_from_string(raw_msg)
-        job_link = u'<%sjobs/%d>' % (get_server_base(), job.id)
+        job_link = '<%sjobs/%d>' % (get_server_base(), job.id)
         first_line = ensure_str(msg.get_payload(decode=True)).splitlines()[0]
         self.assertTrue(job_link in first_line,
                 'Job link %r should appear in first line %r'
@@ -316,7 +316,7 @@ class JobCompletionNotificationTest(DatabaseTestCase):
         self.assertEqual(len(captured_mails), 1)
         sender, rcpts, raw_msg = captured_mails[0]
         msg = email.message_from_string(raw_msg)
-        recipe_link = u'<%srecipes/%d' % (get_server_base(), recipe.id)
+        recipe_link = '<%srecipes/%d' % (get_server_base(), recipe.id)
         recipe_line = ensure_str(msg.get_payload(decode=True)).splitlines()[2]
         self.assertIn(recipe_link, recipe_line)
 
@@ -324,7 +324,7 @@ class JobCompletionNotificationTest(DatabaseTestCase):
     def test_subject_contains_whiteboard(self):
         mail_capture_thread.start_capturing()
         with session.begin():
-            whiteboard = u'final space shuttle launch'
+            whiteboard = 'final space shuttle launch'
             job = data_setup.create_job(whiteboard=whiteboard)
             session.flush()
             data_setup.mark_job_complete(job)
@@ -430,9 +430,9 @@ class UsageReminderTest(DatabaseTestCase):
         self.delayed_job_age = 14
 
     def _create_expiring_reservation(self):
-        recipe = data_setup.create_recipe_reservation(self.user, u'/distribution/reservesys',
+        recipe = data_setup.create_recipe_reservation(self.user, '/distribution/reservesys',
                                                       (self.reservation_expiry - 1) * 3600)
-        email_content = u"""
+        email_content = """
 Your reservations of the following systems in %s are going to expire within %s hours.
 If you wish to ensure you retain the contents of these systems, please extend your reservation.
 
@@ -454,7 +454,7 @@ Expiry Date              FQDN
         job = data_setup.create_job_for_recipes([recipe])
         data_setup.mark_job_queued(job)
         job.recipesets[0].queue_time = datetime.utcnow() - timedelta(hours=self.waiting_recipe_age)
-        email_content = u"""
+        email_content = """
 The following systems have been allocated to you in %s for more than %s days and have other
 recipes queued for longer than %s hours. Please return them if you are no longer using them.
 
@@ -474,7 +474,7 @@ Duration                 Waiting                  FQDN
         job.owner = self.user
         data_setup.mark_job_queued(job)
         job.recipesets[0].queue_time = datetime.utcnow() - timedelta(days=self.delayed_job_age)
-        email_content = u"""
+        email_content = """
 The following jobs you submitted to %s have been queued for more than %s days. Please cancel
 them if they are no longer relevant, or perhaps arrange a loan of an appropriate system or systems
 
@@ -518,7 +518,7 @@ Start time               Delayed Job
         msg = email.message_from_string(raw_msg)
         self.assertEqual(msg['To'], self.user.email_address)
         self.assertTrue(msg['Subject'], '[Beaker] Usage report for %s (%s)' % (self.user.user_name, current_date))
-        expected_mail_body = u"""=========
+        expected_mail_body = """=========
 [Beaker] Usage report for %s (%s)
 =========
 

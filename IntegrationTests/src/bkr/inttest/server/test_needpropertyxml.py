@@ -73,8 +73,8 @@ class SystemFilteringTest(DatabaseTestCase):
             present=[included], absent=[excluded])
 
     def test_system_lender(self):
-        excluded = data_setup.create_system(lender=u'my excluded lender')
-        included = data_setup.create_system(lender=u'my included lender')
+        excluded = data_setup.create_system(lender='my excluded lender')
+        included = data_setup.create_system(lender='my included lender')
         self.check_filter("""
             <hostRequires>
                 <system><lender op="like" value="%included%" /></system>
@@ -83,8 +83,8 @@ class SystemFilteringTest(DatabaseTestCase):
             present=[included], absent=[excluded])
 
     def test_system_model(self):
-        excluded = data_setup.create_system(model=u'grover')
-        included = data_setup.create_system(model=u'elmo')
+        excluded = data_setup.create_system(model='grover')
+        included = data_setup.create_system(model='elmo')
         self.check_filter("""
             <hostRequires>
                 <system><model op="=" value="elmo" /></system>
@@ -93,8 +93,8 @@ class SystemFilteringTest(DatabaseTestCase):
             present=[included], absent=[excluded])
 
     def test_system_vendor(self):
-        excluded = data_setup.create_system(vendor=u'apple')
-        included = data_setup.create_system(vendor=u'mango')
+        excluded = data_setup.create_system(vendor='apple')
+        included = data_setup.create_system(vendor='mango')
         self.check_filter("""
             <hostRequires>
                 <system><vendor op="!=" value="apple" /></system>
@@ -291,8 +291,8 @@ class SystemFilteringTest(DatabaseTestCase):
             present=[included], absent=[excluded])
 
     def test_system_location(self):
-        excluded = data_setup.create_system(location=u'singletary')
-        included = data_setup.create_system(location=u'rayburn')
+        excluded = data_setup.create_system(location='singletary')
+        included = data_setup.create_system(location='rayburn')
         self.check_filter("""
             <hostRequires>
                 <system><location op="=" value="rayburn" /></system>
@@ -301,8 +301,8 @@ class SystemFilteringTest(DatabaseTestCase):
             present=[included], absent=[excluded])
 
     def test_system_serial(self):
-        excluded = data_setup.create_system(serial=u'0u812')
-        included = data_setup.create_system(serial=u'2112')
+        excluded = data_setup.create_system(serial='0u812')
+        included = data_setup.create_system(serial='2112')
         self.check_filter("""
             <hostRequires>
                 <system><serial op="=" value="2112" /></system>
@@ -312,9 +312,9 @@ class SystemFilteringTest(DatabaseTestCase):
 
     def test_system_powertype(self):
         excluded = data_setup.create_system()
-        data_setup.configure_system_power(excluded, power_type=u'ipmilan')
+        data_setup.configure_system_power(excluded, power_type='ipmilan')
         included = data_setup.create_system()
-        data_setup.configure_system_power(included, power_type=u'virsh')
+        data_setup.configure_system_power(included, power_type='virsh')
         self.check_filter("""
             <hostRequires>
                 <system><powertype op="=" value="virsh" /></system>
@@ -352,13 +352,13 @@ class SystemFilteringTest(DatabaseTestCase):
         excluded = data_setup.create_system()
         excluded.cpu = Cpu(processors=1, cores=1, family=21,
                            model=2, sockets=1, speed=1400.0, stepping=0,
-                           vendor=u'AuthenticAMD',
-                           model_name=u'AMD Opteron(tm) Processor 6386 SE ')
+                           vendor='AuthenticAMD',
+                           model_name='AMD Opteron(tm) Processor 6386 SE ')
         included = data_setup.create_system()
         included.cpu = Cpu(processors=4, cores=2, family=10,
                            model=4, sockets=2, speed=2000.0, stepping=1,
-                           vendor=u'GenuineIntel',
-                           model_name=u'Intel(R) Xeon(R) CPU E5-4650 0 @ 2.70GHz')
+                           vendor='GenuineIntel',
+                           model_name='Intel(R) Xeon(R) CPU E5-4650 0 @ 2.70GHz')
         self.check_filter("""
             <hostRequires>
                 <and>
@@ -448,9 +448,9 @@ class SystemFilteringTest(DatabaseTestCase):
 
     def test_cpu_flags(self):
         excluded = data_setup.create_system()
-        excluded.cpu = Cpu(processors=1, flags=[u'ssse3', 'pae'])
+        excluded.cpu = Cpu(processors=1, flags=['ssse3', 'pae'])
         included = data_setup.create_system()
-        included.cpu = Cpu(processors=1, flags=[u'ssse3', 'vmx'])
+        included.cpu = Cpu(processors=1, flags=['ssse3', 'vmx'])
         self.check_filter("""
             <hostRequires>
                 <cpu><flag value="vmx" /></cpu>
@@ -471,9 +471,9 @@ class SystemFilteringTest(DatabaseTestCase):
             present=[included], absent=[excluded])
 
     def test_or_lab_controller(self):
-        lc1 = data_setup.create_labcontroller(fqdn=u'lab1.testdata.invalid')
-        lc2 = data_setup.create_labcontroller(fqdn=u'lab2.testdata.invalid')
-        lc3 = data_setup.create_labcontroller(fqdn=u'lab3.testdata.invalid')
+        lc1 = data_setup.create_labcontroller(fqdn='lab1.testdata.invalid')
+        lc2 = data_setup.create_labcontroller(fqdn='lab2.testdata.invalid')
+        lc3 = data_setup.create_labcontroller(fqdn='lab3.testdata.invalid')
         included = data_setup.create_system()
         included.lab_controller = lc1
         excluded = data_setup.create_system()
@@ -517,9 +517,9 @@ class SystemFilteringTest(DatabaseTestCase):
                 present=[included], absent=[excluded])
 
     def test_arch_equal(self):
-        excluded = data_setup.create_system(arch=u'i386')
-        included = data_setup.create_system(arch=u'i386')
-        included.arch.append(Arch.by_name(u'x86_64'))
+        excluded = data_setup.create_system(arch='i386')
+        included = data_setup.create_system(arch='i386')
+        included.arch.append(Arch.by_name('x86_64'))
         self.check_filter("""
             <hostRequires>
                 <arch op="=" value="x86_64" />
@@ -534,9 +534,9 @@ class SystemFilteringTest(DatabaseTestCase):
             present=[included], absent=[excluded])
 
     def test_arch_notequal(self):
-        excluded = data_setup.create_system(arch=u'i386')
-        excluded.arch.append(Arch.by_name(u'x86_64'))
-        included = data_setup.create_system(arch=u'i386')
+        excluded = data_setup.create_system(arch='i386')
+        excluded.arch.append(Arch.by_name('x86_64'))
+        included = data_setup.create_system(arch='i386')
         self.check_filter("""
             <hostRequires>
                 <arch op="!=" value="x86_64" />
@@ -573,15 +573,15 @@ class SystemFilteringTest(DatabaseTestCase):
             present=[included], absent=[excluded])
 
     def test_key_equal(self):
-        module_key = Key.by_name(u'MODULE')
+        module_key = Key.by_name('MODULE')
         with_cciss = data_setup.create_system()
         with_cciss.key_values_string.extend([
-                Key_Value_String(module_key, u'cciss'),
-                Key_Value_String(module_key, u'kvm')])
+                Key_Value_String(module_key, 'cciss'),
+                Key_Value_String(module_key, 'kvm')])
         without_cciss = data_setup.create_system()
         without_cciss.key_values_string.extend([
-                Key_Value_String(module_key, u'ida'),
-                Key_Value_String(module_key, u'kvm')])
+                Key_Value_String(module_key, 'ida'),
+                Key_Value_String(module_key, 'kvm')])
         self.check_filter("""
             <hostRequires>
                 <key_value key="MODULE" op="==" value="cciss"/>
@@ -591,15 +591,15 @@ class SystemFilteringTest(DatabaseTestCase):
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=679879
     def test_key_notequal(self):
-        module_key = Key.by_name(u'MODULE')
+        module_key = Key.by_name('MODULE')
         with_cciss = data_setup.create_system()
         with_cciss.key_values_string.extend([
-                Key_Value_String(module_key, u'cciss'),
-                Key_Value_String(module_key, u'kvm')])
+                Key_Value_String(module_key, 'cciss'),
+                Key_Value_String(module_key, 'kvm')])
         without_cciss = data_setup.create_system()
         without_cciss.key_values_string.extend([
-                Key_Value_String(module_key, u'ida'),
-                Key_Value_String(module_key, u'kvm')])
+                Key_Value_String(module_key, 'ida'),
+                Key_Value_String(module_key, 'kvm')])
         self.check_filter("""
             <hostRequires>
                 <and>
@@ -610,11 +610,11 @@ class SystemFilteringTest(DatabaseTestCase):
             present=[without_cciss], absent=[with_cciss])
 
     def test_key_present(self):
-        module_key = Key.by_name(u'MODULE')
+        module_key = Key.by_name('MODULE')
         with_module = data_setup.create_system()
         with_module.key_values_string.extend([
-                Key_Value_String(module_key, u'cciss'),
-                Key_Value_String(module_key, u'kvm')])
+                Key_Value_String(module_key, 'cciss'),
+                Key_Value_String(module_key, 'kvm')])
         without_module = data_setup.create_system()
         self.check_filter("""
             <hostRequires>
@@ -624,11 +624,11 @@ class SystemFilteringTest(DatabaseTestCase):
             present=[with_module], absent=[without_module])
 
     def test_key_absent(self):
-        module_key = Key.by_name(u'MODULE')
+        module_key = Key.by_name('MODULE')
         with_module = data_setup.create_system()
         with_module.key_values_string.extend([
-                Key_Value_String(module_key, u'cciss'),
-                Key_Value_String(module_key, u'kvm')])
+                Key_Value_String(module_key, 'cciss'),
+                Key_Value_String(module_key, 'kvm')])
         without_module = data_setup.create_system()
         self.check_filter("""
             <hostRequires>
@@ -647,7 +647,7 @@ class SystemFilteringTest(DatabaseTestCase):
     # https://bugzilla.redhat.com/show_bug.cgi?id=729156
     def test_keyvalue_does_not_cause_duplicate_rows(self):
         system = data_setup.create_system()
-        disk_key = Key.by_name(u'DISK')
+        disk_key = Key.by_name('DISK')
         system.key_values_int.extend([
                 Key_Value_Int(disk_key, 30718),
                 Key_Value_Int(disk_key, 140011),
@@ -673,8 +673,8 @@ class SystemFilteringTest(DatabaseTestCase):
         # The bug was that <arch/> inside <or/> with other conditions would 
         # produce a cartesian product where the join condition was on one side 
         # of the OR, leading to a row explosion (similar to the case above).
-        lc = data_setup.create_labcontroller(fqdn=u'bz1183239.lab')
-        data_setup.create_system(lab_controller=lc, arch=[u'i386', u'x86_64'])
+        lc = data_setup.create_labcontroller(fqdn='bz1183239.lab')
+        data_setup.create_system(lab_controller=lc, arch=['i386', 'x86_64'])
         session.flush()
         filter = """
             <hostRequires>
@@ -708,8 +708,8 @@ class SystemFilteringTest(DatabaseTestCase):
     # https://bugzilla.redhat.com/show_bug.cgi?id=714974
     def test_hypervisor(self):
         baremetal = data_setup.create_system(hypervisor=None)
-        kvm = data_setup.create_system(hypervisor=u'KVM')
-        xen = data_setup.create_system(hypervisor=u'Xen')
+        kvm = data_setup.create_system(hypervisor='KVM')
+        xen = data_setup.create_system(hypervisor='Xen')
         self.check_filter("""
             <hostRequires>
                     <system><hypervisor op="=" value="KVM" /></system>
@@ -776,21 +776,21 @@ class SystemFilteringTest(DatabaseTestCase):
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=731615
     def test_filtering_by_device(self):
-        network_class = data_setup.create_device_class(u'NETWORK')
+        network_class = data_setup.create_device_class('NETWORK')
         with_e1000 = data_setup.create_system()
         with_e1000.devices.append(data_setup.create_device(
                 device_class_id=network_class.id,
-                vendor_id=u'8086', device_id=u'107c',
-                subsys_vendor_id=u'8086', subsys_device_id=u'1376',
-                bus=u'pci', driver=u'e1000',
-                description=u'82541PI Gigabit Ethernet Controller'))
+                vendor_id='8086', device_id='107c',
+                subsys_vendor_id='8086', subsys_device_id='1376',
+                bus='pci', driver='e1000',
+                description='82541PI Gigabit Ethernet Controller'))
         with_tg3 = data_setup.create_system()
         with_tg3.devices.append(data_setup.create_device(
                 device_class_id=network_class.id,
-                vendor_id=u'14e4', device_id=u'1645',
-                subsys_vendor_id=u'10a9', subsys_device_id=u'8010',
-                bus=u'pci', driver=u'tg3',
-                description=u'NetXtreme BCM5701 Gigabit Ethernet'))
+                vendor_id='14e4', device_id='1645',
+                subsys_vendor_id='10a9', subsys_device_id='8010',
+                bus='pci', driver='tg3',
+                description='NetXtreme BCM5701 Gigabit Ethernet'))
         self.check_filter("""
             <hostRequires>
                 <device op="=" driver="e1000" />
@@ -1102,14 +1102,14 @@ class SystemFilteringTest(DatabaseTestCase):
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1387795
     def test_compatible_with_distro(self):
-        distro_tree = data_setup.create_distro_tree(arch=u'ppc64le',
-                osmajor=u'RedHatEnterpriseLinux7', osminor=u'4')
-        excluded_osmajor = data_setup.create_system(arch=u'ppc64le',
+        distro_tree = data_setup.create_distro_tree(arch='ppc64le',
+                osmajor='RedHatEnterpriseLinux7', osminor='4')
+        excluded_osmajor = data_setup.create_system(arch='ppc64le',
                 exclude_osmajor=[distro_tree.distro.osversion.osmajor])
-        excluded_osversion = data_setup.create_system(arch=u'ppc64le',
+        excluded_osversion = data_setup.create_system(arch='ppc64le',
                 exclude_osversion=[distro_tree.distro.osversion])
-        wrong_arch = data_setup.create_system(arch=u'i386')
-        compatible = data_setup.create_system(arch=u'ppc64le')
+        wrong_arch = data_setup.create_system(arch='i386')
+        compatible = data_setup.create_system(arch='ppc64le')
         self.check_filter("""
             <hostRequires>
                 <system>

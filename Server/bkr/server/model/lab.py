@@ -30,7 +30,7 @@ class LabControllerActivity(Activity):
             nullable=False, index=True)
     object_id = synonym('lab_controller_id')
     object = relationship('LabController', back_populates='activity')
-    __mapper_args__ = {'polymorphic_identity': u'lab_controller_activity'}
+    __mapper_args__ = {'polymorphic_identity': 'lab_controller_activity'}
 
     def object_name(self):
         return 'LabController: %s' % self.object.fqdn
@@ -105,7 +105,7 @@ class LabController(DeclarativeMappedObject, ActivityMixin):
     @property
     def href(self):
         """Returns a relative URL."""
-        return urllib.parse.quote((u'/labcontrollers/%s' % self.fqdn).encode('utf8'))
+        return urllib.parse.quote(('/labcontrollers/%s' % self.fqdn).encode('utf8'))
 
     @validates('fqdn')
     def validate_fqdn(self, key, fqdn):
