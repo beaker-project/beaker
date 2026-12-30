@@ -131,17 +131,6 @@ class TimeoutHTTPSProxyConnection(TimeoutHTTPProxyConnection):
         return TimeoutHTTPConnection.putrequest(self, method, url)
 
 
-class TimeoutHTTPSConnection(httplib.HTTPSConnection):
-    def set_timeout(self, value):
-        self._timeout = value
-
-    def connect(self):
-        timeout = getattr(self, "_timeout", 0)
-        if timeout:
-            self.timeout = timeout
-        httplib.HTTPSConnection.connect(self)
-
-
 class TimeoutProxyHTTPS(TimeoutHTTPSProxyConnection):
     _connection_class = TimeoutHTTPSProxyConnection
 
