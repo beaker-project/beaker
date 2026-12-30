@@ -3,33 +3,33 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-import unittest
+import crypt
+import datetime
 import logging
 import time
-import datetime
+import unittest
 import xmlrpc.client
-import crypt
-from bkr.server.database import session
 
-from bkr.inttest.server.rpc import XmlRpcTestCase
-from bkr.inttest.assertions import assert_datetime_within, assert_durations_not_overlapping
 from bkr.inttest import data_setup, with_transaction
+from bkr.inttest.assertions import assert_datetime_within, assert_durations_not_overlapping
+from bkr.inttest.server.rpc import XmlRpcTestCase
+from bkr.server.database import session
 from bkr.server.model import (
-    User,
+    Arch,
+    ConfigItem,
     Cpu,
+    Hypervisor,
     Key,
-    Key_Value_String,
     Key_Value_Int,
+    Key_Value_String,
+    Provision,
+    ReleaseAction,
+    RenderedKickstart,
+    SSHPubKey,
     System,
     SystemActivity,
-    Provision,
-    Hypervisor,
-    SSHPubKey,
-    ConfigItem,
-    RenderedKickstart,
     SystemStatus,
-    ReleaseAction,
-    Arch,
+    User,
 )
 
 

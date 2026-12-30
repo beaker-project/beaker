@@ -3,15 +3,16 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-import unittest
-import logging
-import xmlrpc.client
 import datetime
+import logging
+import unittest
+import xmlrpc.client
+
 from bkr.common.helpers import ensure_str
-from bkr.server.database import session
-from bkr.inttest.server.rpc import XmlRpcTestCase
 from bkr.inttest import data_setup
-from bkr.server.model import Job, Distro, ConfigItem, User, TaskBase
+from bkr.inttest.server.rpc import XmlRpcTestCase
+from bkr.server.database import session
+from bkr.server.model import ConfigItem, Distro, Job, TaskBase, User
 
 
 class JobUploadTest(XmlRpcTestCase):

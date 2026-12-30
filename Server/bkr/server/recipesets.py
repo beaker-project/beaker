@@ -3,31 +3,31 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-from flask import request, jsonify
+import logging
+
+from flask import jsonify, request
 from sqlalchemy.orm.exc import NoResultFound
+
 from bkr.server import identity
 from bkr.server.app import app
+from bkr.server.bexceptions import BeakerException
 from bkr.server.flask_util import (
+    BadRequest400,
+    Forbidden403,
+    NotFound404,
     auth_required,
     convert_internal_errors,
-    BadRequest400,
-    NotFound404,
-    Forbidden403,
     read_json_request,
 )
 from bkr.server.model import (
-    RecipeSet,
-    TaskStatus,
-    TaskPriority,
-    TaskBase,
     Job,
+    RecipeSet,
     RecipeSetComment,
+    TaskBase,
+    TaskPriority,
+    TaskStatus,
     session,
 )
-from bkr.server.bexceptions import BeakerException
-
-import logging
-
 
 log = logging.getLogger(__name__)
 

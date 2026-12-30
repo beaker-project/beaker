@@ -5,21 +5,22 @@
 
 import datetime
 import decimal
-import bkr.server.model as model
-import re
-import sqlalchemy
-from copy import copy
-import sqlalchemy.types
-from sqlalchemy import inspect, or_, and_, not_
-from sqlalchemy.sql import visitors, select
-from sqlalchemy.sql.expression import true, false
-from sqlalchemy.exc import InvalidRequestError
-from sqlalchemy.orm.exc import NoResultFound
-from sqlalchemy.orm import aliased, joinedload
-from bkr.server.database import session
-from bkr.common.bexceptions import BeakerException
 import logging
+import re
+from copy import copy
 
+import sqlalchemy
+import sqlalchemy.types
+from sqlalchemy import and_, inspect, not_, or_
+from sqlalchemy.exc import InvalidRequestError
+from sqlalchemy.orm import aliased, joinedload
+from sqlalchemy.orm.exc import NoResultFound
+from sqlalchemy.sql import select, visitors
+from sqlalchemy.sql.expression import false, true
+
+import bkr.server.model as model
+from bkr.common.bexceptions import BeakerException
+from bkr.server.database import session
 
 log = logging.getLogger(__name__)
 

@@ -12,9 +12,9 @@
 #     enum symbols, so that it's possible to do things like:
 #       Recipe.status == u'New'
 
-from sqlalchemy.types import SchemaType, TypeDecorator, Enum
 import re
 
+from sqlalchemy.types import Enum, SchemaType, TypeDecorator
 
 from bkr.server.util import ensure_str
 

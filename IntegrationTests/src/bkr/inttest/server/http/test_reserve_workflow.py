@@ -7,10 +7,11 @@ import datetime
 
 import lxml.etree
 import requests
+
+from bkr.inttest import DatabaseTestCase, data_setup, get_server_base
+from bkr.inttest.server.requests_utils import login as requests_login
 from bkr.server.database import session
 from bkr.server.model import Job, LabControllerDistroTree, SystemStatus
-from bkr.inttest import data_setup, get_server_base, DatabaseTestCase
-from bkr.inttest.server.requests_utils import login as requests_login
 
 
 class ReserveWorkflowHTTPTest(DatabaseTestCase):

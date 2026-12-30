@@ -4,7 +4,7 @@
 # (at your option) any later version.
 
 from bkr.inttest import data_setup, with_transaction
-from bkr.inttest.client import run_client, ClientTestCase
+from bkr.inttest.client import ClientTestCase, run_client
 
 
 class DistroTreesVerifyTest(ClientTestCase):

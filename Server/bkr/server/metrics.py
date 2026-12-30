@@ -7,9 +7,10 @@
 Routines for sending Beaker metrics to Graphite.
 """
 
+import logging
 import socket
 import time
-import logging
+
 from bkr.common.helpers import ensure_binary
 from bkr.server import config
 

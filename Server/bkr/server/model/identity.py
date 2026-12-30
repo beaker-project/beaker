@@ -4,46 +4,48 @@
 # (at your option) any later version.
 
 import logging
+import random
+import re
+import string
+import urllib.parse
 from datetime import datetime, timedelta
-import ldap, ldap.filter
+
+import ldap
+import ldap.filter
+import passlib.context
+import pwquality
+from formencode import validators
+from formencode.api import Invalid
 
 # TODO: Use sha512_crypt after we finish the migration
 from passlib.hash import md5_crypt
-import random
-import string
-import re
-import pwquality
-import passlib.context
 from sqlalchemy import (
-    Table,
+    Boolean,
     Column,
+    DateTime,
     ForeignKey,
     Integer,
+    String,
+    Table,
     Unicode,
     UnicodeText,
-    String,
-    DateTime,
-    Boolean,
     UniqueConstraint,
 )
-from sqlalchemy.orm import mapper, relationship, validates, synonym
+from sqlalchemy.orm import mapper, relationship, synonym, validates
 from sqlalchemy.orm.exc import NoResultFound
-from sqlalchemy.sql import not_, and_, or_, exists
-from bkr.server.config import get
-from bkr.server.database import session, query_with_lockmode
-from formencode import validators
-from formencode.api import Invalid
-from bkr.server.bexceptions import BX, NoChangeException
-from bkr.server.util import convert_db_lookup_error, ensure_str, ensure_text
+from sqlalchemy.sql import and_, exists, not_, or_
+
 from bkr.server import identity
+from bkr.server.bexceptions import BX, NoChangeException
+from bkr.server.config import get
+from bkr.server.database import query_with_lockmode, session
 from bkr.server.hybrid import hybrid_method, hybrid_property
-from .base import DeclarativeMappedObject
+from bkr.server.util import convert_db_lookup_error, ensure_str, ensure_text
+
 from .activity import Activity, ActivityMixin
+from .base import DeclarativeMappedObject
 from .config import ConfigItem, ConfigValueInt, ConfigValueString
 from .types import GroupMembershipType
-
-import urllib.parse
-
 
 log = logging.getLogger(__name__)
 

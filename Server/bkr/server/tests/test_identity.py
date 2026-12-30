@@ -7,12 +7,11 @@ import os
 import shutil
 import tempfile
 import unittest
-
 from unittest import mock
 
 from bkr.server import identity
 from bkr.server.app import app
-from bkr.server.model import session, User
+from bkr.server.model import User, session
 from bkr.server.tests import data_setup
 
 

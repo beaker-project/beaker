@@ -3,11 +3,12 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-import os
-import sys
-import pkg_resources
-import subprocess
 import logging
+import os
+import subprocess
+import sys
+
+import pkg_resources
 
 from bkr.common.helpers import ensure_str
 

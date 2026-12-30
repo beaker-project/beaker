@@ -12,6 +12,7 @@ import random
 import re
 import shutil
 import string
+import urllib.parse
 import uuid
 import xml.dom.minidom
 from collections import defaultdict
@@ -22,78 +23,76 @@ import netaddr
 from lxml import etree
 from lxml.builder import E
 from sqlalchemy import (
-    Table,
+    Boolean,
     Column,
+    DateTime,
     ForeignKey,
-    UniqueConstraint,
     Index,
     Integer,
-    Unicode,
-    DateTime,
-    Boolean,
-    UnicodeText,
-    String,
     Numeric,
+    String,
+    Table,
+    Unicode,
+    UnicodeText,
+    UniqueConstraint,
     event,
 )
 from sqlalchemy.exc import InvalidRequestError
 from sqlalchemy.ext.associationproxy import association_proxy
 from sqlalchemy.orm import (
-    relationship,
-    object_mapper,
-    dynamic_loader,
-    validates,
-    synonym,
-    contains_eager,
     aliased,
+    contains_eager,
+    dynamic_loader,
+    object_mapper,
+    relationship,
+    synonym,
+    validates,
 )
 from sqlalchemy.orm.attributes import flag_modified
 from sqlalchemy.orm.exc import NoResultFound
-from sqlalchemy.sql import select, union, and_, or_, not_, func, exists, delete
-from bkr.server.util import url
-from bkr.server.config import get
-from bkr.server.database import session, session_connection
+from sqlalchemy.sql import and_, delete, exists, func, not_, or_, select, union
 
 from bkr.common.helpers import makedirs_ignore
-from bkr.server import identity, metrics, mail
+from bkr.server import identity, mail, metrics
 from bkr.server.bexceptions import BX, BeakerException, StaleTaskStatusException
+from bkr.server.config import get
+from bkr.server.database import session, session_connection
 from bkr.server.hybrid import hybrid_method, hybrid_property
 from bkr.server.installopts import InstallOptions
 from bkr.server.messaging import send_scheduler_update
-from bkr.server.util import absolute_url, ensure_str
+from bkr.server.util import absolute_url, ensure_str, url
+
 from .activity import Activity, ActivityMixin
 from .base import DeclarativeMappedObject
 from .distrolibrary import (
-    OSMajor,
-    OSVersion,
     Distro,
     DistroTree,
-    LabControllerDistroTree,
-    install_options_for_distro,
     KernelType,
+    LabControllerDistroTree,
+    OSMajor,
+    OSVersion,
+    install_options_for_distro,
 )
-from .identity import User, Group
+from .identity import Group, User
 from .installation import Installation
-from .inventory import System, Reservation
+from .inventory import Reservation, System
 from .lab import LabController
 from .tasklibrary import Task, TaskPackage
 from .types import (
     UUID,
-    MACAddress,
+    ImageType,
     IPAddress,
+    MACAddress,
+    RecipeReservationCondition,
+    RecipeVirtStatus,
+    ResourceType,
+    SystemSchedulerStatus,
+    SystemStatus,
+    TaskPriority,
     TaskResult,
     TaskStatus,
-    TaskPriority,
-    ResourceType,
-    RecipeVirtStatus,
     mac_unix_padded_dialect,
-    SystemStatus,
-    RecipeReservationCondition,
-    SystemSchedulerStatus,
-    ImageType,
 )
-import urllib.parse
-
 
 log = logging.getLogger(__name__)
 

@@ -4,11 +4,12 @@
 # (at your option) any later version.
 
 import lxml.etree
-from bkr.server.model import TaskStatus, Job, LabControllerDistroTree
+
+from bkr.inttest import DatabaseTestCase, data_setup, fix_beakerd_repodata_perms, with_transaction
 from bkr.server.database import session
-from bkr.inttest import data_setup, with_transaction, fix_beakerd_repodata_perms, DatabaseTestCase
-from bkr.server.tools import beakerd
+from bkr.server.model import Job, LabControllerDistroTree, TaskStatus
 from bkr.server.rpc.jobs import Jobs
+from bkr.server.tools import beakerd
 
 
 class TestBeakerd(DatabaseTestCase):

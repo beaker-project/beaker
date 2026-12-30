@@ -5,11 +5,12 @@
 
 import datetime
 import unittest
+
 from bkr.common.helpers import ensure_str
-from bkr.server.junitxml import job_to_junit_xml
-from bkr.server.model import session, TaskResult, TaskStatus
-from bkr.server.tests import data_setup
 from bkr.inttest import get_server_base
+from bkr.server.junitxml import job_to_junit_xml
+from bkr.server.model import TaskResult, TaskStatus, session
+from bkr.server.tests import data_setup
 
 
 class JUnitXMLUnitTest(unittest.TestCase):

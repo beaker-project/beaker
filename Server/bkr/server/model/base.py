@@ -6,14 +6,16 @@
 import logging
 import random
 import time
-from bkr.server.database import metadata, session, session_connection, query_with_lockmode
-from sqlalchemy import util
-from sqlalchemy.sql import and_
-from sqlalchemy.exc import OperationalError
-from sqlalchemy.orm import class_mapper, object_mapper, ColumnProperty
-from sqlalchemy.ext.declarative import declarative_base
-from .sql import ConditionalInsert
 
+from sqlalchemy import util
+from sqlalchemy.exc import OperationalError
+from sqlalchemy.ext.declarative import declarative_base
+from sqlalchemy.orm import ColumnProperty, class_mapper, object_mapper
+from sqlalchemy.sql import and_
+
+from bkr.server.database import metadata, query_with_lockmode, session, session_connection
+
+from .sql import ConditionalInsert
 
 log = logging.getLogger(__name__)
 

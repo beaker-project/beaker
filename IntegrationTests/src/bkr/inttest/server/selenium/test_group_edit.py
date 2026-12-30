@@ -5,17 +5,16 @@
 
 import email
 
-from bkr.server.database import session
-
 from bkr.inttest import data_setup, get_server_base, mail_capture_thread
 from bkr.inttest.server.selenium import WebDriverTestCase
 from bkr.inttest.server.webdriver_utils import (
+    BootstrapSelect,
+    check_group_search_results,
     login,
     logout,
-    check_group_search_results,
-    BootstrapSelect,
 )
-from bkr.server.model import Group, Activity, GroupMembershipType
+from bkr.server.database import session
+from bkr.server.model import Activity, Group, GroupMembershipType
 
 
 class TestGroupsWD(WebDriverTestCase):

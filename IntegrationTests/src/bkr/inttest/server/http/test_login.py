@@ -4,12 +4,14 @@
 # (at your option) any later version.
 
 from hashlib import sha1
+
 import requests
+
 from bkr.common.helpers import ensure_text
+from bkr.inttest import DatabaseTestCase, data_setup
+from bkr.inttest.server.requests_utils import login as requests_login
 from bkr.server.database import session
 from bkr.server.model import User
-from bkr.inttest import data_setup, DatabaseTestCase
-from bkr.inttest.server.requests_utils import login as requests_login
 
 
 class LoginHTTPTest(DatabaseTestCase):

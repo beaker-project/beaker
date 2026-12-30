@@ -4,9 +4,10 @@
 # (at your option) any later version.
 
 import requests
+
+from bkr.inttest import DatabaseTestCase, get_server_base
 from bkr.server.database import session
 from bkr.server.model import RenderedKickstart
-from bkr.inttest import get_server_base, DatabaseTestCase
 
 
 class KickstartHTTPTest(DatabaseTestCase):

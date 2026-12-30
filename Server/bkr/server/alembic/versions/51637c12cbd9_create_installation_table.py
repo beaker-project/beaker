@@ -15,7 +15,8 @@ revision = "51637c12cbd9"
 down_revision = "3c5510511fd9"
 
 from alembic import op
-from sqlalchemy import Column, Integer, Unicode, UnicodeText, DateTime, ForeignKey
+from sqlalchemy import Column, DateTime, ForeignKey, Integer, Unicode, UnicodeText
+
 from bkr.server.alembic.migration_utils import drop_fk
 
 

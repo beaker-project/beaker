@@ -1,13 +1,15 @@
-import sys
 import os
-import pkg_resources
-import tempfile
 import shutil
-from bkr.server.model import session
-from bkr.server.tests import data_setup
+import sys
+import tempfile
+
+import pkg_resources
+
 from bkr.inttest import Process
 from bkr.inttest.labcontroller import LabControllerTestCase
 from bkr.labcontroller.pxemenu import write_menus
+from bkr.server.model import session
+from bkr.server.tests import data_setup
 
 
 class PxemenuTest(LabControllerTestCase):

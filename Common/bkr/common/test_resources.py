@@ -4,11 +4,11 @@
 import unittest
 
 from bkr.common.resources import (
+    iter_entry_points,
+    resource_exists,
+    resource_listdir,
     resource_stream,
     resource_string,
-    resource_listdir,
-    resource_exists,
-    iter_entry_points,
 )
 
 

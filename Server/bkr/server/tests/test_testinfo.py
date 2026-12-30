@@ -5,13 +5,14 @@
 
 import tempfile
 import unittest
+
 from bkr.server.testinfo import (
-    get_namespace_for_package,
-    parse_string,
-    TestInfo,
-    StrictParser,
     ParserError,
     ParserWarning,
+    StrictParser,
+    TestInfo,
+    get_namespace_for_package,
+    parse_string,
 )
 
 

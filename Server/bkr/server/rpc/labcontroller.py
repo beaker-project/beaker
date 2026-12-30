@@ -4,34 +4,32 @@
 # (at your option) any later version.
 
 import logging
+import urllib.parse
 from datetime import datetime, timedelta
 
 from sqlalchemy.orm import contains_eager
 from sqlalchemy.orm.exc import NoResultFound
-import urllib.parse
 
 from bkr.common.bexceptions import BX
-from bkr.server import config
-from bkr.server import identity
+from bkr.server import config, identity
 from bkr.server.database import session
-from bkr.server.rpc.distrotrees import DistroTrees
-from bkr.server.rpc import expose, register
 from bkr.server.model import (
     Arch,
-    OSMajor,
-    OSVersion,
-    Distro,
-    DistroTree,
-    DistroTreeRepo,
-    DistroTreeImage,
-    ImageType,
-    KernelType,
     Command,
     CommandStatus,
+    Distro,
+    DistroTree,
+    DistroTreeImage,
+    DistroTreeRepo,
+    ImageType,
+    KernelType,
+    OSMajor,
+    OSVersion,
     System,
     SystemStatus,
 )
-
+from bkr.server.rpc import expose, register
+from bkr.server.rpc.distrotrees import DistroTrees
 
 log = logging.getLogger(__name__)
 

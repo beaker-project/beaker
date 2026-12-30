@@ -6,20 +6,23 @@
 import datetime
 import threading
 import uuid
+
 import requests
+
+from bkr.inttest import DatabaseTestCase, assertions, data_setup, get_server_base
+from bkr.inttest.server.requests_utils import login as requests_login
+from bkr.inttest.server.requests_utils import patch_json, post_json
 from bkr.server.database import session
-from bkr.inttest import assertions, data_setup, get_server_base, DatabaseTestCase
 from bkr.server.model import (
     Cpu,
+    Disk,
     Hypervisor,
     Job,
-    Disk,
     PowerType,
     ReleaseAction,
     SystemPermission,
     SystemStatus,
 )
-from bkr.inttest.server.requests_utils import patch_json, post_json, login as requests_login
 
 
 class IpxeScriptHTTPTest(DatabaseTestCase):

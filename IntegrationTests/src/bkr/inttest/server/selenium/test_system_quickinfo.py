@@ -2,10 +2,10 @@
 Test cases for the "quick info" boxes at the top of the system page.
 """
 
-from bkr.server.model import session, SystemPermission, SystemStatus
 from bkr.inttest import data_setup, get_server_base
 from bkr.inttest.server.selenium import WebDriverTestCase
 from bkr.inttest.server.webdriver_utils import login
+from bkr.server.model import SystemPermission, SystemStatus, session
 
 
 class SystemQuickUsageTest(WebDriverTestCase):

@@ -20,7 +20,6 @@ down to two distinct situations:
 
 import logging
 
-
 logger = logging.getLogger(__name__)
 
 

@@ -3,39 +3,39 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
+import datetime
 import operator
 
-import datetime
 from lxml import etree
-from sqlalchemy import or_, and_, not_, exists, func
+from sqlalchemy import and_, exists, func, not_, or_
 from sqlalchemy.orm import aliased
 from sqlalchemy.orm.exc import NoResultFound
 from sqlalchemy.sql import false
 
 from bkr.server.model import (
     Arch,
+    Cpu,
+    CpuFlag,
+    Device,
+    DeviceClass,
+    Disk,
     Distro,
-    DistroTree,
     DistroTag,
-    OSMajor,
-    OSVersion,
-    SystemPool,
-    System,
-    User,
+    DistroTree,
+    Hypervisor,
     Key,
     Key_Value_Int,
     Key_Value_String,
     LabController,
     LabControllerDistroTree,
-    Hypervisor,
-    Cpu,
-    CpuFlag,
     Numa,
-    Device,
-    DeviceClass,
-    Disk,
+    OSMajor,
+    OSVersion,
     Power,
     PowerType,
+    System,
+    SystemPool,
+    User,
 )
 
 

@@ -3,18 +3,19 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-import sys
 import os
 import subprocess
-from bkr.inttest import Process
-from bkr.server.database import session
+import sys
+
+import pkg_resources
+
 from bkr.common import __version__
 from bkr.common.helpers import ensure_str
-from bkr.server.tools.sync_tasks import TaskLibrarySync
-from bkr.server.model import Task
-from bkr.inttest import get_server_base, DatabaseTestCase
+from bkr.inttest import DatabaseTestCase, Process, get_server_base
 from bkr.inttest.server.tools import run_command
-import pkg_resources
+from bkr.server.database import session
+from bkr.server.model import Task
+from bkr.server.tools.sync_tasks import TaskLibrarySync
 
 _beaker_sync_tasks = pkg_resources.resource_filename("bkr.server.tools", "sync_tasks.py")
 _sync_tasks_dir = pkg_resources.resource_filename("bkr.inttest.server", "task-rpms")

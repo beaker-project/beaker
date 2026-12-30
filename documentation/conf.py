@@ -125,9 +125,11 @@ if not with_server:
 
 # This config is also a Sphinx extension with some Beaker-specific customisations:
 
-import sys
 import re
-import docutils.core, docutils.nodes
+import sys
+
+import docutils.core
+import docutils.nodes
 
 
 def strip_decorator_args(app, what, name, obj, options, signature, return_annotation):

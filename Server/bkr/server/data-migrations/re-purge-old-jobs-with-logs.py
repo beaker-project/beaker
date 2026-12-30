@@ -12,6 +12,7 @@ we clear the purged timestamp so that beaker-log-delete will try purging again.
 """
 
 import logging
+
 from sqlalchemy import inspect
 
 logger = logging.getLogger(__name__)

@@ -5,14 +5,17 @@
 
 import datetime
 import re
+
 from lxml import etree
 from lxml.builder import E
-from sqlalchemy import Column, Integer, DateTime, UnicodeText, ForeignKey
+from sqlalchemy import Column, DateTime, ForeignKey, Integer, UnicodeText
 from sqlalchemy.orm import relationship
+
 from bkr.server.util import absolute_url
+
 from .base import DeclarativeMappedObject
-from .distrolibrary import DistroTree, Arch
-from .inventory import System, Command
+from .distrolibrary import Arch, DistroTree
+from .inventory import Command, System
 
 
 class Installation(DeclarativeMappedObject):

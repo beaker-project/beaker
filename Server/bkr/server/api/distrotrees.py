@@ -3,8 +3,9 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-from flask import Response, jsonify, request
 import urllib.parse
+
+from flask import Response, jsonify, request
 from sqlalchemy.orm import contains_eager, subqueryload
 from sqlalchemy.orm.exc import NoResultFound
 

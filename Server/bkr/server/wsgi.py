@@ -11,9 +11,9 @@ Normal Beaker code should not import this module, since it has side effects
 application container.
 """
 
+import logging
 import os
 import sys
-import logging
 
 from bkr.common import __version__
 from bkr.server import assets, config, identity
@@ -32,8 +32,9 @@ log_to_stream(sys.stderr, level=logging.DEBUG)
 # Keep the code before the imports, otherwise we'll end up with function names
 # not marked as executed (see: Coverage.py FAQ)
 if config.get("coverage", False):
-    import coverage
     import atexit
+
+    import coverage
 
     log.debug("Starting coverage analysis")
     cov = coverage.coverage(data_suffix=True, cover_pylib=False, timid=True, omit=["*.kid"])
@@ -50,6 +51,7 @@ if config.get("coverage", False):
 application = app
 
 # Register all routes.
+import bkr.server.activity
 import bkr.server.api.csv_exports
 import bkr.server.api.csv_imports
 import bkr.server.api.devices
@@ -74,55 +76,53 @@ import bkr.server.api.task_xml
 import bkr.server.api.tasks
 import bkr.server.api.watchdogs
 import bkr.server.authentication
-import bkr.server.activity
 import bkr.server.configuration
 import bkr.server.csv_export
 import bkr.server.csv_import
 import bkr.server.devices
 import bkr.server.distros
-import bkr.server.user
 import bkr.server.group
-import bkr.server.systems
-import bkr.server.system_feeds
-import bkr.server.system_page
-import bkr.server.system_rdf
-import bkr.server.reserve_system
-import bkr.server.reserve_workflow
-import bkr.server.osversion
-import bkr.server.pools
 import bkr.server.job_matrix
 import bkr.server.jobs
+import bkr.server.keytypes
+import bkr.server.labcontroller
 import bkr.server.login
 import bkr.server.new_job
-import bkr.server.recipesets
-import bkr.server.recipes
-import bkr.server.recipetasks
-import bkr.server.keytypes
+import bkr.server.osversion
+import bkr.server.pools
 import bkr.server.power
-import bkr.server.labcontroller
-import bkr.server.retention_tags
-import bkr.server.tag
-import bkr.server.tasks
-import bkr.server.template_context
+import bkr.server.recipes
+import bkr.server.recipesets
+import bkr.server.recipetasks
 import bkr.server.reports
-import bkr.server.static_files
-
-import bkr.server.rpc.root
+import bkr.server.reserve_system
+import bkr.server.reserve_workflow
+import bkr.server.retention_tags
 import bkr.server.rpc.authentication
-import bkr.server.rpc.distrotrees
+import bkr.server.rpc.dispatch
 import bkr.server.rpc.distros
+import bkr.server.rpc.distrotrees
 import bkr.server.rpc.group
+import bkr.server.rpc.jobs
 import bkr.server.rpc.labcontroller
 import bkr.server.rpc.prefs
+import bkr.server.rpc.recipes
+import bkr.server.rpc.recipesets
+import bkr.server.rpc.root
+import bkr.server.rpc.systems
 import bkr.server.rpc.taskactions
 import bkr.server.rpc.tasks
 import bkr.server.rpc.user
-import bkr.server.rpc.systems
-import bkr.server.rpc.jobs
-import bkr.server.rpc.recipes
-import bkr.server.rpc.recipesets
 import bkr.server.rpc.watchdogs
-import bkr.server.rpc.dispatch
+import bkr.server.static_files
+import bkr.server.system_feeds
+import bkr.server.system_page
+import bkr.server.system_rdf
+import bkr.server.systems
+import bkr.server.tag
+import bkr.server.tasks
+import bkr.server.template_context
+import bkr.server.user
 
 
 @app.before_first_request

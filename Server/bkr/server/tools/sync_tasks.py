@@ -3,26 +3,22 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-import sys
-
-import pwd
-import os
-import lxml.etree as ET
 import logging
-from optparse import OptionParser
-
-from bkr.server import config
-from bkr.server.database import session
-
-from bkr.common.helpers import siphon
-from bkr.server.model import TaskLibrary, Task
-from bkr.server.util import load_config
-
-from bkr.common import __version__
-
+import os
+import pwd
+import sys
 import urllib.request
 import xmlrpc.client
+from optparse import OptionParser
 
+import lxml.etree as ET
+
+from bkr.common import __version__
+from bkr.common.helpers import siphon
+from bkr.server import config
+from bkr.server.database import session
+from bkr.server.model import Task, TaskLibrary
+from bkr.server.util import load_config
 
 __description__ = "Script to sync local task RPMs from a remote Beaker instance"
 

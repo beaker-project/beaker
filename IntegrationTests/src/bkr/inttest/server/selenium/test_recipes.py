@@ -3,31 +3,30 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-import time
 import datetime
 import email
 import logging
 import re
+import time
 import urllib.parse
-from bkr.server.database import session
 
+from bkr.inttest import data_setup, get_server_base, mail_capture_thread
+from bkr.inttest.assertions import assert_datetime_within, assert_sorted
+from bkr.inttest.server.requests_utils import post_json, put_json
+from bkr.inttest.server.selenium import WebDriverTestCase
+from bkr.inttest.server.webdriver_utils import is_text_present, login, wait_for_ajax_loading
+from bkr.server.database import session
 from bkr.server.model import (
-    TaskStatus,
-    TaskResult,
-    RecipeTaskResult,
-    Task,
-    RecipeTaskComment,
-    RecipeTaskResultComment,
-    RecipeTask,
     CommandStatus,
     RecipeReservationCondition,
+    RecipeTask,
+    RecipeTaskComment,
+    RecipeTaskResult,
+    RecipeTaskResultComment,
+    Task,
+    TaskResult,
+    TaskStatus,
 )
-from bkr.inttest.server.selenium import WebDriverTestCase
-from bkr.inttest.server.webdriver_utils import login, is_text_present, wait_for_ajax_loading
-from bkr.inttest import data_setup, get_server_base, mail_capture_thread
-from bkr.inttest.assertions import assert_sorted
-from bkr.inttest.server.requests_utils import post_json, put_json
-from bkr.inttest.assertions import assert_datetime_within
 
 
 class TestRecipesDataGrid(WebDriverTestCase):

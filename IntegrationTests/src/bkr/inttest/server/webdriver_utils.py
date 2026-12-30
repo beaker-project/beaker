@@ -5,9 +5,11 @@
 
 
 import json
+
 from selenium.common.exceptions import NoSuchElementException, WebDriverException
 from selenium.webdriver.support.expected_conditions import staleness_of
 from selenium.webdriver.support.ui import Select, WebDriverWait
+
 from bkr.inttest import data_setup, get_server_base
 
 IMPLICIT_WAIT = 15

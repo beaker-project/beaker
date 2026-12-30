@@ -4,9 +4,10 @@
 # (at your option) any later version.
 
 import requests
+
+from bkr.inttest import DatabaseTestCase, data_setup, get_server_base
 from bkr.server.database import session
 from bkr.server.model import User
-from bkr.inttest import data_setup, get_server_base, DatabaseTestCase
 
 
 class ActivityHTTPTest(DatabaseTestCase):

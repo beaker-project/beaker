@@ -5,14 +5,14 @@
 
 import base64
 import os
-import tempfile
-
-import gssapi
 import ssl
+import tempfile
 import urllib.parse as urlparse
 import xmlrpc.client
 
-from bkr.common.pyconfig import PyConfigParser, ImproperlyConfigured
+import gssapi
+
+from bkr.common.pyconfig import ImproperlyConfigured, PyConfigParser
 from bkr.common.xmlrpc3 import CookieTransport, SafeCookieTransport, retry_request_decorator
 
 

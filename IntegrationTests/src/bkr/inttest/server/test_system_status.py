@@ -4,10 +4,11 @@
 # (at your option) any later version.
 
 import logging
-from threading import Thread, Event
+from threading import Event, Thread
+
+from bkr.inttest import DatabaseTestCase, data_setup
 from bkr.server.database import session
-from bkr.server.model import System, SystemStatus, CommandStatus
-from bkr.inttest import data_setup, DatabaseTestCase
+from bkr.server.model import CommandStatus, System, SystemStatus
 
 log = logging.getLogger(__name__)
 

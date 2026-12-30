@@ -3,92 +3,91 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-import sys
 import logging
+import sys
+import urllib.parse
+import xml.dom.minidom
+from collections import defaultdict
 from datetime import datetime, timedelta
 from hashlib import md5
 from itertools import chain
-from collections import defaultdict
-import xml.dom.minidom
+
 import lxml.etree
 from sqlalchemy import (
-    Table,
+    TEXT,
+    VARCHAR,
+    BigInteger,
+    Boolean,
     Column,
+    Date,
+    DateTime,
+    Float,
     ForeignKey,
-    UniqueConstraint,
     Index,
     Integer,
+    Numeric,
+    String,
+    Table,
     Unicode,
     UnicodeText,
-    DateTime,
-    String,
-    Boolean,
-    Numeric,
-    Float,
-    BigInteger,
-    VARCHAR,
-    TEXT,
+    UniqueConstraint,
     event,
-    Date,
 )
-from sqlalchemy.sql import select, and_, or_, not_, case, func, exists, true
 from sqlalchemy.exc import InvalidRequestError
+from sqlalchemy.ext.associationproxy import association_proxy
 from sqlalchemy.orm import (
+    column_property,
+    contains_eager,
+    dynamic_loader,
     mapper,
+    object_mapper,
     relationship,
     synonym,
-    column_property,
-    dynamic_loader,
-    contains_eager,
     validates,
-    object_mapper,
 )
 from sqlalchemy.orm.attributes import NEVER_SET
 from sqlalchemy.orm.collections import attribute_mapped_collection
 from sqlalchemy.orm.exc import NoResultFound
-from sqlalchemy.ext.associationproxy import association_proxy
+from sqlalchemy.sql import and_, case, exists, func, not_, or_, select, true
+
 from bkr.common.helpers import ensure_binary, ensure_text
-from bkr.server.util import url
-from bkr.server import config
-from bkr.server.config import get
-from bkr.server.database import session, session_connection, query_with_lockmode
-from bkr.server import identity, metrics, mail
+from bkr.server import config, identity, mail, metrics
 from bkr.server.bexceptions import (
     BX,
     InsufficientSystemPermissions,
     StaleCommandStatusException,
     StaleSystemUserException,
 )
-from bkr.server.hybrid import hybrid_property, hybrid_method
+from bkr.server.config import get
+from bkr.server.database import query_with_lockmode, session, session_connection
+from bkr.server.hybrid import hybrid_method, hybrid_property
 from bkr.server.installopts import InstallOptions
-from bkr.server.util import is_valid_fqdn, convert_db_lookup_error, ensure_str
-from .base import DeclarativeMappedObject
-from .types import (
-    SystemType,
-    SystemStatus,
-    ReleaseAction,
-    CommandStatus,
-    SystemPermission,
-    TaskStatus,
-    SystemSchedulerStatus,
-    ImageType,
-)
+from bkr.server.util import convert_db_lookup_error, ensure_str, is_valid_fqdn, url
+
 from .activity import Activity, ActivityMixin
-from .identity import User, Group
-from .lab import LabController
+from .base import DeclarativeMappedObject
 from .distrolibrary import (
     Arch,
-    KernelType,
-    OSMajor,
-    OSVersion,
     Distro,
     DistroTree,
+    KernelType,
     LabControllerDistroTree,
+    OSMajor,
+    OSVersion,
     install_options_for_distro,
 )
-
-import urllib.parse
-
+from .identity import Group, User
+from .lab import LabController
+from .types import (
+    CommandStatus,
+    ImageType,
+    ReleaseAction,
+    SystemPermission,
+    SystemSchedulerStatus,
+    SystemStatus,
+    SystemType,
+    TaskStatus,
+)
 
 log = logging.getLogger(__name__)
 
@@ -2285,7 +2284,7 @@ def mark_systems_pending_when_distro_tree_added_to_lab(
     assert lab_controller is not None
     log.debug("Flagging idle systems in %s for scheduling due to distro import", lab_controller)
     # delayed import to avoid circular dependency
-    from bkr.server.model.scheduler import Recipe, system_recipe_map, machine_guest_map
+    from bkr.server.model.scheduler import Recipe, machine_guest_map, system_recipe_map
 
     guestrecipe = Recipe.__table__.alias("guestrecipe")
     System.query.filter(System.lab_controller == lab_controller).filter(

@@ -3,20 +3,22 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
+import csv
+
+import requests
+
 from bkr.common.helpers import ensure_str, ensure_text
-from bkr.server.database import session
 from bkr.inttest import data_setup, get_server_base
 from bkr.inttest.server.selenium import WebDriverTestCase
 from bkr.inttest.server.webdriver_utils import login, logout
+from bkr.server.database import session
 from bkr.server.model import (
+    ExcludeOSMajor,
     Provision,
     ProvisionFamily,
     ProvisionFamilyUpdate,
-    ExcludeOSMajor,
     SystemPermission,
 )
-import csv
-import requests
 
 
 class CSVExportTest(WebDriverTestCase):

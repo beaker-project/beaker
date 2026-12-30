@@ -6,7 +6,6 @@
 import subprocess
 import unittest
 
-
 from bkr.server.tools import ipxe_image, log_delete
 
 

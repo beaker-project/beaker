@@ -18,10 +18,9 @@
 # IMPORTANT. This file (testinfo.py) still remains in rhts as well.
 # When making any changes to this file, please assess what changes (if any) are needed
 # to be made in the corresponding file in rhts.
+import codecs
 import re
 import sys
-import codecs
-
 
 namespaces = [
     ("desktop", ["evolution", "openoffice.org", "poppler", "shared-mime-info"]),

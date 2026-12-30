@@ -3,40 +3,42 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
+import datetime
 import re
+
 from flask import jsonify, render_template, request
+from sqlalchemy.orm import contains_eager
+from sqlalchemy.orm.exc import NoResultFound
+
 from bkr.server import identity
 from bkr.server.app import app
-from bkr.server.model import (
-    System,
-    SystemPool,
-    SystemAccessPolicy,
-    SystemAccessPolicyRule,
-    User,
-    Group,
-    SystemPermission,
-    Activity,
-)
+from bkr.server.bexceptions import DatabaseLookupError
+from bkr.server.database import session
 from bkr.server.flask_util import (
-    auth_required,
-    convert_internal_errors,
-    read_json_request,
     BadRequest400,
+    Conflict409,
     Forbidden403,
     MethodNotAllowed405,
     NotFound404,
-    Conflict409,
     UnsupportedMediaType415,
-    request_wants_json,
+    auth_required,
+    convert_internal_errors,
     json_collection,
+    read_json_request,
+    request_wants_json,
 )
+from bkr.server.model import (
+    Activity,
+    Group,
+    System,
+    SystemAccessPolicy,
+    SystemAccessPolicyRule,
+    SystemPermission,
+    SystemPool,
+    User,
+)
+from bkr.server.systems import _edit_access_policy_rules, _get_system_by_FQDN
 from bkr.server.util import absolute_url
-from sqlalchemy.orm import contains_eager
-from sqlalchemy.orm.exc import NoResultFound
-from bkr.server.database import session
-from bkr.server.systems import _get_system_by_FQDN, _edit_access_policy_rules
-import datetime
-from bkr.server.bexceptions import DatabaseLookupError
 
 
 @app.route("/pools/", methods=["GET"])

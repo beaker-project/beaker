@@ -3,10 +3,10 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-from bkr.server.database import session
-from bkr.inttest import data_setup, DatabaseTestCase
-from bkr.inttest.server.tools import run_command
 from bkr.common import __version__
+from bkr.inttest import DatabaseTestCase, data_setup
+from bkr.inttest.server.tools import run_command
+from bkr.server.database import session
 from bkr.server.model import Group, GroupMembershipType, User
 
 

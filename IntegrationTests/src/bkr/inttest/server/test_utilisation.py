@@ -5,15 +5,14 @@
 
 import datetime
 
+from bkr.inttest import DatabaseTestCase, data_setup
 from bkr.server.database import session
-
-from bkr.server.model import SystemStatus, SystemStatusDuration, System, Arch
+from bkr.server.model import Arch, System, SystemStatus, SystemStatusDuration
 from bkr.server.utilisation import (
     system_utilisation,
     system_utilisation_counts,
     system_utilisation_counts_by_group,
 )
-from bkr.inttest import data_setup, DatabaseTestCase
 
 
 class SystemUtilisationTest(DatabaseTestCase):

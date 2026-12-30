@@ -3,15 +3,17 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-import sys
 import os
-import tempfile
-import pkg_resources
 import shutil
+import sys
+import tempfile
+
+import pkg_resources
+
 from bkr.common import __version__
-from bkr.server.model import session, Product
 from bkr.inttest import DatabaseTestCase, Process
-from bkr.inttest.server.tools import run_command, CommandError
+from bkr.inttest.server.tools import CommandError, run_command
+from bkr.server.model import Product, session
 
 
 class ProductUpdateTest(DatabaseTestCase):

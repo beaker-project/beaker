@@ -4,16 +4,19 @@
 # (at your option) any later version.
 
 import datetime
+
 import requests
+
+from bkr.inttest import DatabaseTestCase, data_setup, get_server_base
+from bkr.inttest.server.requests_utils import login as requests_login
+from bkr.inttest.server.requests_utils import post_json
 from bkr.server.model import (
-    session,
     RecipeTaskComment,
     RecipeTaskResult,
     RecipeTaskResultComment,
     TaskResult,
+    session,
 )
-from bkr.inttest import data_setup, get_server_base, DatabaseTestCase
-from bkr.inttest.server.requests_utils import post_json, login as requests_login
 
 
 class RecipeTaskHTTPTest(DatabaseTestCase):

@@ -4,12 +4,14 @@
 # (at your option) any later version.
 
 import datetime
+
 import lxml.etree
 import pkg_resources
+
 from bkr.common.helpers import ensure_str
-from bkr.server.database import session
+from bkr.inttest import DatabaseTestCase, data_setup, get_server_base, with_transaction
 from bkr.server.bexceptions import BX
-from bkr.inttest import data_setup, with_transaction, DatabaseTestCase, get_server_base
+from bkr.server.database import session
 
 
 class TestJobsController(DatabaseTestCase):

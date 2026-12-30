@@ -8,10 +8,10 @@ import os
 import shutil
 import tempfile
 import unittest
+import xmlrpc.client
 
 import gssapi
 import requests
-import xmlrpc.client
 
 from bkr.common.hub import HubProxy
 from bkr.inttest import data_setup, get_server_base, kdc

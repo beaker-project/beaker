@@ -6,15 +6,16 @@
 import email
 import re
 import uuid
-from bkr.common.helpers import ensure_str
-from bkr.server.database import session
-from bkr.server.model import Arch, TaskResult
-from bkr.server.util import absolute_url
-from bkr.inttest import data_setup, mail_capture_thread, get_server_base, DatabaseTestCase
-import bkr.server.mail
-from bkr.server.mail import failed_recipes
 from datetime import datetime, timedelta
+
+import bkr.server.mail
+from bkr.common.helpers import ensure_str
+from bkr.inttest import DatabaseTestCase, data_setup, get_server_base, mail_capture_thread
+from bkr.server.database import session
+from bkr.server.mail import failed_recipes
+from bkr.server.model import Arch, TaskResult
 from bkr.server.tools.usage_reminder import BeakerUsage
+from bkr.server.util import absolute_url
 
 
 class BrokenSystemNotificationTest(DatabaseTestCase):

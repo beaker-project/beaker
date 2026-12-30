@@ -3,32 +3,31 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-from bkr.server import config
-from bkr.server.database import session
+import logging
+
+from flask import jsonify, render_template, request
+from flask import redirect as flask_redirect
 from sqlalchemy.orm import joinedload
 from sqlalchemy.orm.exc import NoResultFound
-from flask import jsonify, request, redirect as flask_redirect, render_template
-from bkr.server.app import app
-from bkr.server import mail, identity
 
-from bkr.server.model import Group, GroupMembershipType, Permission, User, Activity, SystemPool
-from bkr.server.util import absolute_url
+from bkr.server import config, identity, mail
+from bkr.server.app import app
+from bkr.server.database import session
 from bkr.server.flask_util import (
-    auth_required,
-    convert_internal_errors,
-    read_json_request,
     BadRequest400,
+    Conflict409,
     Forbidden403,
     MethodNotAllowed405,
     NotFound404,
-    Conflict409,
-    request_wants_json,
     admin_auth_required,
+    auth_required,
+    convert_internal_errors,
     json_collection,
+    read_json_request,
+    request_wants_json,
 )
-
-import logging
-
+from bkr.server.model import Activity, Group, GroupMembershipType, Permission, SystemPool, User
+from bkr.server.util import absolute_url
 
 log = logging.getLogger(__name__)
 

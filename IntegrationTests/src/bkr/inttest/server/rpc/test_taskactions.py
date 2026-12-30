@@ -3,9 +3,9 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-from bkr.server.database import session
-from bkr.inttest.server.rpc import XmlRpcTestCase
 from bkr.inttest import data_setup
+from bkr.inttest.server.rpc import XmlRpcTestCase
+from bkr.server.database import session
 
 
 class TaskactionsTest(XmlRpcTestCase):

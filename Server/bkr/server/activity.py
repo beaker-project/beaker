@@ -3,26 +3,27 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
+from flask import jsonify, render_template, request
 from sqlalchemy.orm import contains_eager
-from flask import request, jsonify, render_template
+
 from bkr.server.app import app
 from bkr.server.flask_util import json_collection, request_wants_json
 from bkr.server.model import (
     Activity,
-    User,
-    Distro,
-    DistroTree,
-    LabController,
-    System,
-    Group,
     Arch,
+    Distro,
     DistroActivity,
+    DistroTree,
     DistroTreeActivity,
-    LabControllerActivity,
-    SystemActivity,
+    Group,
     GroupActivity,
+    LabController,
+    LabControllerActivity,
+    System,
+    SystemActivity,
     SystemPool,
     SystemPoolActivity,
+    User,
 )
 
 # Search field mapping which applies to all activity types.

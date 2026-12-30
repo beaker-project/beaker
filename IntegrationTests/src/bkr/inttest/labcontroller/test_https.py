@@ -12,7 +12,6 @@ import sys
 import tempfile
 import threading
 import unittest
-
 from xmlrpc.server import SimpleXMLRPCRequestHandler, SimpleXMLRPCServer
 
 from bkr.inttest import labcontroller

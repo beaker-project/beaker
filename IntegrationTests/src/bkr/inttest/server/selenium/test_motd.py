@@ -3,10 +3,11 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-from bkr.inttest.server.selenium import WebDriverTestCase
-from bkr.inttest import get_server_base
-from bkr.server import config
 from lxml import etree
+
+from bkr.inttest import get_server_base
+from bkr.inttest.server.selenium import WebDriverTestCase
+from bkr.server import config
 
 
 class TestMOTD(WebDriverTestCase):

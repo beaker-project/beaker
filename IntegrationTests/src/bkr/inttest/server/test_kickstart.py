@@ -3,8 +3,8 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-import itertools
 import crypt
+import itertools
 import os
 import os.path
 import re
@@ -18,33 +18,33 @@ import lxml.etree
 import pkg_resources
 
 from bkr.common.helpers import ensure_binary, ensure_str
-from bkr.inttest import data_setup, get_server_base, Process
+from bkr.inttest import Process, data_setup, get_server_base
 from bkr.inttest.kickstart_helpers import (
+    compare_expected,
+    create_lab_controller,
     create_rhel62,
     create_rhel62_server_x86_64,
-    create_x86_64_automated,
-    create_lab_controller,
-    compare_expected,
-    jinja_choice_loader,
     create_user,
+    create_x86_64_automated,
+    jinja_choice_loader,
 )
-from bkr.server.rpc.jobs import Jobs
-from bkr.server.kickstart import template_env, generate_kickstart
+from bkr.server.kickstart import generate_kickstart, template_env
 from bkr.server.model import (
-    session,
-    DistroTreeRepo,
-    LabControllerDistroTree,
-    Provision,
-    SSHPubKey,
-    ProvisionFamily,
-    OSMajor,
     Arch,
+    DistroTreeRepo,
     Key,
     Key_Value_String,
+    LabControllerDistroTree,
+    OSMajor,
     OSMajorInstallOptions,
+    Provision,
+    ProvisionFamily,
+    SSHPubKey,
+    session,
 )
 from bkr.server.model.distrolibrary import DistroTreeImage, KernelType
 from bkr.server.model.types import ImageType
+from bkr.server.rpc.jobs import Jobs
 
 _snippets_dir = pkg_resources.resource_filename("bkr.server", "snippets")
 _http_server = pkg_resources.resource_filename("bkr.inttest", "http_server.py")

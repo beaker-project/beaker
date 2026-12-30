@@ -7,13 +7,13 @@ from decimal import Decimal
 from tempfile import NamedTemporaryFile
 
 import pkg_resources
-from bkr.server.database import session
 
 from bkr.inttest import data_setup, get_server_base
 from bkr.inttest.assertions import assert_has_key_with_value
 from bkr.inttest.server.selenium import WebDriverTestCase
-from bkr.inttest.server.webdriver_utils import login, is_text_present
-from bkr.server.model import Arch, System, OSMajor, SystemPermission, SystemStatus
+from bkr.inttest.server.webdriver_utils import is_text_present, login
+from bkr.server.database import session
+from bkr.server.model import Arch, OSMajor, System, SystemPermission, SystemStatus
 
 
 class CSVImportTest(WebDriverTestCase):

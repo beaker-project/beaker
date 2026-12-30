@@ -6,10 +6,10 @@
 import logging
 import sys
 from datetime import datetime
+from xmlrpc.client import Fault, dumps, loads
 
 from flask import Response, request
 from formencode.api import Invalid
-from xmlrpc.client import Fault, dumps, loads
 
 from bkr.server import identity
 from bkr.server.app import app

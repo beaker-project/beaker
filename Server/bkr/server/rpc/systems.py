@@ -7,21 +7,21 @@ import datetime
 
 from sqlalchemy import and_
 
-from bkr.server.database import session
 from bkr.server import identity
 from bkr.server.bexceptions import BX, InsufficientSystemPermissions
+from bkr.server.database import session
 from bkr.server.installopts import InstallOptions
 from bkr.server.kickstart import generate_kickstart
 from bkr.server.model import (
-    System,
-    SystemActivity,
-    DistroTree,
-    OSMajor,
-    DistroTag,
     Arch,
     Distro,
+    DistroTag,
+    DistroTree,
     ImageType,
     KernelType,
+    OSMajor,
+    System,
+    SystemActivity,
 )
 from bkr.server.rpc import expose, register
 

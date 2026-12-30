@@ -4,17 +4,18 @@
 # (at your option) any later version.
 
 import datetime
-import unittest
 import logging
-import time
 import tempfile
-from bkr.server.database import session
+import time
+import unittest
+
 from selenium.webdriver.support.ui import Select
-from bkr.server.model import TaskResult
-from bkr.inttest.server.webdriver_utils import login, is_text_present, click_menu_item
-from bkr.inttest.server.selenium import WebDriverTestCase
+
 from bkr.inttest import data_setup, get_server_base, with_transaction
-from bkr.server.model import Job
+from bkr.inttest.server.selenium import WebDriverTestCase
+from bkr.inttest.server.webdriver_utils import click_menu_item, is_text_present, login
+from bkr.server.database import session
+from bkr.server.model import Job, TaskResult
 
 
 class TestJobMatrixWebDriver(WebDriverTestCase):

@@ -6,8 +6,10 @@
 import pkg_resources
 import requests
 from sqlalchemy.sql import func
-from bkr.inttest import data_setup, get_server_base, DatabaseTestCase
-from bkr.inttest.server.requests_utils import login as requests_login, patch_json
+
+from bkr.inttest import DatabaseTestCase, data_setup, get_server_base
+from bkr.inttest.server.requests_utils import login as requests_login
+from bkr.inttest.server.requests_utils import patch_json
 from bkr.server.database import session
 from bkr.server.model import Task
 

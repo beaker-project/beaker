@@ -6,9 +6,10 @@
 from formencode import validators
 from formencode.api import Invalid
 from sqlalchemy.orm.exc import NoResultFound
+
+from bkr.common.bexceptions import BX, BeakerException
 from bkr.server import identity
 from bkr.server.model import User
-from bkr.common.bexceptions import BX, BeakerException
 from bkr.server.rpc import expose, register
 
 

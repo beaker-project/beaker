@@ -5,9 +5,10 @@
 
 import base64
 import hashlib
-from bkr.server.model import session
+
 from bkr.inttest import data_setup
 from bkr.inttest.server.rpc import XmlRpcTestCase
+from bkr.server.model import session
 
 
 class LogUploadXmlRpcTest(XmlRpcTestCase):

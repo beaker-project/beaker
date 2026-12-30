@@ -9,19 +9,21 @@ Utilities to help with Flask based web interfaces
 
 import contextlib
 import functools
-from werkzeug.exceptions import HTTPException
-from flask import request, redirect
+
+from flask import redirect, request
 from sqlalchemy.orm.exc import NoResultFound
+from werkzeug.exceptions import HTTPException
+
+from bkr.common.helpers import ensure_str
 from bkr.server import identity
 from bkr.server.bexceptions import (
     BX,
-    InsufficientSystemPermissions,
     DatabaseLookupError,
+    InsufficientSystemPermissions,
     StaleTaskStatusException,
 )
 from bkr.server.search_utility import lucene_to_sqlalchemy
 from bkr.server.util import absolute_url, strip_webpath
-from bkr.common.helpers import ensure_str
 
 
 # http://flask.pocoo.org/snippets/45/

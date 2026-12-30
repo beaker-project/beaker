@@ -3,10 +3,11 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-from bkr.server import config, mail, identity
-from bkr.server.database import session
 from sqlalchemy.orm.exc import NoResultFound
+
+from bkr.server import config, identity, mail
 from bkr.server.bexceptions import BX
+from bkr.server.database import session
 from bkr.server.model import Group, GroupMembershipType, User
 from bkr.server.rpc import expose, register
 

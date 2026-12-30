@@ -4,9 +4,10 @@
 # (at your option) any later version.
 
 import lxml.etree
-from bkr.server.database import session
+
+from bkr.inttest import DatabaseTestCase, data_setup
 from bkr.server.bexceptions import BX
-from bkr.inttest import data_setup, DatabaseTestCase
+from bkr.server.database import session
 
 
 class TestTasks(DatabaseTestCase):

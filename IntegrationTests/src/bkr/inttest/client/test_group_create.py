@@ -4,13 +4,12 @@
 # (at your option) any later version.
 
 import re
-
-from bkr.server import config
-from bkr.server.database import session
 from unittest import SkipTest
 
 from bkr.inttest import data_setup
-from bkr.inttest.client import run_client, ClientError, create_client_config, ClientTestCase
+from bkr.inttest.client import ClientError, ClientTestCase, create_client_config, run_client
+from bkr.server import config
+from bkr.server.database import session
 from bkr.server.model import Group, GroupMembershipType, User
 
 

@@ -3,37 +3,35 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-from bkr.server.database import session
-from bkr.server import config
-from bkr.server import identity
-from sqlalchemy.orm.exc import NoResultFound
+import logging
 from datetime import datetime, timedelta
 
-from flask import request, jsonify, render_template
+from flask import jsonify, render_template, request
+from sqlalchemy.orm.exc import NoResultFound
+
+from bkr.server import config, identity
 from bkr.server.app import app
+from bkr.server.database import session
 from bkr.server.flask_util import (
-    auth_required,
-    read_json_request,
     BadRequest400,
+    Conflict409,
     Forbidden403,
     NotFound404,
-    request_wants_json,
+    auth_required,
     convert_internal_errors,
-    Conflict409,
+    read_json_request,
+    request_wants_json,
 )
-from bkr.server.util import absolute_url
 from bkr.server.model import (
-    LabController,
-    User,
-    Group,
     DistroTree,
+    Group,
+    LabController,
     LabControllerDistroTree,
     System,
+    User,
     Watchdog,
 )
-
-import logging
-
+from bkr.server.util import absolute_url
 
 log = logging.getLogger(__name__)
 

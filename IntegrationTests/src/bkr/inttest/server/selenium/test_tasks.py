@@ -4,12 +4,14 @@
 # (at your option) any later version.
 
 import os
+import unittest as unittest
 import urllib.parse
+
+import pkg_resources
+
+from bkr.inttest import data_setup, get_server_base
 from bkr.inttest.server.selenium import WebDriverTestCase
 from bkr.inttest.server.webdriver_utils import login
-from bkr.inttest import data_setup, get_server_base
-import unittest as unittest
-import pkg_resources
 from bkr.server import config
 from bkr.server.database import session
 

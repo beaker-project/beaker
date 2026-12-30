@@ -5,11 +5,14 @@
 
 import email
 from email.utils import parseaddr
+
 import requests
+
 from bkr.common.helpers import ensure_str
+from bkr.inttest import DatabaseTestCase, data_setup, get_server_base, mail_capture_thread
+from bkr.inttest.server.requests_utils import login as requests_login
+from bkr.inttest.server.requests_utils import post_json
 from bkr.server.database import session
-from bkr.inttest import data_setup, get_server_base, mail_capture_thread, DatabaseTestCase
-from bkr.inttest.server.requests_utils import login as requests_login, post_json
 
 
 class SystemActionsHTTPTest(DatabaseTestCase):

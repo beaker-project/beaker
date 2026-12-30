@@ -3,9 +3,9 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
+from bkr.inttest import DatabaseTestCase, data_setup
 from bkr.server.database import session
-from bkr.server.model import TaskStatus, RecipeSet, LabController, System
-from bkr.inttest import data_setup, DatabaseTestCase
+from bkr.server.model import LabController, RecipeSet, System, TaskStatus
 
 
 class TestLabController(DatabaseTestCase):

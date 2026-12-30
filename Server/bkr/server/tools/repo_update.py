@@ -3,23 +3,22 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
+import hashlib
+import logging
+import os
 import sys
+import urllib.parse
+from optparse import OptionParser
+
+import dnf
+import requests
 
 from bkr.common import __version__
 from bkr.common.helpers import ensure_str
 from bkr.log import log_to_stream
+from bkr.server.config import get
 from bkr.server.model import OSMajor
 from bkr.server.util import load_config_or_exit, run_createrepo
-from optparse import OptionParser
-from bkr.server.config import get
-import hashlib
-import os
-import dnf
-import requests
-import logging
-
-import urllib.parse
-
 
 __description__ = "Script to update harness repos"
 

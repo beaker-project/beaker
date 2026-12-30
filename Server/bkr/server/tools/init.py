@@ -3,38 +3,42 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-import sys
-
 import datetime
-import re
-import logging
-from sqlalchemy.inspection import inspect
-from sqlalchemy.exc import InvalidRequestError
-from sqlalchemy.orm import create_session
-from sqlalchemy.orm.exc import NoResultFound
-from bkr.common import __version__
-from bkr.log import log_to_stream, log_to_syslog
-from bkr.server.model import (
-    User,
-    Group,
-    Permission,
-    Hypervisor,
-    KernelType,
-    Arch,
-    PowerType,
-    Key,
-    RetentionTag,
-    ConfigItem,
-    UserGroup,
-    DataMigration,
-)
-from bkr.server.util import load_config_or_exit, log_traceback, ensure_text
-from bkr.server.database import session, metadata as tg_metadata
-from optparse import OptionParser
-import alembic.config, alembic.script, alembic.environment
 import errno
+import logging
+import re
+import sys
+from optparse import OptionParser
+
+import alembic.config
+import alembic.environment
+import alembic.script
 import daemon
 from daemon.pidfile import PIDLockFile
+from sqlalchemy.exc import InvalidRequestError
+from sqlalchemy.inspection import inspect
+from sqlalchemy.orm import create_session
+from sqlalchemy.orm.exc import NoResultFound
+
+from bkr.common import __version__
+from bkr.log import log_to_stream, log_to_syslog
+from bkr.server.database import metadata as tg_metadata
+from bkr.server.database import session
+from bkr.server.model import (
+    Arch,
+    ConfigItem,
+    DataMigration,
+    Group,
+    Hypervisor,
+    KernelType,
+    Key,
+    Permission,
+    PowerType,
+    RetentionTag,
+    User,
+    UserGroup,
+)
+from bkr.server.util import ensure_text, load_config_or_exit, log_traceback
 
 __description__ = "Command line tool for initializing Beaker DB"
 
@@ -506,7 +510,7 @@ def main():
 @log_traceback(logger)
 def doit(opts, metadata=None):
     if not metadata:
-        from bkr.server.database import metadata, bind_metadata
+        from bkr.server.database import bind_metadata, metadata
 
         bind_metadata()
 

@@ -4,58 +4,57 @@
 # (at your option) any later version.
 
 import datetime
+import logging
 import os
 import shutil
-import logging
 import threading
-import pkg_resources
+from unittest import SkipTest
 from unittest.mock import patch
 
-from bkr.server.model import (
-    TaskStatus,
-    Job,
-    System,
-    User,
-    Group,
-    SystemStatus,
-    SystemActivity,
-    Recipe,
-    Cpu,
-    LabController,
-    Provision,
-    TaskPriority,
-    RecipeSet,
-    RecipeTaskResult,
-    Task,
-    SystemPermission,
-    MachineRecipe,
-    GuestRecipe,
-    LabControllerDistroTree,
-    DistroTree,
-    TaskResult,
-    Command,
-    CommandStatus,
-    GroupMembershipType,
-    RecipeVirtStatus,
-    Arch,
-)
-from bkr.server.installopts import InstallOptions
-from sqlalchemy.sql import not_
-from bkr.server import config
-from bkr.server.database import session, get_engine
 import lxml.etree
-from bkr.inttest import data_setup, fix_beakerd_repodata_perms, DatabaseTestCase
+import pkg_resources
+from sqlalchemy.sql import not_
+
+from bkr.inttest import DatabaseTestCase, data_setup, fix_beakerd_repodata_perms
 from bkr.inttest.assertions import (
     assert_datetime_within,
     assert_durations_not_overlapping,
     wait_for_condition,
 )
-from bkr.server.tools import beakerd
+from bkr.server import config, dynamic_virt
+from bkr.server.database import get_engine, session
+from bkr.server.installopts import InstallOptions
+from bkr.server.model import (
+    Arch,
+    Command,
+    CommandStatus,
+    Cpu,
+    DistroTree,
+    Group,
+    GroupMembershipType,
+    GuestRecipe,
+    Job,
+    LabController,
+    LabControllerDistroTree,
+    MachineRecipe,
+    OSMajor,
+    Provision,
+    Recipe,
+    RecipeSet,
+    RecipeTaskResult,
+    RecipeVirtStatus,
+    System,
+    SystemActivity,
+    SystemPermission,
+    SystemStatus,
+    Task,
+    TaskPriority,
+    TaskResult,
+    TaskStatus,
+    User,
+)
 from bkr.server.rpc.jobs import Jobs
-from bkr.server import dynamic_virt
-from bkr.server.model import OSMajor
-from unittest import SkipTest
-
+from bkr.server.tools import beakerd
 
 log = logging.getLogger(__name__)
 

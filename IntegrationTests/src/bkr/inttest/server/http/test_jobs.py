@@ -4,10 +4,13 @@
 # (at your option) any later version.
 
 import datetime
-import requests
+
 import lxml.etree
-from bkr.inttest import data_setup, get_server_base, DatabaseTestCase
-from bkr.inttest.server.requests_utils import login as requests_login, patch_json, post_json
+import requests
+
+from bkr.inttest import DatabaseTestCase, data_setup, get_server_base
+from bkr.inttest.server.requests_utils import login as requests_login
+from bkr.inttest.server.requests_utils import patch_json, post_json
 from bkr.server.database import session
 from bkr.server.model import Job, RecipeSetComment, TaskPriority, TaskStatus
 

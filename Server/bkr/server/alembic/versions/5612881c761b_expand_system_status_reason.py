@@ -15,8 +15,8 @@ Create Date: 2014-10-01 17:43:47.862690
 revision = "5612881c761b"
 down_revision = "42c18b6580e0"
 
-from alembic import op
 import sqlalchemy as sa
+from alembic import op
 from sqlalchemy.dialects import mysql
 
 

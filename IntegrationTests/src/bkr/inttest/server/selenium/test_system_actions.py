@@ -3,12 +3,13 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-from bkr.server.database import session
 from selenium.common.exceptions import NoSuchElementException
+
+from bkr.inttest import data_setup, mail_capture_thread
 from bkr.inttest.assertions import wait_for_condition
 from bkr.inttest.server.selenium import WebDriverTestCase
 from bkr.inttest.server.webdriver_utils import get_server_base, login, logout
-from bkr.inttest import data_setup, mail_capture_thread
+from bkr.server.database import session
 
 
 class SystemAction(WebDriverTestCase):

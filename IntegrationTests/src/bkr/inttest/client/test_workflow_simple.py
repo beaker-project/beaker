@@ -7,16 +7,18 @@ import datetime
 import re
 import textwrap
 from tempfile import NamedTemporaryFile
+
 import pkg_resources
-from bkr.server.database import session
+
 from bkr.inttest import data_setup, with_transaction
 from bkr.inttest.client import (
-    run_client,
-    start_client,
-    create_client_config,
     ClientError,
     ClientTestCase,
+    create_client_config,
+    run_client,
+    start_client,
 )
+from bkr.server.database import session
 from bkr.server.model import Job, SystemStatus
 
 

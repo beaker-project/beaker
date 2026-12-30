@@ -4,15 +4,16 @@
 # (at your option) any later version.
 
 from alembic import context
-from bkr.server.database import get_engine
-from bkr.server.util import load_config_or_exit
+
 from bkr.server import config
+from bkr.server.database import get_engine
 
 # add your model's MetaData object here
 # for 'autogenerate' support
 # from myapp import mymodel
 # target_metadata = mymodel.Base.metadata
 from bkr.server.model import base
+from bkr.server.util import load_config_or_exit
 
 target_metadata = base.DeclarativeMappedObject.metadata
 

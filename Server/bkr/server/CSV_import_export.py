@@ -3,40 +3,41 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
+import csv
+import datetime
 import io
-from bkr.server.database import session
+import logging
+
 from sqlalchemy.exc import InvalidRequestError
+
 from bkr.server import identity
-from bkr.server.util import ensure_str
+from bkr.server.database import session
 from bkr.server.model import (
-    System,
-    SystemType,
-    User,
+    Arch,
+    ExcludeOSMajor,
+    ExcludeOSVersion,
     Group,
+    Key,
+    Key_Value_Int,
+    Key_Value_String,
     LabController,
     LabInfo,
     OSMajor,
     OSVersion,
-    ExcludeOSMajor,
-    ExcludeOSVersion,
-    SystemStatus,
     Power,
     PowerType,
-    Arch,
     Provision,
     ProvisionFamily,
     ProvisionFamilyUpdate,
-    Key,
-    Key_Value_Int,
-    Key_Value_String,
+    System,
     SystemAccessPolicy,
     SystemPermission,
     SystemPool,
+    SystemStatus,
+    SystemType,
+    User,
 )
-
-import csv
-import datetime
-import logging
+from bkr.server.util import ensure_str
 
 logger = logging.getLogger(__name__)
 

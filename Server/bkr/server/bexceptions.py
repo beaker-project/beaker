@@ -7,7 +7,7 @@
 Custom exceptions for Beaker
 """
 
-from bkr.common.bexceptions import BeakerException, BX
+from bkr.common.bexceptions import BX, BeakerException
 
 
 class NoChangeException(BeakerException):

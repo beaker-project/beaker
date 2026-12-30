@@ -3,85 +3,85 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-import urllib.parse
-import re
-import time
 import datetime
-import unittest
-import pkg_resources
+import inspect
+import os
+import re
 import shutil
-import lxml.etree
+import tempfile
+import time
+import unittest
+import urllib.parse
 from decimal import Decimal
 from unittest.mock import patch
-import inspect
+
+import dnf
+import lxml.etree
+import netaddr
+import pkg_resources
+from sqlalchemy.exc import IntegrityError, OperationalError
+from sqlalchemy.sql import not_
+
+from bkr.inttest import DatabaseTestCase, data_setup, get_server_base
+from bkr.server import config, identity, model
+from bkr.server.bexceptions import BeakerException
 from bkr.server.database import session
 from bkr.server.installopts import InstallOptions
-from bkr.server import config
-from bkr.server import model, identity
 from bkr.server.model import (
-    System,
-    SystemStatus,
-    SystemActivity,
-    TaskStatus,
-    SystemType,
+    ActivityMixin,
+    Arch,
+    CommandStatus,
+    Cpu,
+    DeclarativeMappedObject,
+    Device,
+    DeviceClass,
+    Disk,
+    DistroTree,
+    Group,
+    GroupMembershipType,
+    GuestRecipe,
+    GuestResource,
     Job,
     JobCc,
     Key,
     Key_Value_Int,
     Key_Value_String,
-    Cpu,
-    Numa,
-    Provision,
-    Arch,
-    DistroTree,
     LabControllerDistroTree,
-    TaskType,
-    TaskPackage,
-    Device,
-    DeviceClass,
-    GuestResource,
-    Recipe,
     LogRecipe,
-    RecipeResource,
-    VirtResource,
-    OSMajor,
-    OSMajorInstallOptions,
-    Watchdog,
-    RecipeSet,
-    RecipeVirtStatus,
-    MachineRecipe,
-    GuestRecipe,
-    Disk,
-    Task,
-    TaskResult,
-    Group,
-    User,
-    ActivityMixin,
-    SystemAccessPolicy,
-    SystemPermission,
-    RecipeTask,
-    RecipeTaskResult,
-    DeclarativeMappedObject,
-    OSVersion,
-    RecipeReservationRequest,
-    ReleaseAction,
-    SystemPool,
-    CommandStatus,
-    GroupMembershipType,
-    RecipeSetComment,
-    Power,
     LogRecipeTask,
     LogRecipeTaskResult,
+    MachineRecipe,
+    Numa,
+    OSMajor,
+    OSMajorInstallOptions,
+    OSVersion,
+    Power,
+    Provision,
+    Recipe,
+    RecipeReservationRequest,
+    RecipeResource,
+    RecipeSet,
+    RecipeSetComment,
+    RecipeTask,
+    RecipeTaskResult,
+    RecipeVirtStatus,
+    ReleaseAction,
+    System,
+    SystemAccessPolicy,
+    SystemActivity,
+    SystemPermission,
+    SystemPool,
+    SystemStatus,
+    SystemType,
+    Task,
+    TaskPackage,
+    TaskResult,
+    TaskStatus,
+    TaskType,
+    User,
+    VirtResource,
+    Watchdog,
 )
-
-from bkr.server.bexceptions import BeakerException
-from sqlalchemy.sql import not_
-from sqlalchemy.exc import OperationalError, IntegrityError
-import netaddr
-from bkr.inttest import data_setup, DatabaseTestCase, get_server_base
-import os
-import dnf
-import tempfile
 
 
 class SchemaSanityTest(DatabaseTestCase):

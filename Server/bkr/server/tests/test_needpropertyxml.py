@@ -4,8 +4,8 @@
 # (at your option) any later version.
 
 import unittest
-from bkr.server import needpropertyxml
 
+from bkr.server import needpropertyxml
 
 decimal_prefixes = {
     "k": 10**3,

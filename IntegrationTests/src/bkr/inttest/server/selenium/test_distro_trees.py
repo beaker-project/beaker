@@ -4,12 +4,14 @@
 # (at your option) any later version.
 
 import urllib.parse
+
 import requests
 from selenium.webdriver.support.ui import Select
-from bkr.server.database import session
+
+from bkr.inttest import data_setup, get_server_base
 from bkr.inttest.server.selenium import WebDriverTestCase
 from bkr.inttest.server.webdriver_utils import login, search_systems_grid
-from bkr.inttest import data_setup, get_server_base
+from bkr.server.database import session
 
 
 def go_to_distro_tree_view(browser, distro_tree):

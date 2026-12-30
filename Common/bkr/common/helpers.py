@@ -3,15 +3,14 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-from threading import Thread, Event
-from logging import getLogger
+import errno
+import fcntl
+import os
+import queue
 import tempfile
 from importlib.util import module_from_spec, spec_from_file_location
-import os
-import fcntl
-import errno
-
-import queue
+from logging import getLogger
+from threading import Event, Thread
 
 log = getLogger(__name__)
 

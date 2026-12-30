@@ -6,34 +6,35 @@
 import datetime
 import logging
 import time
-from bkr.server.database import session
+
+from selenium.webdriver.support.ui import Select
 
 from bkr.inttest import data_setup, get_server_base
+from bkr.inttest.assertions import assert_sorted, wait_for_condition
+from bkr.inttest.server.selenium import WebDriverTestCase
+from bkr.inttest.server.webdriver_utils import (
+    BootstrapSelect,
+    click_menu_item,
+    login,
+    logout,
+    wait_for_ajax_loading,
+)
+from bkr.server.database import session
 from bkr.server.model import (
     Arch,
+    Hypervisor,
     Key,
-    Key_Value_String,
     Key_Value_Int,
-    System,
+    Key_Value_String,
+    LabInfo,
     Provision,
     ProvisionFamily,
     ProvisionFamilyUpdate,
-    Hypervisor,
-    SystemStatus,
-    LabInfo,
-    SystemPool,
     RecipeTask,
+    System,
+    SystemPool,
+    SystemStatus,
 )
-from bkr.inttest.server.selenium import WebDriverTestCase
-from bkr.inttest.server.webdriver_utils import (
-    login,
-    logout,
-    click_menu_item,
-    BootstrapSelect,
-    wait_for_ajax_loading,
-)
-from selenium.webdriver.support.ui import Select
-from bkr.inttest.assertions import wait_for_condition, assert_sorted
 
 
 class SystemViewTestWD(WebDriverTestCase):

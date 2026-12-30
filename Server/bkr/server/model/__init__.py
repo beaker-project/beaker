@@ -4,140 +4,142 @@
 # (at your option) any later version.
 
 from datetime import datetime
+
 from sqlalchemy import Column, Integer, Unicode
+from sqlalchemy.orm import class_mapper, dynamic_loader, relationship
 from sqlalchemy.sql import and_
-from sqlalchemy.orm import class_mapper, relationship, dynamic_loader
-from bkr.server.database import session
+
 from bkr.server.bexceptions import (
-    BeakerException,
     BX,
-    StaleTaskStatusException,
+    BeakerException,
     InsufficientSystemPermissions,
-    StaleSystemUserException,
-    StaleCommandStatusException,
     NoChangeException,
+    StaleCommandStatusException,
+    StaleSystemUserException,
+    StaleTaskStatusException,
 )
+from bkr.server.database import session
 from bkr.server.installopts import InstallOptions
 
-from .base import DeclarativeMappedObject, MappedObject
-from .migration import DataMigration
-from .types import (
-    TaskStatus,
-    CommandStatus,
-    TaskResult,
-    TaskPriority,
-    SystemStatus,
-    SystemType,
-    ReleaseAction,
-    ImageType,
-    ResourceType,
-    RecipeVirtStatus,
-    SystemPermission,
-    UUID,
-    MACAddress,
-    IPAddress,
-    GroupMembershipType,
-    SystemSchedulerStatus,
-)
 from .activity import Activity, ActivityMixin
+from .base import DeclarativeMappedObject, MappedObject
 from .config import ConfigItem
-from .identity import (
-    User,
-    Group,
-    Permission,
-    SSHPubKey,
-    UserGroup,
-    ExcludedUserGroup,
-    UserActivity,
-    GroupActivity,
-)
-from .lab import LabController, LabControllerActivity
 from .distrolibrary import (
     Arch,
-    KernelType,
-    OSMajor,
-    OSVersion,
-    OSMajorInstallOptions,
     Distro,
+    DistroActivity,
+    DistroTag,
     DistroTree,
+    DistroTreeActivity,
     DistroTreeImage,
     DistroTreeRepo,
-    DistroTag,
-    DistroActivity,
-    DistroTreeActivity,
+    KernelType,
     LabControllerDistroTree,
+    OSMajor,
+    OSMajorInstallOptions,
+    OSVersion,
     install_options_for_distro,
 )
-from .tasklibrary import Task, TaskLibrary, TaskPackage, TaskType, TaskBugzilla, TaskPropertyNeeded
+from .identity import (
+    ExcludedUserGroup,
+    Group,
+    GroupActivity,
+    Permission,
+    SSHPubKey,
+    User,
+    UserActivity,
+    UserGroup,
+)
+from .installation import Installation, RenderedKickstart
 from .inventory import (
-    System,
-    SystemStatusDuration,
-    SystemCc,
-    Hypervisor,
+    Command,
     Cpu,
     CpuFlag,
-    Disk,
     Device,
     DeviceClass,
+    Disk,
+    ExcludeOSMajor,
+    ExcludeOSVersion,
+    Hypervisor,
+    Key,
+    Key_Value_Int,
+    Key_Value_String,
+    LabInfo,
+    Note,
     Numa,
     Power,
     PowerType,
-    Note,
-    Key,
-    Key_Value_String,
-    Key_Value_Int,
     Provision,
     ProvisionFamily,
     ProvisionFamilyUpdate,
-    ExcludeOSMajor,
-    ExcludeOSVersion,
-    LabInfo,
+    Reservation,
+    System,
     SystemAccessPolicy,
     SystemAccessPolicyRule,
-    Reservation,
     SystemActivity,
-    Command,
+    SystemCc,
     SystemPool,
     SystemPoolActivity,
+    SystemStatusDuration,
 )
-from .installation import Installation, RenderedKickstart
+from .lab import LabController, LabControllerActivity
+from .migration import DataMigration
+from .openstack import OpenStackRegion
+from .reviewing import (
+    RecipeReviewedState,
+    RecipeSetComment,
+    RecipeTaskComment,
+    RecipeTaskResultComment,
+)
 from .scheduler import (
-    Watchdog,
-    TaskBase,
-    Job,
-    RecipeSet,
-    Recipe,
-    RecipeTaskResult,
-    MachineRecipe,
     GuestRecipe,
-    RecipeTask,
+    GuestResource,
+    Job,
+    JobActivity,
+    JobCc,
     Log,
     LogRecipe,
     LogRecipeTask,
     LogRecipeTaskResult,
-    JobCc,
-    RecipeResource,
-    SystemResource,
-    GuestResource,
-    VirtResource,
-    RetentionTag,
+    MachineRecipe,
     Product,
+    Recipe,
     RecipeActivity,
-    RecipeSetActivity,
-    RecipeRepo,
     RecipeKSAppend,
-    RecipeTaskParam,
-    JobActivity,
-    RecipeReservationRequest,
+    RecipeRepo,
     RecipeReservationCondition,
+    RecipeReservationRequest,
+    RecipeResource,
+    RecipeSet,
+    RecipeSetActivity,
+    RecipeTask,
+    RecipeTaskParam,
+    RecipeTaskResult,
+    RetentionTag,
+    SystemResource,
+    TaskBase,
+    VirtResource,
+    Watchdog,
 )
-from .reviewing import (
-    RecipeSetComment,
-    RecipeReviewedState,
-    RecipeTaskComment,
-    RecipeTaskResultComment,
+from .tasklibrary import Task, TaskBugzilla, TaskLibrary, TaskPackage, TaskPropertyNeeded, TaskType
+from .types import (
+    UUID,
+    CommandStatus,
+    GroupMembershipType,
+    ImageType,
+    IPAddress,
+    MACAddress,
+    RecipeVirtStatus,
+    ReleaseAction,
+    ResourceType,
+    SystemPermission,
+    SystemSchedulerStatus,
+    SystemStatus,
+    SystemType,
+    TaskPriority,
+    TaskResult,
+    TaskStatus,
 )
-from .openstack import OpenStackRegion
 
 # Delayed property definitions due to circular dependencies
 class_mapper(Group).add_properties(

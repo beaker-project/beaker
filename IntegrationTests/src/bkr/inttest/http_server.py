@@ -20,14 +20,15 @@ It also treats the following paths specially:
     path information is ignored.
 """
 
+import mimetypes
 import os
 import os.path
 import re
-import time
 import shutil
-import mimetypes
-import wsgiref.util
+import time
 import wsgiref.simple_server
+import wsgiref.util
+
 from bkr.common.helpers import ensure_binary
 
 

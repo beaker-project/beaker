@@ -9,7 +9,6 @@ import shutil
 import tempfile
 import unittest
 
-
 from bkr.common.helpers import AtomicFileReplacement, siphon
 from bkr.common.helpers_six import parse_content_type
 

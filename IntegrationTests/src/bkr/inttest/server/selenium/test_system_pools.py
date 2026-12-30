@@ -3,21 +3,22 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-from bkr.server.model import session, SystemAccessPolicy, SystemPermission, Group, SystemPool, User
+from selenium.webdriver.common.keys import Keys
+
 from bkr.inttest import data_setup, get_server_base
 from bkr.inttest.server.selenium import WebDriverTestCase
 from bkr.inttest.server.webdriver_utils import (
-    login,
-    logout,
-    check_pool_search_results,
     BootstrapSelect,
-    find_policy_checkbox,
+    check_policy_row_is_absent,
     check_policy_row_is_dirty,
     check_policy_row_is_not_dirty,
-    check_policy_row_is_absent,
+    check_pool_search_results,
     click_menu_item,
+    find_policy_checkbox,
+    login,
+    logout,
 )
-from selenium.webdriver.common.keys import Keys
+from bkr.server.model import Group, SystemAccessPolicy, SystemPermission, SystemPool, User, session
 
 
 class SystemPoolsGridTest(WebDriverTestCase):

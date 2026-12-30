@@ -5,9 +5,9 @@
 
 import xmlrpc.client
 from urllib.parse import urljoin
+
 from bkr.common.xmlrpc3 import CookieTransport, SafeCookieTransport
-from bkr.inttest import get_server_base
-from bkr.inttest import DatabaseTestCase
+from bkr.inttest import DatabaseTestCase, get_server_base
 
 
 class XmlRpcTestCase(DatabaseTestCase):

@@ -4,6 +4,7 @@
 # (at your option) any later version.
 
 from datetime import timedelta
+
 from bkr.server import identity
 from bkr.server.model import Watchdog
 from bkr.server.rpc import expose, register

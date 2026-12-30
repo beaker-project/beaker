@@ -6,13 +6,14 @@
 import logging
 import time
 import uuid
+
 from bkr.server import config
 
 try:
-    import keystoneclient.v3.client
-    import keystoneclient.session
     import keystoneclient.auth.identity.v3
     import keystoneclient.exceptions
+    import keystoneclient.session
+    import keystoneclient.v3.client
 
     has_keystoneclient = True
 except ImportError:
@@ -31,8 +32,7 @@ try:
 except ImportError:
     has_neutronclient = False
 
-from bkr.server.model import ConfigItem, VirtResource, OpenStackRegion
-
+from bkr.server.model import ConfigItem, OpenStackRegion, VirtResource
 
 log = logging.getLogger(__name__)
 

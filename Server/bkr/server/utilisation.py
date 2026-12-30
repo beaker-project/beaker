@@ -5,9 +5,11 @@
 
 import datetime
 from collections import defaultdict
-from sqlalchemy.sql import and_, or_, func, literal_column
+
+from sqlalchemy.sql import and_, func, literal_column, or_
+
 from bkr.server.database import session
-from bkr.server.model import System, SystemStatusDuration, Reservation
+from bkr.server.model import Reservation, System, SystemStatusDuration
 
 
 def update_status_durations_in_period(tally, status_durations, start, end):

@@ -3,11 +3,10 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-from bkr.server.model import session
 from bkr.inttest import data_setup, get_server_base, with_transaction
 from bkr.inttest.server.selenium import WebDriverTestCase
-from bkr.inttest.server.webdriver_utils import login, check_group_search_results, logout
-from bkr.server.model import Group, GroupMembershipType
+from bkr.inttest.server.webdriver_utils import check_group_search_results, login, logout
+from bkr.server.model import Group, GroupMembershipType, session
 
 
 class GroupsGridTest(WebDriverTestCase):

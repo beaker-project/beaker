@@ -3,11 +3,13 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-from bkr.server.model import session, SystemPermission, User
-from bkr.inttest import data_setup
-from bkr.inttest.client import run_client, ClientError, create_client_config, ClientTestCase
 import json
+
 from prettytable import PrettyTable
+
+from bkr.inttest import data_setup
+from bkr.inttest.client import ClientError, ClientTestCase, create_client_config, run_client
+from bkr.server.model import SystemPermission, User, session
 
 
 class PolicyListTest(ClientTestCase):

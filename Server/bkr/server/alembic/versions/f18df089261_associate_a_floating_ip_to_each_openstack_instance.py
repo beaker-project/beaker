@@ -17,6 +17,7 @@ down_revision = "4f7a4316565f"
 
 from alembic import op
 from sqlalchemy import Column
+
 from bkr.server.model import IPAddress
 
 

@@ -5,9 +5,12 @@
 
 import datetime
 import email
+
 import requests
-from bkr.inttest import data_setup, get_server_base, DatabaseTestCase, mail_capture_thread
-from bkr.inttest.server.requests_utils import login as requests_login, patch_json, post_json
+
+from bkr.inttest import DatabaseTestCase, data_setup, get_server_base, mail_capture_thread
+from bkr.inttest.server.requests_utils import login as requests_login
+from bkr.inttest.server.requests_utils import patch_json, post_json
 from bkr.server.database import session
 from bkr.server.model import SystemActivity, SystemPermission
 

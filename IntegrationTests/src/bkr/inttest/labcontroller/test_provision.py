@@ -3,21 +3,21 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
+import logging
 import sys
 import time
-import logging
-import pkg_resources
-from bkr.server.database import session
 from unittest import SkipTest, TestCase
-from bkr.server.model import PowerType, CommandStatus, System, User, SystemStatus
-from bkr.labcontroller.config import get_conf
-from bkr.labcontroller.provision import CommandQueuePoller
-from bkr.inttest import data_setup, Process
-from bkr.inttest.assertions import wait_for_condition
-from bkr.inttest.labcontroller import LabControllerTestCase, processes, daemons_running_externally
-
 from xmlrpc.client import _Method
 
+import pkg_resources
+
+from bkr.inttest import Process, data_setup
+from bkr.inttest.assertions import wait_for_condition
+from bkr.inttest.labcontroller import LabControllerTestCase, daemons_running_externally, processes
+from bkr.labcontroller.config import get_conf
+from bkr.labcontroller.provision import CommandQueuePoller
+from bkr.server.database import session
+from bkr.server.model import CommandStatus, PowerType, System, SystemStatus, User
 
 log = logging.getLogger(__name__)
 

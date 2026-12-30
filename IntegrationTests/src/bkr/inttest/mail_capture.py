@@ -10,10 +10,10 @@ e-mails sent by Beaker and assert their contents.
 See bkr.server.test.selenium.test_systems for an example of how to use this.
 """
 
-import threading
-import smtpd  # TODO: Removed in Python 3.12
 import asyncore  # TODO: Removed in Python 3.12
 import logging
+import smtpd  # TODO: Removed in Python 3.12
+import threading
 
 log = logging.getLogger(__name__)
 

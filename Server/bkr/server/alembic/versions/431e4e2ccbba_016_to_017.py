@@ -15,10 +15,11 @@ Create Date: 2014-08-04 10:24:42.194910
 revision = "431e4e2ccbba"
 down_revision = "2f38ab976d17"
 
-from alembic import op
 import sqlalchemy as sa
-from bkr.server.model import UUID
+from alembic import op
+
 from bkr.server.alembic.migration_utils import find_unique
+from bkr.server.model import UUID
 
 
 def upgrade():
