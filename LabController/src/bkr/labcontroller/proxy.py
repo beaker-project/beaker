@@ -46,6 +46,15 @@ def replace_with_blanks(match):
     return b" " * (match.end() - match.start() - 1) + b"\n"
 
 
+def find_recipe(job, guest_path):
+    """Return the guest recipe found at guest_path, or else the host recipe."""
+    for path in (guest_path, "recipeSet/recipe"):
+        recipe = job.find(path)
+        if recipe is not None:
+            return recipe
+    raise ValueError("No recipe found in the job XML")
+
+
 class ProxyHelper:
     def __init__(self, conf=None, hub=None, **kwargs):
         self.conf = get_conf()
@@ -62,11 +71,11 @@ class ProxyHelper:
         self.conf.load_from_dict(kwargs)
 
         # self.hub is created here
-        self.hub = hub
-        if self.hub is None:
-            self.hub = HubProxy(
+        if hub is None:
+            hub = HubProxy(
                 logger=logging.getLogger("bkr.common.hub.HubProxy"), conf=self.conf, **kwargs
             )
+        self.hub: HubProxy = hub
         self.log_storage = LogStorage(
             self.conf.get("CACHEPATH"),
             "%s://%s/beaker/logs"
@@ -194,10 +203,8 @@ class ConsoleLogHelper:
         # We can't just strip the ansi codes, that would change the size
         # of the file, so whatever we end up stripping needs to be replaced
         # with spaces and a terminating \n.
-        if self.strip_ansi:
-            block = self.strip_ansi.sub(replace_with_blanks, block)
-        if self.strip_cntrl:
-            block = self.strip_cntrl.sub(b" ", block)
+        block = self.strip_ansi.sub(replace_with_blanks, block)
+        block = self.strip_cntrl.sub(b" ", block)
         # Check for panics
         # Only feed the panic detector complete lines. If we have read a part
         # of a line, store it in self.incomplete_line and it will be prepended
@@ -560,10 +567,8 @@ class Monitor(ProxyHelper):
         job = lxml.etree.fromstring(
             ensure_binary(self.get_my_recipe(dict(recipe_id=watchdog["recipe_id"])))
         )
-        recipe = job.find("recipeSet/guestrecipe")
-        if recipe is None:
-            recipe = job.find("recipeSet/recipe")
-        if recipe.find("watchdog").get("panic") == "ignore":
+        recipe = find_recipe(job, "recipeSet/guestrecipe")
+        if recipe.find("watchdog[@panic='ignore']") is not None:
             # Don't Report the panic
             logger.info("Not reporting panic due to panic=ignore")
         elif recipe.get("status") == "Reserved":
@@ -591,16 +596,12 @@ class Monitor(ProxyHelper):
         job = lxml.etree.fromstring(
             ensure_binary(self.get_my_recipe(dict(recipe_id=watchdog["recipe_id"])))
         )
-        recipe = job.find("recipeSet/guestrecipe")
-        if recipe is None:
-            recipe = job.find("recipeSet/recipe")
+        recipe = find_recipe(job, "recipeSet/guestrecipe")
         # For now we are re-using the same panic="" attribute which is used to
         # control panic detection, bug 1055320 is an RFE to change this
-        if recipe.find("watchdog").get("panic") == "ignore":
+        if recipe.find("watchdog[@panic='ignore']") is not None:
             logger.info("Not reporting install failure due to panic=ignore")
-        elif recipe.find("installation") is not None and recipe.find("installation").get(
-            "install_finished"
-        ):
+        elif recipe.find("installation[@install_finished]") is not None:
             logger.info("Not reporting install failure for finished installation")
         else:
             # Ideally we would record it against the Installation entity for

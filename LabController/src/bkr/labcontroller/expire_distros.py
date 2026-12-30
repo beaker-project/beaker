@@ -9,6 +9,9 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import xmlrpc.client
+from typing import cast
+
+from bkr.labcontroller.distro_tree import DistroTree
 
 
 def check_http(url):
@@ -81,10 +84,10 @@ def check_all_trees(
     remove_all=False,
     filter=None,
 ):
-    filter_on_arch = True if (filter is not None and filter and "arch" in filter.keys()) else False
+    arch = filter["arch"] if filter and "arch" in filter else "unset"
     proxy = xmlrpc.client.ServerProxy(lab_controller, allow_none=True)
     rdistro_trees = []
-    distro_trees = proxy.get_distro_trees(filter)
+    distro_trees = cast("list[DistroTree]", proxy.get_distro_trees(filter))
     if not remove_all:
         for distro_tree in distro_trees:
             accessible = False
@@ -114,10 +117,7 @@ def check_all_trees(
     else:
         rdistro_trees = distro_trees
 
-    print(
-        "INFO: expire_distros to remove %d entries for arch %s"
-        % (len(rdistro_trees), filter["arch"] if (filter_on_arch) else "unset")
-    )
+    print("INFO: expire_distros to remove %d entries for arch %s" % (len(rdistro_trees), arch))
 
     # If all distro_trees are expired then something is wrong
     # Unless there is intention to remove all distro_trees
@@ -141,8 +141,7 @@ def check_all_trees(
     else:
         sys.stderr.write(
             "Stopped removal of all distros for arch %s!! Please check your "
-            "server.\nYou can manually force removal using --remove-all.\n"
-            % (filter["arch"] if (filter_on_arch) else "unset")
+            "server.\nYou can manually force removal using --remove-all.\n" % arch
         )
 
 

@@ -4,6 +4,7 @@
 import unittest
 
 from bkr.common.helpers import SensitiveUnicode
+from bkr.common.hub import HubProxy
 from bkr.labcontroller.provision import CommandQueuePoller, build_power_env
 
 
@@ -73,7 +74,7 @@ class TestBuildPowerEnv(unittest.TestCase):
             self.assertIsInstance(value, str, "env[%r] is %r, expected str" % (key, value))
 
 
-class FakeHub:
+class FakeHub(HubProxy):
     def __init__(self):
         self.labcontrollers = self
         self.aborted = []

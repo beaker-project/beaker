@@ -32,6 +32,8 @@ from bkr.log import log_to_stream, log_to_syslog
 
 logger = logging.getLogger(__name__)
 
+shutting_down: gevent.event.Event
+
 
 class CommandQueuePoller(ProxyHelper):
     def __init__(self, *args, **kwargs):
@@ -158,7 +160,7 @@ class CommandQueuePoller(ProxyHelper):
                 seconds_to_wait = (
                     last_command_finished_at
                     + datetime.timedelta(seconds=quiescent_period)
-                    - datetime.datetime.utcnow()
+                    - datetime.datetime.now(datetime.timezone.utc)
                 ).total_seconds()
             else:
                 # Play it safe, wait for the whole period.
@@ -201,7 +203,9 @@ class CommandQueuePoller(ProxyHelper):
             self.mark_command_completed(command["id"])
         finally:
             if quiescent_period:
-                self.last_command_datetime[command["fqdn"]] = datetime.datetime.utcnow()
+                self.last_command_datetime[command["fqdn"]] = datetime.datetime.now(
+                    datetime.timezone.utc
+                )
         logger.debug("Finished handling command %s", command["id"])
 
 
@@ -313,7 +317,7 @@ def shutdown_handler(signum, frame):
     shutting_down.set()
 
 
-def main_loop(poller=None, conf=None):
+def main_loop(poller, conf):
     global shutting_down
     shutting_down = gevent.event.Event()
     gevent.monkey.patch_all(thread=False)

@@ -20,6 +20,7 @@ import xmlrpc.client
 from optparse import OptionGroup, OptionParser
 
 from bkr.common.bexceptions import BX
+from bkr.labcontroller.distro_tree import ImportedTree
 from bkr.log import log_to_stream
 
 try:
@@ -145,7 +146,7 @@ class Parser:
     """
 
     url = None
-    parser = None
+    parser = configparser.ConfigParser()
     last_modified = 0.0
     infofile = None  # overriden in subclasses
     discinfo = None
@@ -225,7 +226,11 @@ class Importer:
     def __init__(self, parser):
         self.parser = parser
 
-    def check_input(self, opts):
+    @classmethod
+    def is_importer_for(cls, url, options=None):
+        raise NotImplementedError
+
+    def check_input(self, options):
         pass
 
     def check_arches(self, arches, multiple=True, single=True):
@@ -256,7 +261,12 @@ class Importer:
             )
 
 
-class ComposeInfoMixin:
+class ComposeInfoMixin(Importer):
+    required: list
+    excluded: list
+    distro_trees: list[ImportedTree]
+    scheduler: SchedulerProxy
+
     @classmethod
     def is_importer_for(cls, url, options=None):
         parser = Cparser()
@@ -291,7 +301,7 @@ class ComposeInfoMixin:
         )
 
 
-class ComposeInfoLegacy(ComposeInfoMixin, Importer):
+class ComposeInfoLegacy(ComposeInfoMixin):
     """
     [tree]
     arches = i386,x86_64,ia64,ppc64,s390,s390x
@@ -365,7 +375,7 @@ class ComposeInfoLegacy(ComposeInfoMixin, Importer):
         return exit_status
 
 
-class ComposeInfo(ComposeInfoMixin, Importer):
+class ComposeInfo(ComposeInfoMixin):
     """
     [product]
     family = RHEL
@@ -827,10 +837,12 @@ class ComposeInfo(ComposeInfoMixin, Importer):
         return exit_status
 
 
-class TreeInfoMixin:
+class TreeInfoMixin(Importer):
     """
     Base class for TreeInfo methods
     """
+
+    tree: ImportedTree
 
     required = [
         dict(section="general", key="family"),
@@ -864,11 +876,9 @@ class TreeInfoMixin:
         which only has meaning to Beaker.
         """
 
-        isos_path = isos_path_from_compose
-        if not isos_path_from_compose:
-            # Let's just guess! These are based on
-            # well known locations for each family
-            isos_path = self.isos_path
+        # Without a path we just guess, based on
+        # well known locations for each family
+        isos_path = isos_path_from_compose or self.isos_path
         http_url_components = list(urllib.parse.urlparse(self.parser.url))
         http_url_path = http_url_components[2]
         normalized_isos_path = os.path.normpath(os.path.join(http_url_path, isos_path))
@@ -925,7 +935,7 @@ class TreeInfoMixin:
             repos = []
         self.options = options
         self.scheduler = SchedulerProxy(options)
-        self.tree = dict()
+        self.tree = {}
         # Make sure all url's end with /
         urls = [os.path.join(url, "") for url in urls]
         self.tree["urls"] = urls
@@ -1000,6 +1010,15 @@ class TreeInfoMixin:
                 % (self.tree["name"], self.tree["variant"], self.tree["arch"], e)
             )
 
+    def find_repos(self):
+        raise NotImplementedError
+
+    def get_kernel_path(self):
+        raise NotImplementedError
+
+    def get_initrd_path(self):
+        raise NotImplementedError
+
     def extend_tree(self):
         pass
 
@@ -1047,7 +1066,7 @@ class TreeInfoMixin:
         )
 
 
-class TreeInfoLegacy(TreeInfoMixin, Importer):
+class TreeInfoLegacy(TreeInfoMixin):
     """
     This version of .treeinfo importer has a workaround for missing
     images-$arch sections.
@@ -1170,7 +1189,7 @@ class TreeInfoLegacy(TreeInfoMixin, Importer):
         return repos
 
 
-class TreeInfoRhel5(TreeInfoMixin, Importer):
+class TreeInfoRhel5(TreeInfoMixin):
     # Used in RHEL5 and all CentOS releases from 5 onwards.
     # Has image locations but no repo info so we guess that.
     """
@@ -1265,7 +1284,7 @@ class TreeInfoRhel5(TreeInfoMixin, Importer):
         return repos
 
 
-class TreeInfoFedora(TreeInfoMixin, Importer):
+class TreeInfoFedora(TreeInfoMixin):
     # This is basically the same as TreeInfoRHEL5 except that it hardcodes
     # 'Fedora' in the repoids.
     """ """
@@ -1338,7 +1357,7 @@ class TreeInfoFedora(TreeInfoMixin, Importer):
         return repos
 
 
-class TreeInfoFedoraArm(TreeInfoFedora, Importer):
+class TreeInfoFedoraArm(TreeInfoFedora):
     """ """
 
     @classmethod
@@ -1433,7 +1452,7 @@ class TreeInfoFedoraArm(TreeInfoFedora, Importer):
         return images
 
 
-class TreeInfoRhel6(TreeInfoMixin, Importer):
+class TreeInfoRhel6(TreeInfoMixin):
     # Used in RHS2 and RHEL6.
     # variant-* section has a repository key, and an addons key pointing at
     # addon-* sections.
@@ -1562,7 +1581,7 @@ class TreeInfoRhel6(TreeInfoMixin, Importer):
         return repos
 
 
-class TreeInfoRHVH4(TreeInfoMixin, Importer):
+class TreeInfoRHVH4(TreeInfoMixin):
     @classmethod
     def is_importer_for(cls, url, options=None):
         parser = Tparser()
@@ -1604,7 +1623,7 @@ class TreeInfoRHVH4(TreeInfoMixin, Importer):
         return self.parser.get("images-%s" % self.tree["arch"], "initrd")
 
 
-class TreeInfoRhel7(TreeInfoMixin, Importer):
+class TreeInfoRhel7(TreeInfoMixin):
     # Used in RHEL7 GA.
     # Main variant-* section has a repository and a variants key pointing at
     # addons (represented as additional variants).
@@ -1654,7 +1673,7 @@ class TreeInfoRhel7(TreeInfoMixin, Importer):
         return self.parser.get("images-%s" % self.tree["arch"], "initrd")
 
 
-class TreeInfoRhel(TreeInfoMixin, Importer):
+class TreeInfoRhel(TreeInfoMixin):
     # Only used in RHEL7 prior to GA?!?
     # No variant-* sections, general has repository key, and addons key
     # pointing at addon-* sections.
@@ -1760,7 +1779,7 @@ class TreeInfoRhel(TreeInfoMixin, Importer):
         return self.parser.get("images-%s" % self.tree["arch"], "initrd")
 
 
-class TreeInfoRhelArm(TreeInfoRhel, Importer):
+class TreeInfoRhelArm(TreeInfoRhel):
     """
     [addon-HighAvailability]
     id = HighAvailability
@@ -1906,6 +1925,8 @@ class TreeInfoRhelArm(TreeInfoRhel, Importer):
 
 
 class NakedTree(Importer):
+    tree: ImportedTree
+
     @classmethod
     def is_importer_for(cls, url, options=None):
         if not options:
@@ -1930,7 +1951,7 @@ class NakedTree(Importer):
 
     def process(self, urls, options, repos=[]):
         self.scheduler = SchedulerProxy(options)
-        self.tree = dict()
+        self.tree = {}
 
         urls = [os.path.join(url, "") for url in urls]
         self.tree["urls"] = urls
@@ -1978,9 +1999,25 @@ class NakedTree(Importer):
         self.scheduler.add_distro(self.tree)
 
 
+# NakedTree has to be the last one
+IMPORTERS = [
+    ComposeInfoLegacy,
+    ComposeInfo,
+    TreeInfoLegacy,
+    TreeInfoRhel5,
+    TreeInfoFedora,
+    TreeInfoFedoraArm,
+    TreeInfoRhel6,
+    TreeInfoRHVH4,
+    TreeInfoRhel7,
+    TreeInfoRhel,
+    TreeInfoRhelArm,
+    NakedTree,
+]
+
+
 def Build(url, options=None):
-    # Try all other importers before trying NakedTree
-    for cls in Importer.__subclasses__() + [NakedTree]:
+    for cls in IMPORTERS:
         parser = cls.is_importer_for(url, options)
         if parser != False:
             logging.debug("\tImporter %s Matches", cls.__name__)

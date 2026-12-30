@@ -8,7 +8,6 @@ Async utilities that should probably be in gevent.
 """
 
 import errno
-import fcntl
 import logging
 import os
 import signal
@@ -16,7 +15,7 @@ import subprocess
 
 import gevent.event
 import gevent.hub
-import gevent.socket
+import gevent.os
 
 logger = logging.getLogger(__name__)
 
@@ -24,29 +23,24 @@ logger = logging.getLogger(__name__)
 # Based on code from gevent-subprocess:
 # https://bitbucket.org/eriks5/gevent-subprocess/src/550405f060a5/src/gevsubprocess/pipe.py
 def _read_from_pipe(f):
-    fcntl.fcntl(f, fcntl.F_SETFL, os.O_NONBLOCK)
+    gevent.os.make_nonblocking(f.fileno())
     chunks = []
     # Start discarding chunks read if we see too many. This will prevent
     # a runaway child process from using up all our memory.
     discarding = False
     while True:
-        try:
-            gevent.socket.wait_read(f.fileno())
-            chunk = f.read(4096)
-            if not chunk:
-                break
-            if not discarding:
-                chunks.append(chunk)
-                if len(chunks) >= 1000:
-                    logger.error(
-                        "Too many chunks read from fd %s, child process is running amok?!",
-                        f.fileno(),
-                    )
-                    chunks.append(b"+++ DISCARDED")
-                    discarding = True
-        except OSError as e:
-            if e.errno != errno.EAGAIN:
-                raise
+        chunk = gevent.os.nb_read(f.fileno(), 4096)
+        if not chunk:
+            break
+        if not discarding:
+            chunks.append(chunk)
+            if len(chunks) >= 1000:
+                logger.error(
+                    "Too many chunks read from fd %s, child process is running amok?!",
+                    f.fileno(),
+                )
+                chunks.append(b"+++ DISCARDED")
+                discarding = True
     # Keep data in bytes until the end to reduce memory footprint
     return b"".join(chunks).decode("utf-8", "replace")
 

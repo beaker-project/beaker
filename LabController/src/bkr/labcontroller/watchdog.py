@@ -20,7 +20,7 @@ from daemon import pidfile
 
 from bkr.common.helpers import ensure_binary
 from bkr.labcontroller.config import get_conf, load_conf
-from bkr.labcontroller.proxy import Monitor, ProxyHelper
+from bkr.labcontroller.proxy import Monitor, ProxyHelper, find_recipe
 from bkr.log import log_to_stream, log_to_syslog
 
 # Like beaker-provision and beaker-transfer, this daemon is structured as
@@ -38,7 +38,7 @@ logger = logging.getLogger(__name__)
 # This is a gevent.event.Event which will be set in a signal handler,
 # indicating that all our loops should cleanly terminate.
 # Note that we must construct it *after* we daemonize, inside the main loop below.
-shutting_down = None
+shutting_down: gevent.event.Event
 
 
 def shutdown_handler(signum, frame):
@@ -95,9 +95,7 @@ class Watchdog(ProxyHelper):
             job = lxml.etree.fromstring(
                 ensure_binary(self.get_my_recipe(dict(recipe_id=recipe_id)))
             )
-            recipe = job.find("recipeSet/recipe/guestrecipe")
-            if recipe is None:
-                recipe = job.find("recipeSet/recipe")
+            recipe = find_recipe(job, "recipeSet/recipe/guestrecipe")
             for task in recipe.iterfind("task"):
                 if task.get("status") == "Running":
                     break
