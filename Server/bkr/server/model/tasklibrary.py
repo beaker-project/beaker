@@ -555,7 +555,7 @@ class Task(DeclarativeMappedObject):
         try:
             task.uploader = identity.current.user
         except identity.RequestRequiredException:
-            task.uploader = User.query.get(1)
+            task.uploader = session.get(User, 1)
 
         task.valid = True
 

@@ -533,7 +533,7 @@ class ConcurrentUpdateTest(DatabaseTestCase):
         beakerd.update_dirty_jobs()
         with session.begin():
             job = Job.by_id(job.id)
-            system = System.query.get(system.id)
+            system = session.get(System, system.id)
             self.assertEqual(job.status, TaskStatus.processed)
             self.assertEqual(job.recipesets[0].recipes[0].systems, [system])
 

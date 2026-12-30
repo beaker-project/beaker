@@ -268,7 +268,7 @@ class LabControllers:
     @identity.require(identity.in_group("lab_controller"))
     def mark_command_running(self, command_id):
         lab_controller = identity.current.user.lab_controller
-        cmd = Command.query.get(command_id)
+        cmd = session.get(Command, command_id)
         if cmd.system.lab_controller != lab_controller:
             raise ValueError(
                 "%s cannot update command for %s in wrong lab" % (lab_controller, cmd.system)
@@ -282,7 +282,7 @@ class LabControllers:
     @identity.require(identity.in_group("lab_controller"))
     def mark_command_completed(self, command_id):
         lab_controller = identity.current.user.lab_controller
-        cmd = Command.query.get(command_id)
+        cmd = session.get(Command, command_id)
         if cmd.system.lab_controller != lab_controller:
             raise ValueError(
                 "%s cannot update command for %s in wrong lab" % (lab_controller, cmd.system)
@@ -316,7 +316,7 @@ class LabControllers:
     @identity.require(identity.in_group("lab_controller"))
     def mark_command_aborted(self, command_id, message=None):
         lab_controller = identity.current.user.lab_controller
-        cmd = Command.query.get(command_id)
+        cmd = session.get(Command, command_id)
         if cmd.system.lab_controller != lab_controller:
             raise ValueError(
                 "%s cannot update command for %s in wrong lab" % (lab_controller, cmd.system)
@@ -334,7 +334,7 @@ class LabControllers:
     @identity.require(identity.in_group("lab_controller"))
     def mark_command_failed(self, command_id, message=None, system_broken=True):
         lab_controller = identity.current.user.lab_controller
-        cmd = Command.query.get(command_id)
+        cmd = session.get(Command, command_id)
         if cmd.system.lab_controller != lab_controller:
             raise ValueError(
                 "%s cannot update command for %s in wrong lab" % (lab_controller, cmd.system)

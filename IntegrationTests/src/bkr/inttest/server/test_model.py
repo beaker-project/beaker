@@ -587,7 +587,7 @@ class TestSystemKeyValue(DatabaseTestCase):
         session.flush()
 
         session.expunge_all()
-        reloaded_system = System.query.get(system.id)
+        reloaded_system = session.get(System, system.id)
         self.assertEqual(reloaded_system.key_values_string, [])
         self.assertEqual(reloaded_system.key_values_int, [])
 
@@ -2827,7 +2827,7 @@ class RecipeTaskResultTest(DatabaseTestCase):
     # https://bugzilla.redhat.com/show_bug.cgi?id=915319
     def test_logs_appear_in_results_xml(self):
         rtr_id = self.recipe_task.pass_(path=".", score=None, summary=None)
-        rtr = RecipeTaskResult.query.get(rtr_id)
+        rtr = session.get(RecipeTaskResult, rtr_id)
         rtr.logs = [LogRecipeTaskResult(path="asdf", filename="log.txt")]
         root = rtr.to_xml(clone=False)
         logs = root.find("logs").findall("log")

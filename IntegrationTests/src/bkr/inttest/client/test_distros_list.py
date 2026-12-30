@@ -61,7 +61,7 @@ class DistrosListTest(ClientTestCase):
         with session.begin():
             session.expire_all()
             returned_distros = [
-                Distro.query.get(entry["distro_id"]) for entry in json.loads(output)
+                session.get(Distro, entry["distro_id"]) for entry in json.loads(output)
             ]
             for i in range(1, len(returned_distros)):
                 self.assertGreaterEqual(
