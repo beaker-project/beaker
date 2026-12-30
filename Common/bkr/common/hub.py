@@ -86,7 +86,7 @@ class HubProxy:
     def __getattr__(self, name):
         try:
             return getattr(self._hub, name)
-        except:
+        except Exception:
             raise AttributeError(
                 "'%s' object has no attribute '%s'" % (self.__class__.__name__, name)
             )

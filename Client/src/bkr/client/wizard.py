@@ -579,7 +579,7 @@ def getNode(node):
     """Return node value"""
     try:
         value = node.firstChild.nodeValue
-    except:
+    except Exception:
         return None
     else:
         return value
@@ -589,7 +589,7 @@ def setNode(node, value):
     """Set node value (create a child if necessary)"""
     try:
         node.firstChild.nodeValue = value
-    except:
+    except Exception:
         createNode(node, value)
     return value
 
@@ -600,7 +600,7 @@ def findNode(parent, tag, name=None):
         for child in parent.getElementsByTagName(tag):
             if name is None or child.getAttribute("name") == name:
                 return child
-    except:
+    except Exception:
         return None
 
 
@@ -724,7 +724,7 @@ class Preferences:
         preferences_file = os.environ.get("BEAKER_WIZARD_CONF", PreferencesFile)
         try:
             self.xml = parse(preferences_file)
-        except:
+        except Exception:
             if os.path.exists(preferences_file):
                 print(
                     "I'm sorry, the preferences file seems broken.\n"
@@ -738,7 +738,7 @@ class Preferences:
         else:
             try:
                 self.parse()
-            except:
+            except Exception:
                 print("Failed to parse %s, falling to defaults." % preferences_file)
                 sleep(3)
                 self.xml = self.template
@@ -790,7 +790,7 @@ class Preferences:
         # try to write the file
         try:
             file = open(PreferencesFile, "wb")
-        except:
+        except Exception:
             print("Cannot write to %s" % PreferencesFile)
         else:
             file.write((self.xml.toxml() + "\n").encode("utf-8"))
@@ -933,10 +933,7 @@ class Makefile:
             if not m:
                 continue
             # read the key & value pair
-            try:
-                key = map[m.group(1).lower()]
-            except:
-                key = m.group(1).lower()
+            key = map.get(m.group(1).lower(), m.group(1).lower())
             # get the value, unescape escaped double quotes
             value = re.sub('\\\\"', '"', m.group(2))
             # skip fields known to contain variables
@@ -1003,7 +1000,7 @@ class Makefile:
             file = open(self.path, "wb")
             file.write(self.text.encode("utf-8"))
             file.close()
-        except:
+        except Exception:
             print("Cannot write to %s" % self.path)
             sys.exit(3)
         else:
@@ -1243,7 +1240,7 @@ class Options:
         if self.opt.bugzilla:
             try:
                 from bugzilla import Bugzilla
-            except:
+            except ImportError:
                 print(
                     "Sorry, the bugzilla interface is not available right now, try:\n"
                     "    yum install python-bugzilla\n"
@@ -1254,7 +1251,7 @@ class Options:
                 try:
                     print("Contacting bugzilla...")
                     self.bugzilla = Bugzilla(url=BugzillaXmlrpc)
-                except:
+                except Exception:
                     print("Cannot connect to bugzilla, check your net connection.")
                     sys.exit(9)
 
@@ -1705,7 +1702,7 @@ class MultipleChoice(SingleChoice):
             for item in self.list:
                 if re.search(re.escape(self.data[0]), item, re.I):
                     result.append(item)
-        except:
+        except Exception:
             pass
         if result:
             self.pref = result[:]
@@ -2357,7 +2354,7 @@ class Reproducers(MultipleChoice):
                         addedToGit = ", added to git"
                     else:
                         addedToGit = ""
-                except:
+                except Exception:
                     print("download failed")
                     print("python-bugzilla-0.5 or higher required")
                     sys.exit(5)
@@ -2890,13 +2887,10 @@ class Skeleton(SingleChoice):
                             "description": "desc",
                             "architectures": "archs",
                         }
-                        try:
-                            name = map[name]
-                        except:
-                            pass
+                        name = map.get(name, name)
                         # get the value
                         value = eval("test." + name + ".show()")
-                except:
+                except Exception:
                     # leave unknown xml tags as they are
                     skeleton += child.toxml()
                 else:
@@ -2926,7 +2920,7 @@ class Skeleton(SingleChoice):
         try:
             rhtsrequires = skeleton.getAttribute("rhtsrequires")
             return rhtsrequires
-        except:
+        except Exception:
             print("getRhtsRequires exception")
 
     def getMakefile(self, type, testname, version, author, reproducers, meta):

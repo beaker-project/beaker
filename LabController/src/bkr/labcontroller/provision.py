@@ -335,7 +335,7 @@ def main_loop(poller, conf):
     while True:
         try:
             poller.poll()
-        except:
+        except Exception:
             logger.exception("Failed to poll for queued commands")
         if shutting_down.wait(timeout=conf.get("SLEEP_TIME", 20)):
             gevent.hub.get_hub().join()  # let running greenlets terminate

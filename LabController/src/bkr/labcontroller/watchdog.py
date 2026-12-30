@@ -183,7 +183,7 @@ def main_loop(watchdog, conf):
     while True:
         try:
             watchdog.poll()
-        except:
+        except Exception:
             logger.exception("Failed to poll for watchdogs")
         if shutting_down.wait(timeout=conf.get("SLEEP_TIME", 20)):
             gevent.hub.get_hub().join()  # let running greenlets terminate
