@@ -1,4 +1,3 @@
-
 # This program is free software; you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation; either version 2 of the License, or
@@ -26,21 +25,22 @@ log = logging.getLogger(__name__)
 # Load config.
 from bkr.log import log_to_stream
 from bkr.server.util import load_config
+
 load_config()
 log_to_stream(sys.stderr, level=logging.DEBUG)
 
 # Keep the code before the imports, otherwise we'll end up with function names
 # not marked as executed (see: Coverage.py FAQ)
-if config.get('coverage', False):
+if config.get("coverage", False):
     import coverage
     import atexit
 
-    log.debug('Starting coverage analysis')
-    cov = coverage.coverage(data_suffix=True, cover_pylib=False, timid=True, omit=['*.kid'])
+    log.debug("Starting coverage analysis")
+    cov = coverage.coverage(data_suffix=True, cover_pylib=False, timid=True, omit=["*.kid"])
     cov.start()
 
     def save_coverage():
-        log.debug('Saving coverage')
+        log.debug("Saving coverage")
         cov.stop()
         cov.save()
 
@@ -128,10 +128,10 @@ import bkr.server.rpc.dispatch
 @app.before_first_request
 def init():
     # If rlimit_as is defined in the config file then set the limit here.
-    if config.get('rlimit_as'):
+    if config.get("rlimit_as"):
         import resource
-        resource.setrlimit(resource.RLIMIT_AS, (config.get('rlimit_as'),
-                                                config.get('rlimit_as')))
+
+        resource.setrlimit(resource.RLIMIT_AS, (config.get("rlimit_as"), config.get("rlimit_as")))
 
     # Build assets. If assets.auto_build is True in the config, this will also
     # happen on page request. Otherwise, it only happens once at startup here.
@@ -139,17 +139,21 @@ def init():
 
     # Global device class list... a terrible hack, desperately needs deleting
     from bkr.server import model
+
     with session.begin():
         model.device_classes = [c.device_class for c in model.DeviceClass.query]
 
-    log.debug('Application initialised')
+    log.debug("Application initialised")
+
 
 # NOTE: order of before_request/after_request functions is important!
 # Flask runs them in the reverse of the order in which they were added.
 
+
 @app.before_request
 def begin_session():
     session.begin()
+
 
 @app.after_request
 def commit_or_rollback_session(response):
@@ -159,17 +163,19 @@ def commit_or_rollback_session(response):
         if response.status_code >= 200 and response.status_code < 400:
             session.commit()
         else:
-            log.debug('Rolling back for %s response', response.status_code)
+            log.debug("Rolling back for %s response", response.status_code)
             session.rollback()
     return response
 
+
 @app.after_request
 def set_extra_headers(response):
-    response.headers.add('X-Beaker-Version', __version__)
+    response.headers.add("X-Beaker-Version", __version__)
     # Most of our request handlers are doing content negotation, so we need to specify
     # "Vary: Accept" header unconditionally.
-    response.headers.add('Vary', 'Accept')
+    response.headers.add("Vary", "Accept")
     return response
+
 
 @app.teardown_appcontext
 def close_session(exception=None):
@@ -186,6 +192,7 @@ def close_session(exception=None):
         # because that could try to allocate, which will just fail again with
         # MemoryError.
         os.abort()
+
 
 app.before_request(identity.check_authentication)
 app.after_request(identity.update_response)

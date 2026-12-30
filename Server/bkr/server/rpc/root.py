@@ -1,4 +1,3 @@
-
 # This program is free software; you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation; either version 2 of the License, or
@@ -11,7 +10,7 @@ from bkr.server.model import LabController, System
 from bkr.server.rpc import expose, register
 
 
-@register('')
+@register("")
 class Root:
     exposed = True
 
@@ -29,7 +28,7 @@ class Root:
         try:
             system = System.query.filter(System.fqdn == ensure_text(fqdn)).one()
         except InvalidRequestError:
-            raise BX('No such system %s' % fqdn)
+            raise BX("No such system %s" % fqdn)
         return system.update_legacy(inventory)
 
     @expose
@@ -41,5 +40,5 @@ class Root:
         try:
             system = System.query.filter(System.fqdn == ensure_text(fqdn)).one()
         except InvalidRequestError:
-            raise BX('No such system %s' % fqdn)
+            raise BX("No such system %s" % fqdn)
         return system.update(inventory)

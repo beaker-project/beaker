@@ -1,4 +1,3 @@
-
 # This program is free software; you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation; either version 2 of the License, or
@@ -11,8 +10,7 @@ from bkr.server import identity
 from bkr.server.config import get
 from bkr.server.model import User
 from bkr.server.rpc import expose, register
-from bkr.server.authentication import (
-    OAUTH2_TOKEN_INFO_URL, OAUTH2_CLIENT_ID, OAUTH2_CLIENT_SECRET)
+from bkr.server.authentication import OAUTH2_TOKEN_INFO_URL, OAUTH2_CLIENT_ID, OAUTH2_CLIENT_SECRET
 from bkr.server.kerberos_auth import KerberosLoginError, get_kerberos_user_name
 
 
@@ -20,7 +18,7 @@ class LoginException(BX):
     pass
 
 
-@register('auth')
+@register("auth")
 class Auth:
     # For XMLRPC methods in this class.
     exposed = True
@@ -39,10 +37,12 @@ class Auth:
         .. versionchanged:: 1.0
            Also return the email address of user.
         """
-        retval = {'username': identity.current.user.user_name,
-                  'email_address': identity.current.user.email_address}
+        retval = {
+            "username": identity.current.user.user_name,
+            "email_address": identity.current.user.email_address,
+        }
         if identity.current.proxied_by_user is not None:
-            retval['proxied_by_username'] = identity.current.proxied_by_user.user_name
+            retval["proxied_by_username"] = identity.current.proxied_by_user.user_name
         return retval
 
     @expose
@@ -67,17 +67,17 @@ class Auth:
         """
         user = User.by_user_name(username)
         if user is None:
-            raise LoginException('Invalid username or password')
+            raise LoginException("Invalid username or password")
         if not user.can_log_in():
-            raise LoginException('Invalid username or password')
+            raise LoginException("Invalid username or password")
         if not user.check_password(password):
-            raise LoginException('Invalid username or password')
+            raise LoginException("Invalid username or password")
         if proxy_user:
-            if not user.has_permission('proxy_auth'):
-                raise LoginException('%s does not have proxy_auth permission' % user.user_name)
+            if not user.has_permission("proxy_auth"):
+                raise LoginException("%s does not have proxy_auth permission" % user.user_name)
             proxied_user = User.by_user_name(proxy_user)
             if proxied_user is None:
-                raise LoginException('Proxy user %s does not exist' % proxy_user)
+                raise LoginException("Proxy user %s does not exist" % proxy_user)
             identity.set_authentication(proxied_user, proxied_by=user)
         else:
             identity.set_authentication(user)
@@ -97,34 +97,37 @@ class Auth:
         """
         token_info_resp = requests.post(
             OAUTH2_TOKEN_INFO_URL,
-            timeout=get('identity.soldapprovider.timeout'),
-            data={'client_id': OAUTH2_CLIENT_ID,
-                  'client_secret': OAUTH2_CLIENT_SECRET,
-                  'token': access_token})
+            timeout=get("identity.soldapprovider.timeout"),
+            data={
+                "client_id": OAUTH2_CLIENT_ID,
+                "client_secret": OAUTH2_CLIENT_SECRET,
+                "token": access_token,
+            },
+        )
         token_info_resp.raise_for_status()
         token_info = token_info_resp.json()
 
-        if not token_info['active']:
-            raise LoginException('Invalid token')
+        if not token_info["active"]:
+            raise LoginException("Invalid token")
 
-        if not 'https://beaker-project.org/oidc/scope' in token_info.get('scope', '').split(' '):
-            raise LoginException('Token missing required scope')
+        if not "https://beaker-project.org/oidc/scope" in token_info.get("scope", "").split(" "):
+            raise LoginException("Token missing required scope")
 
-        username = token_info.get('sub')
+        username = token_info.get("sub")
         if not username:
-            raise LoginException('Token missing subject')
+            raise LoginException("Token missing subject")
 
         user = User.by_user_name(username)
         if user is None:
-            raise LoginException('Invalid username')
+            raise LoginException("Invalid username")
         if not user.can_log_in():
-            raise LoginException('Invalid username')
+            raise LoginException("Invalid username")
         if proxy_user:
-            if not user.has_permission('proxy_auth'):
-                raise LoginException('%s does not have proxy_auth permission' % user.user_name)
+            if not user.has_permission("proxy_auth"):
+                raise LoginException("%s does not have proxy_auth permission" % user.user_name)
             proxied_user = User.by_user_name(proxy_user)
             if proxied_user is None:
-                raise LoginException('Proxy user %s does not exist' % proxy_user)
+                raise LoginException("Proxy user %s does not exist" % proxy_user)
             identity.set_authentication(proxied_user, proxied_by=user)
         else:
             identity.set_authentication(user)
@@ -148,18 +151,18 @@ class Auth:
         try:
             username = get_kerberos_user_name(krb_request)
         except KerberosLoginError as e:
-            raise LoginException('Kerberos login failed: %s' % e)
+            raise LoginException("Kerberos login failed: %s" % e)
         user = User.by_user_name(username)
         if user is None:
-            raise LoginException('Invalid username')
+            raise LoginException("Invalid username")
         if not user.can_log_in():
-            raise LoginException('Invalid username')
+            raise LoginException("Invalid username")
         if proxy_user:
-            if not user.has_permission('proxy_auth'):
-                raise LoginException('%s does not have proxy_auth permission' % user.user_name)
+            if not user.has_permission("proxy_auth"):
+                raise LoginException("%s does not have proxy_auth permission" % user.user_name)
             proxied_user = User.by_user_name(proxy_user)
             if proxied_user is None:
-                raise LoginException('Proxy user %s does not exist' % proxy_user)
+                raise LoginException("Proxy user %s does not exist" % proxy_user)
             identity.set_authentication(proxied_user, proxied_by=user)
         else:
             identity.set_authentication(user)

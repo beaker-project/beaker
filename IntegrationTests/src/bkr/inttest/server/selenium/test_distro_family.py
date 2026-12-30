@@ -1,4 +1,3 @@
-
 # This program is free software; you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation; either version 2 of the License, or
@@ -11,21 +10,21 @@ from bkr.server.model import session
 
 
 class DistroFamily(WebDriverTestCase):
-
     def setUp(self):
         self.browser = self.get_browser()
 
     def test_menu_link_opens_distro_family_page(self):
         b = self.browser
         b.get(get_server_base())
-        click_menu_item(b, 'Distros', 'Family')
+        click_menu_item(b, "Distros", "Family")
         b.find_element_by_xpath('//title[text()="OS Versions"]')
 
     def test_admin_cannot_edit_here(self):
         with session.begin():
-            data_setup.create_distro(osmajor='FamilyLinux1')
+            data_setup.create_distro(osmajor="FamilyLinux1")
         b = self.browser
         login(b)
-        b.get(get_server_base() + 'distrofamily/?q=osmajor:FamilyLinux1')
-        b.find_element_by_xpath('//div[@id="grid"]/table/tbody'
-                                '[tr/td[1]/text()="FamilyLinux1" and not(.//a)]')
+        b.get(get_server_base() + "distrofamily/?q=osmajor:FamilyLinux1")
+        b.find_element_by_xpath(
+            '//div[@id="grid"]/table/tbody[tr/td[1]/text()="FamilyLinux1" and not(.//a)]'
+        )

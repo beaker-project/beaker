@@ -1,4 +1,3 @@
-
 # This program is free software; you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation; either version 2 of the License, or
@@ -11,13 +10,13 @@ from bkr.server.app import app
 from bkr.server.util import url
 
 
-@app.route('/tags/', methods=['GET'])
+@app.route("/tags/", methods=["GET"])
 def distro_tags_page():
     return render_template(
-        'backgrid.html',
-        title='Tags',
-        grid_collection_type='DistroTags',
+        "backgrid.html",
+        title="Tags",
+        grid_collection_type="DistroTags",
         grid_collection_data=list_tags(),
-        grid_collection_url=url('/tags'),
-        grid_view_type='DistroTagsView',
+        grid_collection_url=url("/tags"),
+        grid_view_type="DistroTagsView",
     )

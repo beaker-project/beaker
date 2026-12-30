@@ -16,23 +16,24 @@ from bkr.server.search_redirects import redirect_to_search, search_term
 from bkr.server.util import absolute_url, url
 
 _SEARCH_FORM_FIELDS = {
-    'Created': 'created_at',
-    'Name': 'name',
-    'OSMajor': 'osmajor',
-    'OSMinor': 'osminor',
-    'Tag': 'tags',
+    "Created": "created_at",
+    "Name": "name",
+    "OSMajor": "osmajor",
+    "OSMinor": "osminor",
+    "Tag": "tags",
 }
 
 
 def _search_form_terms():
     args = variable_decode(request.args.to_dict())
-    if 'simplesearch' in args:
-        return [search_term('name', 'contains', args['simplesearch'])]
+    if "simplesearch" in args:
+        return [search_term("name", "contains", args["simplesearch"])]
     return [
-        search_term(_SEARCH_FORM_FIELDS[search['table']],
-                    search.get('operation'), search.get('value', ''))
-        for search in args.get('distrosearch', [])
-        if search.get('table') in _SEARCH_FORM_FIELDS
+        search_term(
+            _SEARCH_FORM_FIELDS[search["table"]], search.get("operation"), search.get("value", "")
+        )
+        for search in args.get("distrosearch", [])
+        if search.get("table") in _SEARCH_FORM_FIELDS
     ]
 
 
@@ -42,34 +43,34 @@ def render_distros_page():
     if terms:
         return redirect_to_search(terms)
     return render_template(
-        'backgrid.html',
-        title='Distros',
-        grid_collection_type='Distros',
+        "backgrid.html",
+        title="Distros",
+        grid_collection_type="Distros",
         grid_collection_data=list_distros(),
-        grid_collection_url=url('/distros/'),
-        grid_view_type='DistrosView',
+        grid_collection_url=url("/distros/"),
+        grid_view_type="DistrosView",
     )
 
 
 def render_distro_page(distro):
     return render_template(
-        'distro.html',
+        "distro.html",
         value=distro,
         distro=describe_distro(distro),
-        distro_url=url('/distros/%s' % distro.id),
+        distro_url=url("/distros/%s" % distro.id),
         can_edit=can_tag_distros(),
     )
 
 
-@app.route('/distros/view', methods=['GET'])
+@app.route("/distros/view", methods=["GET"])
 def distro_by_id():
-    distro_id = request.args.get('id', type=int)
+    distro_id = request.args.get("id", type=int)
     if distro_id is None:
-        raise NotFound404('No such distro %s' % request.args.get('id'))
-    return redirect(absolute_url('/distros/%s' % distro_id))
+        raise NotFound404("No such distro %s" % request.args.get("id"))
+    return redirect(absolute_url("/distros/%s" % distro_id))
 
 
-@app.route('/distros/name', methods=['GET'])
+@app.route("/distros/name", methods=["GET"])
 def distros_by_name():
-    name = request.args['name'].replace('%', '*')
-    return redirect(absolute_url('/distros/', q='name:"%s"' % name))
+    name = request.args["name"].replace("%", "*")
+    return redirect(absolute_url("/distros/", q='name:"%s"' % name))

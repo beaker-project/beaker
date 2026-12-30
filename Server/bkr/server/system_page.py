@@ -1,4 +1,3 @@
-
 # This program is free software; you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation; either version 2 of the License, or
@@ -20,15 +19,15 @@ from bkr.server.util import absolute_url
 
 
 def _redirect_to_systems(message):
-    response = redirect(absolute_url('/'))
-    response.set_cookie('tg_flash', message)
+    response = redirect(absolute_url("/"))
+    response.set_cookie("tg_flash", message)
     return response
 
 
 def _render_page(system):
     user = identity.current.user
     return render_template(
-        'system.html',
+        "system.html",
         title=system.fqdn,
         readonly=not user or not system.can_edit(user),
         value=system,
@@ -38,14 +37,20 @@ def _render_page(system):
         excluded_families=list_excluded_families(system),
         install_options=list_install_options(system),
         families=[
-            {'osmajor': osmajor.osmajor,
-             'osminors': [osversion.osminor or '' for osversion in osmajor.osversions]}
+            {
+                "osmajor": osmajor.osmajor,
+                "osminors": [osversion.osminor or "" for osversion in osmajor.osversions],
+            }
             for osmajor in OSMajor.ordered_by_osmajor(
-                OSMajor.query.options(subqueryload(OSMajor.osversions)))],
+                OSMajor.query.options(subqueryload(OSMajor.osversions))
+            )
+        ],
         distro_picker_options={
-            'tag': [tag.tag for tag in DistroTag.used()],
-            'osmajor': [osmajor.osmajor for osmajor in
-                        OSMajor.ordered_by_osmajor(OSMajor.in_lab(system.lab_controller))],
+            "tag": [tag.tag for tag in DistroTag.used()],
+            "osmajor": [
+                osmajor.osmajor
+                for osmajor in OSMajor.ordered_by_osmajor(OSMajor.in_lab(system.lab_controller))
+            ],
         },
     )
 
@@ -54,19 +59,19 @@ def render_system_page(fqdn):
     try:
         system = System.by_fqdn(fqdn, identity.current.user)
     except DatabaseLookupError:
-        return _redirect_to_systems('Unable to find %s' % fqdn)
+        return _redirect_to_systems("Unable to find %s" % fqdn)
     return _render_page(system)
 
 
-@app.route('/view', methods=['GET'], strict_slashes=False)
+@app.route("/view", methods=["GET"], strict_slashes=False)
 def system_page_by_id():
-    if request.args.get('fqdn'):
-        return render_system_page(request.args['fqdn'])
-    system_id = request.args.get('id')
+    if request.args.get("fqdn"):
+        return render_system_page(request.args["fqdn"])
+    system_id = request.args.get("id")
     if not system_id:
-        return _redirect_to_systems('No given system to view')
+        return _redirect_to_systems("No given system to view")
     try:
         system = System.by_id(system_id, identity.current.user)
     except InvalidRequestError:
-        return _redirect_to_systems('Unable to find system with id of %s' % system_id)
+        return _redirect_to_systems("Unable to find system with id of %s" % system_id)
     return _render_page(system)

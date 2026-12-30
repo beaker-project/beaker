@@ -26,11 +26,11 @@ from bkr.server.model import (
 from bkr.server.util import url
 
 ID_FILTERS = {
-    'distro_id': Distro.id,
-    'distro_tree_id': DistroTree.id,
-    'job_id': Job.id,
-    'recipe_task_id': RecipeTask.id,
-    'task_id': RecipeTask.task_id,
+    "distro_id": Distro.id,
+    "distro_tree_id": DistroTree.id,
+    "job_id": Job.id,
+    "recipe_task_id": RecipeTask.id,
+    "task_id": RecipeTask.task_id,
 }
 
 
@@ -41,18 +41,21 @@ def format_time(time):
 
 
 def serialize_logs(logs):
-    return [{'id': log.id, 'path': log.combined_path, 'href': url(log.href)} for log in logs]
+    return [{"id": log.id, "path": log.combined_path, "href": url(log.href)} for log in logs]
 
 
 def serialize_task_results(results):
-    return [{
-        'id': result.id,
-        'label': result.display_label,
-        'result': result.result,
-        'score': int(result.score) if result.score is not None else None,
-        'started_at': format_time(result.start_time),
-        'logs': serialize_logs(result.logs),
-    } for result in sorted(results, key=lambda result: result.id)]
+    return [
+        {
+            "id": result.id,
+            "label": result.display_label,
+            "result": result.result,
+            "score": int(result.score) if result.score is not None else None,
+            "started_at": format_time(result.start_time),
+            "logs": serialize_logs(result.logs),
+        }
+        for result in sorted(results, key=lambda result: result.id)
+    ]
 
 
 def _serialize_executed_task(recipe_task):
@@ -60,26 +63,26 @@ def _serialize_executed_task(recipe_task):
     distro_tree = recipe.distro_tree
     watchdog = recipe_task.watchdog
     return {
-        'id': recipe_task.id,
-        't_id': recipe_task.t_id,
-        'recipe_id': recipe.id,
-        'whiteboard': recipe.whiteboard,
-        'name': recipe_task.name,
-        'version': recipe_task.version,
-        'task_id': recipe_task.task_id,
-        'distro_tree_id': distro_tree.id if distro_tree else None,
-        'distro': distro_tree.distro.name if distro_tree else None,
-        'variant': distro_tree.variant if distro_tree else None,
-        'arch': distro_tree.arch.arch if distro_tree else None,
-        'system': recipe.resource.fqdn if recipe.resource else None,
-        'system_type': recipe.resource.type if recipe.resource else None,
-        'openstack_instance': serialize_openstack_instance(recipe.resource),
-        'started_at': format_time(recipe_task.start_time),
-        'finished_at': format_time(recipe_task.finish_time),
-        'kill_time': format_time(watchdog.kill_time) if watchdog else None,
-        'logs': serialize_logs(recipe_task.logs),
-        'status': recipe_task.status,
-        'result': recipe_task.result,
+        "id": recipe_task.id,
+        "t_id": recipe_task.t_id,
+        "recipe_id": recipe.id,
+        "whiteboard": recipe.whiteboard,
+        "name": recipe_task.name,
+        "version": recipe_task.version,
+        "task_id": recipe_task.task_id,
+        "distro_tree_id": distro_tree.id if distro_tree else None,
+        "distro": distro_tree.distro.name if distro_tree else None,
+        "variant": distro_tree.variant if distro_tree else None,
+        "arch": distro_tree.arch.arch if distro_tree else None,
+        "system": recipe.resource.fqdn if recipe.resource else None,
+        "system_type": recipe.resource.type if recipe.resource else None,
+        "openstack_instance": serialize_openstack_instance(recipe.resource),
+        "started_at": format_time(recipe_task.start_time),
+        "finished_at": format_time(recipe_task.finish_time),
+        "kill_time": format_time(watchdog.kill_time) if watchdog else None,
+        "logs": serialize_logs(recipe_task.logs),
+        "status": recipe_task.status,
+        "result": recipe_task.result,
     }
 
 
@@ -88,8 +91,7 @@ def get_id_filters():
     filters = {}
     with convert_internal_errors():
         for name in ID_FILTERS:
-            ids = [int(value) for value in ','.join(request.args.getlist(name)).split(',')
-                   if value]
+            ids = [int(value) for value in ",".join(request.args.getlist(name)).split(",") if value]
             if ids:
                 filters[name] = ids
     return filters
@@ -99,8 +101,7 @@ def list_executed_tasks(*criteria):
     """Return one page of the tasks in recipes which match all the criteria."""
     ids_match = [ID_FILTERS[name].in_(ids) for name, ids in get_id_filters().items()]
     query = (
-        RecipeTask.query
-        .join(RecipeTask.recipe)
+        RecipeTask.query.join(RecipeTask.recipe)
         .join(Recipe.recipeset)
         .join(RecipeSet.job)
         .outerjoin(Recipe.distro_tree)
@@ -121,31 +122,35 @@ def list_executed_tasks(*criteria):
         )
         .order_by(RecipeTask.id.desc())
     )
-    result = json_collection(query, columns={
-        'id': RecipeTask.id,
-        'recipe_id': Recipe.id,
-        'whiteboard': Recipe.whiteboard,
-        'name': RecipeTask.name,
-        'version': RecipeTask.version,
-        'distro': Distro.name,
-        'osmajor': OSMajor.osmajor,
-        'variant': DistroTree.variant,
-        'arch': Arch.arch,
-        'system': RecipeResource.fqdn,
-        'started_at': RecipeTask.start_time,
-        'finished_at': RecipeTask.finish_time,
-        'status': RecipeTask.status,
-        'result': RecipeTask.result,
-    }, extra_sort_columns={'t_id': RecipeTask.id}, skip_count=True)
-    result['entries'] = [_serialize_executed_task(task) for task in result['entries']]
+    result = json_collection(
+        query,
+        columns={
+            "id": RecipeTask.id,
+            "recipe_id": Recipe.id,
+            "whiteboard": Recipe.whiteboard,
+            "name": RecipeTask.name,
+            "version": RecipeTask.version,
+            "distro": Distro.name,
+            "osmajor": OSMajor.osmajor,
+            "variant": DistroTree.variant,
+            "arch": Arch.arch,
+            "system": RecipeResource.fqdn,
+            "started_at": RecipeTask.start_time,
+            "finished_at": RecipeTask.finish_time,
+            "status": RecipeTask.status,
+            "result": RecipeTask.result,
+        },
+        extra_sort_columns={"t_id": RecipeTask.id},
+        skip_count=True,
+    )
+    result["entries"] = [_serialize_executed_task(task) for task in result["entries"]]
     return result
 
 
 def list_recipe_tasks(recipe, only_failed=False):
     """Return all tasks in the recipe with their results, in the order they run."""
     query = (
-        RecipeTask.query
-        .join(RecipeTask.recipe)
+        RecipeTask.query.join(RecipeTask.recipe)
         .join(Recipe.recipeset)
         .join(RecipeSet.job)
         .filter(RecipeTask.recipe == recipe, not_(Job.is_deleted))
@@ -159,7 +164,9 @@ def list_recipe_tasks(recipe, only_failed=False):
     )
     if only_failed:
         query = query.filter(RecipeTask.is_failed())
-    return {'entries': [
-        dict(_serialize_executed_task(task), results=serialize_task_results(task.results))
-        for task in query
-    ]}
+    return {
+        "entries": [
+            dict(_serialize_executed_task(task), results=serialize_task_results(task.results))
+            for task in query
+        ]
+    }

@@ -1,14 +1,13 @@
-
 # This program is free software; you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
 """
-Older versions of beaker-log-delete did not always correctly delete all logs 
+Older versions of beaker-log-delete did not always correctly delete all logs
 for a job before marking it as "deleted" (we now call this "purged").
 
-If there is any job which has been purged, but still has associated log_* rows, 
+If there is any job which has been purged, but still has associated log_* rows,
 we clear the purged timestamp so that beaker-log-delete will try purging again.
 """
 
@@ -17,8 +16,9 @@ from sqlalchemy import inspect
 
 logger = logging.getLogger(__name__)
 
+
 def migrate_one_batch(engine):
-    logger.info('Clearing purged timestamp on jobs with logs')
+    logger.info("Clearing purged timestamp on jobs with logs")
     with engine.begin() as connection:
         result = connection.execute("""
             UPDATE job
@@ -37,5 +37,5 @@ def migrate_one_batch(engine):
                 WHERE recipe_set.job_id = job.id
             )
             """)
-    logger.info('Cleared purged timestamp on %d jobs with logs', result.rowcount)
-    return True # migration complete
+    logger.info("Cleared purged timestamp on %d jobs with logs", result.rowcount)
+    return True  # migration complete

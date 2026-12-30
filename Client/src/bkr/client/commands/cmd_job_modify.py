@@ -1,4 +1,3 @@
-
 # This program is free software; you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation; either version 2 of the License, or
@@ -24,8 +23,8 @@ Description
 
 Specify one or more <taskspec> arguments to be modified.
 
-The <taskspec> arguments follow the same format as in other :program:`bkr` 
-subcommands (for example, ``J:1234``). See :ref:`Specifying tasks <taskspec>` 
+The <taskspec> arguments follow the same format as in other :program:`bkr`
+subcommands (for example, ``J:1234``). See :ref:`Specifying tasks <taskspec>`
 in :manpage:`bkr(1)`.
 
 .. _job-modify-options:
@@ -44,8 +43,8 @@ Options
 
 .. option:: --product <product>
 
-   Sets the product of a job. Must co-incide with correct retention 
-   tag value. Please refer to the job page to see a list of available 
+   Sets the product of a job. Must co-incide with correct retention
+   tag value. Please refer to the job page to see a list of available
    products.
 
 .. option:: --priority <priority>
@@ -56,10 +55,10 @@ Options
 
 .. option:: --whiteboard <whiteboard>
 
-   Sets the whiteboard of a job or recipe. The whiteboard is a free-form string 
+   Sets the whiteboard of a job or recipe. The whiteboard is a free-form string
    to describe the job or recipe.
 
-Common :program:`bkr` options are described in the :ref:`Options 
+Common :program:`bkr` options are described in the :ref:`Options
 <common-options>` section of :manpage:`bkr(1)`.
 
 Exit status
@@ -104,7 +103,6 @@ See also
 :manpage:`bkr(1)`
 """
 
-
 import sys
 from xmlrpc.client import Fault
 
@@ -142,29 +140,29 @@ class Job_Modify(BeakerCommand):
 
         self.parser.add_option(
             "--priority",
-            type='choice',
-            choices=['Low', 'Medium', 'Normal', 'High', 'Urgent'],
-            help='Change job priority: Low, Medium, Normal, High, Urgent',
+            type="choice",
+            choices=["Low", "Medium", "Normal", "High", "Urgent"],
+            help="Change job priority: Low, Medium, Normal, High, Urgent",
         )
         self.parser.add_option(
-            '--whiteboard',
-            help='Set job or recipe whiteboard',
+            "--whiteboard",
+            help="Set job or recipe whiteboard",
         )
 
     def run(self, *args, **kwargs):
-        response = kwargs.pop('response', None)
-        retention_tag = kwargs.pop('retention_tag', None)
-        product = kwargs.pop('product', None)
-        priority = kwargs.pop('priority', None)
-        whiteboard = kwargs.pop('whiteboard', None)
+        response = kwargs.pop("response", None)
+        retention_tag = kwargs.pop("retention_tag", None)
+        product = kwargs.pop("product", None)
+        priority = kwargs.pop("priority", None)
+        whiteboard = kwargs.pop("whiteboard", None)
 
         self.set_hub(**kwargs)
         if response or priority:
-            self.check_taskspec_args(args, permitted_types=['J', 'RS'])
+            self.check_taskspec_args(args, permitted_types=["J", "RS"])
         if retention_tag or product is not None:
-            self.check_taskspec_args(args, permitted_types=['J'])
+            self.check_taskspec_args(args, permitted_types=["J"])
         if whiteboard:
-            self.check_taskspec_args(args, permitted_types=['J', 'R'])
+            self.check_taskspec_args(args, permitted_types=["J", "R"])
         modded = []
         error = False
         requests_session = self.requests_session()
@@ -174,33 +172,39 @@ class Job_Modify(BeakerCommand):
                     self.hub.jobs.set_response(taskspec, response)
                     modded.append(taskspec)
                 if retention_tag or product is not None:
-                    self.hub.jobs.set_retention_product(taskspec, retention_tag,
-                                                        product, )
+                    self.hub.jobs.set_retention_product(
+                        taskspec,
+                        retention_tag,
+                        product,
+                    )
                     modded.append(taskspec)
                 if priority:
-                    res = requests_session.patch('recipesets/by-taskspec/%s'
-                                                 % taskspec, json={'priority': priority.title()})
+                    res = requests_session.patch(
+                        "recipesets/by-taskspec/%s" % taskspec, json={"priority": priority.title()}
+                    )
                     res.raise_for_status()
                     modded.append(taskspec)
                 if whiteboard:
-                    type, id = taskspec.split(':', 1)
-                    if type == 'J':
-                        res = requests_session.patch('jobs/%s' % id,
-                                                     json={'whiteboard': whiteboard})
+                    type, id = taskspec.split(":", 1)
+                    if type == "J":
+                        res = requests_session.patch(
+                            "jobs/%s" % id, json={"whiteboard": whiteboard}
+                        )
                         res.raise_for_status()
-                    elif type == 'R':
-                        res = requests_session.patch('recipes/%s' % id,
-                                                     json={'whiteboard': whiteboard})
+                    elif type == "R":
+                        res = requests_session.patch(
+                            "recipes/%s" % id, json={"whiteboard": whiteboard}
+                        )
                         res.raise_for_status()
                     modded.append(taskspec)
             except (Fault, requests.HTTPError) as e:
-                sys.stderr.write('Failed to modify %s: %s\n' % (taskspec, e))
+                sys.stderr.write("Failed to modify %s: %s\n" % (taskspec, e))
                 error = True
         if modded:
             modded = set(modded)
-            print('Successfully modified jobs %s' % ' '.join(modded))
+            print("Successfully modified jobs %s" % " ".join(modded))
         else:
-            print('No jobs modified')
+            print("No jobs modified")
 
         if error:
             sys.exit(1)

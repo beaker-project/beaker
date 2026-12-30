@@ -1,4 +1,3 @@
-
 # This program is free software; you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation; either version 2 of the License, or
@@ -9,30 +8,39 @@ from sqlalchemy.orm import contains_eager
 
 import urllib.parse
 
-from bkr.server.model import DistroTree, Distro, OSVersion, OSMajor, \
-        LabController, LabControllerDistroTree, DistroTreeActivity, \
-        Arch, DistroTag
+from bkr.server.model import (
+    DistroTree,
+    Distro,
+    OSVersion,
+    OSMajor,
+    LabController,
+    LabControllerDistroTree,
+    DistroTreeActivity,
+    Arch,
+    DistroTag,
+)
 from bkr.server import needpropertyxml, identity
 from bkr.server.rpc import expose, register
 
 
-@register('distrotrees')
+@register("distrotrees")
 class DistroTrees:
     # For XMLRPC methods in this class.
     exposed = True
 
     @staticmethod
-    def add_distro_urls(distro_tree, lab_controller, urls, service='XMLRPC'):
+    def add_distro_urls(distro_tree, lab_controller, urls, service="XMLRPC"):
         """
         Adds supplied URLs to specific distro tree under specific lab controller.
         Old URL will be replaced if new URL uses the same scheme
         """
-        unrecognized_scheme = ''
+        unrecognized_scheme = ""
         new_urls_by_scheme = dict(
-            (urllib.parse.urlparse(url, scheme=unrecognized_scheme).scheme, url) for url in urls)
+            (urllib.parse.urlparse(url, scheme=unrecognized_scheme).scheme, url) for url in urls
+        )
 
         if unrecognized_scheme in new_urls_by_scheme:
-            raise ValueError('URL %s is not absolute' % new_urls_by_scheme[unrecognized_scheme])
+            raise ValueError("URL %s is not absolute" % new_urls_by_scheme[unrecognized_scheme])
 
         for lca in distro_tree.lab_controller_assocs:
             if lca.lab_controller == lab_controller:
@@ -40,19 +48,31 @@ class DistroTrees:
                 new_url = new_urls_by_scheme.pop(scheme, None)
                 # replace old url if it's the same scheme
                 if new_url is not None and lca.url != new_url:
-                    distro_tree.activity.append(DistroTreeActivity(
-                        user=identity.current.user, service=service,
-                        action='Changed', field_name='lab_controller_assocs',
-                        old_value='%s %s' % (lca.lab_controller, lca.url),
-                        new_value='%s %s' % (lca.lab_controller, new_url)))
+                    distro_tree.activity.append(
+                        DistroTreeActivity(
+                            user=identity.current.user,
+                            service=service,
+                            action="Changed",
+                            field_name="lab_controller_assocs",
+                            old_value="%s %s" % (lca.lab_controller, lca.url),
+                            new_value="%s %s" % (lca.lab_controller, new_url),
+                        )
+                    )
                     lca.url = new_url
         for url in new_urls_by_scheme.values():
-            distro_tree.lab_controller_assocs.append(LabControllerDistroTree(
-                lab_controller=lab_controller, url=url))
-            distro_tree.activity.append(DistroTreeActivity(
-                user=identity.current.user, service=service,
-                action='Added', field_name='lab_controller_assocs',
-                old_value=None, new_value='%s %s' % (lab_controller, url)))
+            distro_tree.lab_controller_assocs.append(
+                LabControllerDistroTree(lab_controller=lab_controller, url=url)
+            )
+            distro_tree.activity.append(
+                DistroTreeActivity(
+                    user=identity.current.user,
+                    service=service,
+                    action="Added",
+                    field_name="lab_controller_assocs",
+                    old_value=None,
+                    new_value="%s %s" % (lab_controller, url),
+                )
+            )
 
     # XMLRPC method for listing distro trees
     @expose
@@ -99,63 +119,75 @@ class DistroTrees:
 
         .. versionadded:: 0.9
         """
-        query = DistroTree.query\
-                .join(DistroTree.distro, Distro.osversion, OSVersion.osmajor)\
-                .join(DistroTree.arch)\
-                .options(contains_eager(DistroTree.distro),
-                    contains_eager(DistroTree.arch))
-        name = filter.get('name', None)
-        family = filter.get('family', None)
-        tags = filter.get('tags', None) or []
-        arch = filter.get('arch', None)
-        distro_id = filter.get('distro_id', None)
-        distro_tree_id = filter.get('distro_tree_id', None)
-        treepath = filter.get('treepath', None)
-        labcontroller = filter.get('labcontroller', None)
-        xml = filter.get('xml', None)
-        limit = filter.get('limit', None)
+        query = (
+            DistroTree.query.join(DistroTree.distro, Distro.osversion, OSVersion.osmajor)
+            .join(DistroTree.arch)
+            .options(contains_eager(DistroTree.distro), contains_eager(DistroTree.arch))
+        )
+        name = filter.get("name", None)
+        family = filter.get("family", None)
+        tags = filter.get("tags", None) or []
+        arch = filter.get("arch", None)
+        distro_id = filter.get("distro_id", None)
+        distro_tree_id = filter.get("distro_tree_id", None)
+        treepath = filter.get("treepath", None)
+        labcontroller = filter.get("labcontroller", None)
+        xml = filter.get("xml", None)
+        limit = filter.get("limit", None)
         for tag in tags:
             query = query.filter(Distro._tags.any(DistroTag.tag == tag))
         if name:
-            query = query.filter(Distro.name.like('%s' % name))
+            query = query.filter(Distro.name.like("%s" % name))
         if family:
-            query = query.filter(OSMajor.osmajor == '%s' % family)
+            query = query.filter(OSMajor.osmajor == "%s" % family)
         if arch:
             if isinstance(arch, list):
                 query = query.filter(Arch.arch.in_(arch))
             else:
-                query = query.filter(Arch.arch == '%s' % arch)
+                query = query.filter(Arch.arch == "%s" % arch)
         if distro_id:
             query = query.filter(Distro.id == int(distro_id))
         if distro_tree_id:
             query = query.filter(DistroTree.id == int(distro_tree_id))
         if treepath:
-            query = query.filter(DistroTree.lab_controller_assocs.any(
-                    LabControllerDistroTree.url.like('%s' % treepath)))
+            query = query.filter(
+                DistroTree.lab_controller_assocs.any(
+                    LabControllerDistroTree.url.like("%s" % treepath)
+                )
+            )
         elif labcontroller:
-            query = query.filter(exists([1],
-                    from_obj=[LabControllerDistroTree.__table__.join(LabController.__table__)])
-                    .where(LabControllerDistroTree.distro_tree_id == DistroTree.id)
-                    .where(LabController.fqdn.like(labcontroller)))
+            query = query.filter(
+                exists(
+                    [1], from_obj=[LabControllerDistroTree.__table__.join(LabController.__table__)]
+                )
+                .where(LabControllerDistroTree.distro_tree_id == DistroTree.id)
+                .where(LabController.fqdn.like(labcontroller))
+            )
         else:
             # we only want distro trees that are active in at least one lab controller
             query = query.filter(DistroTree.lab_controller_assocs.any())
         if xml:
-            query = needpropertyxml.apply_distro_filter('<and>%s</and>' % xml, query)
+            query = needpropertyxml.apply_distro_filter("<and>%s</and>" % xml, query)
         query = query.order_by(DistroTree.date_created.desc())
         if limit:
             query = query[:limit]
-        return [{'distro_tree_id': dt.id,
-                 'distro_id': dt.distro.id,
-                 'distro_name': dt.distro.name,
-                 'distro_osversion': str(dt.distro.osversion),
-                 'distro_osmajor' : str(dt.distro.osversion.osmajor),
-                 'distro_tags': [str(tag) for tag in dt.distro.tags],
-                 'arch': str(dt.arch),
-                 'variant': dt.variant,
-                 'images' : [(str(image.image_type), image.path) for image in dt.images],
-                 'kernel_options': dt.kernel_options or '',
-                 'kernel_options_post': dt.kernel_options_post or '',
-                 'ks_meta': dt.ks_meta or '',
-                 'available': [(lca.lab_controller.fqdn, lca.url) for lca in dt.lab_controller_assocs],
-                } for dt in query]
+        return [
+            {
+                "distro_tree_id": dt.id,
+                "distro_id": dt.distro.id,
+                "distro_name": dt.distro.name,
+                "distro_osversion": str(dt.distro.osversion),
+                "distro_osmajor": str(dt.distro.osversion.osmajor),
+                "distro_tags": [str(tag) for tag in dt.distro.tags],
+                "arch": str(dt.arch),
+                "variant": dt.variant,
+                "images": [(str(image.image_type), image.path) for image in dt.images],
+                "kernel_options": dt.kernel_options or "",
+                "kernel_options_post": dt.kernel_options_post or "",
+                "ks_meta": dt.ks_meta or "",
+                "available": [
+                    (lca.lab_controller.fqdn, lca.url) for lca in dt.lab_controller_assocs
+                ],
+            }
+            for dt in query
+        ]

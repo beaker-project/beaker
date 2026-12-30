@@ -1,4 +1,3 @@
-
 # This program is free software; you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation; either version 2 of the License, or
@@ -6,15 +5,14 @@
 
 
 from bkr.server.database import session
-from bkr.server.model import (OSMajor, OSVersion, Distro, DistroTree,
-                              DistroTag, DistroActivity)
+from bkr.server.model import OSMajor, OSVersion, Distro, DistroTree, DistroTag, DistroActivity
 from bkr.common.bexceptions import BX
 from bkr.server.bexceptions import DatabaseLookupError
 from bkr.server import identity
 from bkr.server.rpc import expose, register
 
 
-@register('distros')
+@register("distros")
 class Distros:
     # For XMLRPC methods in this class.
     exposed = True
@@ -27,20 +25,20 @@ class Distros:
         """
         osmajors = session.query(OSMajor.osmajor)
         if tags:
-            osmajors = osmajors\
-                .join(OSMajor.osversions, OSVersion.distros, Distro.trees)\
-                .filter(DistroTree.lab_controller_assocs.any())\
+            osmajors = (
+                osmajors.join(OSMajor.osversions, OSVersion.distros, Distro.trees)
+                .filter(DistroTree.lab_controller_assocs.any())
                 .filter(Distro._tags.any(DistroTag.tag.in_(tags)))
-        return [osmajor for osmajor, in osmajors.distinct()]
+            )
+        return [osmajor for (osmajor,) in osmajors.distinct()]
 
     @expose
     def get_osmajor(self, distro):
-        """ pass in a distro name and get back the osmajor is belongs to.
-        """
+        """pass in a distro name and get back the osmajor is belongs to."""
         try:
-            osmajor = '%s' % Distro.by_name(distro).osversion.osmajor
+            osmajor = "%s" % Distro.by_name(distro).osversion.osmajor
         except DatabaseLookupError:
-            raise BX('Invalid Distro: %s' % distro)
+            raise BX("Invalid Distro: %s" % distro)
         return osmajor
 
     get_family = get_osmajor
@@ -52,29 +50,31 @@ class Distros:
         Further supported filters are `variant` and `tags`.
         """
         distros = Distro.query
-        if 'distro' in filter:
-            distros = distros.filter(Distro.name == filter['distro'])
-        if 'osmajor' in filter:
-            distros = distros.join(Distro.osversion).join(OSVersion.osmajor)\
-                .filter(OSMajor.osmajor == filter['osmajor'])
-        if filter.get('variant'):
-            distros = distros.join(Distro.trees)\
-                .filter(DistroTree.variant == filter['variant'])
-        for tag in filter.get('tags', []):
+        if "distro" in filter:
+            distros = distros.filter(Distro.name == filter["distro"])
+        if "osmajor" in filter:
+            distros = (
+                distros.join(Distro.osversion)
+                .join(OSVersion.osmajor)
+                .filter(OSMajor.osmajor == filter["osmajor"])
+            )
+        if filter.get("variant"):
+            distros = distros.join(Distro.trees).filter(DistroTree.variant == filter["variant"])
+        for tag in filter.get("tags", []):
             distros = distros.filter(Distro._tags.any(DistroTag.tag == tag))
         # approximates the behaviour of <distroRequires/>
         distro = distros.order_by(Distro.date_created.desc()).first()
         if distro is None:
-            raise BX('No distros match given filter: %r' % filter)
+            raise BX("No distros match given filter: %r" % filter)
         return [arch.arch for arch in distro.osversion.arches]
 
     @expose
-    @identity.require(identity.has_permission('distro_expire'))
-    def expire(self, name, service='XMLRPC'):
+    @identity.require(identity.has_permission("distro_expire"))
+    def expire(self, name, service="XMLRPC"):
         distro = Distro.by_name(name)
         distro.expire(service)
 
-    #XMLRPC method for listing distros
+    # XMLRPC method for listing distros
     @expose
     def filter(self, filter):
         """
@@ -110,30 +110,34 @@ class Distros:
            to fetch details of distro trees.
         """
         distros = session.query(Distro)
-        name = filter.get('name', None)
-        family = filter.get('family', None)
-        distroid = filter.get('distroid', None)
-        tags = filter.get('tags', None) or []
-        limit = filter.get('limit', None)
+        name = filter.get("name", None)
+        family = filter.get("family", None)
+        distroid = filter.get("distroid", None)
+        tags = filter.get("tags", None) or []
+        limit = filter.get("limit", None)
         for tag in tags:
             distros = distros.filter(Distro._tags.any(DistroTag.tag == tag))
         if name:
-            distros = distros.filter(Distro.name.like('%s' % name))
+            distros = distros.filter(Distro.name.like("%s" % name))
         if distroid:
             distros = distros.filter(Distro.id == int(distroid))
         if family:
             distros = distros.join(Distro.osversion, OSVersion.osmajor)
-            distros = distros.filter(OSMajor.osmajor == '%s' % family)
+            distros = distros.filter(OSMajor.osmajor == "%s" % family)
         # we only want distros that are active in at least one lab controller
         distros = distros.filter(Distro.trees.any(DistroTree.lab_controller_assocs.any()))
         distros = distros.order_by(Distro.date_created.desc())
         if limit:
             distros = distros[:limit]
-        return [{'distro_id': distro.id,
-                 'distro_name': distro.name,
-                 'distro_version': str(distro.osversion),
-                 'distro_tags': [str(tag) for tag in distro.tags],
-                } for distro in distros]
+        return [
+            {
+                "distro_id": distro.id,
+                "distro_name": distro.name,
+                "distro_version": str(distro.osversion),
+                "distro_tags": [str(tag) for tag in distro.tags],
+            }
+            for distro in distros
+        ]
 
     @expose
     @identity.require(identity.not_anonymous())
@@ -151,13 +155,13 @@ class Distros:
         distros = Distro.query.filter(Distro.name.like(str(name)))
         edited = []
 
-        os_major = version.split('.')[0]
+        os_major = version.split(".")[0]
 
         # Try and split OSMinor
         try:
-            os_minor = version.split('.')[1]
+            os_minor = version.split(".")[1]
         except IndexError:
-            os_minor = '0'
+            os_minor = "0"
 
         # Try and find OSMajor
         osmajor = OSMajor.lazy_create(osmajor=os_major)
@@ -168,17 +172,22 @@ class Distros:
         # Check each Distro
         for distro in distros:
             if osversion != distro.osversion:
-                edited.append('%s' % distro.name)
-                distro.activity.append(DistroActivity(user=identity.current.user,
-                        service='XMLRPC', field_name='osversion', action='Changed',
+                edited.append("%s" % distro.name)
+                distro.activity.append(
+                    DistroActivity(
+                        user=identity.current.user,
+                        service="XMLRPC",
+                        field_name="osversion",
+                        action="Changed",
                         old_value=str(distro.osversion),
-                        new_value=str(osversion)))
+                        new_value=str(osversion),
+                    )
+                )
                 distro.osversion = osversion
         return edited
 
-
     @expose
-    @identity.require(identity.has_permission('tag_distro'))
+    @identity.require(identity.has_permission("tag_distro"))
     def tag(self, name, tag):
         """
         Applies the given tag to all matching distros.
@@ -193,31 +202,43 @@ class Distros:
            Removed *arch* parameter. Tags apply to distros and not distro trees.
         """
         added = []
-        distros = Distro.query.filter(Distro.name.like('%s' % name))
+        distros = Distro.query.filter(Distro.name.like("%s" % name))
         for distro in distros:
             if tag not in distro.tags:
-                added.append('%s' % distro.name)
-                distro.activity.append(DistroActivity(
-                        user=identity.current.user, service='XMLRPC',
-                        action='Added', field_name='Tag',
-                        old_value=None, new_value=tag))
+                added.append("%s" % distro.name)
+                distro.activity.append(
+                    DistroActivity(
+                        user=identity.current.user,
+                        service="XMLRPC",
+                        action="Added",
+                        field_name="Tag",
+                        old_value=None,
+                        new_value=tag,
+                    )
+                )
                 distro.tags.append(tag)
         return added
 
     @expose
-    @identity.require(identity.has_permission('tag_distro'))
+    @identity.require(identity.has_permission("tag_distro"))
     def untag(self, name, tag):
         """
         Like :meth:`distros.tag` but the opposite.
         """
         removed = []
-        distros = Distro.query.filter(Distro.name.like('%s' % name))
+        distros = Distro.query.filter(Distro.name.like("%s" % name))
         for distro in distros:
             if tag in distro.tags:
-                removed.append('%s' % distro.name)
-                distro.activity.append(DistroActivity(
-                        user=identity.current.user, service='XMLRPC',
-                        action='Removed', field_name='Tag',
-                        old_value=tag, new_value=None))
+                removed.append("%s" % distro.name)
+                distro.activity.append(
+                    DistroActivity(
+                        user=identity.current.user,
+                        service="XMLRPC",
+                        action="Removed",
+                        field_name="Tag",
+                        old_value=tag,
+                        new_value=None,
+                    )
+                )
                 distro.tags.remove(tag)
         return removed

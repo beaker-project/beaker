@@ -16,15 +16,15 @@ from bkr.server.flask_util import (
 )
 
 
-@app.route('/csv-imports', methods=['POST'])
+@app.route("/csv-imports", methods=["POST"])
 @admin_auth_required
 def post_csv_import():
-    if request.mimetype != 'text/csv':
-        raise UnsupportedMediaType415('Request content type must be text/csv')
+    if request.mimetype != "text/csv":
+        raise UnsupportedMediaType415("Request content type must be text/csv")
     data = request.get_data()
     try:
-        text = data.decode('utf8')
+        text = data.decode("utf8")
     except UnicodeDecodeError:
-        raise BadRequest400('CSV file must be encoded in UTF-8')
-    csv_file = io.StringIO(text, newline='')
-    return jsonify({'errors': import_csv(csv_file)})
+        raise BadRequest400("CSV file must be encoded in UTF-8")
+    csv_file = io.StringIO(text, newline="")
+    return jsonify({"errors": import_csv(csv_file)})

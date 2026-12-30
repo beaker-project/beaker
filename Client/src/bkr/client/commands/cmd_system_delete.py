@@ -1,4 +1,3 @@
-
 # This program is free software; you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation; either version 2 of the License, or
@@ -24,7 +23,7 @@ in any recipes.
 Options
 -------
 
-Common :program:`bkr` options are described in the :ref:`Options 
+Common :program:`bkr` options are described in the :ref:`Options
 <common-options>` section of :manpage:`bkr(1)`.
 
 Exit status
@@ -45,7 +44,6 @@ See also
 :manpage:`bkr(1)`
 """
 
-
 from bkr.client import BeakerCommand
 
 
@@ -53,6 +51,7 @@ class System_Delete(BeakerCommand):
     """
     Delete a system
     """
+
     enabled = True
 
     def options(self):
@@ -60,7 +59,7 @@ class System_Delete(BeakerCommand):
 
     def run(self, *args, **kwargs):
         if len(args) != 1:
-            self.parser.error('Exactly one system fqdn must be given')
+            self.parser.error("Exactly one system fqdn must be given")
         fqdn = args[0]
 
         self.set_hub(**kwargs)

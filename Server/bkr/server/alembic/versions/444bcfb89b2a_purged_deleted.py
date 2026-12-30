@@ -11,11 +11,12 @@ Create Date: 2017-07-27 14:00:54.999573
 """
 
 # revision identifiers, used by Alembic.
-revision = '444bcfb89b2a'
-down_revision = '1a7dec79baa4'
+revision = "444bcfb89b2a"
+down_revision = "1a7dec79baa4"
 
 from alembic import op
 import sqlalchemy as sa
+
 
 def upgrade():
     op.execute("""
@@ -30,6 +31,7 @@ def upgrade():
         SET deleted = purged
         WHERE deleted IS NULL AND purged IS NOT NULL
         """)
+
 
 def downgrade():
     op.execute("""

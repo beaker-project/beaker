@@ -18,21 +18,22 @@ from bkr.server.flask_util import NotFound404
 from bkr.server.model import System
 
 RDF_FORMATS = {
-    'rdfxml': ('pretty-xml', 'application/rdf+xml'),
-    'turtle': ('turtle', 'application/x-turtle'),
+    "rdfxml": ("pretty-xml", "application/rdf+xml"),
+    "turtle": ("turtle", "application/x-turtle"),
 }
 
 
-@app.route('/view/<fqdn>', methods=['GET'], strict_slashes=False)
+@app.route("/view/<fqdn>", methods=["GET"], strict_slashes=False)
 def view_system(fqdn):
-    tg_format = request.args.get('tg_format')
+    tg_format = request.args.get("tg_format")
     if tg_format not in RDF_FORMATS:
         from bkr.server.system_page import render_system_page
+
         return render_system_page(fqdn)
     try:
         system = System.by_fqdn(fqdn, identity.current.user)
     except DatabaseLookupError:
-        raise NotFound404('System not found')
+        raise NotFound404("System not found")
     graph = rdflib.graph.Graph()
     rdf.describe_system(system, graph)
     rdf.bind_namespaces(graph)

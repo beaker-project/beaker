@@ -1,4 +1,3 @@
-
 # This program is free software; you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation; either version 2 of the License, or
@@ -14,11 +13,12 @@ def bind_metadata():
     if metadata.bind is not None:
         return
     from bkr.server.app import app
+
     engine_args = {}
     for key, value in app.config.items():
-        if 'sqlalchemy' in key:
-            engine_args[key.rsplit('.', 1)[-1]] = value
-    dburi = engine_args.pop('dburi')
+        if "sqlalchemy" in key:
+            engine_args[key.rsplit(".", 1)[-1]] = value
+    dburi = engine_args.pop("dburi")
     metadata.bind = create_engine(dburi, **engine_args)
 
 
@@ -36,14 +36,14 @@ session = scoped_session(_make_session)
 
 
 def session_connection(mapper):
-    return session.connection(bind_arguments={'mapper': mapper})
+    return session.connection(bind_arguments={"mapper": mapper})
 
 
 def query_with_lockmode(query, mode):
     if not mode:
         return query
-    if mode == 'read':
+    if mode == "read":
         return query.with_for_update(read=True)
-    if mode == 'update_nowait':
+    if mode == "update_nowait":
         return query.with_for_update(nowait=True)
     return query.with_for_update()

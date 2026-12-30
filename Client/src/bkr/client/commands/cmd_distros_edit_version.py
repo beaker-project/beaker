@@ -1,4 +1,3 @@
-
 # This program is free software; you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation; either version 2 of the License, or
@@ -26,10 +25,10 @@ Options
 
 .. option:: --name <name>
 
-   All distros with the given name will be updated. <name> is interpreted as 
+   All distros with the given name will be updated. <name> is interpreted as
    a SQL LIKE pattern (the % character matches any substring).
 
-Common :program:`bkr` options are described in the :ref:`Options 
+Common :program:`bkr` options are described in the :ref:`Options
 <common-options>` section of :manpage:`bkr(1)`.
 
 Exit status
@@ -55,7 +54,6 @@ See also
 :manpage:`bkr(1)`
 """
 
-
 from bkr.client import BeakerCommand
 
 
@@ -63,8 +61,8 @@ class Distros_Edit_Version(BeakerCommand):
     """
     Edit distros version
     """
-    enabled = True
 
+    enabled = True
 
     def options(self):
         self.parser.usage = "%%prog %s [options] <version>" % self.normalized_name

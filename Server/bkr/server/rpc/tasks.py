@@ -1,4 +1,3 @@
-
 # This program is free software; you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation; either version 2 of the License, or
@@ -12,17 +11,15 @@ from sqlalchemy.exc import InvalidRequestError
 from bkr.server.database import session
 from bkr.server import identity
 from bkr.common.bexceptions import BX
-from bkr.server.model import (Distro, Task, OSMajor, TaskPackage, TaskType,
-                              Arch)
+from bkr.server.model import Distro, Task, OSMajor, TaskPackage, TaskType, Arch
 from bkr.server.util import ensure_str
 from bkr.server.rpc import expose, register
-
 
 
 log = logging.getLogger(__name__)
 
 
-@register('tasks')
+@register("tasks")
 class Tasks:
     # For XMLRPC methods in this class.
     exposed = True
@@ -65,70 +62,74 @@ class Tasks:
         """
         tasks = Task.query
 
-        if filter.get('distro_name'):
-            distro = Distro.by_name(filter['distro_name'])
+        if filter.get("distro_name"):
+            distro = Distro.by_name(filter["distro_name"])
             tasks = tasks.filter(Task.compatible_with_distro(distro))
-        elif 'osmajor' in filter and filter['osmajor']:
+        elif "osmajor" in filter and filter["osmajor"]:
             try:
-                osmajor = OSMajor.by_name(filter['osmajor'])
+                osmajor = OSMajor.by_name(filter["osmajor"])
             except InvalidRequestError:
-                raise BX('Invalid OSMajor: %s' % filter['osmajor'])
+                raise BX("Invalid OSMajor: %s" % filter["osmajor"])
             tasks = tasks.filter(Task.compatible_with_osmajor(osmajor))
 
         # Filter by valid task if requested
-        if 'valid' in filter:
-            tasks = tasks.filter(Task.valid==bool(filter['valid']))
+        if "valid" in filter:
+            tasks = tasks.filter(Task.valid == bool(filter["valid"]))
 
         # Filter by destructive if requested
-        if 'destructive' in filter:
-            tasks = tasks.filter(Task.destructive==bool(filter['destructive']))
+        if "destructive" in filter:
+            tasks = tasks.filter(Task.destructive == bool(filter["destructive"]))
 
         # Filter by name if specified
         # /distribution/install, /distribution/reservesys
-        if 'names' in filter and filter['names']:
+        if "names" in filter and filter["names"]:
             # if not a list, make it into a list.
-            if isinstance(filter['names'], str):
-                filter['names'] = [filter['names']]
+            if isinstance(filter["names"], str):
+                filter["names"] = [filter["names"]]
             or_names = []
-            for tname in filter['names']:
-                or_names.append(Task.name==tname)
+            for tname in filter["names"]:
+                or_names.append(Task.name == tname)
             tasks = tasks.filter(or_(*or_names))
 
         # Filter by packages if specified
         # apache, kernel, mysql, etc..
-        if 'packages' in filter and filter['packages']:
+        if "packages" in filter and filter["packages"]:
             # if not a list, make it into a list.
-            if isinstance(filter['packages'], str):
-                filter['packages'] = [filter['packages']]
-            tasks = tasks.filter(Task.runfor.any(or_(
-                    *[TaskPackage.package == package for package in filter['packages']])))
+            if isinstance(filter["packages"], str):
+                filter["packages"] = [filter["packages"]]
+            tasks = tasks.filter(
+                Task.runfor.any(
+                    or_(*[TaskPackage.package == package for package in filter["packages"]])
+                )
+            )
 
         # Filter by type if specified
         # Tier1, Regression, KernelTier1, etc..
-        if 'types' in filter and filter['types']:
+        if "types" in filter and filter["types"]:
             # if not a list, make it into a list.
-            if isinstance(filter['types'], str):
-                filter['types'] = [filter['types']]
-            tasks = tasks.join('types')
+            if isinstance(filter["types"], str):
+                filter["types"] = [filter["types"]]
+            tasks = tasks.join("types")
             or_types = []
-            for type in filter['types']:
+            for type in filter["types"]:
                 try:
                     tasktype = TaskType.by_name(type)
                 except InvalidRequestError as err:
-                    raise BX('Invalid Task Type: %s' % type)
-                or_types.append(TaskType.id==tasktype.id)
+                    raise BX("Invalid Task Type: %s" % type)
+                or_types.append(TaskType.id == tasktype.id)
             tasks = tasks.filter(or_(*or_types))
 
         result = []
         for task in tasks:
             if task.exclusive_arches:
-                excluded_arches = [arch.arch for arch in Arch.query
-                                   if arch not in task.exclusive_arches]
+                excluded_arches = [
+                    arch.arch for arch in Arch.query if arch not in task.exclusive_arches
+                ]
             else:
                 excluded_arches = [arch.arch for arch in task.excluded_arches]
             # Note that the 'arches' key in the return value is actually the
             # list of *excluded* arches, in spite of its name.
-            result.append({'name': task.name, 'arches': excluded_arches})
+            result.append({"name": task.name, "arches": excluded_arches})
         return result
 
     @expose
@@ -149,24 +150,25 @@ class Tasks:
         if len(task_rpm_name) > 255:
             raise BX("Task RPM name should be <= 255 characters")
         if os.path.exists("%s" % rpm_path):
-            raise BX('Cannot import duplicate task %s' % task_rpm_name)
+            raise BX("Cannot import duplicate task %s" % task_rpm_name)
 
         def write_data(f):
             f.write(task_rpm_data.data)
+
         Task.update_task(task_rpm_name, write_data)
         return "Success"
 
-    @identity.require(identity.in_group('admin'))
+    @identity.require(identity.in_group("admin"))
     @expose
     def disable_from_ui(self, t_id, *args, **kw):
-        to_return = dict( t_id = t_id )
+        to_return = dict(t_id=t_id)
         try:
             self._disable(t_id)
-            to_return['success'] = True
+            to_return["success"] = True
         except Exception as e:
-            log.exception('Unable to disable task:%s' % t_id)
-            to_return['success'] = False
-            to_return['err_msg'] = str(e)
+            log.exception("Unable to disable task:%s" % t_id)
+            to_return["success"] = False
+            to_return["err_msg"] = str(e)
             session.rollback()
         return to_return
 

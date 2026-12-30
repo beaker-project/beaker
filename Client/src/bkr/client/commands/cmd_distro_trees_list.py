@@ -1,4 +1,3 @@
-
 # This program is free software; you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation; either version 2 of the License, or
@@ -32,23 +31,23 @@ Options
 
 .. option:: --name <name>
 
-   Limit to distros with the given name. <name> is interpreted as a SQL LIKE 
+   Limit to distros with the given name. <name> is interpreted as a SQL LIKE
    pattern (the % character matches any substring).
 
 .. option:: --treepath <url>
 
-   Limit to distro trees with the given tree path. <url> is interpreted as 
+   Limit to distro trees with the given tree path. <url> is interpreted as
    a SQL LIKE pattern (the % character matches any substring).
 
 .. option:: --labcontroller <fqdn>
 
-   Limit to distro trees which are available on the given lab controller. 
-   <fqdn> is interpreted as a SQL LIKE pattern (the % character matches any 
+   Limit to distro trees which are available on the given lab controller.
+   <fqdn> is interpreted as a SQL LIKE pattern (the % character matches any
    substring).
 
 .. option:: --family <family>
 
-   Limit to distros of the given family (major version), for example 
+   Limit to distros of the given family (major version), for example
    ``RedHatEnterpriseLinuxServer8``.
 
 .. option:: --arch <arch>
@@ -65,8 +64,8 @@ Options
 
 .. option:: --xml-filter <xml>
 
-   Limit to distro trees which match the given XML filter criteria. Supports 
-   the same criteria as inside the ``<distroRequires/>`` element in Beaker job 
+   Limit to distro trees which match the given XML filter criteria. Supports
+   the same criteria as inside the ``<distroRequires/>`` element in Beaker job
    XML.
 
 .. option:: --limit <number>
@@ -76,17 +75,17 @@ Options
 .. option:: --format <format>
 
    Display results in the given format, either ``tabular`` or ``json``.
-   The ``tabular`` format is verbose and intended for human consumption, 
+   The ``tabular`` format is verbose and intended for human consumption,
    whereas the ``json`` format is machine-readable. The default is ``tabular``.
 
-Common :program:`bkr` options are described in the :ref:`Options 
+Common :program:`bkr` options are described in the :ref:`Options
 <common-options>` section of :manpage:`bkr(1)`.
 
 Exit status
 -----------
 
 Non-zero on error, otherwise zero.
-If no distros match the given criteria this is considered to be an error, and 
+If no distros match the given criteria this is considered to be an error, and
 the exit status will be 1.
 
 Examples
@@ -102,7 +101,6 @@ See also
 :manpage:`bkr(1)`, :manpage:`bkr-distros-list(1)`
 """
 
-
 import json
 import sys
 
@@ -113,6 +111,7 @@ class Distro_Trees_List(BeakerCommand):
     """
     List distro trees
     """
+
     enabled = True
     requires_login = False
 
@@ -126,11 +125,11 @@ class Distro_Trees_List(BeakerCommand):
             help="Limit results to this many (default 10)",
         )
         self.parser.add_option(
-            '--format',
-            type='choice',
-            choices=['tabular', 'json'],
-            default='tabular',
-            help='Display results in this format: tabular, json [default: %default]',
+            "--format",
+            type="choice",
+            choices=["tabular", "json"],
+            default="tabular",
+            help="Display results in this format: tabular, json [default: %default]",
         )
         self.parser.add_option(
             "--tag",
@@ -173,40 +172,44 @@ class Distro_Trees_List(BeakerCommand):
             help="filter by Distro Tree ID",
         )
         self.parser.add_option(
-            '--xml-filter', default=None, metavar='XML',
-            help='filter by XML criteria, as in <distroRequires/>',
+            "--xml-filter",
+            default=None,
+            metavar="XML",
+            help="filter by XML criteria, as in <distroRequires/>",
         )
 
     def run(self, *args, **kwargs):
-        filter = dict( limit    = kwargs.pop("limit", None),
-                       name     = kwargs.pop("name", None),
-                       treepath = kwargs.pop("treepath", None),
-                       labcontroller = kwargs.pop("labcontroller", None),
-                       family   = kwargs.pop("family", None),
-                       arch     = kwargs.pop("arch", None),
-                       tags     = kwargs.pop("tag", []),
-                       distro_id = kwargs.pop("distro_id", None),
-                       distro_tree_id = kwargs.pop("distro_tree_id", None),
-                       xml      = kwargs.pop('xml_filter', None),
-                     )
-        format = kwargs['format']
+        filter = dict(
+            limit=kwargs.pop("limit", None),
+            name=kwargs.pop("name", None),
+            treepath=kwargs.pop("treepath", None),
+            labcontroller=kwargs.pop("labcontroller", None),
+            family=kwargs.pop("family", None),
+            arch=kwargs.pop("arch", None),
+            tags=kwargs.pop("tag", []),
+            distro_id=kwargs.pop("distro_id", None),
+            distro_tree_id=kwargs.pop("distro_tree_id", None),
+            xml=kwargs.pop("xml_filter", None),
+        )
+        format = kwargs["format"]
 
         self.set_hub(**kwargs)
         distro_trees = self.hub.distrotrees.filter(filter)
-        if format == 'json':
+        if format == "json":
             print(json.dumps(distro_trees, indent=4))
-        elif format == 'tabular':
+        elif format == "tabular":
             if distro_trees:
                 print("-" * 70)
                 for dt in distro_trees:
-                    print("       ID: %s" % dt['distro_tree_id'])
-                    print("     Name: %-34.34s Arch: %s" % (dt['distro_name'], dt['arch']))
-                    print("OSVersion: %-34.34s Variant: %s" % (
-                        dt['distro_osversion'], dt['variant']))
-                    print("     Tags: %s" % ", ".join(dt['distro_tags']))
+                    print("       ID: %s" % dt["distro_tree_id"])
+                    print("     Name: %-34.34s Arch: %s" % (dt["distro_name"], dt["arch"]))
+                    print(
+                        "OSVersion: %-34.34s Variant: %s" % (dt["distro_osversion"], dt["variant"])
+                    )
+                    print("     Tags: %s" % ", ".join(dt["distro_tags"]))
                     print()
                     print("  Lab controller/URLs:")
-                    for labc, url in dt['available']:
+                    for labc, url in dt["available"]:
                         print("     %-32s: %s" % (labc, url))
                     print("-" * 70)
             else:

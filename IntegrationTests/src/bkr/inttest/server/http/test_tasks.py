@@ -1,4 +1,3 @@
-
 # This program is free software; you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation; either version 2 of the License, or
@@ -14,31 +13,36 @@ from bkr.server.model import Task
 
 
 class TaskHTTPTest(DatabaseTestCase):
-
     def setUp(self):
         super().setUp()
         with session.begin():
             self.my_task = data_setup.create_task()
-            self.normal_user = data_setup.create_user(password='secret')
+            self.normal_user = data_setup.create_user(password="secret")
 
     def test_task_update_disable_successful(self):
         req_sess = requests.Session()
         requests_login(req_sess, data_setup.ADMIN_USER, data_setup.ADMIN_PASSWORD)
         self.assertEqual(self.my_task.valid, True)
-        response = patch_json(get_server_base() + 'tasks/%s' % self.my_task.id,
-                              session=req_sess, data={'disabled': True})
+        response = patch_json(
+            get_server_base() + "tasks/%s" % self.my_task.id,
+            session=req_sess,
+            data={"disabled": True},
+        )
         response.raise_for_status()
-        self.assertEqual(response.json()['valid'], False)
+        self.assertEqual(response.json()["valid"], False)
         with session.begin():
             session.expire_all()
             self.assertEqual(self.my_task.valid, False)
 
     def test_task_update_disable_normal_user_fail(self):
         req_sess = requests.Session()
-        requests_login(req_sess, self.normal_user.user_name, 'secret')
+        requests_login(req_sess, self.normal_user.user_name, "secret")
         self.assertEqual(self.my_task.valid, True)
-        response = patch_json(get_server_base() + 'tasks/%s' % self.my_task.id,
-                              session=req_sess, data={'disabled': True})
+        response = patch_json(
+            get_server_base() + "tasks/%s" % self.my_task.id,
+            session=req_sess,
+            data={"disabled": True},
+        )
         self.assertEqual(response.status_code, 403)
         with session.begin():
             session.expire_all()
@@ -50,22 +54,23 @@ class TaskHTTPTest(DatabaseTestCase):
             result = session.query(func.max(Task.id)).first()
         fake_id = result[0] + 1
         requests_login(req_sess, data_setup.ADMIN_USER, data_setup.ADMIN_PASSWORD)
-        response = patch_json(get_server_base() + 'tasks/%s' % fake_id,
-                              session=req_sess, data={'disabled': True})
+        response = patch_json(
+            get_server_base() + "tasks/%s" % fake_id, session=req_sess, data={"disabled": True}
+        )
         self.assertEqual(response.status_code, 404)
-        self.assertEqual(response.text, 'No such task with ID: %s' % fake_id)
+        self.assertEqual(response.text, "No such task with ID: %s" % fake_id)
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1614171
     def test_task_404_by_name(self):
-        task_name_without_slash = 'no/such/name/exists/in/our/database'
-        task_name_with_slash = '/%s' % task_name_without_slash
+        task_name_without_slash = "no/such/name/exists/in/our/database"
+        task_name_with_slash = "/%s" % task_name_without_slash
 
         # testing name 404 without slash
-        response = requests.get(get_server_base() + 'tasks/%s/' % task_name_without_slash)
+        response = requests.get(get_server_base() + "tasks/%s/" % task_name_without_slash)
         self.assertEqual(response.status_code, 404)
 
         # testing name 404 with starting slash
-        response = requests.get(get_server_base() + 'tasks/%s/' % task_name_with_slash)
+        response = requests.get(get_server_base() + "tasks/%s/" % task_name_with_slash)
         self.assertEqual(response.status_code, 404)
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1614171
@@ -73,158 +78,180 @@ class TaskHTTPTest(DatabaseTestCase):
     def test_task_404_by_id(self):
         task_id = 123456789099999
 
-        response = requests.get(get_server_base() + 'tasks/%s' % task_id)
+        response = requests.get(get_server_base() + "tasks/%s" % task_id)
         self.assertEqual(response.status_code, 404)
-        self.assertEqual(response.text, 'No such task with ID: %s' % task_id)
+        self.assertEqual(response.text, "No such task with ID: %s" % task_id)
 
     def test_get_task(self):
         with session.begin():
             self.my_task.uploader = self.normal_user
-        response = requests.get(get_server_base() + 'tasks/%s' % self.my_task.id,
-                                headers={'Accept': 'application/json'})
+        response = requests.get(
+            get_server_base() + "tasks/%s" % self.my_task.id, headers={"Accept": "application/json"}
+        )
         response.raise_for_status()
         data = response.json()
-        self.assertEqual(self.my_task.id, data['id'])
-        self.assertEqual(self.my_task.name, data['name'])
-        self.assertEqual(self.normal_user.user_name, data['uploader'])
+        self.assertEqual(self.my_task.id, data["id"])
+        self.assertEqual(self.my_task.name, data["name"])
+        self.assertEqual(self.normal_user.user_name, data["uploader"])
 
 
 class TaskUploadHTTPTest(DatabaseTestCase):
-
     def setUp(self):
         with session.begin():
-            self.user = data_setup.create_user(password='upload')
+            self.user = data_setup.create_user(password="upload")
         self.s = requests.Session()
-        requests_login(self.s, self.user.user_name, 'upload')
+        requests_login(self.s, self.user.user_name, "upload")
 
     def upload(self, rpm, filename=None, http=None):
-        content = pkg_resources.resource_string('bkr.inttest.server', 'task-rpms/' + rpm)
+        content = pkg_resources.resource_string("bkr.inttest.server", "task-rpms/" + rpm)
         return (http or self.s).post(
-            get_server_base() + 'tasks', files={'task_rpm': (filename or rpm, content)},
-            headers={'Accept': 'application/json'})
+            get_server_base() + "tasks",
+            files={"task_rpm": (filename or rpm, content)},
+            headers={"Accept": "application/json"},
+        )
 
     def assert_rejected(self, status_code, message, response):
         self.assertEqual(status_code, response.status_code, response.text)
         self.assertEqual(message, response.text)
 
     def test_adds_and_updates_task(self):
-        rpm = 'tmp-distribution-beaker-task_test-%s.noarch.rpm'
-        response = self.upload(rpm % '1.1-0')
+        rpm = "tmp-distribution-beaker-task_test-%s.noarch.rpm"
+        response = self.upload(rpm % "1.1-0")
         self.assertEqual(201, response.status_code, response.text)
         added = response.json()
-        self.assertEqual(get_server_base() + 'tasks/%s' % added['id'],
-                         response.headers['Location'])
-        self.assertEqual('/distribution/beaker/task_test', added['name'])
-        self.assertEqual('1.1-0', added['version'])
-        self.assertEqual(self.user.user_name, added['uploader'])
+        self.assertEqual(get_server_base() + "tasks/%s" % added["id"], response.headers["Location"])
+        self.assertEqual("/distribution/beaker/task_test", added["name"])
+        self.assertEqual("1.1-0", added["version"])
+        self.assertEqual(self.user.user_name, added["uploader"])
 
         self.assert_rejected(
-            409, 'Failed to import because we already have ' + rpm % '1.1-0',
-            self.upload(rpm % '1.1-0'))
+            409,
+            "Failed to import because we already have " + rpm % "1.1-0",
+            self.upload(rpm % "1.1-0"),
+        )
         self.assert_rejected(
-            400, 'Failed to import task: Failed to import,  1.1-0 is the same version '
-            'we already have', self.upload(rpm % '1.1-0', filename='renamed.rpm'))
+            400,
+            "Failed to import task: Failed to import,  1.1-0 is the same version we already have",
+            self.upload(rpm % "1.1-0", filename="renamed.rpm"),
+        )
 
-        response = self.upload(rpm % '2.0-5')
+        response = self.upload(rpm % "2.0-5")
         self.assertEqual(201, response.status_code, response.text)
-        self.assertEqual(added['id'], response.json()['id'])
-        self.assertEqual('2.0-5', response.json()['version'])
+        self.assertEqual(added["id"], response.json()["id"])
+        self.assertEqual("2.0-5", response.json()["version"])
 
     def test_rejects_bad_uploads(self):
         for rpm, message in (
-                ('invalid-task_file', 'error reading package header'),
-                ('tmp-distribution-beaker-long-task-RPM-1.0-1.noarch.rpm',
-                 'Task name should be <= 255 characters'),
-                ('tmp-distribution-beaker----redundant_slashes-1.0-0.noarch.rpm',
-                 'Task name must not contain redundant slashes'),
-                ('tmp-distribution-beaker-trailing_slash--1.0-0.noarch.rpm',
-                 'Task name must not end with slash')):
-            self.assert_rejected(400, 'Failed to import task: ' + message, self.upload(rpm))
-        self.assertEqual(400, self.upload('empty.rpm').status_code)
+            ("invalid-task_file", "error reading package header"),
+            (
+                "tmp-distribution-beaker-long-task-RPM-1.0-1.noarch.rpm",
+                "Task name should be <= 255 characters",
+            ),
+            (
+                "tmp-distribution-beaker----redundant_slashes-1.0-0.noarch.rpm",
+                "Task name must not contain redundant slashes",
+            ),
+            (
+                "tmp-distribution-beaker-trailing_slash--1.0-0.noarch.rpm",
+                "Task name must not end with slash",
+            ),
+        ):
+            self.assert_rejected(400, "Failed to import task: " + message, self.upload(rpm))
+        self.assertEqual(400, self.upload("empty.rpm").status_code)
 
     def test_rejects_bad_names(self):
-        rpm = 'invalid-task_file'
-        self.assert_rejected(400, 'Task RPM name should be <= 255 characters',
-                             self.upload(rpm, filename='x' * 256))
-        self.assert_rejected(400, 'Task RPM name must not contain slashes',
-                             self.upload(rpm, filename='../x.rpm'))
-        self.assert_rejected(400, 'No task RPM specified',
-                             self.s.post(get_server_base() + 'tasks', data={'x': 'y'}))
+        rpm = "invalid-task_file"
+        self.assert_rejected(
+            400, "Task RPM name should be <= 255 characters", self.upload(rpm, filename="x" * 256)
+        )
+        self.assert_rejected(
+            400, "Task RPM name must not contain slashes", self.upload(rpm, filename="../x.rpm")
+        )
+        self.assert_rejected(
+            400, "No task RPM specified", self.s.post(get_server_base() + "tasks", data={"x": "y"})
+        )
 
     def test_needs_login(self):
-        self.assertEqual(401, self.upload('invalid-task_file', http=requests).status_code)
+        self.assertEqual(401, self.upload("invalid-task_file", http=requests).status_code)
 
 
 class TaskExecutedTasksHTTPTest(DatabaseTestCase):
-
     def setUp(self):
         with session.begin():
             self.task = data_setup.create_task()
-            self.old = self.create_recipe('BlueShoe9')
-            self.old.tasks[0].version = '1.0-0'
-            self.new = self.create_recipe('BlueShoe10')
-            self.new.tasks[0].version = '2.3-4'
+            self.old = self.create_recipe("BlueShoe9")
+            self.old.tasks[0].version = "1.0-0"
+            self.new = self.create_recipe("BlueShoe10")
+            self.new.tasks[0].version = "2.3-4"
             data_setup.create_job_for_recipes([data_setup.create_recipe()])
 
     def create_recipe(self, osmajor):
         recipe = data_setup.create_recipe(
-            task_list=[self.task], distro_tree=data_setup.create_distro_tree(osmajor=osmajor))
+            task_list=[self.task], distro_tree=data_setup.create_distro_tree(osmajor=osmajor)
+        )
         data_setup.create_job_for_recipes([recipe])
         return recipe
 
     def get(self, **params):
         response = requests.get(
-            get_server_base() + 'tasks/%s/executed-tasks/' % self.task.id,
-            params=params, headers={'Accept': 'application/json'})
+            get_server_base() + "tasks/%s/executed-tasks/" % self.task.id,
+            params=params,
+            headers={"Accept": "application/json"},
+        )
         response.raise_for_status()
-        return response.json()['entries']
+        return response.json()["entries"]
 
     def test_lists_only_this_task_newest_first(self):
-        self.assertEqual([self.new.tasks[0].id, self.old.tasks[0].id],
-                         [entry['id'] for entry in self.get()])
+        self.assertEqual(
+            [self.new.tasks[0].id, self.old.tasks[0].id], [entry["id"] for entry in self.get()]
+        )
 
     def test_filters(self):
         distro = self.old.distro_tree.distro.name
-        for q in ('version:1.0-*', 'osmajor:BlueShoe9', 'distro:%s' % distro):
-            self.assertEqual([self.old.tasks[0].id], [entry['id'] for entry in self.get(q=q)], q)
+        for q in ("version:1.0-*", "osmajor:BlueShoe9", "distro:%s" % distro):
+            self.assertEqual([self.old.tasks[0].id], [entry["id"] for entry in self.get(q=q)], q)
 
     def test_includes_recipes_without_distro_tree(self):
         with session.begin():
             self.old.distro_tree = None
         entry = self.get()[1]
-        self.assertEqual(self.old.tasks[0].id, entry['id'])
-        for field in ('distro_tree_id', 'distro', 'variant', 'arch'):
+        self.assertEqual(self.old.tasks[0].id, entry["id"])
+        for field in ("distro_tree_id", "distro", "variant", "arch"):
             self.assertIsNone(entry[field])
 
     def test_unknown_task(self):
-        self.assertEqual(404, requests.get(
-            get_server_base() + 'tasks/0/executed-tasks/').status_code)
+        self.assertEqual(
+            404, requests.get(get_server_base() + "tasks/0/executed-tasks/").status_code
+        )
 
 
 class ExecutedTasksHTTPTest(DatabaseTestCase):
-
     def setUp(self):
         with session.begin():
             self.jobs = [data_setup.create_completed_job() for _ in range(3)]
         self.recipes = [job.recipesets[0].recipes[0] for job in self.jobs]
 
     def get(self, **params):
-        return requests.get(get_server_base() + 'tasks/executed', params=params,
-                            headers={'Accept': 'application/json'})
+        return requests.get(
+            get_server_base() + "tasks/executed",
+            params=params,
+            headers={"Accept": "application/json"},
+        )
 
     def get_ids(self, **params):
         response = self.get(**params)
         response.raise_for_status()
-        return [entry['id'] for entry in response.json()['entries']]
+        return [entry["id"] for entry in response.json()["entries"]]
 
     def test_lists_all_newest_first(self):
-        self.assertEqual([recipe.tasks[0].id for recipe in reversed(self.recipes)],
-                         self.get_ids(page_size=3))
+        self.assertEqual(
+            [recipe.tasks[0].id for recipe in reversed(self.recipes)], self.get_ids(page_size=3)
+        )
 
     def test_negative_search_includes_tasks_without_a_value(self):
         with session.begin():
             queued = data_setup.create_job().recipesets[0].recipes[0]
-        query = 'id:%s -system:' + self.recipes[0].resource.fqdn
+        query = "id:%s -system:" + self.recipes[0].resource.fqdn
         self.assertEqual([queued.tasks[0].id], self.get_ids(q=query % queued.tasks[0].id))
         self.assertEqual([], self.get_ids(q=query % self.recipes[0].tasks[0].id))
 
@@ -233,37 +260,40 @@ class ExecutedTasksHTTPTest(DatabaseTestCase):
             recipe = data_setup.create_recipe()
             data_setup.create_job_for_recipes([recipe])
             data_setup.mark_recipe_running(recipe, virt=True)
-        entry, = self.get(recipe_task_id=recipe.tasks[0].id).json()['entries']
-        self.assertEqual('virt', entry['system_type'])
-        self.assertEqual(str(recipe.resource.instance_id), entry['openstack_instance']['id'])
+        (entry,) = self.get(recipe_task_id=recipe.tasks[0].id).json()["entries"]
+        self.assertEqual("virt", entry["system_type"])
+        self.assertEqual(str(recipe.resource.instance_id), entry["openstack_instance"]["id"])
 
     def test_filters_by_ids(self):
         first, second, _ = self.recipes
         both = [second.tasks[0].id, first.tasks[0].id]
         job_ids = [first.recipeset.job.id, second.recipeset.job.id]
         self.assertEqual(both, self.get_ids(job_id=job_ids))
-        self.assertEqual(both, self.get_ids(job_id='%s,%s' % tuple(job_ids)))
+        self.assertEqual(both, self.get_ids(job_id="%s,%s" % tuple(job_ids)))
         self.assertEqual(both, self.get_ids(recipe_task_id=both))
-        self.assertEqual(both[1:], self.get_ids(
-            job_id=job_ids, q='system:%s' % first.resource.fqdn))
-        for name, value in (('task_id', first.tasks[0].task_id),
-                            ('distro_id', first.distro_tree.distro.id),
-                            ('distro_tree_id', first.distro_tree.id)):
-            self.assertIn(both[1], self.get_ids(**{name: value, 'job_id': job_ids}))
+        self.assertEqual(
+            both[1:], self.get_ids(job_id=job_ids, q="system:%s" % first.resource.fqdn)
+        )
+        for name, value in (
+            ("task_id", first.tasks[0].task_id),
+            ("distro_id", first.distro_tree.distro.id),
+            ("distro_tree_id", first.distro_tree.id),
+        ):
+            self.assertIn(both[1], self.get_ids(**{name: value, "job_id": job_ids}))
             self.assertEqual([], self.get_ids(**{name: 0}))
 
     def test_rejects_ids_which_are_not_numbers(self):
-        self.assertEqual(400, self.get(job_id='x').status_code)
+        self.assertEqual(400, self.get(job_id="x").status_code)
 
 
 class TaskByNameHTTPTest(DatabaseTestCase):
-
     def test_redirects_to_task(self):
         with session.begin():
             task = data_setup.create_task()
-        for path in ('tasks%s', 'tasks/%s', 'tasks%s/'):
-            response = requests.get(get_server_base() + path % task.name,
-                                    headers={'Accept': 'application/json'})
+        for path in ("tasks%s", "tasks/%s", "tasks%s/"):
+            response = requests.get(
+                get_server_base() + path % task.name, headers={"Accept": "application/json"}
+            )
             response.raise_for_status()
-            self.assertEqual(get_server_base() + 'tasks/%s' % task.id, response.url)
-            self.assertEqual(task.name, response.json()['name'])
+            self.assertEqual(get_server_base() + "tasks/%s" % task.id, response.url)
+            self.assertEqual(task.name, response.json()["name"])

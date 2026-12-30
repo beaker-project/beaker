@@ -1,4 +1,3 @@
-
 # This program is free software; you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation; either version 2 of the License, or
@@ -20,7 +19,7 @@ Synopsis
 Description
 -----------
 
-Prints to stdout a list of matching distro trees in Beaker, along with a list 
+Prints to stdout a list of matching distro trees in Beaker, along with a list
 of labs (if any) which do not have the tree.
 
 Options
@@ -32,17 +31,17 @@ Options
 
 .. option:: --name <name>
 
-   Limit to distros with the given name. <name> is interpreted as a SQL LIKE 
+   Limit to distros with the given name. <name> is interpreted as a SQL LIKE
    pattern (the % character matches any substring).
 
 .. option:: --treepath <url>
 
-   Limit to distro trees with the given tree path. <url> is interpreted as 
+   Limit to distro trees with the given tree path. <url> is interpreted as
    a SQL LIKE pattern (the % character matches any substring).
 
 .. option:: --family <family>
 
-   Limit to distros of the given family (major version), for example 
+   Limit to distros of the given family (major version), for example
    ``RedHatEnterpriseLinuxServer8``.
 
 .. option:: --arch <arch>
@@ -57,14 +56,14 @@ Options
 
    Return at most <number> distros.
 
-Common :program:`bkr` options are described in the :ref:`Options 
+Common :program:`bkr` options are described in the :ref:`Options
 <common-options>` section of :manpage:`bkr(1)`.
 
 Exit status
 -----------
 
 Non-zero on error, otherwise zero.
-If no distros match the given criteria this is considered to be an error, and 
+If no distros match the given criteria this is considered to be an error, and
 the exit status will be 1.
 
 History
@@ -78,7 +77,6 @@ See also
 :manpage:`bkr-distro-trees-list(1)`, :manpage:`bkr(1)`
 """
 
-
 import sys
 
 from bkr.client import BeakerCommand
@@ -88,6 +86,7 @@ class Distro_Trees_Verify(BeakerCommand):
     """
     Verify distro trees
     """
+
     enabled = True
     requires_login = False
 
@@ -132,25 +131,33 @@ class Distro_Trees_Verify(BeakerCommand):
 
     def run(self, *args, **kwargs):
         onlybroken = kwargs.pop("broken", False)
-        filter = dict( limit    = kwargs.pop("limit", None),
-                       name     = kwargs.pop("name", None),
-                       treepath = kwargs.pop("treepath", None),
-                       family   = kwargs.pop("family", None),
-                       arch     = kwargs.pop("arch", None),
-                       tags     = kwargs.pop("tag", []),
-                     )
+        filter = dict(
+            limit=kwargs.pop("limit", None),
+            name=kwargs.pop("name", None),
+            treepath=kwargs.pop("treepath", None),
+            family=kwargs.pop("family", None),
+            arch=kwargs.pop("arch", None),
+            tags=kwargs.pop("tag", []),
+        )
 
         self.set_hub(**kwargs)
         lab_controllers = set(self.hub.lab_controllers())
         trees = self.hub.distrotrees.filter(filter)
         if trees:
             for tree in trees:
-                available_lcs = set(lc for lc, url in tree['available'])
+                available_lcs = set(lc for lc, url in tree["available"])
                 broken = lab_controllers.difference(available_lcs)
                 if not onlybroken or broken:
-                    print('%s %s %s %s Tags:%s' % (tree['distro_tree_id'],
-                                                   tree['distro_name'], tree['variant'] or '',
-                                                   tree['arch'], ','.join(tree['distro_tags'])))
+                    print(
+                        "%s %s %s %s Tags:%s"
+                        % (
+                            tree["distro_tree_id"],
+                            tree["distro_name"],
+                            tree["variant"] or "",
+                            tree["arch"],
+                            ",".join(tree["distro_tags"]),
+                        )
+                    )
                     if broken:
                         print("missing from labs %s" % list(broken))
         else:

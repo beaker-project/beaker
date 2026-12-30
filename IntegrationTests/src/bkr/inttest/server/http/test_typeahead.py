@@ -1,4 +1,3 @@
-
 # This program is free software; you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation; either version 2 of the License, or
@@ -15,9 +14,9 @@ class TypeaheadHTTPTest(DatabaseTestCase):
     """
 
     def get_suggestions(self, path, **params):
-        response = requests.get(get_server_base() + path + '/+typeahead', params=params)
+        response = requests.get(get_server_base() + path + "/+typeahead", params=params)
         response.raise_for_status()
-        return response.json()['data']
+        return response.json()["data"]
 
     def check_suggestions(self, path, name, expected):
         self.assertEqual(self.get_suggestions(path, q=name), [expected])
@@ -27,26 +26,39 @@ class TypeaheadHTTPTest(DatabaseTestCase):
 
     def test_systems(self):
         with session.begin():
-            system = data_setup.create_system(fqdn=data_setup.unique_name('sys%s.typeahead.invalid'))
+            system = data_setup.create_system(
+                fqdn=data_setup.unique_name("sys%s.typeahead.invalid")
+            )
             data_setup.create_system()
-        self.check_suggestions('systems', system.fqdn,
-                {'fqdn': system.fqdn, 'tokens': [system.fqdn]})
+        self.check_suggestions(
+            "systems", system.fqdn, {"fqdn": system.fqdn, "tokens": [system.fqdn]}
+        )
 
     def test_groups(self):
         with session.begin():
-            group = data_setup.create_group(group_name=data_setup.unique_name('typeahead%sgroup'))
+            group = data_setup.create_group(group_name=data_setup.unique_name("typeahead%sgroup"))
             data_setup.create_group()
-        self.check_suggestions('groups', group.group_name,
-                {'group_name': group.group_name, 'display_name': group.display_name,
-                 'tokens': [group.group_name]})
+        self.check_suggestions(
+            "groups",
+            group.group_name,
+            {
+                "group_name": group.group_name,
+                "display_name": group.display_name,
+                "tokens": [group.group_name],
+            },
+        )
 
     def test_permissions(self):
-        self.check_suggestions('permissions', 'proxy_auth',
-                {'permission_name': 'proxy_auth', 'tokens': ['proxy_auth']})
+        self.check_suggestions(
+            "permissions", "proxy_auth", {"permission_name": "proxy_auth", "tokens": ["proxy_auth"]}
+        )
 
     def test_pools(self):
         with session.begin():
-            pool = data_setup.create_system_pool(name=data_setup.unique_name('type-ahead pool%s'))
+            pool = data_setup.create_system_pool(name=data_setup.unique_name("type-ahead pool%s"))
             data_setup.create_system_pool()
-        self.check_suggestions('pools', pool.name,
-                {'name': pool.name, 'tokens': ['type', 'ahead', pool.name.split()[1]]})
+        self.check_suggestions(
+            "pools",
+            pool.name,
+            {"name": pool.name, "tokens": ["type", "ahead", pool.name.split()[1]]},
+        )

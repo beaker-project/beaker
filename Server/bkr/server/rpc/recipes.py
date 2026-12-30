@@ -1,4 +1,3 @@
-
 # This program is free software; you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation; either version 2 of the License, or
@@ -18,28 +17,38 @@ from bkr.server import identity, dynamic_virt
 from bkr.server.rpc import expose, register
 from bkr.server.rpc.recipetasks import RecipeTasks
 from bkr.server.util import ensure_str
-from bkr.server.model import (Recipe, RecipeSet, TaskStatus, Job, System,
-                              SystemResource, VirtResource,
-                              LogRecipe, LogRecipeTask, LogRecipeTaskResult,
-                              RecipeReservationRequest,
-                              RecipeReservationCondition)
+from bkr.server.model import (
+    Recipe,
+    RecipeSet,
+    TaskStatus,
+    Job,
+    System,
+    SystemResource,
+    VirtResource,
+    LogRecipe,
+    LogRecipeTask,
+    LogRecipeTaskResult,
+    RecipeReservationRequest,
+    RecipeReservationCondition,
+)
 import urllib.parse
 
 
 logger = logging.getLogger(__name__)
 
 
-@register('recipes')
+@register("recipes")
 class Recipes:
     # For XMLRPC methods in this class.
     exposed = True
 
     tasks = RecipeTasks()
 
-    log_types = dict(R = LogRecipe,
-                     T = LogRecipeTask,
-                     E = LogRecipeTaskResult,
-                    )
+    log_types = dict(
+        R=LogRecipe,
+        T=LogRecipeTask,
+        E=LogRecipeTaskResult,
+    )
 
     @expose
     @identity.require(identity.not_anonymous())
@@ -53,14 +62,16 @@ class Recipes:
         uploading logs for a short while until beaker-provision powers it off.
         """
         finish_threshold = datetime.utcnow() - timedelta(minutes=2)
-        recipes = Recipe.query.join(Recipe.recipeset)\
-                .join(RecipeSet.job)\
-                .filter(not_(Job.is_deleted))\
-                .filter(RecipeSet.status.in_([s for s in TaskStatus if s.finished]))\
-                .filter(not_(RecipeSet.recipes.any(Recipe.finish_time >= finish_threshold)))\
-                .filter(Recipe.log_server == server)\
-                .limit(limit)
-        return [recipe_id for recipe_id, in recipes.values(Recipe.id)]
+        recipes = (
+            Recipe.query.join(Recipe.recipeset)
+            .join(RecipeSet.job)
+            .filter(not_(Job.is_deleted))
+            .filter(RecipeSet.status.in_([s for s in TaskStatus if s.finished]))
+            .filter(not_(RecipeSet.recipes.any(Recipe.finish_time >= finish_threshold)))
+            .filter(Recipe.log_server == server)
+            .limit(limit)
+        )
+        return [recipe_id for (recipe_id,) in recipes.values(Recipe.id)]
 
     @expose
     @identity.require(identity.not_anonymous())
@@ -69,23 +80,23 @@ class Recipes:
         register file and return path to store
         """
         try:
-            recipe = Recipe.by_id(recipe_id, lockmode='update')
+            recipe = Recipe.by_id(recipe_id, lockmode="update")
         except NoResultFound:
-            raise BX('Invalid recipe ID: %s' % recipe_id)
+            raise BX("Invalid recipe ID: %s" % recipe_id)
         if recipe.is_finished():
-            raise BX('Cannot register file for finished recipe %s'
-                    % recipe.t_id)
+            raise BX("Cannot register file for finished recipe %s" % recipe.t_id)
 
         # Add the log to the DB if it hasn't been recorded yet.
-        log_recipe = LogRecipe.lazy_create(recipe_id=recipe.id,
-                                           path=path,
-                                           filename=filename,
-                                          )
+        log_recipe = LogRecipe.lazy_create(
+            recipe_id=recipe.id,
+            path=path,
+            filename=filename,
+        )
         log_recipe.server = server
         log_recipe.basepath = basepath
         # Pull log_server out of server_url.
         recipe.log_server = urllib.parse.urlparse(server)[1]
-        return '%s' % recipe.filepath
+        return "%s" % recipe.filepath
 
     @expose
     @identity.require(identity.not_anonymous())
@@ -102,40 +113,41 @@ class Recipes:
         try:
             recipe = Recipe.by_id(recipe_id)
         except InvalidRequestError:
-            raise BX('Invalid recipe ID: %s' % recipe_id)
+            raise BX("Invalid recipe ID: %s" % recipe_id)
         # Build a list of logs excluding duplicate paths, to mitigate:
         # https://bugzilla.redhat.com/show_bug.cgi?id=963492
         logdicts = []
         seen_paths = set()
         for log in recipe.all_logs():
             logdict = log.dict
-            # The path we care about here is the path which beaker-transfer 
+            # The path we care about here is the path which beaker-transfer
             # will move the file to.
-            # Don't be tempted to use os.path.join() here since log['path'] 
+            # Don't be tempted to use os.path.join() here since log['path']
             # is often '/' which does not give the result you would expect.
-            path = os.path.normpath('%s/%s/%s' % (logdict['filepath'],
-                    logdict['path'], logdict['filename']))
+            path = os.path.normpath(
+                "%s/%s/%s" % (logdict["filepath"], logdict["path"], logdict["filename"])
+            )
             if path in seen_paths:
-                logger.warn('%s contains duplicate log %s', log.parent.t_id, path)
+                logger.warn("%s contains duplicate log %s", log.parent.t_id, path)
             else:
                 seen_paths.add(path)
                 logdicts.append(logdict)
         return logdicts
 
     @expose
-    @identity.require(identity.in_group('lab_controller'))
+    @identity.require(identity.in_group("lab_controller"))
     def change_files(self, recipe_id, server, basepath):
         """
         Change the server and basepath where the log files lives, Usually
          used to move from lab controller cache to archive storage.
         """
         try:
-            recipe = Recipe.by_id(recipe_id, lockmode='update')
+            recipe = Recipe.by_id(recipe_id, lockmode="update")
         except NoResultFound:
-            raise BX('Invalid recipe ID: %s' % recipe_id)
+            raise BX("Invalid recipe ID: %s" % recipe_id)
         for mylog in recipe.all_logs():
-            mylog.server = '%s/%s/' % (server, mylog.parent.filepath)
-            mylog.basepath = '%s/%s/' % (basepath, mylog.parent.filepath)
+            mylog.server = "%s/%s/" % (server, mylog.parent.filepath)
+            mylog.basepath = "%s/%s/" % (basepath, mylog.parent.filepath)
         recipe.log_server = urllib.parse.urlparse(server)[1]
         return True
 
@@ -148,7 +160,7 @@ class Recipes:
         try:
             recipe = Recipe.by_id(recipe_id)
         except InvalidRequestError:
-            raise BX('Invalid recipe ID: %s' % recipe_id)
+            raise BX("Invalid recipe ID: %s" % recipe_id)
         return recipe.extend(kill_time)
 
     @expose
@@ -159,7 +171,7 @@ class Recipes:
         try:
             recipe = Recipe.by_id(recipe_id)
         except InvalidRequestError:
-            raise BX('Invalid recipe ID: %s' % recipe_id)
+            raise BX("Invalid recipe ID: %s" % recipe_id)
         manager = dynamic_virt.VirtManager(recipe.recipeset.job.owner)
         return manager.get_console_output(recipe.resource.instance_id, output_length)
 
@@ -168,7 +180,7 @@ class Recipes:
         try:
             recipe = Recipe.by_id(recipe_id)
         except InvalidRequestError:
-            raise BX('Invalid recipe ID: %s' % recipe_id)
+            raise BX("Invalid recipe ID: %s" % recipe_id)
         return recipe.status_watchdog()
 
     @expose
@@ -180,15 +192,13 @@ class Recipes:
         try:
             recipe = Recipe.by_id(recipe_id)
         except InvalidRequestError:
-            raise BX('Invalid recipe ID: %s' % recipe_id)
+            raise BX("Invalid recipe ID: %s" % recipe_id)
         if not recipe.recipeset.can_stop(identity.current.user):
-            raise BX("You don't have permission to stop recipe %s"
-                     % recipe_id)
+            raise BX("You don't have permission to stop recipe %s" % recipe_id)
         if stop_type not in recipe.stop_types:
-            raise BX('Invalid stop_type: %s, must be one of %s' %
-                             (stop_type, recipe.stop_types))
-        kwargs = dict(msg = msg)
-        return getattr(recipe,stop_type)(**kwargs)
+            raise BX("Invalid stop_type: %s, must be one of %s" % (stop_type, recipe.stop_types))
+        kwargs = dict(msg=msg)
+        return getattr(recipe, stop_type)(**kwargs)
 
     @expose
     @identity.require(identity.not_anonymous())
@@ -202,18 +212,18 @@ class Recipes:
         except InvalidRequestError:
             raise BX("Invalid Recipe ID %s" % recipe_id)
         if not recipe.installation:
-            raise BX('Recipe %s not provisioned yet' % recipe_id)
+            raise BX("Recipe %s not provisioned yet" % recipe_id)
 
         installation = recipe.installation
         if not installation.install_started:
             installation.install_started = datetime.utcnow()
             # extend watchdog by 3 hours 60 * 60 * 3
             kill_time = 10800
-            logger.debug('Extending watchdog for %s', recipe.t_id)
+            logger.debug("Extending watchdog for %s", recipe.t_id)
             recipe.extend(kill_time)
             return True
         else:
-            logger.debug('Already recorded install_started for %s', recipe.t_id)
+            logger.debug("Already recorded install_started for %s", recipe.t_id)
             return False
 
     @expose
@@ -229,7 +239,7 @@ class Recipes:
         if not recipe.installation:
             raise BX("Recipe {} not provisioned yet".format(recipe_id))  # noqa: F821
 
-        return recipe.abort('Installation failed')
+        return recipe.abort("Installation failed")
 
     @expose
     @identity.require(identity.not_anonymous())
@@ -240,9 +250,9 @@ class Recipes:
         try:
             recipe = Recipe.by_id(recipe_id)
         except InvalidRequestError:
-            raise BX('Invalid Recipe ID %s' % recipe_id)
+            raise BX("Invalid Recipe ID %s" % recipe_id)
         if not recipe.installation:
-            raise BX('Recipe %s not provisioned yet' % recipe_id)
+            raise BX("Recipe %s not provisioned yet" % recipe_id)
         recipe.installation.postinstall_finished = datetime.utcnow()
         return True
 
@@ -260,7 +270,7 @@ class Recipes:
         except InvalidRequestError:
             raise BX("Invalid Recipe ID %s" % recipe_id)
         if not recipe.installation:
-            raise BX('Recipe %s not provisioned yet' % recipe_id)
+            raise BX("Recipe %s not provisioned yet" % recipe_id)
 
         recipe.installation.install_finished = datetime.utcnow()
         # We don't want to change an existing FQDN, just set it
@@ -270,8 +280,9 @@ class Recipes:
             recipe.resource.fqdn = configured = fqdn
         elif configured != fqdn:
             # We use eager formatting here to make this easier to test
-            logger.info("Configured FQDN (%s) != reported FQDN (%s) in R:%s" %
-                     (configured, fqdn, recipe_id))
+            logger.info(
+                "Configured FQDN (%s) != reported FQDN (%s) in R:%s" % (configured, fqdn, recipe_id)
+            )
         return configured
 
     @expose
@@ -283,28 +294,28 @@ class Recipes:
             int(recipe_id)
         except ValueError:
             system = System.by_fqdn(recipe_id, identity.current.user)
-            system.action_power('reboot', service='XMLRPC', delay=30)
+            system.action_power("reboot", service="XMLRPC", delay=30)
             return system.fqdn
 
         try:
             recipe = Recipe.by_id(int(recipe_id))
         except (InvalidRequestError, NoResultFound, ValueError):
-            raise BX('Invalid recipe ID %s' % recipe_id)
+            raise BX("Invalid recipe ID %s" % recipe_id)
         if isinstance(recipe.resource, SystemResource):
-            recipe.resource.system.action_power('reboot',
-                    service='XMLRPC', delay=30)
+            recipe.resource.system.action_power("reboot", service="XMLRPC", delay=30)
         return True
 
     @expose
     def to_xml(self, recipe_id=None):
         """
-            Pass in recipe id and you'll get that recipe's xml
+        Pass in recipe id and you'll get that recipe's xml
         """
         if not recipe_id:
             raise BX("No recipe id provided!")
         try:
-            recipexml = etree.tostring(Recipe.by_id(recipe_id).to_xml(),
-                                       pretty_print=True, encoding='utf8')
+            recipexml = etree.tostring(
+                Recipe.by_id(recipe_id).to_xml(), pretty_print=True, encoding="utf8"
+            )
         except InvalidRequestError:
             raise BX("Invalid Recipe ID %s" % recipe_id)
         return ensure_str(recipexml)

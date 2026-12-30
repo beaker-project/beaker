@@ -12,11 +12,12 @@ Create Date: 2014-10-09 12:55:52.303985
 """
 
 # revision identifiers, used by Alembic.
-revision = '41aa3372239e'
-down_revision = '442672570b8f'
+revision = "41aa3372239e"
+down_revision = "442672570b8f"
 
 from alembic import op
 import sqlalchemy as sa
+
 
 def upgrade():
     op.execute("""
@@ -26,8 +27,7 @@ def upgrade():
             ADD INDEX (ldap),
             ADD COLUMN root_password VARCHAR(255) AFTER display_name
         """)
-    op.add_column('user_group', sa.Column('is_owner', sa.Boolean,
-            nullable=False))
+    op.add_column("user_group", sa.Column("is_owner", sa.Boolean, nullable=False))
     op.execute("""
         ALTER TABLE job
         ADD COLUMN group_id int(11) default NULL AFTER owner_id,
@@ -60,6 +60,7 @@ def upgrade():
             AND x.start_time IS NULL
         """)
 
+
 def downgrade():
     op.execute("""
         ALTER TABLE tg_group
@@ -67,7 +68,7 @@ def downgrade():
             DROP COLUMN ldap,
             DROP COLUMN root_password
         """)
-    op.drop_column('user_group', 'is_owner')
+    op.drop_column("user_group", "is_owner")
     op.execute("""
         ALTER TABLE job
         DROP FOREIGN KEY job_group_id_fk,

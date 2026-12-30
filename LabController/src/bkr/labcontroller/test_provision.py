@@ -70,12 +70,10 @@ class TestBuildPowerEnv(unittest.TestCase):
         self.assertEqual(actual["power_id"], "beaker-machine-1")
         self.assertEqual(actual["power_mode"], "interrupt")
         for key, value in actual.items():
-            self.assertIsInstance(value, str,
-                                 "env[%r] is %r, expected str" % (key, value))
+            self.assertIsInstance(value, str, "env[%r] is %r, expected str" % (key, value))
 
 
 class FakeHub:
-
     def __init__(self):
         self.labcontrollers = self
         self.aborted = []
@@ -87,8 +85,7 @@ class FakeHub:
         return ids
 
     def get_queued_command_details(self):
-        commands = [{'id': 1, 'fqdn': 'one.example.com'},
-                    {'id': 2, 'fqdn': 'two.example.com'}]
+        commands = [{"id": 1, "fqdn": "one.example.com"}, {"id": 2, "fqdn": "two.example.com"}]
         self.while_asking()
         return commands
 
@@ -97,7 +94,6 @@ class FakeHub:
 
 
 class TestOrphanedCommands(unittest.TestCase):
-
     def setUp(self):
         self.hub = FakeHub()
         self.poller = CommandQueuePoller.__new__(CommandQueuePoller)
@@ -122,7 +118,6 @@ class TestOrphanedCommands(unittest.TestCase):
 
 
 class TestQueuedCommands(unittest.TestCase):
-
     def setUp(self):
         self.hub = FakeHub()
         self.hub.get_running_command_ids = lambda: []
@@ -133,16 +128,15 @@ class TestQueuedCommands(unittest.TestCase):
         self.poller.spawn_handler = self.spawn_handler
 
     def spawn_handler(self, command, predecessors):
-        self.spawned.append(command['id'])
+        self.spawned.append(command["id"])
 
     def test_new_command_is_started(self):
-        self.poller.commands = {1: {'fqdn': 'one.example.com'}}
+        self.poller.commands = {1: {"fqdn": "one.example.com"}}
         self.poller.poll()
         self.assertEqual(self.spawned, [2])
 
     def test_command_finished_while_asking_is_not_started_again(self):
-        self.poller.commands = {1: {'fqdn': 'one.example.com'},
-                                2: {'fqdn': 'two.example.com'}}
+        self.poller.commands = {1: {"fqdn": "one.example.com"}, 2: {"fqdn": "two.example.com"}}
         self.hub.while_asking = lambda: self.poller.commands.pop(2)
         self.poller.poll()
         self.assertEqual(self.spawned, [])

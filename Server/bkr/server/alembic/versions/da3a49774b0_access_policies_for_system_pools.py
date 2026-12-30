@@ -12,10 +12,11 @@ Create Date: 2015-03-03 15:17:20.504251
 """
 
 # revision identifiers, used by Alembic.
-revision = 'da3a49774b0'
-down_revision = '1c444555ea3d'
+revision = "da3a49774b0"
+down_revision = "1c444555ea3d"
 
 from alembic import op
+
 
 def upgrade():
     op.execute("""
@@ -79,6 +80,7 @@ def upgrade():
        ALTER TABLE system_access_policy
        DROP system_pool_id
     """)
+
 
 def downgrade():
 

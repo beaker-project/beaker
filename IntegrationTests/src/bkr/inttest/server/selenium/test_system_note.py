@@ -1,4 +1,3 @@
-
 # This program is free software; you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation; either version 2 of the License, or
@@ -11,55 +10,57 @@ from bkr.inttest import data_setup, with_transaction, get_server_base
 from bkr.server.model import Note
 from bkr.server.database import session
 
-class SystemNoteTests(WebDriverTestCase):
 
+class SystemNoteTests(WebDriverTestCase):
     @with_transaction
     def setUp(self):
         self.system = data_setup.create_system()
-        self.owner = data_setup.create_user(password='password')
+        self.owner = data_setup.create_user(password="password")
         self.system.owner = self.owner
-        self.nobody = data_setup.create_user(password='password')
+        self.nobody = data_setup.create_user(password="password")
         self.browser = self.get_browser()
 
     def go_to_notes_tab(self):
         b = self.browser
-        b.get(get_server_base() + 'view/%s' % self.system.fqdn)
-        b.find_element_by_xpath('//title[normalize-space(text())="%s"]'
-                % self.system.fqdn)
-        b.find_element_by_xpath('//ul[contains(@class, "system-nav")]'
-                '//a[text()="Notes"]').click()
-        return b.find_element_by_id('notes')
+        b.get(get_server_base() + "view/%s" % self.system.fqdn)
+        b.find_element_by_xpath('//title[normalize-space(text())="%s"]' % self.system.fqdn)
+        b.find_element_by_xpath('//ul[contains(@class, "system-nav")]//a[text()="Notes"]').click()
+        return b.find_element_by_id("notes")
 
     def test_no_notes(self):
         pane = self.go_to_notes_tab()
-        self.assertEqual(pane.find_element_by_xpath('p[1]').text,
-                'No notes have been recorded for this system.')
+        self.assertEqual(
+            pane.find_element_by_xpath("p[1]").text, "No notes have been recorded for this system."
+        )
 
     def add_note(self):
         pane = self.go_to_notes_tab()
-        note = data_setup.unique_name('note%s')
-        pane.find_element_by_name('text').send_keys(note)
-        pane.find_element_by_tag_name('form').submit()
+        note = data_setup.unique_name("note%s")
+        pane.find_element_by_name("text").send_keys(note)
+        pane.find_element_by_tag_name("form").submit()
         # Wait for it to appear
-        pane.find_element_by_xpath('div[@class="system-note"]'
-                '/div[@class="system-note-text"]/p[text()="%s"]' % note)
+        pane.find_element_by_xpath(
+            'div[@class="system-note"]/div[@class="system-note-text"]/p[text()="%s"]' % note
+        )
         return note
 
     def delete_note(self, note):
         b = self.browser
-        pane = b.find_element_by_id('notes')
-        note_div = pane.find_element_by_xpath('div[@class="system-note" '
-                'and div[@class="system-note-text"]/p[text()="%s"]]' % note)
+        pane = b.find_element_by_id("notes")
+        note_div = pane.find_element_by_xpath(
+            'div[@class="system-note" and div[@class="system-note-text"]/p[text()="%s"]]' % note
+        )
         note_div.find_element_by_xpath('.//button[normalize-space(string(.))="Delete"]').click()
-        modal = b.find_element_by_class_name('modal')
+        modal = b.find_element_by_class_name("modal")
         modal.find_element_by_xpath('.//p[text()="Are you sure you want to delete this note?"]')
         modal.find_element_by_xpath('.//button[text()="OK"]').click()
         # Test that it is hidden
-        b.find_element_by_xpath('//div[@id="notes" and '
-                'not(.//div[@class="system-note-text"]/p[text()="%s"])]' % note)
+        b.find_element_by_xpath(
+            '//div[@id="notes" and not(.//div[@class="system-note-text"]/p[text()="%s"])]' % note
+        )
 
     def test_can_show_deleted_notes(self):
-        note_text = 'deleteme'
+        note_text = "deleteme"
         with session.begin():
             self.system.notes.append(Note(text=note_text, user=self.owner))
         b = self.browser
@@ -68,24 +69,26 @@ class SystemNoteTests(WebDriverTestCase):
         self.delete_note(note_text)
         # Test that we have acreated a new element to toggle the notes
         deleted_div = pane.find_element_by_xpath('div[@class="deleted-system-notes"]')
-        self.assertEqual(deleted_div.text, '1 deleted note is not shown Show')
+        self.assertEqual(deleted_div.text, "1 deleted note is not shown Show")
         deleted_div.find_element_by_xpath('button[text()="Show"]').click()
         # Test that it reappears when toggled
-        pane.find_element_by_xpath('div[@class="system-note"]'
-                '/div[@class="system-note-text"]/p[text()="%s"]' % note_text)
+        pane.find_element_by_xpath(
+            'div[@class="system-note"]/div[@class="system-note-text"]/p[text()="%s"]' % note_text
+        )
 
     def test_notes_are_hidden_by_default(self):
-        note_text = 'something-deleted'
+        note_text = "something-deleted"
         with session.begin():
             self.system.notes.append(Note(text=note_text, user=self.owner))
             self.system.notes[0].deleted = datetime.datetime.utcnow()
         pane = self.go_to_notes_tab()
         # Test existing deleted notes are hidden
         deleted_div = pane.find_element_by_xpath('div[@class="deleted-system-notes"]')
-        self.assertEqual(deleted_div.text, '1 deleted note is not shown Show')
+        self.assertEqual(deleted_div.text, "1 deleted note is not shown Show")
         deleted_div.find_element_by_xpath('button[text()="Show"]').click()
-        pane.find_element_by_xpath('div[@class="system-note"]'
-                '/div[@class="system-note-text"]/p[text()="%s"]' % note_text)
+        pane.find_element_by_xpath(
+            'div[@class="system-note"]/div[@class="system-note-text"]/p[text()="%s"]' % note_text
+        )
 
     def test_multiple_hidden_notes(self):
         b = self.browser
@@ -96,63 +99,76 @@ class SystemNoteTests(WebDriverTestCase):
         # both of the deleted notes display together, and are hidden together
         note_2 = self.add_note()
         self.delete_note(note_2)
-        pane = b.find_element_by_id('notes')
+        pane = b.find_element_by_id("notes")
         pane.find_element_by_xpath('.//button[text()="Show"]').click()
-        pane.find_element_by_xpath('div[@class="system-note"]'
-                '/div[@class="system-note-text"]/p[text()="%s"]' % note)
-        pane.find_element_by_xpath('div[@class="system-note"]'
-                '/div[@class="system-note-text"]/p[text()="%s"]' % note_2)
+        pane.find_element_by_xpath(
+            'div[@class="system-note"]/div[@class="system-note-text"]/p[text()="%s"]' % note
+        )
+        pane.find_element_by_xpath(
+            'div[@class="system-note"]/div[@class="system-note-text"]/p[text()="%s"]' % note_2
+        )
 
     def test_notes_as_owner(self):
-        login(self.browser, user=self.owner.user_name, password='password')
+        login(self.browser, user=self.owner.user_name, password="password")
         note = self.add_note()
         self.delete_note(note)
 
     def test_notes_as_nobody(self):
         with session.begin():
-            self.system.notes.append(Note(text='something', user=self.owner))
-        login(self.browser, user=self.nobody.user_name, password='password')
+            self.system.notes.append(Note(text="something", user=self.owner))
+        login(self.browser, user=self.nobody.user_name, password="password")
         self.go_to_notes_tab()
         b = self.browser
         # Test that we cannot add another as unprivileged user
-        b.find_element_by_xpath('//div[@id="notes" and '
-                'not(.//button[normalize-space(string(.))="Add"])]')
+        b.find_element_by_xpath(
+            '//div[@id="notes" and not(.//button[normalize-space(string(.))="Add"])]'
+        )
         # Delete button should also not be present
-        b.find_element_by_xpath('//div[@id="notes" and '
-                'not(.//button[normalize-space(string(.))="Delete"])]')
+        b.find_element_by_xpath(
+            '//div[@id="notes" and not(.//button[normalize-space(string(.))="Delete"])]'
+        )
 
     def test_notes_logged_out(self):
         with session.begin():
-            self.system.notes.append(Note(text='something', user=self.owner))
+            self.system.notes.append(Note(text="something", user=self.owner))
         b = self.browser
         self.go_to_notes_tab()
         # Test that we cannot add another note without logging in
-        b.find_element_by_xpath('//div[@id="notes" and '
-                'not(.//button[normalize-space(string(.))="Add"])]')
+        b.find_element_by_xpath(
+            '//div[@id="notes" and not(.//button[normalize-space(string(.))="Add"])]'
+        )
         # Delete button should also not be present
-        b.find_element_by_xpath('//div[@id="notes" and '
-                'not(.//button[normalize-space(string(.))="Delete"])]')
+        b.find_element_by_xpath(
+            '//div[@id="notes" and not(.//button[normalize-space(string(.))="Delete"])]'
+        )
 
     def test_markdown_formatting(self):
-        note_text = '''Here is my note.
+        note_text = """Here is my note.
 
 It has multiple paragraphs, *and emphasis*.
-Also a URL <http://example.com/>.'''
+Also a URL <http://example.com/>."""
         with session.begin():
             self.system.notes.append(Note(text=note_text, user=self.owner))
         pane = self.go_to_notes_tab()
-        pane.find_element_by_xpath('div[@class="system-note"]'
-                '/div[@class="system-note-text"]/p[1][text()="Here is my note."]')
-        pane.find_element_by_xpath('div[@class="system-note"]'
-                '/div[@class="system-note-text"]/p[2][em/text()="and emphasis"]')
-        pane.find_element_by_xpath('div[@class="system-note"]'
-                '/div[@class="system-note-text"]/p[2][a/@href="http://example.com/"]')
+        pane.find_element_by_xpath(
+            'div[@class="system-note"]'
+            '/div[@class="system-note-text"]/p[1][text()="Here is my note."]'
+        )
+        pane.find_element_by_xpath(
+            'div[@class="system-note"]'
+            '/div[@class="system-note-text"]/p[2][em/text()="and emphasis"]'
+        )
+        pane.find_element_by_xpath(
+            'div[@class="system-note"]'
+            '/div[@class="system-note-text"]/p[2][a/@href="http://example.com/"]'
+        )
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1014870
     def test_html_is_escaped(self):
-        bad_note = 'Console is available via: console -l <user> <system_fqdn>'
+        bad_note = "Console is available via: console -l <user> <system_fqdn>"
         with session.begin():
             self.system.notes.append(Note(text=bad_note, user=self.owner))
         pane = self.go_to_notes_tab()
-        pane.find_element_by_xpath('div[@class="system-note"]'
-                '/div[@class="system-note-text"]/p[text()="%s"]' % bad_note)
+        pane.find_element_by_xpath(
+            'div[@class="system-note"]/div[@class="system-note-text"]/p[text()="%s"]' % bad_note
+        )

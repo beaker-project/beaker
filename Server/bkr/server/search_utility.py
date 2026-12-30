@@ -1,4 +1,3 @@
-
 # This program is free software; you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation; either version 2 of the License, or
@@ -22,18 +21,19 @@ from bkr.common.bexceptions import BeakerException
 import logging
 
 
-
 log = logging.getLogger(__name__)
 
+
 def get_alias_target(aliased_class):
-    return inspect(aliased_class).mapper.entity #pylint: disable=E1102
+    return inspect(aliased_class).mapper.entity  # pylint: disable=E1102
+
 
 def _lucene_coerce_for_column(column, term):
     if isinstance(column.type, sqlalchemy.types.Boolean):
         # Solr stores boolean fields as "true"/"false" so let's follow that
-        if term.lower() == 'true':
+        if term.lower() == "true":
             return True
-        elif term.lower() == 'false':
+        elif term.lower() == "false":
             return False
         else:
             raise ValueError()
@@ -45,17 +45,17 @@ def _lucene_coerce_for_column(column, term):
         except decimal.InvalidOperation:
             raise ValueError()
     elif isinstance(column.type, sqlalchemy.types.DateTime):
-        return datetime.datetime.strptime(term, '%Y-%m-%d')
-    else: # treat everything else as a string
+        return datetime.datetime.strptime(term, "%Y-%m-%d")
+    else:  # treat everything else as a string
         return term
 
-class _LuceneTermQuery:
 
+class _LuceneTermQuery:
     def __init__(self, text):
         self.text = text
 
     def apply(self, column):
-        if self.text == '*':
+        if self.text == "*":
             return column != None
         try:
             value = _lucene_coerce_for_column(column, self.text)
@@ -63,14 +63,13 @@ class _LuceneTermQuery:
             return false()
         if isinstance(column.type, sqlalchemy.types.DateTime):
             # date searches are implicitly a range across one day
-            return and_(column >= value,
-                    column <= value.replace(hour=23, minute=59, second=59))
-        if isinstance(column.type, sqlalchemy.types.String) and '*' in value:
-            return column.like(value.replace('*', '%'))
+            return and_(column >= value, column <= value.replace(hour=23, minute=59, second=59))
+        if isinstance(column.type, sqlalchemy.types.String) and "*" in value:
+            return column.like(value.replace("*", "%"))
         return column == value
 
-class _LuceneRangeQuery:
 
+class _LuceneRangeQuery:
     def __init__(self, start, end, start_inclusive, end_inclusive):
         self.start = start
         self.end = end
@@ -78,7 +77,7 @@ class _LuceneRangeQuery:
         self.end_inclusive = end_inclusive
 
     def apply(self, column):
-        if self.start == '*':
+        if self.start == "*":
             start_clause = true()
         else:
             try:
@@ -90,7 +89,7 @@ class _LuceneRangeQuery:
                     start_clause = column >= start_value
                 else:
                     start_clause = column > start_value
-        if self.end == '*':
+        if self.end == "*":
             end_clause = true()
         else:
             try:
@@ -106,6 +105,7 @@ class _LuceneRangeQuery:
                     end_clause = column < end_value
         return and_(start_clause, end_clause)
 
+
 def _apply_lucene_query(lucene_query, chain):
     if not isinstance(chain, tuple):
         return lucene_query.apply(chain)
@@ -114,6 +114,7 @@ def _apply_lucene_query(lucene_query, chain):
     else:
         return chain[0].any(_apply_lucene_query(lucene_query, chain[1:]))
 
+
 def _negate_lucene_query(lucene_query, chain):
     """Return a clause for the rows which don't match, including empty values."""
     clause = not_(_apply_lucene_query(lucene_query, chain))
@@ -121,7 +122,9 @@ def _negate_lucene_query(lucene_query, chain):
         return clause
     return or_(clause, chain == None)
 
-_lucene_query_pattern = re.compile(r"""
+
+_lucene_query_pattern = re.compile(
+    r"""
     (?P<negation>-)?
     (?:(?P<field>[^'"\s]+):)?
     (?:['"](?P<quoted_term>[^'"]*)['"]
@@ -129,100 +132,113 @@ _lucene_query_pattern = re.compile(r"""
     |  (?P<malformed_range>[\[{] [^\]}]* [\]}])
     |  (?P<term>\S+)
     )""",
-    re.VERBOSE)
+    re.VERBOSE,
+)
+
 
 def lucene_to_sqlalchemy(querystring, search_columns, default_columns):
     """
-    Parses the given *querystring* using a Lucene-like syntax and converts it 
+    Parses the given *querystring* using a Lucene-like syntax and converts it
     to a SQLAlchemy filter clause.
 
     http://lucene.apache.org/core/3_6_0/queryparsersyntax.html
 
-    The *search_columns* parameter is a dict of field names from the query 
+    The *search_columns* parameter is a dict of field names from the query
     string mapped to column definitions. A column definition can be either:
 
-        * A regular SQLAlchemy column or column property (or any other 
-          compatible construct). For example, User.user_name. This is used for 
-          columns which are selected directly by the query or in a one-to-one 
+        * A regular SQLAlchemy column or column property (or any other
+          compatible construct). For example, User.user_name. This is used for
+          columns which are selected directly by the query or in a one-to-one
           join which is applied to the query, for example
           System.query.join(System.user).
 
         * A tuple making a chain of relationships ending in a single column:
             (relationship_1, ..., relationship_N, column)
-          For example, (Group.users, User.user_name). This is used for 
-          one-to-many relationships which must be filtered using .any() to 
+          For example, (Group.users, User.user_name). This is used for
+          one-to-many relationships which must be filtered using .any() to
           produce an EXISTS clause.
 
-    The *default_columns* parameter is a list of column definitions (as above) 
-    which will be used for matching terms in the query string which don't have 
+    The *default_columns* parameter is a list of column definitions (as above)
+    which will be used for matching terms in the query string which don't have
     an explicit field name.
 
     Maybe one day we will be using Lucene/Solr for real...
     """
-    # This only understands the subset of Lucene syntax used by the search 
+    # This only understands the subset of Lucene syntax used by the search
     # bar. In particular, grouping using parentheses is not supported.
     # We should probably use a proper parser instead of a hacky regexp.
     clauses = []
     for match in _lucene_query_pattern.finditer(querystring):
-        if match.group('range_term') is not None:
-            start = match.group('range_start')
-            end = match.group('range_end')
-            start_inclusive = match.group('range_term').startswith('[')
-            end_inclusive = match.group('range_term').endswith(']')
-            lucene_query = _LuceneRangeQuery(start, end,
-                    start_inclusive, end_inclusive)
-        elif match.group('malformed_range') is not None:
-            lucene_query = _LuceneTermQuery(match.group('malformed_range'))
-        elif match.group('quoted_term') is not None:
-            lucene_query = _LuceneTermQuery(match.group('quoted_term'))
+        if match.group("range_term") is not None:
+            start = match.group("range_start")
+            end = match.group("range_end")
+            start_inclusive = match.group("range_term").startswith("[")
+            end_inclusive = match.group("range_term").endswith("]")
+            lucene_query = _LuceneRangeQuery(start, end, start_inclusive, end_inclusive)
+        elif match.group("malformed_range") is not None:
+            lucene_query = _LuceneTermQuery(match.group("malformed_range"))
+        elif match.group("quoted_term") is not None:
+            lucene_query = _LuceneTermQuery(match.group("quoted_term"))
         else:
-            lucene_query = _LuceneTermQuery(match.group('term'))
-        if match.group('field') is None:
-            if match.group('negation'):
-                clause = and_(*[_negate_lucene_query(lucene_query, column)
-                                for column in default_columns])
+            lucene_query = _LuceneTermQuery(match.group("term"))
+        if match.group("field") is None:
+            if match.group("negation"):
+                clause = and_(
+                    *[_negate_lucene_query(lucene_query, column) for column in default_columns]
+                )
             else:
-                clause = or_(*[_apply_lucene_query(lucene_query, column)
-                               for column in default_columns])
-        elif match.group('field') in search_columns:
-            column = search_columns[match.group('field')]
-            if match.group('negation'):
+                clause = or_(
+                    *[_apply_lucene_query(lucene_query, column) for column in default_columns]
+                )
+        elif match.group("field") in search_columns:
+            column = search_columns[match.group("field")]
+            if match.group("negation"):
                 clause = _negate_lucene_query(lucene_query, column)
             else:
                 clause = _apply_lucene_query(lucene_query, column)
         else:
-            clause = true() if match.group('negation') else false()
+            clause = true() if match.group("negation") else false()
         clauses.append(clause)
     return and_(*clauses)
 
+
 class MyColumn:
     """
-    MyColumn is a class to hold information about a mapped column, 
+    MyColumn is a class to hold information about a mapped column,
     such as the actual mapped column, the type, and a relation it may
     have to another mapped object
 
     It should be overridden by classes that will consistently use a
     relation to another mapped object.
     """
-    def __init__(self,relations=None, col_type=None,
-            column_name=None, column=None, eagerload=True, aliased=True,
-            hidden=False, **kw):
-            if type(col_type) != str:
-                raise TypeError('col_type var passed to %s must be string' % self.__class__.__name__)
 
-            self._column = column
-            self._type = col_type
-            self._relations = relations
-            self._column_name = column_name
-            self._eagerload = eagerload
-            self._aliased = aliased
-            # Hidden columns are for backwards compatibility, we honour 
-            # searches using them but we don't offer the column in the UI.
-            self.hidden = hidden
+    def __init__(
+        self,
+        relations=None,
+        col_type=None,
+        column_name=None,
+        column=None,
+        eagerload=True,
+        aliased=True,
+        hidden=False,
+        **kw,
+    ):
+        if type(col_type) != str:
+            raise TypeError("col_type var passed to %s must be string" % self.__class__.__name__)
+
+        self._column = column
+        self._type = col_type
+        self._relations = relations
+        self._column_name = column_name
+        self._eagerload = eagerload
+        self._aliased = aliased
+        # Hidden columns are for backwards compatibility, we honour
+        # searches using them but we don't offer the column in the UI.
+        self.hidden = hidden
 
     def column_join(self, query):
         return_query = None
-        onclause = getattr(self, 'onclause', None)
+        onclause = getattr(self, "onclause", None)
         if onclause and self.relations:
             relation = self.relations.pop()
             if self.eagerload:
@@ -238,7 +254,7 @@ class MyColumn:
                     query = query.options(joinedload(self.relations))
                 return_query = query.outerjoin(self.relations)
         else:
-            raise ValueError('Cannot join with nothing to join on')
+            raise ValueError("Cannot join with nothing to join on")
         return return_query
 
     @property
@@ -274,42 +290,48 @@ class CpuColumn(MyColumn):
     """
     CpuColumn defines a relationship to system
     """
-    def __init__(self,**kw):
-        if 'relations' not in kw:
-            kw['relations'] = 'cpu'
+
+    def __init__(self, **kw):
+        if "relations" not in kw:
+            kw["relations"] = "cpu"
         super().__init__(**kw)
+
 
 class DeviceColumn(MyColumn):
     """
     DeviceColumn defines a relationship to system
     """
-    def __init__(self,**kw):
-        if 'relations' not in kw:
-            kw['relations'] = 'devices'
-        super().__init__(**kw)        
+
+    def __init__(self, **kw):
+        if "relations" not in kw:
+            kw["relations"] = "devices"
+        super().__init__(**kw)
+
 
 class DiskColumn(MyColumn):
     def __init__(self, **kwargs):
-        kwargs.setdefault('relations', ['disks'])
+        kwargs.setdefault("relations", ["disks"])
         super().__init__(**kwargs)
 
-class AliasedColumn(MyColumn):
 
+class AliasedColumn(MyColumn):
     def __init__(self, **kw):
-        if 'column_name' not in kw:
-            raise ValueError('an AliasedColumn must have a column_name')
-        relations = kw['relations']
-        target_table = kw.get('target_table')
-        if not callable(relations): # We can check it's contents
+        if "column_name" not in kw:
+            raise ValueError("an AliasedColumn must have a column_name")
+        relations = kw["relations"]
+        target_table = kw.get("target_table")
+        if not callable(relations):  # We can check it's contents
             if len(relations) > 1 and not target_table:
-                raise ValueError('Multiple relations specified, '
-                   + 'which one to filter on has not been specified')
+                raise ValueError(
+                    "Multiple relations specified, "
+                    + "which one to filter on has not been specified"
+                )
             if len(set(relations)) != len(relations):
-                raise ValueError('There can be no duplicates in table')
+                raise ValueError("There can be no duplicates in table")
         self.target_table = target_table
-        onclause = kw.get('onclause')
+        onclause = kw.get("onclause")
         if onclause and len(relations) > 1:
-            raise ValueError('You can only pass one relation if using an onclause')
+            raise ValueError("You can only pass one relation if using an onclause")
         self.onclause = onclause
         super().__init__(**kw)
 
@@ -331,19 +353,17 @@ class AliasedColumn(MyColumn):
 
 
 class KeyColumn(AliasedColumn):
-
     def __init__(self, **kw):
-        kw['relations'].append(model.Key)
-        kw['column_name'] = 'key_value'
+        kw["relations"].append(model.Key)
+        kw["column_name"] = "key_value"
         super().__init__(**kw)
 
 
 class KeyStringColumn(KeyColumn):
-
     def __init__(self, **kw):
-        kw['target_table'] = model.Key_Value_String
-        kw['relations'] = [model.Key_Value_String]
-        kw['col_type'] = 'string'
+        kw["target_table"] = model.Key_Value_String
+        kw["relations"] = [model.Key_Value_String]
+        kw["col_type"] = "string"
         super().__init__(**kw)
 
     def column_join(self, query):
@@ -357,16 +377,17 @@ class KeyStringColumn(KeyColumn):
                 key_ = relation
             if get_alias_target(relation) == model.Key_Value_String:
                 key_string = relation
-        return query.outerjoin((key_string, key_string.system_id==model.System.id),
-            (key_, key_.id==key_string.key_id))
+        return query.outerjoin(
+            (key_string, key_string.system_id == model.System.id),
+            (key_, key_.id == key_string.key_id),
+        )
 
 
 class KeyIntColumn(KeyColumn):
-
     def __init__(self, **kw):
-        kw['target_table'] = model.Key_Value_Int
-        kw['relations'] = [model.Key_Value_Int]
-        kw['col_type'] = 'int'
+        kw["target_table"] = model.Key_Value_Int
+        kw["relations"] = [model.Key_Value_Int]
+        kw["col_type"] = "int"
         super().__init__(**kw)
 
     def column_join(self, query):
@@ -380,8 +401,9 @@ class KeyIntColumn(KeyColumn):
                 key_ = relation
             if get_alias_target(relation) == model.Key_Value_Int:
                 key_int = relation
-        return query.outerjoin((key_int, key_int.system_id==model.System.id),
-            (key_, key_.id==key_int.key_id))
+        return query.outerjoin(
+            (key_int, key_int.system_id == model.System.id), (key_, key_.id == key_int.key_id)
+        )
 
 
 class KeyCreator:
@@ -400,130 +422,140 @@ class KeyCreator:
         elif type is cls.INT:
             obj = KeyIntColumn(**kw)
         else:
-            raise ValueError('Key type needs to be either INT or STRING')
+            raise ValueError("Key type needs to be either INT or STRING")
         return obj
 
 
 class Modeller:
-    """ 
-    Modeller class provides methods relating to different datatypes and 
+    """
+    Modeller class provides methods relating to different datatypes and
     operations available to those datatypes
     """
+
     def __init__(self):
-        self.structure = {'string' : {'is' : lambda x,y: self.equals(x,y),
-                                       'is not' : lambda x,y: self.not_equal(x,y),
-                                       'contains' : lambda x,y: self.contains(x,y), },
+        self.structure = {
+            "string": {
+                "is": lambda x, y: self.equals(x, y),
+                "is not": lambda x, y: self.not_equal(x, y),
+                "contains": lambda x, y: self.contains(x, y),
+            },
+            "text": {
+                "is": lambda x, y: self.equals(x, y),
+                "is not": lambda x, y: self.not_equal(x, y),
+                "contains": lambda x, y: self.contains(x, y),
+            },
+            "integer": {
+                "is": lambda x, y: self.equals(x, y),
+                "is not": lambda x, y: self.not_equal(x, y),
+                "less than": lambda x, y: self.less_than(x, y),
+                "greater than": lambda x, y: self.greater_than(x, y),
+            },
+            "str": {
+                "is": lambda x, y: self.equals(x, y),
+                "is not": lambda x, y: self.not_equal(x, y),
+                "contains": lambda x, y: self.contains(x, y),
+            },
+            "boolean": {
+                "is": lambda x, y: self.bool_equals(x, y),
+                "is not": lambda x, y: self.bool_not_equal(x, y),
+            },
+            "date": {
+                "is": lambda x, y: self.equals(x, y),
+                "after": lambda x, y: self.greater_than(x, y),
+                "before": lambda x, y: self.less_than(x, y),
+            },
+            "generic": {
+                "is": lambda x, y: self.equals(x, y),
+                "is not": lambda x, y: self.not_equal(x, y),
+            },
+        }
 
-                          'text' : {'is' : lambda x,y: self.equals(x,y),
-                                        'is not' : lambda x,y: self.not_equal(x,y),
-                                        'contains' : lambda x,y: self.contains(x,y), },
-                                               
-                          'integer' : {'is' : lambda x,y: self.equals(x,y), 
-                                       'is not' : lambda x,y: self.not_equal(x,y),
-                                       'less than' : lambda x,y: self.less_than(x,y),
-                                       'greater than' : lambda x,y: self.greater_than(x,y), },
-                             
-                          'str' : {'is' : lambda x,y: self.equals(x,y),
-                                       'is not' : lambda x,y: self.not_equal(x,y),
-                                       'contains' : lambda x,y: self.contains(x,y), },
-                          
-                          'boolean' : {'is' : lambda x,y: self.bool_equals(x,y),
-                                       'is not' : lambda x,y: self.bool_not_equal(x,y), },  
-                          
-                          'date' : {'is' : lambda x,y: self.equals(x,y),
-                                    'after' : lambda x,y: self.greater_than(x,y),
-                                    'before' : lambda x,y: self.less_than(x,y),},
-
-                          'generic' : {'is' : lambda x,y: self.equals(x,y) ,
-                                       'is not': lambda x,y:  self.not_equal(x,y), },
-                         } 
- 
-    def less_than(self,x,y):
+    def less_than(self, x, y):
         return x < y
 
-    def greater_than(self,x,y):
+    def greater_than(self, x, y):
         return x > y
- 
-    def bool_not_equal(self,x,y):
+
+    def bool_not_equal(self, x, y):
         bool_y = int(y)
         return x != bool_y
 
-    def bool_equals(self,x,y): 
-        bool_y = int(y) 
+    def bool_equals(self, x, y):
+        bool_y = int(y)
         return x == bool_y
 
-    def not_equal(self,x,y): 
-        wildcard_y = re.sub(r'\*','%',y)
-        if wildcard_y != y: #looks like we found a wildcard
+    def not_equal(self, x, y):
+        wildcard_y = re.sub(r"\*", "%", y)
+        if wildcard_y != y:  # looks like we found a wildcard
             return not_(x.like(wildcard_y))
         if not y:
-            return and_(x != None,x != y)
+            return and_(x != None, x != y)
         return or_(x != y, x == None)
 
-    def equals(self,x,y):    
-        wildcard_y = re.sub(r'\*','%',y)
-        if wildcard_y != y: #looks like we found a wildcard
+    def equals(self, x, y):
+        wildcard_y = re.sub(r"\*", "%", y)
+        if wildcard_y != y:  # looks like we found a wildcard
             return x.like(wildcard_y)
         if not y:
-            return or_(x == None,x==y)
+            return or_(x == None, x == y)
         return x == y
 
-    def contains(self,x,y): 
-        return x.like('%%%s%%' % y )
- 
-    def return_function(self,type,operator,loose_match=True):
+    def contains(self, x, y):
+        return x.like("%%%s%%" % y)
+
+    def return_function(self, type, operator, loose_match=True):
         """
-        return_function will return the particular python function to be applied to a type/operator combination 
+        return_function will return the particular python function to be applied to a type/operator combination
         (i.e sqlalchemy.types.Integer and 'greater than')
         """
         try:
-            op_dict = self.structure[type]   
+            op_dict = self.structure[type]
         except KeyError:
             if loose_match:
-                op_dict = self.loose_type_match(type)            
-            if not op_dict: 
-                op_dict = self.structure['generic']
-        try: 
+                op_dict = self.loose_type_match(type)
+            if not op_dict:
+                op_dict = self.structure["generic"]
+        try:
             return op_dict[operator]
         except KeyError as e:
             raise
 
-    def loose_type_match(self,field_type):
+    def loose_type_match(self, field_type):
         type_lower = field_type.lower()
-        int_pattern = '^int(?:eger)?$|^num(?:ber|eric)?$'  
-        string_pattern = '^string$|^word$'          
-        bool_pattern = '^bool(?:ean)?$'
+        int_pattern = "^int(?:eger)?$|^num(?:ber|eric)?$"
+        string_pattern = "^string$|^word$"
+        bool_pattern = "^bool(?:ean)?$"
         operators = None
-        if re.match(int_pattern,type_lower):
-            operators = self.structure['integer']
-        elif re.match(string_pattern,type_lower):
-            operators = self.structure['string']
-        elif re.match(bool_pattern,type_lower):
-            operators = self.structure['boolean']
+        if re.match(int_pattern, type_lower):
+            operators = self.structure["integer"]
+        elif re.match(string_pattern, type_lower):
+            operators = self.structure["string"]
+        elif re.match(bool_pattern, type_lower):
+            operators = self.structure["boolean"]
         return operators
-        
-class Search:
 
+
+class Search:
     def __init__(self, query):
         self.queri = query
 
-    def append_results(self,value,column,operation,**kw): 
+    def append_results(self, value, column, operation, **kw):
         value = value.strip()
-        pre = self.pre_operations(column,operation,value,**kw)
-        cls_name = re.sub('Search','',self.__class__.__name__)
-        cls = globals()[cls_name]  
+        pre = self.pre_operations(column, operation, value, **kw)
+        cls_name = re.sub("Search", "", self.__class__.__name__)
+        cls = globals()[cls_name]
         try:
             mycolumn = cls.searchable_columns[column]
         except KeyError as e:
             raise
         self.do_joins(mycolumn)
-             
-        try: 
-            if pre['col_op_filter']:
-                filter_func = pre['col_op_filter']
-                filter_final = lambda: filter_func(mycolumn.column,value)
-            else: 
-                filter_final = self.return_standard_filter(mycolumn,operation,value)
+
+        try:
+            if pre["col_op_filter"]:
+                filter_func = pre["col_op_filter"]
+                filter_final = lambda: filter_func(mycolumn.column, value)
+            else:
+                filter_final = self.return_standard_filter(mycolumn, operation, value)
         except KeyError as e:
             log.error(e)
             return self.queri
@@ -535,13 +567,13 @@ class Search:
     def return_results(self):
         return self.queri
 
-    def do_joins(self,mycolumn):
-        if mycolumn.relations: 
+    def do_joins(self, mycolumn):
+        if mycolumn.relations:
             try:
-                #This column has specified it needs a join, so let's add it to the all the joins
-                #that are pertinent to this class. We do this so there is only one point where we add joins 
-                #to the query
-                #cls_ref.joins.add_join(col_string = str(column),join=mycolumn.join)
+                # This column has specified it needs a join, so let's add it to the all the joins
+                # that are pertinent to this class. We do this so there is only one point where we add joins
+                # to the query
+                # cls_ref.joins.add_join(col_string = str(column),join=mycolumn.join)
                 relations = mycolumn.relations
                 aliased = mycolumn.aliased
                 if not isinstance(relations, list):
@@ -554,45 +586,52 @@ class Search:
                             self.queri = self.queri.outerjoin(*relations, aliased=aliased)
                             break
             except TypeError as error:
-                log.error('Column %s has not specified joins validly:%s' % (mycolumn, error))
+                log.error("Column %s has not specified joins validly:%s" % (mycolumn, error))
 
-    def return_standard_filter(self,mycolumn,operation,value,loose_match=True):  
+    def return_standard_filter(self, mycolumn, operation, value, loose_match=True):
         col_type = mycolumn.type
-        modeller = Modeller() 
-        filter_func = modeller.return_function(col_type,operation,loose_match=True)   
-        return lambda: filter_func(mycolumn.column,value)
+        modeller = Modeller()
+        filter_func = modeller.return_function(col_type, operation, loose_match=True)
+        return lambda: filter_func(mycolumn.column, value)
 
-    def pre_operations(self,column,operation,value,cls_ref=None,**kw):
-        #First let's see if we have a column X operation specific filter
-        #We will only need to use these filter by table column if the ones from Modeller are 
-        #inadequate. 
-        #If we are looking at the System class and column 'arch' with the 'is not' operation, it will try and get
+    def pre_operations(self, column, operation, value, cls_ref=None, **kw):
+        # First let's see if we have a column X operation specific filter
+        # We will only need to use these filter by table column if the ones from Modeller are
+        # inadequate.
+        # If we are looking at the System class and column 'arch' with the 'is not' operation, it will try and get
         # System.arch_is_not_filter
-        if cls_ref is None:          
-            match_obj = re.search('^(.+)?Search$',self.__class__.__name__) 
+        if cls_ref is None:
+            match_obj = re.search("^(.+)?Search$", self.__class__.__name__)
             cls_ref = globals()[match_obj.group(1)]
             if cls_ref is None:
-                raise BeakerException('No cls_ref passed in and class naming convention did give valid class')
+                raise BeakerException(
+                    "No cls_ref passed in and class naming convention did give valid class"
+                )
         results_dict = {}
-        underscored_operation = re.sub(' ','_',operation) 
-        column_match = re.match('^(.+)?/(.+)?$',column)
+        underscored_operation = re.sub(" ", "_", operation)
+        column_match = re.match("^(.+)?/(.+)?$", column)
         try:
             if column_match.group():
-                #if We are searchong on a searchable_column that is something like 'System/Name' 
-                #and the 'is not' operation, it will look for the SystemName_is_not_filter method
-                column_mod = '%s%s' % (column_match.group(1).capitalize(),column_match.group(2).capitalize()) 
+                # if We are searchong on a searchable_column that is something like 'System/Name'
+                # and the 'is not' operation, it will look for the SystemName_is_not_filter method
+                column_mod = "%s%s" % (
+                    column_match.group(1).capitalize(),
+                    column_match.group(2).capitalize(),
+                )
         except AttributeError:
             column_mod = column.lower()
-         
-        col_op_filter = getattr(cls_ref,'%s_%s_filter' % (column_mod,underscored_operation),None)
-        results_dict.update({'col_op_filter':col_op_filter})         
-        #At this point we can also call a custom function before we try to append our results
-        
-        col_op_pre = getattr(cls_ref,'%s_%s_pre' % (column_mod,underscored_operation),None)           
+
+        col_op_filter = getattr(cls_ref, "%s_%s_filter" % (column_mod, underscored_operation), None)
+        results_dict.update({"col_op_filter": col_op_filter})
+        # At this point we can also call a custom function before we try to append our results
+
+        col_op_pre = getattr(cls_ref, "%s_%s_pre" % (column_mod, underscored_operation), None)
         if col_op_pre is not None:
-            results_dict.update({'results_from_pre': col_op_pre(value,col=column,op = operation, **kw)})  
-        return results_dict 
-         
+            results_dict.update(
+                {"results_from_pre": col_op_pre(value, col=column, op=operation, **kw)}
+            )
+        return results_dict
+
     @classmethod
     def translate_name_to_class(cls, display_name):
         """Translate the text in the 'Table' column to the internal class"""
@@ -601,8 +640,10 @@ class Search:
         # attribute that matches, otherwise check against the class
         # name
         for system_object_class in SystemObject.__subclasses__():
-            if hasattr(system_object_class, 'display_name') and \
-                system_object_class.display_name == display_name:
+            if (
+                hasattr(system_object_class, "display_name")
+                and system_object_class.display_name == display_name
+            ):
                 class_ref = system_object_class
                 break
         if class_ref is None:
@@ -613,49 +654,52 @@ class Search:
         return class_ref
 
     @classmethod
-    def split_class_field(cls,class_field):
-        class_field_list = class_field.split('/')     
+    def split_class_field(cls, class_field):
+        class_field_list = class_field.split("/")
         display_name = class_field_list[0]
-        field = class_field_list[1] 
-        return (display_name,field)
+        field = class_field_list[1]
+        return (display_name, field)
+
 
 class KeySearch(Search):
     search_table = []
 
 
-class SystemSearch(Search): 
+class SystemSearch(Search):
     search_table = []
-    def __init__(self,systems=None):
+
+    def __init__(self, systems=None):
         if systems:
             self.queri = systems.distinct()
         else:
             self.queri = session.query(model.System).distinct()
-       
-  
-    def __getitem__(self,key):
+
+    def __getitem__(self, key):
         pass
- 
-    def append_results(self,cls_ref,value,column,operation,**kw):
-        """ 
+
+    def append_results(self, cls_ref, value, column, operation, **kw):
+        """
         append_results() will take a value, column and operation from the search field,
         as well as the class of which the search pertains to, and will append the join
-        and the filter needed to return the correct results.   
-        """     
-        #First let's see if we have a column X operation specific filter
-        #We will only need to use these filter by table column if the ones from Modeller are 
-        #inadequate. 
-        #If we are looking at the System class and column 'arch' with the 'is not' operation, it will try and get
+        and the filter needed to return the correct results.
+        """
+        # First let's see if we have a column X operation specific filter
+        # We will only need to use these filter by table column if the ones from Modeller are
+        # inadequate.
+        # If we are looking at the System class and column 'arch' with the 'is not' operation, it will try and get
         # System.arch_is_not_filter
         value = value.strip()
-        underscored_operation = re.sub(' ','_',operation)
-        col_op_filter = getattr(cls_ref,'%s_%s_filter' % (column.lower(),underscored_operation),None)
-         
-        #At this point we can also call a custom function before we try to append our results
-        
-        col_op_pre = getattr(cls_ref,'%s_%s_pre' % (column.lower(),underscored_operation),None) 
-                   
+        underscored_operation = re.sub(" ", "_", operation)
+        col_op_filter = getattr(
+            cls_ref, "%s_%s_filter" % (column.lower(), underscored_operation), None
+        )
+
+        # At this point we can also call a custom function before we try to append our results
+
+        col_op_pre = getattr(cls_ref, "%s_%s_pre" % (column.lower(), underscored_operation), None)
+
         if col_op_pre is not None:
-            results_from_pre = col_op_pre(value,col=column,op = operation, **kw)
+            results_from_pre = col_op_pre(value, col=column, op=operation, **kw)
         else:
             results_from_pre = None
         mycolumn = cls_ref.create_column(column, results_from_pre)
@@ -663,19 +707,19 @@ class SystemSearch(Search):
         modeller = Modeller()
         if col_op_filter:
             filter_func = col_op_filter
-            filter_final = lambda: filter_func(mycolumn.column,value)
-            #If you want to pass custom args to your custom filter, here is where you do it
-            if kw.get('keyvalue'):
-                filter_final = lambda: filter_func(mycolumn, value, key_name = kw['keyvalue'])
+            filter_final = lambda: filter_func(mycolumn.column, value)
+            # If you want to pass custom args to your custom filter, here is where you do it
+            if kw.get("keyvalue"):
+                filter_final = lambda: filter_func(mycolumn, value, key_name=kw["keyvalue"])
         else:
-            #using just the regular filter operations from Modeller
+            # using just the regular filter operations from Modeller
             try:
                 col_type = mycolumn.type
             except AttributeError as error:
-                log.error('Error accessing attribute type within append_results: %s' % (error))
+                log.error("Error accessing attribute type within append_results: %s" % (error))
             modeller = Modeller()
-            filter_func = modeller.return_function(col_type,operation,loose_match=True)
-            filter_final = lambda: filter_func(mycolumn.column,value)
+            filter_func = modeller.return_function(col_type, operation, loose_match=True)
+            filter_final = lambda: filter_func(mycolumn.column, value)
         self.queri = self.queri.filter(filter_final())
 
     def _get_mapped_objects(self, tables):
@@ -685,10 +729,9 @@ class SystemSearch(Search):
                 am_mapped_object = issubclass(table, model.MappedObject)
                 if am_mapped_object:
                     mapped_objects.append(table)
-            except TypeError: #We are possible a relation, which is an object
+            except TypeError:  # We are possible a relation, which is an object
                 pass
         return mapped_objects
-
 
     def __do_join(self, cls_ref, mycolumn):
         if mycolumn.relations:
@@ -700,7 +743,7 @@ class SystemSearch(Search):
             # populated until the sqla model initialisation code
             if callable(mycolumn.relations):
                 mycolumn.relations = mycolumn.relations()
-            onclause = getattr(mycolumn, 'onclause', None)
+            onclause = getattr(mycolumn, "onclause", None)
             if onclause is not None and callable(mycolumn.onclause):
                 mycolumn.onclause = mycolumn.onclause()
             if isinstance(mycolumn, AliasedColumn):
@@ -715,7 +758,7 @@ class SystemSearch(Search):
                 else:
                     aliased_table_target = aliased_table[0]
                 mycolumn.column = getattr(aliased_table_target, mycolumn.column_name)
-                relations = set(tables_to_alias) ^ set(relations) # Get the difference
+                relations = set(tables_to_alias) ^ set(relations)  # Get the difference
                 # Recombine what was aliased and not
                 if relations:
                     relations = list(relations) + aliased_table
@@ -726,12 +769,11 @@ class SystemSearch(Search):
                 pass
             self.queri = mycolumn.column_join(self.queri)
 
-    def return_results(self): 
-        return self.queri        
+    def return_results(self):
+        return self.queri
 
 
 class SystemObject:
-
     # Defined on subclasses
     searchable_columns = {}
 
@@ -744,70 +786,97 @@ class SystemObject:
             column = copy(column)
         return column
 
-class System(SystemObject): 
+
+class System(SystemObject):
     search = SystemSearch
     search_table = []
-    searchable_columns = {'Vendor'    : MyColumn(column=model.System.vendor,col_type='string'),
-                          'Name'      : MyColumn(column=model.System.fqdn,col_type='string'),
-                          'Lender'    : MyColumn(column=model.System.lender,col_type='string'),
-                          'Location'  : MyColumn(column=model.System.location, col_type='string'),
-                          'Added'     : MyColumn(column=model.System.date_added, col_type='date'),
-                          'LastInventoried': MyColumn(column=model.System.date_lastcheckin,
-                                             col_type='date'),
-                          'Model'     : MyColumn(column=model.System.model,col_type='string'),
-                          'SerialNumber': MyColumn(column=model.System.serial, col_type='string'),
-                          'Memory'    : MyColumn(column=model.System.memory,col_type='numeric'),
-                          'Hypervisor': MyColumn(column=model.Hypervisor.hypervisor, col_type='string', relations='hypervisor'),
-                          'NumaNodes' : MyColumn(column=model.Numa.nodes, col_type='numeric', relations='numa'),
-                          'Notes'     : AliasedColumn(column_name='text',
-                                            col_type='string', relations=[model.Note],
-                                            onclause=model.System.notes),
-                          'User'      : AliasedColumn(column_name='user_name',
-                                            relations=[model.User],
-                                            col_type='string',
-                                            onclause=model.System.user),
-                          'Owner'     : AliasedColumn(column_name='user_name',
-                                            col_type='string', relations=[model.User],
-                                            onclause=model.System.owner),
-                          'Status'    : MyColumn(column=model.System.status, col_type='string'),
-                          'Arch'      : MyColumn(column=model.Arch.arch,
-                                            col_type='string',
-                                            relations=[model.System.arch],
-                                            eagerload=False,),
-                          'Type'      : MyColumn(column=model.System.type, col_type='string'),
-                          'Reserved'  : MyColumn(column=model.Reservation.start_time, col_type='date', relations='open_reservation'),
-                          'PowerType' : MyColumn(column=model.PowerType.name, col_type='string',
-                                            relations=[model.System.power, model.Power.power_type]),
-                          'LoanedTo'  : AliasedColumn(column_name='user_name',
-                                            col_type='string',
-                                            onclause=model.System.loaned,
-                                            relations=[model.User]),
-                          'LoanComment': MyColumn(
-                                            column=model.System.loan_comment,
-                                            col_type='string'),
-                          'Group'       : AliasedColumn(col_type='string',
-                                                        column_name='name',
-                                                        eagerload=False,
-                                                        onclause=model.System.pools,
-                                                        relations=[model.SystemPool],
-                                                        hidden=True),
-                          'Pools'       : AliasedColumn(col_type='string',
-                                                        column_name='name',
-                                                        eagerload=False,
-                                                        onclause=model.System.pools,
-                                                        relations=[model.SystemPool]),
-                          'LabController' : AliasedColumn(column_name='fqdn',
-                                            col_type='string', relations=[model.LabController],
-                                            onclause=model.System.lab_controller),
-                         }
+    searchable_columns = {
+        "Vendor": MyColumn(column=model.System.vendor, col_type="string"),
+        "Name": MyColumn(column=model.System.fqdn, col_type="string"),
+        "Lender": MyColumn(column=model.System.lender, col_type="string"),
+        "Location": MyColumn(column=model.System.location, col_type="string"),
+        "Added": MyColumn(column=model.System.date_added, col_type="date"),
+        "LastInventoried": MyColumn(column=model.System.date_lastcheckin, col_type="date"),
+        "Model": MyColumn(column=model.System.model, col_type="string"),
+        "SerialNumber": MyColumn(column=model.System.serial, col_type="string"),
+        "Memory": MyColumn(column=model.System.memory, col_type="numeric"),
+        "Hypervisor": MyColumn(
+            column=model.Hypervisor.hypervisor, col_type="string", relations="hypervisor"
+        ),
+        "NumaNodes": MyColumn(column=model.Numa.nodes, col_type="numeric", relations="numa"),
+        "Notes": AliasedColumn(
+            column_name="text",
+            col_type="string",
+            relations=[model.Note],
+            onclause=model.System.notes,
+        ),
+        "User": AliasedColumn(
+            column_name="user_name",
+            relations=[model.User],
+            col_type="string",
+            onclause=model.System.user,
+        ),
+        "Owner": AliasedColumn(
+            column_name="user_name",
+            col_type="string",
+            relations=[model.User],
+            onclause=model.System.owner,
+        ),
+        "Status": MyColumn(column=model.System.status, col_type="string"),
+        "Arch": MyColumn(
+            column=model.Arch.arch,
+            col_type="string",
+            relations=[model.System.arch],
+            eagerload=False,
+        ),
+        "Type": MyColumn(column=model.System.type, col_type="string"),
+        "Reserved": MyColumn(
+            column=model.Reservation.start_time, col_type="date", relations="open_reservation"
+        ),
+        "PowerType": MyColumn(
+            column=model.PowerType.name,
+            col_type="string",
+            relations=[model.System.power, model.Power.power_type],
+        ),
+        "LoanedTo": AliasedColumn(
+            column_name="user_name",
+            col_type="string",
+            onclause=model.System.loaned,
+            relations=[model.User],
+        ),
+        "LoanComment": MyColumn(column=model.System.loan_comment, col_type="string"),
+        "Group": AliasedColumn(
+            col_type="string",
+            column_name="name",
+            eagerload=False,
+            onclause=model.System.pools,
+            relations=[model.SystemPool],
+            hidden=True,
+        ),
+        "Pools": AliasedColumn(
+            col_type="string",
+            column_name="name",
+            eagerload=False,
+            onclause=model.System.pools,
+            relations=[model.SystemPool],
+        ),
+        "LabController": AliasedColumn(
+            column_name="fqdn",
+            col_type="string",
+            relations=[model.LabController],
+            onclause=model.System.lab_controller,
+        ),
+    }
+
     @classmethod
     def filter_by_exact_date_for_datetime(cls, col, date_string):
         """Filters using a given date on datetime columns"""
         if not date_string:
             return col == None
         else:
-            date = datetime.datetime.strptime(date_string, '%Y-%m-%d')
+            date = datetime.datetime.strptime(date_string, "%Y-%m-%d")
             return and_(col >= date, col < date + datetime.timedelta(days=1))
+
     added_is_filter = filter_by_exact_date_for_datetime
     reserved_is_filter = filter_by_exact_date_for_datetime
     lastinventoried_is_filter = filter_by_exact_date_for_datetime
@@ -817,8 +886,9 @@ class System(SystemObject):
         if not date_string:
             return col == None
         else:
-            date = datetime.datetime.strptime(date_string, '%Y-%m-%d')
+            date = datetime.datetime.strptime(date_string, "%Y-%m-%d")
             return col >= date + datetime.timedelta(days=1)
+
     added_after_filter = filter_by_future_date_for_datetime
     reserved_after_filter = filter_by_future_date_for_datetime
     lastinventoried_after_filter = filter_by_future_date_for_datetime
@@ -828,25 +898,26 @@ class System(SystemObject):
         if not date_string:
             return col == None
         else:
-            date = datetime.datetime.strptime(date_string, '%Y-%m-%d')
+            date = datetime.datetime.strptime(date_string, "%Y-%m-%d")
             return col < date
+
     added_before_filter = filter_by_past_date_for_datetime
     reserved_before_filter = filter_by_past_date_for_datetime
     lastinventoried_before_filter = filter_by_past_date_for_datetime
 
     @classmethod
-    def arch_is_not_filter(cls,col,val):
+    def arch_is_not_filter(cls, col, val):
         """
         arch_is_not_filter is a function dynamically called from append_results.
         It serves to provide a table column operation specific method of filtering results of System/Arch
-        """       
-        if not val: 
-           return or_(col != None, col != val) 
+        """
+        if not val:
+            return or_(col != None, col != val)
         else:
-            #If anyone knows of a better way to do this, by all means...
+            # If anyone knows of a better way to do this, by all means...
             query = model.System.query.filter(model.System.arch.any(model.Arch.arch == val))
-          
-        ids = [r.id for r in query]  
+
+        ids = [r.id for r in query]
         return not_(model.System.id.in_(ids))
 
     @classmethod
@@ -860,22 +931,23 @@ class System(SystemObject):
         query = model.System.query.filter(model.System.notes.any(model.Note.text.ilike(val)))
         return model.System.id.in_([x.id for x in query])
 
+
 class Key(SystemObject):
-    searchable_columns = {'Value': None}
+    searchable_columns = {"Value": None}
     search = KeySearch
 
     @classmethod
     def create_column(cls, column, type):
-        if column == 'Value':
+        if column == "Value":
             return KeyCreator.create(type=type)
         else:
-            raise ValueError('%s is an unrecognised column', column)
+            raise ValueError("%s is an unrecognised column", column)
 
     @classmethod
-    def value_pre(cls,value,**kw): 
-        if not kw.get('keyvalue'):
-            raise Exception('value_pre needs a keyvalue. keyvalue not found')
-        result = model.Key.by_name(kw['keyvalue']) 
+    def value_pre(cls, value, **kw):
+        if not kw.get("keyvalue"):
+            raise Exception("value_pre needs a keyvalue. keyvalue not found")
+        result = model.Key.by_name(kw["keyvalue"])
         int_table = result.numeric
         key_id = result.id
         if int_table == 1:
@@ -883,27 +955,27 @@ class Key(SystemObject):
         elif int_table == 0:
             return KeyCreator.STRING
         else:
-            log.error('Unexpected result %s from value_pre in class %s' % (int_table,cls.__name__))
+            log.error("Unexpected result %s from value_pre in class %s" % (int_table, cls.__name__))
 
     @classmethod
-    def value_is_pre(cls,value,**kw): 
-       return cls.value_pre(value,**kw)
+    def value_is_pre(cls, value, **kw):
+        return cls.value_pre(value, **kw)
 
     @classmethod
-    def value_is_not_pre(cls,value,**kw):
-        return cls.value_pre(value,**kw)
- 
-    @classmethod
-    def value_less_than_pre(cls,value,**kw):
-        return cls.value_pre(value,**kw)
+    def value_is_not_pre(cls, value, **kw):
+        return cls.value_pre(value, **kw)
 
     @classmethod
-    def value_greater_than_pre(cls,value,**kw):
-        return cls.value_pre(value,**kw)
-    
+    def value_less_than_pre(cls, value, **kw):
+        return cls.value_pre(value, **kw)
+
     @classmethod
-    def value_contains_pre(cls,value,**kw):
-        return cls.value_pre(value,**kw)
+    def value_greater_than_pre(cls, value, **kw):
+        return cls.value_pre(value, **kw)
+
+    @classmethod
+    def value_contains_pre(cls, value, **kw):
+        return cls.value_pre(value, **kw)
 
     @classmethod
     def value_less_than_filter(cls, col, val, key_name):
@@ -913,7 +985,7 @@ class Key(SystemObject):
         return and_(col.column < val, col.parent_entity.key_id == key_id)
 
     @classmethod
-    def value_greater_than_filter(cls,col,val,key_name):
+    def value_greater_than_filter(cls, col, val, key_name):
         result = model.Key.by_name(key_name)
         int_table = result.numeric
         key_id = result.id
@@ -921,127 +993,137 @@ class Key(SystemObject):
 
     @classmethod
     def value_contains_filter(cls, col, val, key_name):
-        result = model.Key.by_name(key_name) 
+        result = model.Key.by_name(key_name)
         key_id = result.id
-        return and_(col.column.like('%%%s%%' % val), col.parent_entity.key_id == key_id)
-        
+        return and_(col.column.like("%%%s%%" % val), col.parent_entity.key_id == key_id)
+
     @classmethod
-    def value_is_filter(cls,col,val,key_name):
+    def value_is_filter(cls, col, val, key_name):
         result = model.Key.by_name(key_name)
         int_table = result.numeric
         key_id = result.id
         column_parent = col.parent_entity
         if not val:
-            return and_(or_(col.column == val, col.column == None),
-                or_(column_parent.key_id == key_id,
-                column_parent.key_id == None))
+            return and_(
+                or_(col.column == val, col.column == None),
+                or_(column_parent.key_id == key_id, column_parent.key_id == None),
+            )
         else:
             return and_(col.column == val, column_parent.key_id == key_id)
 
     @classmethod
-    def value_is_not_filter(cls,col,val,key_name):
+    def value_is_not_filter(cls, col, val, key_name):
         result = model.Key.by_name(key_name)
         int_table = result.numeric
         key_id = result.id
         column_parent = col.parent_entity
         if int_table == 1:
             if not val:
-                return and_(or_(col.column != val, col.column == None),
-                    or_(column_parent.key_id == key_id, column_parent.key_id == None))
+                return and_(
+                    or_(col.column != val, col.column == None),
+                    or_(column_parent.key_id == key_id, column_parent.key_id == None),
+                )
             else:
-                return not_(model.System.key_values_int.any(
-                    and_(model.Key_Value_Int.key_value==val,
-                    model.Key_Value_Int.key_id==key_id)))
+                return not_(
+                    model.System.key_values_int.any(
+                        and_(
+                            model.Key_Value_Int.key_value == val,
+                            model.Key_Value_Int.key_id == key_id,
+                        )
+                    )
+                )
         elif int_table == 0:
             if not val:
-                return and_(or_(col.column != val, column_parent.key_value == None),
-                    or_(column_parent.key_id == key_id,
-                    column_parent.key_id == None))
+                return and_(
+                    or_(col.column != val, column_parent.key_value == None),
+                    or_(column_parent.key_id == key_id, column_parent.key_id == None),
+                )
             else:
-                return not_(model.System.key_values_string.any(
-                    and_(model.Key_Value_String.key_value==val,
-                    model.Key_Value_String.key_id==key_id)))
+                return not_(
+                    model.System.key_values_string.any(
+                        and_(
+                            model.Key_Value_String.key_value == val,
+                            model.Key_Value_String.key_id == key_id,
+                        )
+                    )
+                )
 
 
-class Cpu(SystemObject):      
-    display_name = 'CPU'   
+class Cpu(SystemObject):
+    display_name = "CPU"
     searchable_columns = {
-                          'Vendor'      : CpuColumn(col_type='string',
-                                              column = model.Cpu.vendor),
-                          'Processors'  : CpuColumn(col_type='numeric',
-                                              column = model.Cpu.processors),
-                          'Hyper'       : CpuColumn(col_type='boolean',
-                                              column = model.Cpu.hyper),
-                          'Cores'       : CpuColumn(col_type='numeric',
-                                              column = model.Cpu.cores),
-                          'Sockets'     : CpuColumn(col_type='numeric',
-                                              column = model.Cpu.sockets),
-                          'Model'       : CpuColumn(col_type='numeric',
-                                              column = model.Cpu.model),
-                          'ModelName'   : CpuColumn(col_type='string',
-                                              column = model.Cpu.model_name),
-                          'Family'      : CpuColumn(col_type='numeric',
-                                              column = model.Cpu.family),
-                          'Stepping'    : CpuColumn(col_type='numeric',
-                                              column = model.Cpu.stepping),
-                          'Speed'       : CpuColumn(col_type='numeric',
-                                              column = model.Cpu.speed),
-                          'Flags'       : AliasedColumn(col_type='string',
-                                              eagerload=False,
-                                              target_table=[model.CpuFlag],
-                                              column_name = 'flag',
-                                              relations= lambda: [model.System.cpu, model.CpuFlag])
-                         }
+        "Vendor": CpuColumn(col_type="string", column=model.Cpu.vendor),
+        "Processors": CpuColumn(col_type="numeric", column=model.Cpu.processors),
+        "Hyper": CpuColumn(col_type="boolean", column=model.Cpu.hyper),
+        "Cores": CpuColumn(col_type="numeric", column=model.Cpu.cores),
+        "Sockets": CpuColumn(col_type="numeric", column=model.Cpu.sockets),
+        "Model": CpuColumn(col_type="numeric", column=model.Cpu.model),
+        "ModelName": CpuColumn(col_type="string", column=model.Cpu.model_name),
+        "Family": CpuColumn(col_type="numeric", column=model.Cpu.family),
+        "Stepping": CpuColumn(col_type="numeric", column=model.Cpu.stepping),
+        "Speed": CpuColumn(col_type="numeric", column=model.Cpu.speed),
+        "Flags": AliasedColumn(
+            col_type="string",
+            eagerload=False,
+            target_table=[model.CpuFlag],
+            column_name="flag",
+            relations=lambda: [model.System.cpu, model.CpuFlag],
+        ),
+    }
 
     @classmethod
-    def flags_is_not_filter(cls,col,val,**kw):
+    def flags_is_not_filter(cls, col, val, **kw):
         """
         flags_is_not_filter is a function dynamically called from append_results.
         It serves to provide a table column operation specific method of filtering results of CPU/Flags
-        """       
+        """
         if not val:
             return col != val
         else:
             query = model.Cpu.query.filter(model.Cpu.flags.any(model.CpuFlag.flag == val))
             ids = [r.id for r in query]
             return or_(not_(model.Cpu.id.in_(ids)), col == None)
-         
+
+
 class Device(SystemObject):
-    display_name = 'Devices'
-    searchable_columns = {'Description' : DeviceColumn(col_type='string', column=model.Device.description),
-                          'Vendor_id' : DeviceColumn(col_type='string', column=model.Device.vendor_id),
-                          'Device_id' : DeviceColumn(col_type='string', column=model.Device.device_id),
-                          'Driver' : DeviceColumn(col_type='string', column=model.Device.driver),
-                          'Subsys_device_id' : DeviceColumn(col_type='string', column=model.Device.subsys_device_id),
-                          'Subsys_vendor_id' : DeviceColumn(col_type='string', column=model.Device.subsys_vendor_id),}
-      
+    display_name = "Devices"
+    searchable_columns = {
+        "Description": DeviceColumn(col_type="string", column=model.Device.description),
+        "Vendor_id": DeviceColumn(col_type="string", column=model.Device.vendor_id),
+        "Device_id": DeviceColumn(col_type="string", column=model.Device.device_id),
+        "Driver": DeviceColumn(col_type="string", column=model.Device.driver),
+        "Subsys_device_id": DeviceColumn(col_type="string", column=model.Device.subsys_device_id),
+        "Subsys_vendor_id": DeviceColumn(col_type="string", column=model.Device.subsys_vendor_id),
+    }
+
     @classmethod
-    def driver_is_not_filter(cls,col,val):
+    def driver_is_not_filter(cls, col, val):
         if not val:
             return or_(col != None, col != val)
         else:
             query = model.System.query.filter(model.System.devices.any(model.Device.driver == val))
-    
-        ids = [r.id for r in query]  
+
+        ids = [r.id for r in query]
         return not_(model.System.id.in_(ids))
 
+
 class Disk(SystemObject):
-    display_name = 'Disk'
+    display_name = "Disk"
     searchable_columns = {
-        'Model': DiskColumn(col_type='string', column=model.Disk.model),
-        'Size': DiskColumn(col_type='numeric', column=model.Disk.size),
-        'SectorSize': DiskColumn(col_type='numeric', column=model.Disk.sector_size),
-        'PhysicalSectorSize': DiskColumn(col_type='numeric',
-            column=model.Disk.phys_sector_size),
+        "Model": DiskColumn(col_type="string", column=model.Disk.model),
+        "Size": DiskColumn(col_type="numeric", column=model.Disk.size),
+        "SectorSize": DiskColumn(col_type="numeric", column=model.Disk.sector_size),
+        "PhysicalSectorSize": DiskColumn(col_type="numeric", column=model.Disk.phys_sector_size),
     }
 
-    # This is the special case for "is not" which is applied on 
+    # This is the special case for "is not" which is applied on
     # one-to-many related entities...
     @classmethod
     def _is_not_filter(cls, col, val):
         if not val:
             return or_(col != None, col != val)
         return not_(model.System.disks.any(col == val))
+
     model_is_not_filter = _is_not_filter
     size_is_not_filter = _is_not_filter
     sectorsize_is_not_filter = _is_not_filter

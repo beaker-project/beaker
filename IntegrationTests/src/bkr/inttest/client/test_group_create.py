@@ -15,163 +15,151 @@ from bkr.server.model import Group, GroupMembershipType, User
 
 
 class GroupCreateTest(ClientTestCase):
-
     def test_group_create(self):
-        group_name = data_setup.unique_name('group%s')
-        display_name = 'My Group'
-        out = run_client(['bkr', 'group-create',
-                          '--display-name', display_name,
-                          group_name])
-        self.assertTrue('Group created' in out, out)
+        group_name = data_setup.unique_name("group%s")
+        display_name = "My Group"
+        out = run_client(["bkr", "group-create", "--display-name", display_name, group_name])
+        self.assertTrue("Group created" in out, out)
         with session.begin():
             group = Group.by_name(group_name)
             self.assertEqual(group.display_name, display_name)
-            self.assertEqual(group.activity[-1].action, 'Added')
-            self.assertEqual(group.activity[-1].field_name, 'Owner')
+            self.assertEqual(group.activity[-1].action, "Added")
+            self.assertEqual(group.activity[-1].field_name, "Owner")
             self.assertEqual(group.activity[-1].new_value, data_setup.ADMIN_USER)
-            self.assertEqual(group.activity[-1].service, 'HTTP')
-            self.assertEqual(group.activity[-2].action, 'Added')
-            self.assertEqual(group.activity[-2].field_name, 'User')
+            self.assertEqual(group.activity[-1].service, "HTTP")
+            self.assertEqual(group.activity[-2].action, "Added")
+            self.assertEqual(group.activity[-2].field_name, "User")
             self.assertEqual(group.activity[-2].new_value, data_setup.ADMIN_USER)
-            self.assertEqual(group.activity[-2].service, 'HTTP')
-            self.assertEqual(group.activity[-3].action, 'Created')
-            self.assertEqual(group.activity[-3].service, 'HTTP')
+            self.assertEqual(group.activity[-2].service, "HTTP")
+            self.assertEqual(group.activity[-3].action, "Created")
+            self.assertEqual(group.activity[-3].service, "HTTP")
 
-        group_name = data_setup.unique_name('group%s')
-        out = run_client(['bkr', 'group-create',
-                          group_name])
-        self.assertTrue('Group created' in out, out)
+        group_name = data_setup.unique_name("group%s")
+        out = run_client(["bkr", "group-create", group_name])
+        self.assertTrue("Group created" in out, out)
 
         with session.begin():
             group = Group.by_name(group_name)
             self.assertEqual(group.group_name, group_name)
             self.assertEqual(group.display_name, group_name)
 
-        group_name = data_setup.unique_name('group%s')
+        group_name = data_setup.unique_name("group%s")
 
         try:
-            _ = run_client(['bkr', 'group-create',
-                            group_name, group_name])
-            self.fail('Must fail or die')
+            _ = run_client(["bkr", "group-create", group_name, group_name])
+            self.fail("Must fail or die")
         except ClientError as e:
-            self.assertTrue('Exactly one group name must be specified' in
-                         e.stderr_output, e.stderr_output)
+            self.assertTrue(
+                "Exactly one group name must be specified" in e.stderr_output, e.stderr_output
+            )
         try:
-            _ = run_client(['bkr', 'group-create',
-                            'areallylonggroupname' * 20])
-            self.fail('Must fail or die')
+            _ = run_client(["bkr", "group-create", "areallylonggroupname" * 20])
+            self.fail("Must fail or die")
+        except ClientError as e:
+            self.assertIn("Group name must be not more than 255 characters long", e.stderr_output)
+        try:
+            _ = run_client(
+                [
+                    "bkr",
+                    "group-create",
+                    "--display-name",
+                    "A really long group display name" * 20,
+                    "agroup",
+                ]
+            )
+            self.fail("Must fail or die")
         except ClientError as e:
             self.assertIn(
-                'Group name must be not more than 255 characters long',
-                e.stderr_output)
-        try:
-            _ = run_client(['bkr', 'group-create',
-                            '--display-name',
-                            'A really long group display name' * 20,
-                            'agroup'])
-            self.fail('Must fail or die')
-        except ClientError as e:
-            self.assertIn(
-                'Group display name must be not more than 255 characters long',
-                e.stderr_output)
+                "Group display name must be not more than 255 characters long", e.stderr_output
+            )
 
     def test_ldap_group(self):
         if not config.get("identity.ldap.enabled", False):
-            raise SkipTest('Server is not configured for LDAP')
+            raise SkipTest("Server is not configured for LDAP")
 
-        group_name = 'wyfp'
-        display_name = 'My LDAP Group'
-        _ = run_client(['bkr', 'group-create', '--ldap',
-                        '--display-name', display_name,
-                        group_name])
+        group_name = "wyfp"
+        display_name = "My LDAP Group"
+        _ = run_client(
+            ["bkr", "group-create", "--ldap", "--display-name", display_name, group_name]
+        )
 
         group = Group.by_name(group_name)
         self.assertEqual(group.membership_type, GroupMembershipType.ldap)
-        self.assertEqual(group.users, [User.by_user_name('asaha')])
+        self.assertEqual(group.users, [User.by_user_name("asaha")])
 
         with session.begin():
-            rand_user = data_setup.create_user(password='asdf')
+            rand_user = data_setup.create_user(password="asdf")
 
-        rand_client_config = create_client_config(username=rand_user.user_name,
-                                                  password='asdf')
+        rand_client_config = create_client_config(username=rand_user.user_name, password="asdf")
 
-        group_name = 'alp'
-        display_name = 'ALP'
+        group_name = "alp"
+        display_name = "ALP"
         try:
-            _ = run_client(['bkr', 'group-create', '--ldap',
-                            '--display-name', display_name,
-                            group_name],
-                           config=rand_client_config)
-            self.fail('Must fail or die')
+            _ = run_client(
+                ["bkr", "group-create", "--ldap", "--display-name", display_name, group_name],
+                config=rand_client_config,
+            )
+            self.fail("Must fail or die")
         except ClientError as e:
-            self.assertTrue('Only admins can create LDAP groups' in
-                         e.stderr_output)
+            self.assertTrue("Only admins can create LDAP groups" in e.stderr_output)
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1043772
     def test_server_with_ldap_disabled_throws_appropriate_error(self):
         if config.get("identity.ldap.enabled", False):
-            raise SkipTest('Server is configured for LDAP')
+            raise SkipTest("Server is configured for LDAP")
         try:
-            group_name = data_setup.unique_name('group%s')
-            run_client(['bkr', 'group-create', '--ldap',
-                        '--display-name', 'Test Display Name',
-                        group_name])
-            self.fail('Must fail or die')
+            group_name = data_setup.unique_name("group%s")
+            run_client(
+                ["bkr", "group-create", "--ldap", "--display-name", "Test Display Name", group_name]
+            )
+            self.fail("Must fail or die")
         except ClientError as e:
-            self.assertIn('LDAP is not enabled', e.stderr_output)
+            self.assertIn("LDAP is not enabled", e.stderr_output)
 
     def test_group_passwords(self):
-        group_name = data_setup.unique_name('group%s')
+        group_name = data_setup.unique_name("group%s")
 
         try:
-            _ = run_client(['bkr', 'group-create',
-                            '--root-password', 'fa1l',
-                            group_name])
-            self.fail('Expected to fail due to short password')
+            _ = run_client(["bkr", "group-create", "--root-password", "fa1l", group_name])
+            self.fail("Expected to fail due to short password")
         except ClientError as e:
             # Number of req chars was changed in RPM, however RHEL is using older one
             # RHEL requires 7, Fedora requires 8 at this moment
             self.assertTrue(
-                re.search('The group root password is shorter than . characters', str(e)))
+                re.search("The group root password is shorter than . characters", str(e))
+            )
 
         try:
-            _ = run_client(['bkr', 'group-create',
-                            '--root-password', 'melanoma',
-                            group_name])
+            _ = run_client(["bkr", "group-create", "--root-password", "melanoma", group_name])
 
-            self.fail('Expected to fail due to dictionary words')
+            self.fail("Expected to fail due to dictionary words")
         except ClientError as e:
-            self.assertTrue('The group root password fails the dictionary check' in
-                            e.stderr_output, e.stderr_output)
-        out = run_client(['bkr', 'group-create',
-                          '--root-password', 'Borrow or rob?',
-                          group_name])
-        self.assertTrue('Group created' in out)
+            self.assertTrue(
+                "The group root password fails the dictionary check" in e.stderr_output,
+                e.stderr_output,
+            )
+        out = run_client(["bkr", "group-create", "--root-password", "Borrow or rob?", group_name])
+        self.assertTrue("Group created" in out)
 
     def test_group_duplicate(self):
-        group_name = data_setup.unique_name('group%s')
-        display_name = 'My Group'
-        out = run_client(['bkr', 'group-create',
-                          '--display-name', display_name,
-                          group_name])
+        group_name = data_setup.unique_name("group%s")
+        display_name = "My Group"
+        out = run_client(["bkr", "group-create", "--display-name", display_name, group_name])
 
-        self.assertTrue('Group created' in out, out)
+        self.assertTrue("Group created" in out, out)
 
         try:
-            _ = run_client(['bkr', 'group-create', group_name])
-            self.fail('Must fail or die')
+            _ = run_client(["bkr", "group-create", group_name])
+            self.fail("Must fail or die")
         except ClientError as e:
-            self.assertTrue('Group already exists' in e.stderr_output,
-                         e.stderr_output)
+            self.assertTrue("Group already exists" in e.stderr_output, e.stderr_output)
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=960359
     def test_group_description(self):
-        group_name = data_setup.unique_name('group%s')
-        description = 'This is a boring group'
-        out = run_client(['bkr', 'group-create',
-                          '--description', description,
-                          group_name])
-        self.assertTrue('Group created' in out, out)
+        group_name = data_setup.unique_name("group%s")
+        description = "This is a boring group"
+        out = run_client(["bkr", "group-create", "--description", description, group_name])
+        self.assertTrue("Group created" in out, out)
         with session.begin():
             group = Group.by_name(group_name)
             self.assertEqual(group.description, description)

@@ -16,16 +16,16 @@ _MAX_WHITEBOARDS = 50
 
 def _get_job_ids_param():
     try:
-        return [int(job_id) for job_id in request.args.getlist('job_id')]
+        return [int(job_id) for job_id in request.args.getlist("job_id")]
     except ValueError:
-        raise BadRequest400('job_id must be an integer')
+        raise BadRequest400("job_id must be an integer")
 
 
 def _get_waived_param():
-    waived = request.args.get('waived')
-    if waived not in (None, 'true', 'false'):
-        raise BadRequest400('waived must be true or false')
-    return None if waived is None else waived == 'true'
+    waived = request.args.get("waived")
+    if waived not in (None, "true", "false"):
+        raise BadRequest400("waived must be true or false")
+    return None if waived is None else waived == "true"
 
 
 def _count_results(job_ids, waived):
@@ -51,14 +51,14 @@ def _count_results(job_ids, waived):
         key = (task, arch_id, whiteboard)
         if key not in entries:
             entries[key] = {
-                'task': task,
-                'arch': arch,
-                'arch_id': arch_id,
-                'whiteboard': whiteboard,
-                'results': {},
+                "task": task,
+                "arch": arch,
+                "arch_id": arch_id,
+                "whiteboard": whiteboard,
+                "results": {},
             }
             ordered.append(entries[key])
-        entries[key]['results'][result.value] = count
+        entries[key]["results"][result.value] = count
     return ordered
 
 
@@ -71,34 +71,37 @@ def list_job_whiteboards(q=None):
         .order_by(func.max(Job.id).desc())
     )
     if q:
-        query = query.filter(Job.whiteboard.like('%%%s%%' % q))
-    return {'entries': [{'whiteboard': whiteboard}
-                        for whiteboard, in query.limit(_MAX_WHITEBOARDS)]}
+        query = query.filter(Job.whiteboard.like("%%%s%%" % q))
+    return {
+        "entries": [{"whiteboard": whiteboard} for (whiteboard,) in query.limit(_MAX_WHITEBOARDS)]
+    }
 
 
-@app.route('/job-whiteboards', methods=['GET'])
+@app.route("/job-whiteboards", methods=["GET"])
 def get_job_whiteboards():
-    return jsonify(list_job_whiteboards(request.args.get('q')))
+    return jsonify(list_job_whiteboards(request.args.get("q")))
 
 
-@app.route('/job-matrix', methods=['GET'])
+@app.route("/job-matrix", methods=["GET"])
 def get_job_matrix():
     job_ids = _get_job_ids_param()
-    whiteboards = request.args.getlist('whiteboard')
+    whiteboards = request.args.getlist("whiteboard")
     waived = _get_waived_param()
     if bool(job_ids) == bool(whiteboards):
-        raise BadRequest400('Either job_id or whiteboard is required')
+        raise BadRequest400("Either job_id or whiteboard is required")
     query = session.query(Job.id).filter(not_(Job.is_deleted)).order_by(Job.id.desc())
     if whiteboards:
         query = query.filter(Job.whiteboard.in_(whiteboards))
         job_count = query.order_by(None).count()
         query = query.limit(Job.max_by_whiteboard)
-        job_ids = [job_id for job_id, in query]
+        job_ids = [job_id for (job_id,) in query]
     else:
-        job_ids = [job_id for job_id, in query.filter(Job.id.in_(job_ids))]
+        job_ids = [job_id for (job_id,) in query.filter(Job.id.in_(job_ids))]
         job_count = len(job_ids)
-    return jsonify({
-        'job_ids': sorted(job_ids),
-        'job_count': job_count,
-        'entries': _count_results(job_ids, waived),
-    })
+    return jsonify(
+        {
+            "job_ids": sorted(job_ids),
+            "job_count": job_count,
+            "entries": _count_results(job_ids, waived),
+        }
+    )

@@ -1,4 +1,3 @@
-
 # This program is free software; you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation; either version 2 of the License, or
@@ -22,26 +21,44 @@ from bkr.common.bexceptions import BeakerException, BX
 from bkr.server.util import parse_untrusted_xml
 from bkr.server.job_utilities import Utility
 from bkr.server.rpc import expose, register
-from bkr.server.model import (Job, RecipeSet, RetentionTag, TaskBase,
-                              TaskPriority, User, Group, MachineRecipe,
-                              DistroTree, TaskPackage, RecipeRepo,
-                              RecipeKSAppend, Task, Product, GuestRecipe,
-                              RecipeTask, RecipeTaskParam, Arch,
-                              RecipeReservationRequest, System,
-                              TaskStatus, RecipeReservationCondition,
-                              Installation)
+from bkr.server.model import (
+    Job,
+    RecipeSet,
+    RetentionTag,
+    TaskBase,
+    TaskPriority,
+    User,
+    Group,
+    MachineRecipe,
+    DistroTree,
+    TaskPackage,
+    RecipeRepo,
+    RecipeKSAppend,
+    Task,
+    Product,
+    GuestRecipe,
+    RecipeTask,
+    RecipeTaskParam,
+    Arch,
+    RecipeReservationRequest,
+    System,
+    TaskStatus,
+    RecipeReservationCondition,
+    Installation,
+)
 
 
 log = logging.getLogger(__name__)
 
 
-@register('jobs')
+@register("jobs")
 class Jobs:
     # For XMLRPC methods in this class.
     exposed = True
 
-    job_schema_doc = lxml.etree.parse(pkg_resources.resource_stream(
-            'bkr.common', 'schema/beaker-job.rng'))
+    job_schema_doc = lxml.etree.parse(
+        pkg_resources.resource_stream("bkr.common", "schema/beaker-job.rng")
+    )
 
     @expose
     def list(self, tags, days_complete_for, family, product, **kw):
@@ -63,10 +80,12 @@ class Jobs:
             Use :meth:`jobs.filter` instead.
         """
 
-        jobs = {'tags':tags,
-                'daysComplete':days_complete_for,
-                'family':family,
-                'product':product}
+        jobs = {
+            "tags": tags,
+            "daysComplete": days_complete_for,
+            "family": family,
+            "product": product,
+        }
 
         return self.filter(jobs)
 
@@ -111,29 +130,29 @@ class Jobs:
         """
 
         # if  min/max/both IDs have been specified, filter it right here
-        minid = filters.get('minid', None)
-        maxid = filters.get('maxid', None)
+        minid = filters.get("minid", None)
+        maxid = filters.get("maxid", None)
         jobs = session.query(Job)
         if minid:
             jobs = jobs.filter(Job.id >= minid)
         if maxid:
             jobs = jobs.filter(Job.id <= maxid)
 
-        tags = filters.get('tags', None)
-        complete_days = filters.get('daysComplete', None)
-        family = filters.get('family', None)
-        product = filters.get('product', None)
-        owner = filters.get('owner', None)
-        group = filters.pop('group', None)
-        my_groups = filters.pop('my_groups', None)
-        whiteboard = filters.get('whiteboard', None)
-        mine = filters.get('mine', None)
-        limit = filters.get('limit', None)
-        is_finished = filters.get('is_finished', None)
+        tags = filters.get("tags", None)
+        complete_days = filters.get("daysComplete", None)
+        family = filters.get("family", None)
+        product = filters.get("product", None)
+        owner = filters.get("owner", None)
+        group = filters.pop("group", None)
+        my_groups = filters.pop("my_groups", None)
+        whiteboard = filters.get("whiteboard", None)
+        mine = filters.get("mine", None)
+        limit = filters.get("limit", None)
+        is_finished = filters.get("is_finished", None)
 
         # identity.not_anonymous() wrongly returns True for anonymous XML-RPC
         if (mine or my_groups) and not identity.current.user:
-            raise BX('You need to be authenticated to use the --mine or --my_groups filter.')
+            raise BX("You need to be authenticated to use the --mine or --my_groups filter.")
 
         if mine:
             if owner:
@@ -167,9 +186,9 @@ class Jobs:
             try:
                 jobs = Job.by_groups(group, jobs)
             except NoResultFound:
-                raise BX('No such group %r' % group)
+                raise BX("No such group %r" % group)
         if whiteboard:
-            jobs = jobs.filter(Job.whiteboard.like('%%%s%%' % whiteboard))
+            jobs = jobs.filter(Job.whiteboard.like("%%%s%%" % whiteboard))
         # is_finished is a tri-state value, True limit finished job, False limit unfinished job, None don't limit
         if is_finished:
             jobs = jobs.filter(and_(Job.is_finished(), not_(Job.is_dirty)))
@@ -183,12 +202,14 @@ class Jobs:
 
         jobs = jobs.values(Job.id)
 
-        return_value = ['J:%s' % j[0] for j in jobs]
+        return_value = ["J:%s" % j[0] for j in jobs]
         return return_value
 
     @expose
     @identity.require(identity.not_anonymous())
-    def delete_jobs(self, jobs=None, tag=None, complete_days=None, family=None, dryrun=False, product=None):
+    def delete_jobs(
+        self, jobs=None, tag=None, complete_days=None, family=None, dryrun=False, product=None
+    ):
         """
         delete_jobs will mark the job to be deleted
 
@@ -206,37 +227,40 @@ class Jobs:
         should do that via the *jobs* argument.
         """
         deleted_jobs = []
-        if jobs: #Turn them into job objects
-            if not isinstance(jobs,list):
+        if jobs:  # Turn them into job objects
+            if not isinstance(jobs, list):
                 jobs = [jobs]
             for j_id in jobs:
                 job = TaskBase.get_by_t_id(j_id)
-                if not isinstance(job,Job):
-                    raise BeakerException('Incorrect task type passed %s' % j_id )
+                if not isinstance(job, Job):
+                    raise BeakerException("Incorrect task type passed %s" % j_id)
                 if not job.can_delete(identity.current.user):
                     raise BeakerException("You don't have permission to delete job %s" % j_id)
                 if not job.is_finished():
-                    continue # skip it
+                    continue  # skip it
                 if job.is_deleted:
-                    continue # skip it
+                    continue  # skip it
                 job.deleted = datetime.datetime.utcnow()
                 deleted_jobs.append(job)
         else:
             # only allow people to delete their own jobs while using these kwargs
-            query = Job.find_jobs(tag=tag,
+            query = Job.find_jobs(
+                tag=tag,
                 complete_days=complete_days,
-                family=family, product=product,
-                owner=identity.current.user.user_name)
+                family=family,
+                product=product,
+                owner=identity.current.user.user_name,
+            )
             query = query.filter(Job.is_finished()).filter(not_(Job.is_deleted))
             for job in query:
                 job.deleted = datetime.datetime.utcnow()
                 deleted_jobs.append(job)
 
-        msg = 'Jobs deleted'
+        msg = "Jobs deleted"
         if dryrun:
             session.rollback()
-            msg = 'Dryrun only. %s' % (msg)
-        return '%s: %s' % (msg, [j.t_id for j in deleted_jobs])
+            msg = "Dryrun only. %s" % (msg)
+        return "%s: %s" % (msg, [j.t_id for j in deleted_jobs])
 
     # XMLRPC method
     @expose
@@ -252,10 +276,11 @@ class Jobs:
         :type ignore_missing_tasks: bool
         """
         if isinstance(jobxml, str):
-            jobxml = jobxml.encode('utf8')
+            jobxml = jobxml.encode("utf8")
         xmljob = parse_untrusted_xml(jobxml)
-        job = self.process_xmljob(xmljob, identity.current.user,
-                                  ignore_missing_tasks=ignore_missing_tasks)
+        job = self.process_xmljob(
+            xmljob, identity.current.user, ignore_missing_tasks=ignore_missing_tasks
+        )
         session.flush()  # so that we get an id
         return "J:%s" % job.id
 
@@ -270,44 +295,60 @@ class Jobs:
         clear the existing product.
         """
         job = TaskBase.get_by_t_id(job_t_id)
-        if job.can_change_product(identity.current.user) and \
-            job.can_change_retention_tag(identity.current.user):
+        if job.can_change_product(identity.current.user) and job.can_change_retention_tag(
+            identity.current.user
+        ):
             if retention_tag_name and product_name:
                 retention_tag = RetentionTag.by_name(retention_tag_name)
                 product = Product.by_name(product_name)
                 old_tag = job.retention_tag if job.retention_tag else None
-                result = Utility.update_retention_tag_and_product(job,
-                                                                  retention_tag, product)
-                job.record_activity(user=identity.current.user, service='XMLRPC',
-                                    field='Retention Tag', action='Changed',
-                                    old=old_tag.tag, new=retention_tag.tag)
-            elif retention_tag_name and product_name == '':
+                result = Utility.update_retention_tag_and_product(job, retention_tag, product)
+                job.record_activity(
+                    user=identity.current.user,
+                    service="XMLRPC",
+                    field="Retention Tag",
+                    action="Changed",
+                    old=old_tag.tag,
+                    new=retention_tag.tag,
+                )
+            elif retention_tag_name and product_name == "":
                 retention_tag = RetentionTag.by_name(retention_tag_name)
                 old_tag = job.retention_tag if job.retention_tag else None
-                result = Utility.update_retention_tag_and_product(job,
-                                                                  retention_tag, None)
-                job.record_activity(user=identity.current.user, service='XMLRPC',
-                                    field='Retention Tag', action='Changed',
-                                    old=old_tag.tag, new=retention_tag.tag)
+                result = Utility.update_retention_tag_and_product(job, retention_tag, None)
+                job.record_activity(
+                    user=identity.current.user,
+                    service="XMLRPC",
+                    field="Retention Tag",
+                    action="Changed",
+                    old=old_tag.tag,
+                    new=retention_tag.tag,
+                )
             elif retention_tag_name:
                 retention_tag = RetentionTag.by_name(retention_tag_name)
                 old_tag = job.retention_tag if job.retention_tag else None
                 result = Utility.update_retention_tag(job, retention_tag)
-                job.record_activity(user=identity.current.user, service='XMLRPC',
-                                    field='Retention Tag', action='Changed',
-                                    old=old_tag.tag, new=retention_tag.tag)
+                job.record_activity(
+                    user=identity.current.user,
+                    service="XMLRPC",
+                    field="Retention Tag",
+                    action="Changed",
+                    old=old_tag.tag,
+                    new=retention_tag.tag,
+                )
             elif product_name:
                 product = Product.by_name(product_name)
                 result = Utility.update_product(job, product)
-            elif product_name == '':
+            elif product_name == "":
                 result = Utility.update_product(job, None)
             else:
-                result = {'success': False, 'msg': 'Nothing to do'}
+                result = {"success": False, "msg": "Nothing to do"}
 
-            if not result['success'] is True:
-                raise BeakerException('Job %s not updated: %s' % (job.id, result.get('msg', 'Unknown reason')))
+            if not result["success"] is True:
+                raise BeakerException(
+                    "Job %s not updated: %s" % (job.id, result.get("msg", "Unknown reason"))
+                )
         else:
-            raise BeakerException('No permission to modify %s' % job)
+            raise BeakerException("No permission to modify %s" % job)
 
     @expose
     @identity.require(identity.not_anonymous())
@@ -326,13 +367,13 @@ class Jobs:
         """
         job = TaskBase.get_by_t_id(taskid)
         if not job.can_waive(identity.current.user):
-            raise BeakerException('No permission to modify %s' % job)
-        if response == 'nak':
+            raise BeakerException("No permission to modify %s" % job)
+        if response == "nak":
             waived = True
-        elif response == 'ack':
+        elif response == "ack":
             waived = False
         else:
-            raise ValueError('Unrecognised response %r' % response)
+            raise ValueError("Unrecognised response %r" % response)
         job.set_waived(waived)
 
     @expose
@@ -344,26 +385,25 @@ class Jobs:
         try:
             job = Job.by_id(job_id)
         except InvalidRequestError:
-            raise BX('Invalid job ID: %s' % job_id)
+            raise BX("Invalid job ID: %s" % job_id)
         if not job.can_stop(identity.current.user):
             raise BX("You don't have permission to stop job %s" % job_id)
         if stop_type not in job.stop_types:
-            raise BX('Invalid stop_type: %s, must be one of %s' %
-                             (stop_type, job.stop_types))
-        kwargs = dict(msg = msg)
-        return getattr(job,stop_type)(**kwargs)
+            raise BX("Invalid stop_type: %s, must be one of %s" % (stop_type, job.stop_types))
+        kwargs = dict(msg=msg)
+        return getattr(job, stop_type)(**kwargs)
 
     def _handle_recipe_set(self, xmlrecipeSet, user, ignore_missing_tasks=False):
         """
         Handles the processing of recipesets into DB entries from their xml
         """
         recipeSet = RecipeSet(ttasks=0)
-        recipeset_priority = xmlrecipeSet.get('priority')
+        recipeset_priority = xmlrecipeSet.get("priority")
         if recipeset_priority is not None:
             try:
                 my_priority = TaskPriority.from_string(recipeset_priority)
             except InvalidRequestError:
-                raise BX('You have specified an invalid recipeSet priority:%s' % recipeset_priority)
+                raise BX("You have specified an invalid recipeSet priority:%s" % recipeset_priority)
             allowed_priorities = RecipeSet.allowed_priorities_initial(user)
             if my_priority in allowed_priorities:
                 recipeSet.priority = my_priority
@@ -372,9 +412,8 @@ class Jobs:
         else:
             recipeSet.priority = TaskPriority.default_priority()
 
-        for xmlrecipe in xmlrecipeSet.iter('recipe'):
-            recipe = self.handleRecipe(xmlrecipe, user,
-                                       ignore_missing_tasks=ignore_missing_tasks)
+        for xmlrecipe in xmlrecipeSet.iter("recipe"):
+            recipe = self.handleRecipe(xmlrecipe, user, ignore_missing_tasks=ignore_missing_tasks)
             recipe.ttasks = len(recipe.tasks)
             recipeSet.ttasks += recipe.ttasks
             recipeSet.recipes.append(recipe)
@@ -384,7 +423,7 @@ class Jobs:
                 guest.ttasks = len(guest.tasks)
                 recipeSet.ttasks += guest.ttasks
         if not recipeSet.recipes:
-            raise BX('No Recipes! You can not have a recipeSet with no recipes!')
+            raise BX("No Recipes! You can not have a recipeSet with no recipes!")
         return recipeSet
 
     def _process_job_tag_product(self, retention_tag=None, product=None, *args, **kw):
@@ -395,12 +434,24 @@ class Jobs:
         try:
             tag = RetentionTag.by_tag(retention_tag.lower())
         except InvalidRequestError:
-            raise BX("Invalid retention_tag attribute passed. Needs to be one of %s. You gave: %s" % (','.join([x.tag for x in RetentionTag.get_all()]), retention_tag))
+            raise BX(
+                "Invalid retention_tag attribute passed. Needs to be one of %s. You gave: %s"
+                % (",".join([x.tag for x in RetentionTag.get_all()]), retention_tag)
+            )
         if product is None and tag.requires_product():
-            raise BX("You've selected a tag which needs a product associated with it, \
-            alternatively you could use one of the following tags %s" % ','.join([x.tag for x in RetentionTag.get_all() if not x.requires_product()]))
+            raise BX(
+                "You've selected a tag which needs a product associated with it, \
+            alternatively you could use one of the following tags %s"
+                % ",".join([x.tag for x in RetentionTag.get_all() if not x.requires_product()])
+            )
         elif product is not None and not tag.requires_product():
-            raise BX("Cannot specify a product with tag %s, please use %s as a tag " % (retention_tag,','.join([x.tag for x in RetentionTag.get_all() if x.requires_product()])))
+            raise BX(
+                "Cannot specify a product with tag %s, please use %s as a tag "
+                % (
+                    retention_tag,
+                    ",".join([x.tag for x in RetentionTag.get_all() if x.requires_product()]),
+                )
+            )
         else:
             pass
 
@@ -419,167 +470,186 @@ class Jobs:
         # we see otherwise.
         submitter = user
         if user.rootpw_expired:
-            raise BX('Your root password has expired, please change or clear it in order to submit jobs.')
-        owner_name = xmljob.get('user')
+            raise BX(
+                "Your root password has expired, please change or clear it in order to submit jobs."
+            )
+        owner_name = xmljob.get("user")
         if owner_name:
             owner = User.by_user_name(owner_name)
             if owner is None:
-                raise ValueError('%s is not a valid user name' % owner_name)
+                raise ValueError("%s is not a valid user name" % owner_name)
             if not submitter.is_delegate_for(owner):
-                raise ValueError('%s is not a valid submission delegate for %s' % (submitter, owner))
+                raise ValueError(
+                    "%s is not a valid submission delegate for %s" % (submitter, owner)
+                )
         else:
             owner = user
 
-        group_name = xmljob.get('group')
+        group_name = xmljob.get("group")
         group = None
         if group_name:
             try:
                 group = Group.by_name(group_name)
             except NoResultFound as e:
-                raise ValueError('%s is not a valid group' % group_name)
+                raise ValueError("%s is not a valid group" % group_name)
             if group not in owner.groups:
-                raise BX('User %s is not a member of group %s' % (owner.user_name, group.group_name))
-        job_retention = xmljob.get('retention_tag')
-        job_product = xmljob.get('product')
-        tag, product = self._process_job_tag_product(retention_tag=job_retention, product=job_product)
-        job = Job(whiteboard=xmljob.findtext('whiteboard', default='').strip(),
-                  ttasks=0,
-                  owner=owner,
-                  group=group,
-                  submitter=submitter,
-                  )
-        extra_xml = xmljob.xpath('*[namespace-uri()]')
+                raise BX(
+                    "User %s is not a member of group %s" % (owner.user_name, group.group_name)
+                )
+        job_retention = xmljob.get("retention_tag")
+        job_product = xmljob.get("product")
+        tag, product = self._process_job_tag_product(
+            retention_tag=job_retention, product=job_product
+        )
+        job = Job(
+            whiteboard=xmljob.findtext("whiteboard", default="").strip(),
+            ttasks=0,
+            owner=owner,
+            group=group,
+            submitter=submitter,
+        )
+        extra_xml = xmljob.xpath("*[namespace-uri()]")
         if extra_xml is not None:
-            job.extra_xml = ''.join([lxml.etree.tostring(x, encoding=str).strip() for x in extra_xml])
+            job.extra_xml = "".join(
+                [lxml.etree.tostring(x, encoding=str).strip() for x in extra_xml]
+            )
         job.product = product
         job.retention_tag = tag
         email_validator = validators.Email(not_empty=True)
-        for addr in xmljob.xpath('notify/cc'):
+        for addr in xmljob.xpath("notify/cc"):
             try:
                 addr = email_validator.to_python(addr.text.strip())
                 if addr not in job.cc:
                     job.cc.append(addr)
             except Invalid as e:
-                raise BX('Invalid e-mail address %r in <cc/>: %s' % (addr, str(e)))
-        for xmlrecipeSet in xmljob.iter('recipeSet'):
-            recipe_set = self._handle_recipe_set(xmlrecipeSet, owner,
-                                                 ignore_missing_tasks=ignore_missing_tasks)
+                raise BX("Invalid e-mail address %r in <cc/>: %s" % (addr, str(e)))
+        for xmlrecipeSet in xmljob.iter("recipeSet"):
+            recipe_set = self._handle_recipe_set(
+                xmlrecipeSet, owner, ignore_missing_tasks=ignore_missing_tasks
+            )
             job.recipesets.append(recipe_set)
             job.ttasks += recipe_set.ttasks
 
         if not job.recipesets:
-            raise BX('No RecipeSets! You can not have a Job with no recipeSets!')
+            raise BX("No RecipeSets! You can not have a Job with no recipeSets!")
         session.add(job)
-        metrics.measure('counters.recipes_submitted', len(list(job.all_recipes)))
+        metrics.measure("counters.recipes_submitted", len(list(job.all_recipes)))
         return job
 
     def handleRecipe(self, xmlrecipe, user, guest=False, ignore_missing_tasks=False):
         if not guest:
             recipe = MachineRecipe(ttasks=0)
-            for xmlguest in xmlrecipe.iter('guestrecipe'):
-                guestrecipe = self.handleRecipe(xmlguest, user, guest=True,
-                                                ignore_missing_tasks=ignore_missing_tasks)
+            for xmlguest in xmlrecipe.iter("guestrecipe"):
+                guestrecipe = self.handleRecipe(
+                    xmlguest, user, guest=True, ignore_missing_tasks=ignore_missing_tasks
+                )
                 recipe.guests.append(guestrecipe)
         else:
             recipe = GuestRecipe(ttasks=0)
-            recipe.guestname = xmlrecipe.get('guestname')
-            recipe.guestargs = xmlrecipe.get('guestargs')
-        recipe.host_requires = lxml.etree.tostring(xmlrecipe.find('hostRequires'), encoding=str)
-        partitions = xmlrecipe.find('partitions')
+            recipe.guestname = xmlrecipe.get("guestname")
+            recipe.guestargs = xmlrecipe.get("guestargs")
+        recipe.host_requires = lxml.etree.tostring(xmlrecipe.find("hostRequires"), encoding=str)
+        partitions = xmlrecipe.find("partitions")
         if partitions is not None:
             recipe.partitions = lxml.etree.tostring(partitions, encoding=str)
-        if xmlrecipe.find('distroRequires') is not None:
-            recipe.distro_requires = lxml.etree.tostring(xmlrecipe.find('distroRequires'), encoding=str)
+        if xmlrecipe.find("distroRequires") is not None:
+            recipe.distro_requires = lxml.etree.tostring(
+                xmlrecipe.find("distroRequires"), encoding=str
+            )
             recipe.distro_tree = DistroTree.by_filter(recipe.distro_requires).first()
             if recipe.distro_tree is None:
-                raise BX('No distro tree matches Recipe: %s' % recipe.distro_requires)
+                raise BX("No distro tree matches Recipe: %s" % recipe.distro_requires)
             # The attributes "tree", "initrd" and "kernel" in the installation table are populated later by the
             # scheduler during provisioning time, when the recipe has been allocated a system to provision
             recipe.installation = recipe.distro_tree.create_installation_from_tree()
-        elif xmlrecipe.find('distro') is not None:
-            recipe.installation = self.handle_distro(xmlrecipe.find('distro'))
+        elif xmlrecipe.find("distro") is not None:
+            recipe.installation = self.handle_distro(xmlrecipe.find("distro"))
         else:
-            raise BX('You must define either <distroRequires/> or <distro/> element')
+            raise BX("You must define either <distroRequires/> or <distro/> element")
         try:
             # try evaluating the host_requires, to make sure it's valid
             XmlHost.from_string(recipe.host_requires).apply_filter(System.query)
         except Exception as e:
-            raise BX('Error in hostRequires: %s' % e)
-        recipe.whiteboard = xmlrecipe.get('whiteboard')
-        recipe.kickstart = xmlrecipe.findtext('kickstart')
+            raise BX("Error in hostRequires: %s" % e)
+        recipe.whiteboard = xmlrecipe.get("whiteboard")
+        recipe.kickstart = xmlrecipe.findtext("kickstart")
 
-        autopick = xmlrecipe.find('autopick')
+        autopick = xmlrecipe.find("autopick")
         if autopick is not None:
-            random = autopick.get('random', '')
-            if random.lower() in ('true', '1'):
+            random = autopick.get("random", "")
+            if random.lower() in ("true", "1"):
                 recipe.autopick_random = True
             else:
                 recipe.autopick_random = False
-        watchdog = xmlrecipe.find('watchdog')
+        watchdog = xmlrecipe.find("watchdog")
         if watchdog is not None:
-            recipe.panic = watchdog.get('panic', 'None')
-        recipe.ks_meta = xmlrecipe.get('ks_meta')
-        recipe.kernel_options = xmlrecipe.get('kernel_options')
-        recipe.kernel_options_post = xmlrecipe.get('kernel_options_post')
+            recipe.panic = watchdog.get("panic", "None")
+        recipe.ks_meta = xmlrecipe.get("ks_meta")
+        recipe.kernel_options = xmlrecipe.get("kernel_options")
+        recipe.kernel_options_post = xmlrecipe.get("kernel_options_post")
         # try parsing install options to make sure there is no syntax error
         try:
-            InstallOptions.from_strings(recipe.ks_meta,
-                                        recipe.kernel_options, recipe.kernel_options_post)
+            InstallOptions.from_strings(
+                recipe.ks_meta, recipe.kernel_options, recipe.kernel_options_post
+            )
         except Exception as e:
-            raise BX('Error parsing ks_meta: %s' % e)
-        recipe.role = xmlrecipe.get('role', 'None')
+            raise BX("Error parsing ks_meta: %s" % e)
+        recipe.role = xmlrecipe.get("role", "None")
 
-        reservesys = xmlrecipe.find('reservesys')
+        reservesys = xmlrecipe.find("reservesys")
         if reservesys is not None:
             recipe.reservation_request = RecipeReservationRequest()
-            if 'duration' in reservesys.attrib:
-                recipe.reservation_request.duration = int(reservesys.attrib['duration'])
-            if 'when' in reservesys.attrib:
-                recipe.reservation_request.when = \
-                    RecipeReservationCondition.from_string(reservesys.attrib['when'])
+            if "duration" in reservesys.attrib:
+                recipe.reservation_request.duration = int(reservesys.attrib["duration"])
+            if "when" in reservesys.attrib:
+                recipe.reservation_request.when = RecipeReservationCondition.from_string(
+                    reservesys.attrib["when"]
+                )
 
         custom_packages = set()
-        for xmlpackage in xmlrecipe.xpath('packages/package'):
-            package = TaskPackage.lazy_create(package='%s' % xmlpackage.get('name', 'None'))
+        for xmlpackage in xmlrecipe.xpath("packages/package"):
+            package = TaskPackage.lazy_create(package="%s" % xmlpackage.get("name", "None"))
             custom_packages.add(package)
-        for installPackage in xmlrecipe.iter('installPackage'):
-            package = TaskPackage.lazy_create(package='%s' % installPackage.text)
+        for installPackage in xmlrecipe.iter("installPackage"):
+            package = TaskPackage.lazy_create(package="%s" % installPackage.text)
             custom_packages.add(package)
         recipe.custom_packages = list(custom_packages)
-        for xmlrepo in xmlrecipe.xpath('repos/repo'):
+        for xmlrepo in xmlrecipe.xpath("repos/repo"):
             recipe.repos.append(
-                RecipeRepo(name=xmlrepo.get('name', 'None'), url=xmlrepo.get('url', 'None'))
+                RecipeRepo(name=xmlrepo.get("name", "None"), url=xmlrepo.get("url", "None"))
             )
 
-        for xmlksappend in xmlrecipe.xpath('ks_appends/ks_append'):
+        for xmlksappend in xmlrecipe.xpath("ks_appends/ks_append"):
             recipe.ks_appends.append(RecipeKSAppend(ks_append=xmlksappend.text))
         xmltasks = []
         invalid_tasks = []
-        for xmltask in xmlrecipe.xpath('task'):
-            if xmltask.xpath('fetch'):
+        for xmltask in xmlrecipe.xpath("task"):
+            if xmltask.xpath("fetch"):
                 # If fetch URL is given, the task doesn't need to exist.
                 xmltasks.append(xmltask)
-            elif Task.exists_by_name(xmltask.get('name'), valid=True):
+            elif Task.exists_by_name(xmltask.get("name"), valid=True):
                 xmltasks.append(xmltask)
             else:
-                invalid_tasks.append(xmltask.get('name', ''))
+                invalid_tasks.append(xmltask.get("name", ""))
         if invalid_tasks and not ignore_missing_tasks:
-            raise BX('Invalid task(s): %s' % ', '.join(invalid_tasks))
+            raise BX("Invalid task(s): %s" % ", ".join(invalid_tasks))
         for xmltask in xmltasks:
-            fetch = xmltask.find('fetch')
+            fetch = xmltask.find("fetch")
             if fetch is not None:
                 recipetask = RecipeTask.from_fetch_url(
-                    fetch.get('url'), subdir=fetch.get('subdir', ''), name=xmltask.get('name'))
+                    fetch.get("url"), subdir=fetch.get("subdir", ""), name=xmltask.get("name")
+                )
             else:
-                recipetask = RecipeTask.from_task(Task.by_name(xmltask.get('name')))
-            recipetask.role = xmltask.get('role', 'None')
-            for xmlparam in xmltask.xpath('params/param'):
-                param = RecipeTaskParam(name=xmlparam.get('name', 'None'),
-                                        value=xmlparam.get('value', 'None'))
+                recipetask = RecipeTask.from_task(Task.by_name(xmltask.get("name")))
+            recipetask.role = xmltask.get("role", "None")
+            for xmlparam in xmltask.xpath("params/param"):
+                param = RecipeTaskParam(
+                    name=xmlparam.get("name", "None"), value=xmlparam.get("value", "None")
+                )
                 recipetask.params.append(param)
             recipe.tasks.append(recipetask)
         if not recipe.tasks:
-            raise BX('No Tasks! You can not have a recipe with no tasks!')
+            raise BX("No Tasks! You can not have a recipe with no tasks!")
         return recipe
 
     @staticmethod
@@ -587,11 +657,20 @@ class Jobs:
         try:
             arch = Arch.by_name(distro.find("arch").get("value"))
         except ValueError:
-            raise BX('No arch matches: %s' % distro.find("arch").get("value"))
-        missing_attribute = 'tree' if distro.find("tree") is None else 'initrd' if distro.find("initrd") is None else \
-            'kernel' if distro.find("kernel") is None else 'osmajor' if distro.find("osversion") is None else None
+            raise BX("No arch matches: %s" % distro.find("arch").get("value"))
+        missing_attribute = (
+            "tree"
+            if distro.find("tree") is None
+            else "initrd"
+            if distro.find("initrd") is None
+            else "kernel"
+            if distro.find("kernel") is None
+            else "osmajor"
+            if distro.find("osversion") is None
+            else None
+        )
         if missing_attribute:
-            raise BX('<%s/> element is required' % missing_attribute)
+            raise BX("<%s/> element is required" % missing_attribute)
         tree_url = distro.find("tree").get("url")
         initrd_path = distro.find("initrd").get("url")
         kernel_path = distro.find("kernel").get("url")
@@ -599,7 +678,17 @@ class Jobs:
         osmajor = distro.find("osversion").get("major")
         osminor = distro.find("osversion").get("minor", "0")
         name = distro.find("name").get("value") if distro.find("name") is not None else None
-        variant = distro.find("variant").get("value") if distro.find("variant") is not None else None
-        return Installation(tree_url=tree_url, initrd_path=initrd_path, kernel_path=kernel_path,
-                            arch=arch, distro_name=name, osmajor=osmajor, osminor=osminor,
-                            variant=variant, image_path=image_path)
+        variant = (
+            distro.find("variant").get("value") if distro.find("variant") is not None else None
+        )
+        return Installation(
+            tree_url=tree_url,
+            initrd_path=initrd_path,
+            kernel_path=kernel_path,
+            arch=arch,
+            distro_name=name,
+            osmajor=osmajor,
+            osminor=osminor,
+            variant=variant,
+            image_path=image_path,
+        )

@@ -11,18 +11,18 @@ from bkr.server.app import app
 from bkr.server.util import url
 
 
-@app.route('/retentiontag/', methods=['GET'])
-@app.route('/retentiontag/admin', methods=['GET'])
+@app.route("/retentiontag/", methods=["GET"])
+@app.route("/retentiontag/admin", methods=["GET"])
 def retention_tags_page():
     user = identity.current.user
     can_edit = user is not None and user.is_admin()
     return render_template(
-        'backgrid.html',
-        title='Retention Tags',
-        grid_collection_type='RetentionTags',
+        "backgrid.html",
+        title="Retention Tags",
+        grid_collection_type="RetentionTags",
         grid_collection_data=list_retention_tags(),
-        grid_collection_url=url('/retention-tags'),
-        grid_view_type='RetentionTagsView',
-        grid_add_label='Add',
-        grid_add_view_type='RetentionTagModal' if can_edit else 'null',
+        grid_collection_url=url("/retention-tags"),
+        grid_view_type="RetentionTagsView",
+        grid_add_label="Add",
+        grid_add_view_type="RetentionTagModal" if can_edit else "null",
     )

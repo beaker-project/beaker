@@ -1,4 +1,3 @@
-
 # This program is free software; you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation; either version 2 of the License, or
@@ -18,14 +17,12 @@ log = getLogger(__name__)
 
 
 class _QueueAccess:
-
     def __init__(self, in_q, out_q):
         self.in_queue = in_q
         self.out_queue = out_q
 
 
 class BkrThreadPool:
-
     _qpool = {}
     _tpool = {}
 
@@ -35,7 +32,7 @@ class BkrThreadPool:
     @classmethod
     def create_and_run(cls, name, target_f, target_args, num=30, *args, **kw):
         if name in cls._qpool:
-            raise Exception('%s has already been initialised in the BkrThreadPool' % name)
+            raise Exception("%s has already been initialised in the BkrThreadPool" % name)
 
         out_q = queue.Queue()
         in_q = queue.Queue()
@@ -57,11 +54,10 @@ class BkrThreadPool:
         for t in tpool:
             t.join(timeout)
             if t.isAlive():
-                log.warn('Thread %s did not shutdown cleanly' % t.ident)
+                log.warn("Thread %s did not shutdown cleanly" % t.ident)
 
 
 class RepeatTimer(Thread):
-
     def __init__(self, interval, function, stop_on_exception=True, args=None, kwargs=None):
         Thread.__init__(self)
 
@@ -96,14 +92,15 @@ class RepeatTimer(Thread):
                         self.finished.clear()
                         raise
                     # TODO: Not strictly for auth'ing, think of something better
-                    log.exception('Login Fail')
+                    log.exception("Login Fail")
             self.finished.clear()
 
 
 class SensitiveUnicode(str):
     """A string whose contents are sensitive and must not show up in its repr."""
+
     def __repr__(self):
-        return '<repr blocked>'
+        return "<repr blocked>"
 
     def encode(self, *args, **kwargs):
         return self
@@ -134,9 +131,9 @@ class AtomicFileReplacement:
     def create_temp(self):
         """Create the temporary file that may later be renamed"""
         dirname, basename = os.path.split(self.dest_path)
-        fd, temp_path = tempfile.mkstemp(prefix='.' + basename, dir=dirname)
+        fd, temp_path = tempfile.mkstemp(prefix="." + basename, dir=dirname)
         try:
-            f = os.fdopen(fd, 'wb' if self.binary else 'w')
+            f = os.fdopen(fd, "wb" if self.binary else "w")
         except:
             os.unlink(temp_path)
             raise
@@ -176,13 +173,13 @@ class AtomicFileReplacement:
         else:
             self.destroy_temp()
 
+
 # Backwards compatibility alias
 atomically_replaced_file = AtomicFileReplacement
 
 
 def atomic_link(source, dest):
-    temp_path = tempfile.mktemp(prefix=os.path.basename(dest),
-            dir=os.path.dirname(dest))
+    temp_path = tempfile.mktemp(prefix=os.path.basename(dest), dir=os.path.dirname(dest))
     os.link(source, temp_path)
     try:
         os.rename(temp_path, dest)
@@ -197,8 +194,7 @@ def atomic_link(source, dest):
 
 
 def atomic_symlink(source, dest):
-    temp_path = tempfile.mktemp(prefix=os.path.basename(dest),
-            dir=os.path.dirname(dest))
+    temp_path = tempfile.mktemp(prefix=os.path.basename(dest), dir=os.path.dirname(dest))
     os.symlink(source, temp_path)
     try:
         os.rename(temp_path, dest)
@@ -272,7 +268,7 @@ def load_source(name, path):
     return module
 
 
-def ensure_str(s, encoding='utf-8', errors='strict'):
+def ensure_str(s, encoding="utf-8", errors="strict"):
     if isinstance(s, bytes):
         return s.decode(encoding, errors)
     elif isinstance(s, str):
@@ -283,7 +279,7 @@ def ensure_str(s, encoding='utf-8', errors='strict'):
 ensure_text = ensure_str
 
 
-def ensure_binary(s, encoding='utf-8', errors='strict'):
+def ensure_binary(s, encoding="utf-8", errors="strict"):
     if isinstance(s, str):
         return s.encode(encoding, errors)
     elif isinstance(s, bytes):

@@ -12,10 +12,11 @@ Create Date: 2016-05-20 15:38:40.495128
 """
 
 # revision identifiers, used by Alembic.
-revision = '4a7454ee677a'
-down_revision = '29c945bb5b0f'
+revision = "4a7454ee677a"
+down_revision = "29c945bb5b0f"
 
 from alembic import op
+
 
 def upgrade():
     op.execute("""
@@ -29,5 +30,6 @@ def upgrade():
         WHERE job.deleted IS NOT NULL
         """)
 
+
 def downgrade():
-    pass # no downgrade because we are cleaning up old data.
+    pass  # no downgrade because we are cleaning up old data.

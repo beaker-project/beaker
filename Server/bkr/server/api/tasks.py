@@ -1,4 +1,3 @@
-
 # This program is free software; you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation; either version 2 of the License, or
@@ -33,7 +32,7 @@ from bkr.server.util import absolute_url
 log = logging.getLogger(__name__)
 
 
-@app.route('/tasks', methods=['GET'])
+@app.route("/tasks", methods=["GET"])
 def get_tasks():
     """
     Returns a pageable JSON collection of the task library in Beaker.
@@ -62,44 +61,48 @@ def get_tasks():
         the task metadata.
     """
     query = Task.query.filter(Task.valid == True).order_by(Task.name)
-    json_result = json_collection(query, columns={
-        'id': Task.id,
-        'name': Task.name,
-        'description': Task.description,
-        'version': Task.version,
-        'type': (Task.types, TaskType.type),
-        'excluded_arch': (Task.excluded_arches, Arch.arch),
-        'excluded_osmajor': (Task.excluded_osmajors, OSMajor.osmajor),
-    })
+    json_result = json_collection(
+        query,
+        columns={
+            "id": Task.id,
+            "name": Task.name,
+            "description": Task.description,
+            "version": Task.version,
+            "type": (Task.types, TaskType.type),
+            "excluded_arch": (Task.excluded_arches, Arch.arch),
+            "excluded_osmajor": (Task.excluded_osmajors, OSMajor.osmajor),
+        },
+    )
 
     if request_wants_json():
         return jsonify(json_result)
     from bkr.server.tasks import render_tasks_page
+
     return render_tasks_page(json_result)
 
 
-@app.route('/tasks', methods=['POST'])
+@app.route("/tasks", methods=["POST"])
 @auth_required
 def upload_task():
     """Add the task from the uploaded RPM, or update it if it is in the library already."""
-    upload = request.files.get('task_rpm')
+    upload = request.files.get("task_rpm")
     if not upload or not upload.filename:
-        raise BadRequest400('No task RPM specified')
+        raise BadRequest400("No task RPM specified")
     filename = upload.filename
-    if '/' in filename:
-        raise BadRequest400('Task RPM name must not contain slashes')
+    if "/" in filename:
+        raise BadRequest400("Task RPM name must not contain slashes")
     if len(filename) > 255:
-        raise BadRequest400('Task RPM name should be <= 255 characters')
+        raise BadRequest400("Task RPM name should be <= 255 characters")
     if os.path.exists(Task.get_rpm_path(filename)):
-        raise Conflict409('Failed to import because we already have %s' % filename)
+        raise Conflict409("Failed to import because we already have %s" % filename)
     try:
         task = Task.update_task(filename, lambda f: siphon(upload.stream, f))
     except (BX, ValueError, rpm.error, ParserError, ParserWarning) as e:
-        log.exception('Failed to import %s', filename)
-        raise BadRequest400('Failed to import task: %s' % e)
+        log.exception("Failed to import %s", filename)
+        raise BadRequest400("Failed to import task: %s" % e)
     response = jsonify(task.to_dict())
     response.status_code = 201
-    response.headers.add('Location', absolute_url('/tasks/%s' % task.id))
+    response.headers.add("Location", absolute_url("/tasks/%s" % task.id))
     return response
 
 
@@ -107,25 +110,26 @@ def _get_task(task_id):
     try:
         return Task.by_id(task_id)
     except DatabaseLookupError:
-        raise NotFound404('No such task with ID: %s' % task_id)
+        raise NotFound404("No such task with ID: %s" % task_id)
 
 
-@app.route('/tasks/<int:task_id>', methods=['GET'])
+@app.route("/tasks/<int:task_id>", methods=["GET"])
 def get_task(task_id):
     task = _get_task(task_id)
     if request_wants_json():
         return jsonify(task.to_dict())
     from bkr.server.tasks import render_task_page
+
     return render_task_page(task)
 
 
-@app.route('/tasks/<int:task_id>/executed-tasks/', methods=['GET'])
+@app.route("/tasks/<int:task_id>/executed-tasks/", methods=["GET"])
 def get_task_executed_tasks(task_id):
     task = _get_task(task_id)
     return jsonify(list_executed_tasks(RecipeTask.task == task))
 
 
-@app.route('/tasks/<int:task_id>', methods=['PATCH'])
+@app.route("/tasks/<int:task_id>", methods=["PATCH"])
 @admin_auth_required
 def update_task(task_id):
     """
@@ -141,7 +145,7 @@ def update_task(task_id):
 
     if data:
         with convert_internal_errors():
-            if data.get('disabled', False) and task.valid:
+            if data.get("disabled", False) and task.valid:
                 task.disable()
 
     response = jsonify(task.to_dict())
@@ -149,19 +153,20 @@ def update_task(task_id):
     return response
 
 
-@app.route('/tasks/executed/', methods=['GET'], strict_slashes=False)
+@app.route("/tasks/executed/", methods=["GET"], strict_slashes=False)
 def get_executed_tasks():
     if request_wants_json():
         return jsonify(list_executed_tasks())
     from bkr.server.tasks import render_executed_tasks_page
+
     return render_executed_tasks_page()
 
 
-@app.route('/tasks/<path:name>', methods=['GET'])
-@app.route('/tasks//<path:name>', methods=['GET'])
+@app.route("/tasks/<path:name>", methods=["GET"])
+@app.route("/tasks//<path:name>", methods=["GET"])
 def get_task_by_name(name):
     try:
-        task = Task.by_name('/' + name.strip('/'))
+        task = Task.by_name("/" + name.strip("/"))
     except DatabaseLookupError as e:
         raise NotFound404(str(e))
-    return redirect(absolute_url('/tasks/%s' % task.id))
+    return redirect(absolute_url("/tasks/%s" % task.id))

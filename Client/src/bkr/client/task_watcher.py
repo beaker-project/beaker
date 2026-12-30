@@ -1,4 +1,3 @@
-
 # This program is free software; you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation; either version 2 of the License, or
@@ -8,10 +7,7 @@
 import sys
 import time
 
-__all__ = (
-    "TaskWatcher",
-    "watch_tasks"
-)
+__all__ = ("TaskWatcher", "watch_tasks")
 
 
 def display_tasklist_status(task_list):
@@ -20,9 +16,11 @@ def display_tasklist_status(task_list):
         for state, value in task.get_state_dict().items():
             state_dict.setdefault(state, 0)
             state_dict[state] += value
-    print("--> " + " ".join("%s: %s" % (key, state_dict[key])
-                             for key in sorted(state_dict))
-          + " [total: %s]" % sum(state_dict.values()))
+    print(
+        "--> "
+        + " ".join("%s: %s" % (key, state_dict[key]) for key in sorted(state_dict))
+        + " [total: %s]" % sum(state_dict.values())
+    )
 
 
 def watch_tasks(hub, task_id_list, indentation_level=0, sleep_time=30, task_url=None):
@@ -107,8 +105,10 @@ class TaskWatcher:
             # compare and note status changes
             laststate = last["state"]
             if laststate != state:
-                print("%s: %s -> %s" % (task, task.display_state(last),
-                                        task.display_state(task.task_info)))
+                print(
+                    "%s: %s -> %s"
+                    % (task, task.display_state(last), task.display_state(task.task_info))
+                )
                 changed = True
         else:
             # first time we're seeing this task, so just show the current state
@@ -122,7 +122,6 @@ class TaskWatcher:
 
 
 class Task:
-
     def __init__(self, hub, task_id, indentation_level=0):
         self.hub = hub
         self.task_id = task_id

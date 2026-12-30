@@ -14,25 +14,25 @@ from bkr.server.util import url
 
 def _render_os_versions(can_edit):
     return render_template(
-        'backgrid.html',
-        title='OS Versions',
-        grid_collection_type='OSVersions',
+        "backgrid.html",
+        title="OS Versions",
+        grid_collection_type="OSVersions",
         grid_collection_data=list_os_versions(),
-        grid_collection_url=url('/os-versions'),
-        grid_view_type='OSVersionsView',
+        grid_collection_url=url("/os-versions"),
+        grid_view_type="OSVersionsView",
         grid_view_options={
-            'can_edit': can_edit,
-            'arches': [arch.arch for arch in Arch.query.order_by(Arch.arch)],
+            "can_edit": can_edit,
+            "arches": [arch.arch for arch in Arch.query.order_by(Arch.arch)],
         },
     )
 
 
-@app.route('/osversions/', methods=['GET'])
+@app.route("/osversions/", methods=["GET"])
 def os_versions_page():
     user = identity.current.user
     return _render_os_versions(can_edit=user is not None and user.is_admin())
 
 
-@app.route('/distrofamily/', methods=['GET'])
+@app.route("/distrofamily/", methods=["GET"])
 def distro_family_page():
     return _render_os_versions(can_edit=False)

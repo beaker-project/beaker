@@ -1,4 +1,3 @@
-
 # This program is free software; you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation; either version 2 of the License, or
@@ -23,9 +22,9 @@ Description
 
 Reads Beaker job XML descriptions and submits them to Beaker.
 
-Specify one or more filenames containing job XML to be submitted. If multiple 
-filenames are given, each one is submitted as a separate job. If no filenames 
-are given, job XML is read from stdin. The special filename '-' also reads from 
+Specify one or more filenames containing job XML to be submitted. If multiple
+filenames are given, each one is submitted as a separate job. If no filenames
+are given, job XML is read from stdin. The special filename '-' also reads from
 stdin.
 
 Options
@@ -41,30 +40,30 @@ Options
 
 .. option:: --convert
 
-   Attempt to convert legacy RHTS XML to Beaker XML. Use this with 
+   Attempt to convert legacy RHTS XML to Beaker XML. Use this with
    :option:`--xml` and :option:`--dry-run` to grab the converted XML without
    submitting it.
 
 .. option:: --combine
 
-   If more than one job XML argument is given, the recipe sets from each job 
+   If more than one job XML argument is given, the recipe sets from each job
    are extracted and combined into a single job before submission.
 
 .. option:: --ignore-missing-tasks
 
-   If the job refers to tasks which are not known to the scheduler, silently 
-   discard these from the recipe. Normally this is a fatal error which prevents 
+   If the job refers to tasks which are not known to the scheduler, silently
+   discard these from the recipe. Normally this is a fatal error which prevents
    submission of the job.
 
 .. option:: --dry-run
 
-   Do not submit the job(s) to Beaker. Use this with :option:`--xml` to see 
+   Do not submit the job(s) to Beaker. Use this with :option:`--xml` to see
    what would be submitted.
 
 .. option:: --wait
 
-   Watch the newly submitted jobs for state changes and print them to stdout. 
-   The command will not exit until all submitted jobs have finished. See 
+   Watch the newly submitted jobs for state changes and print them to stdout.
+   The command will not exit until all submitted jobs have finished. See
    :manpage:`bkr-job-watch(1)`.
 
 .. option:: --job-owner <username>
@@ -78,7 +77,7 @@ Options
    add other users as submission delegates on their :guilabel:`Preferences`
    page in Beaker's web UI.
 
-Common :program:`bkr` options are described in the :ref:`Options 
+Common :program:`bkr` options are described in the :ref:`Options
 <common-options>` section of :manpage:`bkr(1)`.
 
 Exit status
@@ -98,7 +97,6 @@ See also
 
 :manpage:`bkr(1)`
 """
-
 
 import sys
 import xml.dom.minidom
@@ -134,6 +132,7 @@ class Job_Submit(BeakerCommand):
     """
     Submit job(s) to scheduler
     """
+
     enabled = True
 
     def options(self):
@@ -157,7 +156,8 @@ stdin."""
             help="print the jobxml that it would submit",
         )
         self.parser.add_option(
-            "--dry-run", "--dryrun",
+            "--dry-run",
+            "--dryrun",
             dest="dryrun",
             default=False,
             action="store_true",
@@ -182,31 +182,35 @@ stdin."""
             help="wait on job completion",
         )
         self.parser.add_option(
-            '--ignore-missing-tasks', default=False, action='store_true',
-            help='silently discard tasks which do not exist on the scheduler',
+            "--ignore-missing-tasks",
+            default=False,
+            action="store_true",
+            help="silently discard tasks which do not exist on the scheduler",
         )
         self.parser.add_option(
-             '--job-owner', metavar='USERNAME',
-             help='Submit job on behalf of USERNAME. '
-                  'The existing user attribute in the job XML will be overridden if set. '
-                  '(submitting user must be a submission delegate for job owner)',
+            "--job-owner",
+            metavar="USERNAME",
+            help="Submit job on behalf of USERNAME. "
+            "The existing user attribute in the job XML will be overridden if set. "
+            "(submitting user must be a submission delegate for job owner)",
         )
 
     def run(self, *args, **kwargs):
-        convert  = kwargs.pop("convert", False)
-        combine  = kwargs.pop("combine", False)
-        debug   = kwargs.pop("debug", False)
+        convert = kwargs.pop("convert", False)
+        combine = kwargs.pop("combine", False)
+        debug = kwargs.pop("debug", False)
         print_xml = kwargs.pop("xml", False)
-        dryrun  = kwargs.pop("dryrun", False)
-        wait  = kwargs.pop("wait", False)
-        ignore_missing_tasks = kwargs.pop('ignore_missing_tasks', False)
+        dryrun = kwargs.pop("dryrun", False)
+        wait = kwargs.pop("wait", False)
+        ignore_missing_tasks = kwargs.pop("ignore_missing_tasks", False)
         job_owner = kwargs.pop("job_owner", None)
 
         jobs = args
         if not jobs:
-            jobs = ['-'] # read one job from stdin by default
-        job_schema = lxml.etree.RelaxNG(lxml.etree.parse(
-                resource_stream('bkr.common', 'schema/beaker-job.rng')))
+            jobs = ["-"]  # read one job from stdin by default
+        job_schema = lxml.etree.RelaxNG(
+            lxml.etree.parse(resource_stream("bkr.common", "schema/beaker-job.rng"))
+        )
 
         self.set_hub(**kwargs)
         submitted_jobs = []
@@ -215,9 +219,9 @@ stdin."""
         # Read in all jobs.
         jobxmls = []
         for job in jobs:
-            if job == '-':
+            if job == "-":
                 # Handle piped non UTF-8 data
-                with open(0, 'rb') as f:
+                with open(0, "rb") as f:
                     mystring = f.read()
             else:
                 mystring = open(job).read()
@@ -228,7 +232,7 @@ stdin."""
             # Split on jobs.
             for jobxml in doc.getElementsByTagName("job"):
                 if job_owner is not None:
-                    jobxml.setAttribute('user', job_owner)
+                    jobxml.setAttribute("user", job_owner)
                 jobxmls.append(jobxml.toxml())
 
         # Combine into one job if requested.
@@ -257,7 +261,7 @@ stdin."""
             try:
                 job_schema.assertValid(lxml.etree.fromstring(jobxml))
             except Exception as e:
-                sys.stderr.write('WARNING: job xml validation failed: %s\n' % e)
+                sys.stderr.write("WARNING: job xml validation failed: %s\n" % e)
             if not dryrun:
                 try:
                     submitted_jobs.append(self.hub.jobs.upload(jobxml, ignore_missing_tasks))
@@ -265,10 +269,9 @@ stdin."""
                     raise
                 except Exception as ex:
                     is_failed = True
-                    sys.stderr.write('Exception: %s\n' % ex)
+                    sys.stderr.write("Exception: %s\n" % ex)
         if not dryrun:
             print("Submitted: %s" % submitted_jobs)
             if wait:
                 is_failed |= watch_tasks(self.hub, submitted_jobs)
         sys.exit(is_failed)
-

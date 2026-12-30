@@ -17,14 +17,14 @@ def _serialize_reservation(system):
     reservation = system.open_reservation
     started_at = reservation.start_time.replace(microsecond=0, tzinfo=isodate.UTC)
     return {
-        'id': reservation.id,
-        'fqdn': system.fqdn,
-        'loaned_to': system.loaned.user_name if system.loaned else None,
-        'pools': sorted(pool.name for pool in system.pools),
-        'started_at': isodate.datetime_isoformat(started_at),
-        'user': reservation.user.user_name,
-        'type': reservation.type,
-        'recipe_id': reservation.recipe.id if reservation.recipe else None,
+        "id": reservation.id,
+        "fqdn": system.fqdn,
+        "loaned_to": system.loaned.user_name if system.loaned else None,
+        "pools": sorted(pool.name for pool in system.pools),
+        "started_at": isodate.datetime_isoformat(started_at),
+        "user": reservation.user.user_name,
+        "type": reservation.type,
+        "recipe_id": reservation.recipe.id if reservation.recipe else None,
     }
 
 
@@ -39,28 +39,29 @@ def list_reservations():
         .outerjoin(loan_user, System.loaned)
         .options(
             contains_eager(System.open_reservation),
-            contains_eager(System.open_reservation, Reservation.user,
-                           alias=reservation_user),
+            contains_eager(System.open_reservation, Reservation.user, alias=reservation_user),
             contains_eager(System.loaned, alias=loan_user),
             subqueryload(System.open_reservation, Reservation.recipe),
             subqueryload(System.pools),
         )
         .order_by(Reservation.start_time, Reservation.id)
     )
-    result = json_collection(query, columns={
-        'id': Reservation.id,
-        'fqdn': System.fqdn,
-        'loaned_to': loan_user.user_name,
-        'pools': (System.pools, SystemPool.name),
-        'started_at': Reservation.start_time,
-        'user': reservation_user.user_name,
-        'type': Reservation.type,
-    })
-    result['entries'] = [_serialize_reservation(system)
-                         for system in result['entries']]
+    result = json_collection(
+        query,
+        columns={
+            "id": Reservation.id,
+            "fqdn": System.fqdn,
+            "loaned_to": loan_user.user_name,
+            "pools": (System.pools, SystemPool.name),
+            "started_at": Reservation.start_time,
+            "user": reservation_user.user_name,
+            "type": Reservation.type,
+        },
+    )
+    result["entries"] = [_serialize_reservation(system) for system in result["entries"]]
     return result
 
 
-@app.route('/reservations', methods=['GET'])
+@app.route("/reservations", methods=["GET"])
 def get_reservations():
     return jsonify(list_reservations())

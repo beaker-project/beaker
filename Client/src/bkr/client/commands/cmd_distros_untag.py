@@ -1,4 +1,3 @@
-
 # This program is free software; you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation; either version 2 of the License, or
@@ -18,7 +17,7 @@ Synopsis
 Description
 -----------
 
-Removes the given tag from all matching distros in Beaker. Prints to stdout 
+Removes the given tag from all matching distros in Beaker. Prints to stdout
 a list of the distros which were untagged.
 
 Options
@@ -26,10 +25,10 @@ Options
 
 .. option:: --name <name>
 
-   Limit to distros with the given name. <name> is interpreted as a SQL LIKE 
+   Limit to distros with the given name. <name> is interpreted as a SQL LIKE
    pattern (the % character matches any substring).
 
-Common :program:`bkr` options are described in the :ref:`Options 
+Common :program:`bkr` options are described in the :ref:`Options
 <common-options>` section of :manpage:`bkr(1)`.
 
 Exit status
@@ -55,7 +54,6 @@ See also
 :manpage:`bkr-distros-tag(1)`, :manpage:`bkr(1)`
 """
 
-
 from bkr.client import BeakerCommand
 
 
@@ -63,6 +61,7 @@ class Distros_Untag(BeakerCommand):
     """
     Untag distros
     """
+
     enabled = True
 
     def options(self):
@@ -86,7 +85,7 @@ class Distros_Untag(BeakerCommand):
         name = kwargs.pop("name", None)
         tag = args[0]
         if not name:
-            self.parser.error('If you really want to untag every distro in Beaker, use --name=%')
+            self.parser.error("If you really want to untag every distro in Beaker, use --name=%")
 
         self.set_hub(**kwargs)
         distros = self.hub.distros.untag(name, tag)

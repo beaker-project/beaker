@@ -1,4 +1,3 @@
-
 # This program is free software; you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation; either version 2 of the License, or
@@ -18,7 +17,7 @@ Synopsis
 Description
 -----------
 
-Prints to stdout details about each of the given tasks from Beaker's task 
+Prints to stdout details about each of the given tasks from Beaker's task
 library, one task per line.
 
 This information is also available on the task page in the Beaker web UI.
@@ -30,7 +29,7 @@ Options
 
    Print invalid task detail.
 
-Common :program:`bkr` options are described in the :ref:`Options 
+Common :program:`bkr` options are described in the :ref:`Options
 <common-options>` section of :manpage:`bkr(1)`.
 
 Exit status
@@ -51,7 +50,6 @@ See also
 :manpage:`bkr(1)`
 """
 
-
 from bkr.client import BeakerCommand
 
 
@@ -59,6 +57,7 @@ class Task_Details(BeakerCommand):
     """
     Show details about Task
     """
+
     enabled = True
 
     def options(self):
@@ -95,6 +94,6 @@ class Task_Details(BeakerCommand):
             if xml:
                 print("%s\n%s" % (task, self.hub.tasks.to_xml(task, prettyxml, valid)))
             elif prettyxml:
-               print("%s\n%s" % (task, self.hub.tasks.to_xml(task, prettyxml, valid)))
+                print("%s\n%s" % (task, self.hub.tasks.to_xml(task, prettyxml, valid)))
             else:
-                print("%s %s" % (task, self.hub.tasks.to_dict(task,valid)))
+                print("%s %s" % (task, self.hub.tasks.to_dict(task, valid)))

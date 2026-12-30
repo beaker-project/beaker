@@ -12,25 +12,43 @@ Create Date: 2015-11-09 15:35:04.249045
 """
 
 # revision identifiers, used by Alembic.
-revision = '0ae85f81f838'
-down_revision = '1c79b9a2722d'
+revision = "0ae85f81f838"
+down_revision = "1c79b9a2722d"
 
 from alembic import op
 from sqlalchemy import Column, Integer, Boolean, ForeignKey
 
+
 def upgrade():
-    op.create_table('recipe_reviewed_state',
-        Column('recipe_id', Integer, ForeignKey('recipe.id',
-                name='recipe_reviewed_state_recipe_id_fk',
-                onupdate='CASCADE', ondelete='CASCADE'), primary_key=True),
-        Column('user_id', Integer, ForeignKey('tg_user.user_id',
-                name='recipe_reviewed_state_user_id_fk',
-                onupdate='CASCADE', ondelete='CASCADE'), primary_key=True),
-        Column('reviewed', Boolean, nullable=False),
-        mysql_engine='InnoDB',
+    op.create_table(
+        "recipe_reviewed_state",
+        Column(
+            "recipe_id",
+            Integer,
+            ForeignKey(
+                "recipe.id",
+                name="recipe_reviewed_state_recipe_id_fk",
+                onupdate="CASCADE",
+                ondelete="CASCADE",
+            ),
+            primary_key=True,
+        ),
+        Column(
+            "user_id",
+            Integer,
+            ForeignKey(
+                "tg_user.user_id",
+                name="recipe_reviewed_state_user_id_fk",
+                onupdate="CASCADE",
+                ondelete="CASCADE",
+            ),
+            primary_key=True,
+        ),
+        Column("reviewed", Boolean, nullable=False),
+        mysql_engine="InnoDB",
     )
-    # We consider a recipe to reviewed by its owner if it's part of a recipe 
-    # set has a response (ack/nak) set. Unfortunately this doesn't work 
+    # We consider a recipe to reviewed by its owner if it's part of a recipe
+    # set has a response (ack/nak) set. Unfortunately this doesn't work
     # perfectly because:
     #   * many people review their results but don't use the ack/nak system
     #   * Beaker automatically sets "ack" for recipe sets which Passed
@@ -45,5 +63,6 @@ def upgrade():
         INNER JOIN recipe_set_nacked ON recipe_set_nacked.recipe_set_id = recipe_set.id
         """)
 
+
 def downgrade():
-    op.drop_table('recipe_reviewed_state')
+    op.drop_table("recipe_reviewed_state")

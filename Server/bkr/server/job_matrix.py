@@ -1,4 +1,3 @@
-
 # This program is free software; you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation; either version 2 of the License, or
@@ -10,10 +9,10 @@ from bkr.server.api.job_matrix import list_job_whiteboards
 from bkr.server.app import app
 
 
-@app.route('/matrix/', methods=['GET'])
+@app.route("/matrix/", methods=["GET"])
 def job_matrix_page():
     return render_template(
-        'job_matrix.html',
-        title='Job Matrix Report',
-        whiteboards=list_job_whiteboards(request.args.get('filter'))['entries'],
+        "job_matrix.html",
+        title="Job Matrix Report",
+        whiteboards=list_job_whiteboards(request.args.get("filter"))["entries"],
     )

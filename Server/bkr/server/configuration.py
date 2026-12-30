@@ -12,17 +12,16 @@ from bkr.server.flask_util import auth_required
 from bkr.server.util import absolute_url, url
 
 
-@app.route('/configuration/', methods=['GET'])
+@app.route("/configuration/", methods=["GET"])
 @auth_required
 def configuration_page():
     if not identity.current.user.is_admin():
-        return redirect(absolute_url('/forbidden',
-                                     reason='Not member of group: admin'))
+        return redirect(absolute_url("/forbidden", reason="Not member of group: admin"))
     return render_template(
-        'backgrid.html',
-        title='Configuration',
-        grid_collection_type='Settings',
+        "backgrid.html",
+        title="Configuration",
+        grid_collection_type="Settings",
         grid_collection_data=list_config_items(),
-        grid_collection_url=url('/settings'),
-        grid_view_type='SettingsView',
+        grid_collection_url=url("/settings"),
+        grid_view_type="SettingsView",
     )

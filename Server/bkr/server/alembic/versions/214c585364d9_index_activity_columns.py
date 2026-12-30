@@ -12,10 +12,11 @@ Create Date: 2015-03-03 17:19:31.404398
 """
 
 # revision identifiers, used by Alembic.
-revision = '214c585364d9'
-down_revision = 'da3a49774b0'
+revision = "214c585364d9"
+down_revision = "da3a49774b0"
 
 from alembic import op
+
 
 def upgrade():
     op.execute("""
@@ -25,6 +26,7 @@ def upgrade():
         ADD INDEX ix_activity_service (service),
         ADD INDEX ix_activity_type (type)
         """)
+
 
 def downgrade():
     op.execute("""

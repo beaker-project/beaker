@@ -1,4 +1,3 @@
-
 # This program is free software; you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation; either version 2 of the License, or
@@ -12,13 +11,13 @@ from bkr.server.user import _remove
 from bkr.server.rpc import expose, register
 
 
-@register('users')
+@register("users")
 class Users:
     # For XMLRPC methods in this class.
     exposed = True
 
     @expose
-    @identity.require(identity.in_group('admin'))
+    @identity.require(identity.in_group("admin"))
     def remove_account(self, username, newowner=None):
         """
         Removes a Beaker user account. When the account is removed:
@@ -40,15 +39,15 @@ class Users:
         try:
             user = User.by_user_name(username)
         except InvalidRequestError:
-            raise BX('Invalid User %s ' % username)
+            raise BX("Invalid User %s " % username)
 
         if newowner:
             owner = User.by_user_name(newowner)
             if owner is None:
-                raise BX('Invalid user name for owner %s' % newowner)
-            kwargs['newowner'] = owner
+                raise BX("Invalid user name for owner %s" % newowner)
+            kwargs["newowner"] = owner
 
         if user.removed:
-            raise BX('User already removed %s' % username)
+            raise BX("User already removed %s" % username)
 
-        _remove(user=user, method='XMLRPC', **kwargs)
+        _remove(user=user, method="XMLRPC", **kwargs)

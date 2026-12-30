@@ -1,4 +1,3 @@
-
 # This program is free software; you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation; either version 2 of the License, or
@@ -9,68 +8,87 @@ from bkr.server.database import session
 from sqlalchemy.exc import InvalidRequestError
 from bkr.server import identity
 from bkr.server.util import ensure_str
-from bkr.server.model import (System, SystemType,
-                              User, Group, LabController, LabInfo,
-                              OSMajor, OSVersion,
-                              ExcludeOSMajor, ExcludeOSVersion,
-                              SystemStatus, Power, PowerType, Arch,
-                              Provision, ProvisionFamily,
-                              ProvisionFamilyUpdate,
-                              Key, Key_Value_Int, Key_Value_String,
-                              SystemAccessPolicy, SystemPermission, SystemPool)
+from bkr.server.model import (
+    System,
+    SystemType,
+    User,
+    Group,
+    LabController,
+    LabInfo,
+    OSMajor,
+    OSVersion,
+    ExcludeOSMajor,
+    ExcludeOSVersion,
+    SystemStatus,
+    Power,
+    PowerType,
+    Arch,
+    Provision,
+    ProvisionFamily,
+    ProvisionFamilyUpdate,
+    Key,
+    Key_Value_Int,
+    Key_Value_String,
+    SystemAccessPolicy,
+    SystemPermission,
+    SystemPool,
+)
 
 import csv
 import datetime
 import logging
+
 logger = logging.getLogger(__name__)
+
 
 def smart_bool(s):
     if s is True or s is False:
         return s
     t = str(s).strip().lower()
-    if t == 'true':
+    if t == "true":
         return True
-    if t == 'false':
+    if t == "false":
         return False
     return s
 
+
 def _import_row(data, log):
-    if data['csv_type'] in system_types and ('fqdn' in data or 'id' in data):
-        if data.get('id', None):
+    if data["csv_type"] in system_types and ("fqdn" in data or "id" in data):
+        if data.get("id", None):
             try:
-                system = System.query.filter(System.id == data['id']).one()
+                system = System.query.filter(System.id == data["id"]).one()
             except InvalidRequestError:
-                raise ValueError('Non-existent system id')
+                raise ValueError("Non-existent system id")
         else:
             try:
-                system = System.query.filter(System.fqdn == data['fqdn']).one()
+                system = System.query.filter(System.fqdn == data["fqdn"]).one()
             except InvalidRequestError:
                 # Create new system with some defaults
                 # Assume the system is broken until proven otherwise.
                 # Also assumes its a machine.  we have to pick something
-                system = System(fqdn=data['fqdn'],
-                            owner=identity.current.user,
-                            type=SystemType.machine,
-                            status=SystemStatus.broken)
+                system = System(
+                    fqdn=data["fqdn"],
+                    owner=identity.current.user,
+                    type=SystemType.machine,
+                    status=SystemStatus.broken,
+                )
                 session.add(system)
                 # new systems are visible to everybody by default
                 system.custom_access_policy = SystemAccessPolicy()
-                system.custom_access_policy.add_rule(
-                        SystemPermission.view, everybody=True)
+                system.custom_access_policy.add_rule(SystemPermission.view, everybody=True)
         if not system.can_edit(identity.current.user):
-            raise ValueError('You are not the owner of %s' % system.fqdn)
+            raise ValueError("You are not the owner of %s" % system.fqdn)
         # we change the FQDN only when a valid system id is supplied
-        if not data.get('id', None):
-            data.pop('fqdn')
+        if not data.get("id", None):
+            data.pop("fqdn")
         CSV.from_csv(system, data, log)
-    elif data['csv_type'] == 'user_group' and 'user' in data:
-        user = User.by_user_name(data['user'])
+    elif data["csv_type"] == "user_group" and "user" in data:
+        user = User.by_user_name(data["user"])
         if user is None:
-            raise ValueError('%s is not a valid user' % data['user'])
+            raise ValueError("%s is not a valid user" % data["user"])
         CSV_GroupUser.from_csv(user, data, log)
     else:
-        raise ValueError('Invalid csv_type %s or missing required fields'
-                % data['csv_type'])
+        raise ValueError("Invalid csv_type %s or missing required fields" % data["csv_type"])
 
 
 def import_csv(csv_file):
@@ -82,37 +100,38 @@ def import_csv(csv_file):
         is_empty = True
 
         for data in reader:
-
             is_empty = False
 
             if missing in data:
-                log.append('Too many fields on line %s (expecting %s)'
-                        % (reader.line_num, len(reader.fieldnames)))
+                log.append(
+                    "Too many fields on line %s (expecting %s)"
+                    % (reader.line_num, len(reader.fieldnames))
+                )
                 continue
             if any(value is missing for value in data.values()):
-                missing_fields = [field for field, value in data.items()
-                        if value is missing]
-                log.append('Missing fields on line %s: %s' % (reader.line_num,
-                        ', '.join(missing_fields)))
+                missing_fields = [field for field, value in data.items() if value is missing]
+                log.append(
+                    "Missing fields on line %s: %s" % (reader.line_num, ", ".join(missing_fields))
+                )
                 continue
-            if 'csv_type' not in data:
-                log.append('Missing csv_type on line %s' % reader.line_num)
+            if "csv_type" not in data:
+                log.append("Missing csv_type on line %s" % reader.line_num)
                 continue
             try:
                 with session.begin_nested():
                     _import_row(data, log)
             except Exception as e:
-                log.append('Error importing line %s: %s' % (reader.line_num, e))
+                log.append("Error importing line %s: %s" % (reader.line_num, e))
 
         if is_empty:
-            log.append('Empty CSV file supplied')
+            log.append("Empty CSV file supplied")
 
     except csv.Error as e:
         session.rollback()
-        log.append('Error parsing CSV file: %s' % e)
+        log.append("Error parsing CSV file: %s" % e)
 
     if log:
-        logger.debug('CSV import failed with errors: %r', log)
+        logger.debug("CSV import failed with errors: %r", log)
     return log
 
 
@@ -124,7 +143,6 @@ def export_csv(csv_type):
 
 
 class CSV:
-
     # Defined on subclasses
     csv_type = None
     csv_keys = []
@@ -139,11 +157,11 @@ class CSV:
         Export objects into a csv file.
         """
         header = csv.writer(file)
-        header.writerow(['csv_type'] + cls.csv_keys)
-        writer = csv.DictWriter(file, ['csv_type'] + cls.csv_keys)
+        header.writerow(["csv_type"] + cls.csv_keys)
+        writer = csv.DictWriter(file, ["csv_type"] + cls.csv_keys)
         for item in cls.query():
             for data in cls.to_datastruct(item):
-                data['csv_type'] = cls.csv_type
+                data["csv_type"] = cls.csv_type
                 writer.writerow(dict((k, ensure_str(str(v))) for k, v in data.items()))
 
     @classmethod
@@ -151,21 +169,21 @@ class CSV:
         """
         Process data file
         """
-        if data['csv_type'] in csv_types:
-            csv_type = data['csv_type']
+        if data["csv_type"] in csv_types:
+            csv_type = data["csv_type"]
             # Remove csv_type now that we know what we want to do.
-            data.pop('csv_type')
+            data.pop("csv_type")
             csv_types[csv_type]._from_csv(system, data, csv_type, log)
             system.date_modified = datetime.datetime.utcnow()
         else:
-            raise ValueError("Invalid csv_type %s" % data['csv_type'])
+            raise ValueError("Invalid csv_type %s" % data["csv_type"])
 
     @classmethod
-    def _from_csv(cls,system,data,csv_type,log):
+    def _from_csv(cls, system, data, csv_type, log):
         """
         Import data from CSV file into Objects
-        """ 
-        csv_object = getattr(system, csv_type, None) 
+        """
+        csv_object = getattr(system, csv_type, None)
         for key in data.keys():
             if key in cls.csv_keys:
                 current_data = getattr(csv_object, key, None)
@@ -174,28 +192,31 @@ class CSV:
                 else:
                     newdata = None
                 if str(newdata) != str(current_data):
-                    system.record_activity(user=identity.current.user, service='CSV',
-                            action='Changed', field=key,
-                            old='%s' % current_data, new='%s' % newdata)
-                    setattr(csv_object,key,newdata)
+                    system.record_activity(
+                        user=identity.current.user,
+                        service="CSV",
+                        action="Changed",
+                        field=key,
+                        old="%s" % current_data,
+                        new="%s" % newdata,
+                    )
+                    setattr(csv_object, key, newdata)
 
     def to_datastruct(self):
         datastruct = dict()
         for csv_key in self.csv_keys:
             val = getattr(self, csv_key, None)
             if val is None:
-                val = ''
+                val = ""
             datastruct[csv_key] = str(val)
         yield datastruct
 
-class CSV_System(CSV):
-    csv_type = 'system'
-    reg_keys = ['fqdn', 'lender', 'location',
-                'mac_address', 'memory', 'model',
-                'serial', 'vendor']
 
-    spec_keys = ['arch', 'lab_controller', 'owner', 
-                 'status','type','cc']
+class CSV_System(CSV):
+    csv_type = "system"
+    reg_keys = ["fqdn", "lender", "location", "mac_address", "memory", "model", "serial", "vendor"]
+
+    spec_keys = ["arch", "lab_controller", "owner", "status", "type", "cc"]
 
     csv_keys = reg_keys + spec_keys
 
@@ -205,143 +226,182 @@ class CSV_System(CSV):
             yield CSV_System(system)
 
     @classmethod
-    def _from_csv(cls,system,data,csv_type,log):
+    def _from_csv(cls, system, data, csv_type, log):
         """
         Import data from CSV file into System Objects
         """
         for key in data.keys():
-            if key in cls.reg_keys and key != 'id':
+            if key in cls.reg_keys and key != "id":
                 if data[key]:
                     newdata = smart_bool(data[key])
                 else:
                     newdata = None
                 current_data = getattr(system, key, None)
                 if str(newdata) != str(current_data):
-                    setattr(system,key,newdata)
-                    system.record_activity(user=identity.current.user,
-                            service='CSV', action='Changed', field=key,
-                            old='%s' % current_data, new='%s' % newdata)
+                    setattr(system, key, newdata)
+                    system.record_activity(
+                        user=identity.current.user,
+                        service="CSV",
+                        action="Changed",
+                        field=key,
+                        old="%s" % current_data,
+                        new="%s" % newdata,
+                    )
         # import arch
-        if 'arch' in data:
+        if "arch" in data:
             arch_objs = []
-            if data['arch']:
-                arches = data['arch'].split(',')
+            if data["arch"]:
+                arches = data["arch"].split(",")
                 for arch in arches:
                     try:
                         arch_obj = Arch.by_name(arch)
                     except ValueError:
-                        raise ValueError("%s: Invalid arch %s" %
-                                         (system.fqdn, arch))
+                        raise ValueError("%s: Invalid arch %s" % (system.fqdn, arch))
                     arch_objs.append(arch_obj)
             if system.arch != arch_objs:
-                system.record_activity(user=identity.current.user,
-                        service='CSV', action='Changed', field='arch',
-                        old='%s' % system.arch, new='%s' % arch_objs)
+                system.record_activity(
+                    user=identity.current.user,
+                    service="CSV",
+                    action="Changed",
+                    field="arch",
+                    old="%s" % system.arch,
+                    new="%s" % arch_objs,
+                )
                 system.arch = arch_objs
 
         # import cc
-        if 'cc' in data:
+        if "cc" in data:
             cc_objs = []
-            if data['cc']:
-                cc_objs = data['cc'].split(',')
+            if data["cc"]:
+                cc_objs = data["cc"].split(",")
             if system.cc != cc_objs:
-                system.record_activity(user=identity.current.user,
-                        service='CSV', action='Changed', field='cc',
-                        old='%s' % system.cc, new='%s' % cc_objs)
+                system.record_activity(
+                    user=identity.current.user,
+                    service="CSV",
+                    action="Changed",
+                    field="cc",
+                    old="%s" % system.cc,
+                    new="%s" % cc_objs,
+                )
                 system.cc = cc_objs
 
         # import labController
-        if 'lab_controller' in data:
-            if data['lab_controller']:
+        if "lab_controller" in data:
+            if data["lab_controller"]:
                 try:
-                    lab_controller = LabController.by_name(data['lab_controller'])
+                    lab_controller = LabController.by_name(data["lab_controller"])
                 except InvalidRequestError:
-                    raise ValueError("%s: Invalid lab controller %s" %
-                                     (system.fqdn, data['lab_controller']))
+                    raise ValueError(
+                        "%s: Invalid lab controller %s" % (system.fqdn, data["lab_controller"])
+                    )
             else:
                 lab_controller = None
             if system.lab_controller != lab_controller:
-                system.record_activity(user=identity.current.user,
-                        service='CSV', action='Changed', field='lab_controller',
-                        old='%s' % system.lab_controller, new='%s' % lab_controller)
+                system.record_activity(
+                    user=identity.current.user,
+                    service="CSV",
+                    action="Changed",
+                    field="lab_controller",
+                    old="%s" % system.lab_controller,
+                    new="%s" % lab_controller,
+                )
                 system.lab_controller = lab_controller
 
         # import owner
-        if 'owner' in data:
-            if data['owner']:
-                owner = User.by_user_name(data['owner'])
+        if "owner" in data:
+            if data["owner"]:
+                owner = User.by_user_name(data["owner"])
                 if not owner:
-                    raise ValueError("%s: Invalid User %s" %
-                                              (system.fqdn, data['owner']))
+                    raise ValueError("%s: Invalid User %s" % (system.fqdn, data["owner"]))
                 if owner.removed:
-                    raise ValueError('%s: user %s is deleted'
-                            % (system.fqdn, owner.user_name))
+                    raise ValueError("%s: user %s is deleted" % (system.fqdn, owner.user_name))
             else:
                 owner = None
             if system.owner != owner:
-                system.record_activity(user=identity.current.user,
-                        service='CSV', action='Changed', field='owner',
-                        old='%s' % system.owner, new='%s' % owner)
+                system.record_activity(
+                    user=identity.current.user,
+                    service="CSV",
+                    action="Changed",
+                    field="owner",
+                    old="%s" % system.owner,
+                    new="%s" % owner,
+                )
                 system.owner = owner
         # import status
-        if 'status' in data and data['status']:
+        if "status" in data and data["status"]:
             try:
-                systemstatus = SystemStatus.from_string(data['status'])
+                systemstatus = SystemStatus.from_string(data["status"])
             except ValueError:
-                raise ValueError("%s: Invalid Status %s" %
-                                 (system.fqdn, data['status']))
+                raise ValueError("%s: Invalid Status %s" % (system.fqdn, data["status"]))
             if system.status != systemstatus:
-                system.record_activity(user=identity.current.user,
-                        service='CSV', action='Changed', field='status',
-                        old='%s' % system.status, new='%s' % systemstatus)
+                system.record_activity(
+                    user=identity.current.user,
+                    service="CSV",
+                    action="Changed",
+                    field="status",
+                    old="%s" % system.status,
+                    new="%s" % systemstatus,
+                )
                 system.status = systemstatus
 
         # import type
-        if 'type' in data:
-            if not data['type']:
+        if "type" in data:
+            if not data["type"]:
                 raise ValueError("%s: Invalid Type None" % system.fqdn)
             try:
-                systemtype = SystemType.from_string(data['type'])
+                systemtype = SystemType.from_string(data["type"])
             except ValueError:
-                raise ValueError("%s: Invalid Type %s" %
-                                 (system.fqdn, data['type']))
+                raise ValueError("%s: Invalid Type %s" % (system.fqdn, data["type"]))
             if system.type != systemtype:
-                system.record_activity(user=identity.current.user,
-                        service='CSV', action='Changed', field='type',
-                        old='%s' % system.type, new='%s' % systemtype)
+                system.record_activity(
+                    user=identity.current.user,
+                    service="CSV",
+                    action="Changed",
+                    field="type",
+                    old="%s" % system.type,
+                    new="%s" % systemtype,
+                )
                 system.type = systemtype
         # import secret
-        if 'secret' in data:
-            # 'private' used to be a field on system (called 'secret' in the UI 
-            # and CSV). The field is replaced by the 'view' permission in the 
-            # access policy so CSV export no longer produces 'secret' in its 
-            # output. However we still accept it on import for compatibility. 
+        if "secret" in data:
+            # 'private' used to be a field on system (called 'secret' in the UI
+            # and CSV). The field is replaced by the 'view' permission in the
+            # access policy so CSV export no longer produces 'secret' in its
+            # output. However we still accept it on import for compatibility.
             # It is mapped to the 'view everybody' rule in the access policy.
-            if not data['secret']:
+            if not data["secret"]:
                 raise ValueError("%s: Invalid secret None" % system.fqdn)
-            secret = smart_bool(data['secret'])
-            view_everybody = system.custom_access_policy.grants_everybody(
-                    SystemPermission.view)
+            secret = smart_bool(data["secret"])
+            view_everybody = system.custom_access_policy.grants_everybody(SystemPermission.view)
             if secret and view_everybody:
                 # remove 'view everybody' rule
                 for rule in system.custom_access_policy.rules:
                     if rule.permission == SystemPermission.view and rule.everybody:
-                        system.record_activity(user=identity.current.user, service='HTTP',
-                                field='Access Policy Rule', action='Removed',
-                                old=repr(rule))
+                        system.record_activity(
+                            user=identity.current.user,
+                            service="HTTP",
+                            field="Access Policy Rule",
+                            action="Removed",
+                            old=repr(rule),
+                        )
                         session.delete(rule)
             if not secret and not view_everybody:
                 # add rule granting 'view everybody'
-                new_rule = system.custom_access_policy.add_rule(everybody=True,
-                        permission=SystemPermission.view)
-                system.record_activity(user=identity.current.user, service='HTTP',
-                        field='Access Policy Rule', action='Added',
-                        new=repr(new_rule))
+                new_rule = system.custom_access_policy.add_rule(
+                    everybody=True, permission=SystemPermission.view
+                )
+                system.record_activity(
+                    user=identity.current.user,
+                    service="HTTP",
+                    field="Access Policy Rule",
+                    action="Added",
+                    new=repr(new_rule),
+                )
 
     def __init__(self, system):
         self.system = system
         self.fqdn = system.fqdn
-        self.arch = ','.join([arch.arch for arch in system.arch])
+        self.arch = ",".join([arch.arch for arch in system.arch])
         self.lab_controller = system.lab_controller
         self.lender = system.lender
         self.location = system.location
@@ -353,11 +413,11 @@ class CSV_System(CSV):
         self.status = system.status
         self.type = system.type
         self.vendor = system.vendor
-        self.cc = ','.join([cc for cc in system.cc])
+        self.cc = ",".join([cc for cc in system.cc])
+
 
 class CSV_System_id(CSV_System):
-
-    reg_keys = ['id'] + CSV_System.reg_keys
+    reg_keys = ["id"] + CSV_System.reg_keys
     csv_keys = reg_keys + CSV_System.spec_keys
 
     def __init__(self, system):
@@ -371,14 +431,13 @@ class CSV_System_id(CSV_System):
 
 
 class CSV_Power(CSV):
-    csv_type = 'power'
-    reg_keys = ['fqdn', 'power_address', 'power_user', 'power_passwd', 
-                'power_id']
-    spec_keys = ['power_type']
+    csv_type = "power"
+    reg_keys = ["fqdn", "power_address", "power_user", "power_passwd", "power_id"]
+    spec_keys = ["power_type"]
     csv_keys = reg_keys + spec_keys
 
     @classmethod
-    def _from_csv(cls,system,data,csv_type,log):
+    def _from_csv(cls, system, data, csv_type, log):
         """
         Import data from CSV file into Power Objects
         """
@@ -394,34 +453,46 @@ class CSV_Power(CSV):
                     newdata = None
                 current_data = getattr(csv_object, key, None)
                 if str(newdata) != str(current_data):
-                    system.record_activity(user=identity.current.user, service='CSV',
-                            action='Changed', field=key, old='***', new='***')
-                    setattr(csv_object,key,newdata)
+                    system.record_activity(
+                        user=identity.current.user,
+                        service="CSV",
+                        action="Changed",
+                        field=key,
+                        old="***",
+                        new="***",
+                    )
+                    setattr(csv_object, key, newdata)
 
         # import power_type
-        if 'power_type' in data:
-            if not data['power_type']:
+        if "power_type" in data:
+            if not data["power_type"]:
                 log.append("%s: Invalid power_type None" % system.fqdn)
                 return False
             try:
-                power_type = PowerType.by_name(data['power_type'])
+                power_type = PowerType.by_name(data["power_type"])
             except InvalidRequestError:
-                log.append("%s: Invalid Power Type %s" % (system.fqdn,
-                                                         data['power_type']))
+                log.append("%s: Invalid Power Type %s" % (system.fqdn, data["power_type"]))
                 return False
             if csv_object.power_type != power_type:
-                system.record_activity(user=identity.current.user, service='CSV',
-                        action='Changed', field='power_type',
-                        old='%s' % csv_object.power_type, new='%s' % power_type)
+                system.record_activity(
+                    user=identity.current.user,
+                    service="CSV",
+                    action="Changed",
+                    field="power_type",
+                    old="%s" % csv_object.power_type,
+                    new="%s" % power_type,
+                )
                 csv_object.power_type = power_type
 
         return True
 
     @classmethod
     def query(cls):
-        query = System.all(identity.current.user)\
-            .filter(System.can_view_power(identity.current.user))\
+        query = (
+            System.all(identity.current.user)
+            .filter(System.can_view_power(identity.current.user))
             .join(System.power)
+        )
         for system in query:
             yield CSV_Power(system.power)
 
@@ -434,9 +505,10 @@ class CSV_Power(CSV):
         self.power_type = power.power_type.name
         self.power_id = power.power_id
 
+
 class CSV_LabInfo(CSV):
-    csv_type = 'labinfo'
-    csv_keys = ['fqdn', 'orig_cost', 'curr_cost', 'dimensions', 'weight', 'wattage', 'cooling']
+    csv_type = "labinfo"
+    csv_keys = ["fqdn", "orig_cost", "curr_cost", "dimensions", "weight", "wattage", "cooling"]
 
     @classmethod
     def query(cls):
@@ -453,91 +525,116 @@ class CSV_LabInfo(CSV):
         self.wattage = labinfo.wattage
         self.cooling = labinfo.cooling
 
-    @classmethod 
-    def _from_csv(cls,system,data,csv_type,log):
+    @classmethod
+    def _from_csv(cls, system, data, csv_type, log):
         new_data = dict()
         for c_type in cls.csv_keys:
             if c_type in data:
                 new_data[c_type] = data[c_type]
-       
+
         system.labinfo = LabInfo(**new_data)
         session.add(system)
 
+
 class CSV_Exclude(CSV):
-    csv_type = 'exclude'
-    csv_keys = ['fqdn', 'arch', 'family', 'update', 'excluded']
+    csv_type = "exclude"
+    csv_keys = ["fqdn", "arch", "family", "update", "excluded"]
 
     @classmethod
     def query(cls):
         for system in System.all(identity.current.user):
-            for exclude in (ExcludeOSMajor.query.join('system')
-                                                .yield_per(10000)
-                                                .filter(System.id == system.id)):
+            for exclude in (
+                ExcludeOSMajor.query.join("system").yield_per(10000).filter(System.id == system.id)
+            ):
                 yield CSV_Exclude(exclude)
-            for exclude in (ExcludeOSVersion.query.join('system')
-                                                  .yield_per(10000)
-                                                  .filter(System.id == system.id)):
+            for exclude in (
+                ExcludeOSVersion.query.join("system")
+                .yield_per(10000)
+                .filter(System.id == system.id)
+            ):
                 yield CSV_Exclude(exclude)
 
     @classmethod
-    def _from_csv(cls,system,data,csv_type,log):
+    def _from_csv(cls, system, data, csv_type, log):
         """
         Import data from CSV file into System Objects
         """
         try:
-            arch = Arch.by_name(data['arch'])
+            arch = Arch.by_name(data["arch"])
         except ValueError:
-            log.append("%s: Invalid Arch %s" % (system.fqdn, data['arch']))
+            log.append("%s: Invalid Arch %s" % (system.fqdn, data["arch"]))
             return False
 
-        if data['update'] and data['family']:
+        if data["update"] and data["family"]:
             try:
-                osversion = OSVersion.by_name(OSMajor.by_name(str(data['family'])),
-                                                            str(data['update']))
+                osversion = OSVersion.by_name(
+                    OSMajor.by_name(str(data["family"])), str(data["update"])
+                )
             except InvalidRequestError:
-                log.append("%s: Invalid Family %s Update %s" % (system.fqdn,
-                                                        data['family'],
-                                                        data['update']))
+                log.append(
+                    "%s: Invalid Family %s Update %s"
+                    % (system.fqdn, data["family"], data["update"])
+                )
                 return False
-            if osversion not in [oldosversion.osversion for oldosversion in system.excluded_osversion_byarch(arch)]:
-                if data['excluded'] == 'True':
-                    exclude_osversion = ExcludeOSVersion(osversion=osversion,
-                                                         arch=arch)
+            if osversion not in [
+                oldosversion.osversion for oldosversion in system.excluded_osversion_byarch(arch)
+            ]:
+                if data["excluded"] == "True":
+                    exclude_osversion = ExcludeOSVersion(osversion=osversion, arch=arch)
                     system.excluded_osversion.append(exclude_osversion)
-                    system.record_activity(user=identity.current.user, service='CSV',
-                            action='Added', field='Excluded_families',
-                            old='', new='%s/%s' % (osversion, arch))
+                    system.record_activity(
+                        user=identity.current.user,
+                        service="CSV",
+                        action="Added",
+                        field="Excluded_families",
+                        old="",
+                        new="%s/%s" % (osversion, arch),
+                    )
             else:
-                if data['excluded'] == 'False':
+                if data["excluded"] == "False":
                     for old_osversion in system.excluded_osversion_byarch(arch):
                         if old_osversion.osversion == osversion:
-                            system.record_activity(user=identity.current.user,
-                                    service='CSV', action='Removed',
-                                    field='Excluded_families',
-                                    old='%s/%s' % (old_osversion.osversion, arch),
-                                    new='')
+                            system.record_activity(
+                                user=identity.current.user,
+                                service="CSV",
+                                action="Removed",
+                                field="Excluded_families",
+                                old="%s/%s" % (old_osversion.osversion, arch),
+                                new="",
+                            )
                             session.delete(old_osversion)
-        if not data['update'] and data['family']:
+        if not data["update"] and data["family"]:
             try:
-                osmajor = OSMajor.by_name(data['family'])
+                osmajor = OSMajor.by_name(data["family"])
             except InvalidRequestError:
-                log.append("%s: Invalid family %s " % (system.fqdn,
-                                                       data['family']))
+                log.append("%s: Invalid family %s " % (system.fqdn, data["family"]))
                 return False
-            if osmajor not in [oldosmajor.osmajor for oldosmajor in system.excluded_osmajor_byarch(arch)]:
-                if data['excluded'].lower() == 'true':
+            if osmajor not in [
+                oldosmajor.osmajor for oldosmajor in system.excluded_osmajor_byarch(arch)
+            ]:
+                if data["excluded"].lower() == "true":
                     exclude_osmajor = ExcludeOSMajor(osmajor=osmajor, arch=arch)
                     system.excluded_osmajor.append(exclude_osmajor)
-                    system.record_activity(user=identity.current.user, service='CSV',
-                            action='Added', field='Excluded_families',
-                            old='', new='%s/%s' % (osmajor, arch))
+                    system.record_activity(
+                        user=identity.current.user,
+                        service="CSV",
+                        action="Added",
+                        field="Excluded_families",
+                        old="",
+                        new="%s/%s" % (osmajor, arch),
+                    )
             else:
-                if data['excluded'].lower() == 'false':
+                if data["excluded"].lower() == "false":
                     for old_osmajor in system.excluded_osmajor_byarch(arch):
                         if old_osmajor.osmajor == osmajor:
-                            system.record_activity(user=identity.current.user, service='CSV',
-                                    action='Removed', field='Excluded_families',
-                                    old='%s/%s' % (old_osmajor.osmajor, arch), new='')
+                            system.record_activity(
+                                user=identity.current.user,
+                                service="CSV",
+                                action="Removed",
+                                field="Excluded_families",
+                                old="%s/%s" % (old_osmajor.osmajor, arch),
+                                new="",
+                            )
                             session.delete(old_osmajor)
         return True
 
@@ -552,9 +649,18 @@ class CSV_Exclude(CSV):
             self.family = exclude.osversion.osmajor
             self.update = exclude.osversion.osminor
 
+
 class CSV_Install(CSV):
-    csv_type = 'install'
-    csv_keys = ['fqdn', 'arch', 'family', 'update', 'ks_meta', 'kernel_options', 'kernel_options_post' ]
+    csv_type = "install"
+    csv_keys = [
+        "fqdn",
+        "arch",
+        "family",
+        "update",
+        "ks_meta",
+        "kernel_options",
+        "kernel_options_post",
+    ]
 
     @classmethod
     def query(cls):
@@ -563,7 +669,7 @@ class CSV_Install(CSV):
                 yield CSV_Install(install)
 
     @classmethod
-    def _from_csv(cls,system,data,csv_type,log):
+    def _from_csv(cls, system, data, csv_type, log):
         """
         Import data from CSV file into System Objects
         """
@@ -571,28 +677,27 @@ class CSV_Install(CSV):
         update = None
 
         # Arch is required
-        if 'arch' in data:
+        if "arch" in data:
             try:
-                arch = Arch.by_name(data['arch'])
+                arch = Arch.by_name(data["arch"])
             except ValueError:
-                log.append("%s: Invalid arch %s" % (system.fqdn, data['arch']))
+                log.append("%s: Invalid arch %s" % (system.fqdn, data["arch"]))
                 return False
         else:
             log.append("%s: Error! Missing arch" % system.fqdn)
             return False
 
         # pull in update and family if present
-        if 'family' in data:
-            family = data['family']
+        if "family" in data:
+            family = data["family"]
             if family:
                 try:
                     family = OSMajor.by_name(family)
                 except InvalidRequestError:
-                    log.append("%s: Error! Invalid family %s" % (system.fqdn,
-                                                              data['family']))
+                    log.append("%s: Error! Invalid family %s" % (system.fqdn, data["family"]))
                     return False
-        if 'update' in data:
-            update = data['update']
+        if "update" in data:
+            update = data["update"]
             if update:
                 if not family:
                     log.append("%s: Error! You must specify Family along with Update" % system.fqdn)
@@ -600,11 +705,10 @@ class CSV_Install(CSV):
                 try:
                     update = OSVersion.by_name(family, str(update))
                 except InvalidRequestError:
-                    log.append("%s: Error! Invalid update %s" % (system.fqdn,
-                                                             data['update']))
+                    log.append("%s: Error! Invalid update %s" % (system.fqdn, data["update"]))
                     return False
 
-        #Import Update specific
+        # Import Update specific
         if update and family:
             if arch in system.provisions:
                 system_arch = system.provisions[arch]
@@ -623,9 +727,9 @@ class CSV_Install(CSV):
             else:
                 prov = ProvisionFamilyUpdate(osversion=update)
                 system_provfam.provision_family_updates[update] = prov
-            installlog = '%s/%s' % (arch,update)
-                       
-        #Import Family specific
+            installlog = "%s/%s" % (arch, update)
+
+        # Import Family specific
         if family and not update:
             if arch in system.provisions:
                 system_arch = system.provisions[arch]
@@ -638,32 +742,50 @@ class CSV_Install(CSV):
             else:
                 prov = ProvisionFamily(osmajor=family)
                 system_arch.provision_families[family] = prov
-            installlog = '%s/%s' % (arch,family)
-                       
-        #Import Arch specific
+            installlog = "%s/%s" % (arch, family)
+
+        # Import Arch specific
         if not family and not update:
             if arch in system.provisions:
                 prov = system.provisions[arch]
             else:
                 prov = Provision(arch=arch)
                 system.provisions[arch] = prov
-            installlog = '%s' % arch
+            installlog = "%s" % arch
 
-        if 'ks_meta' in data and prov.ks_meta != data['ks_meta']:
-            system.record_activity(user=identity.current.user, service='CSV',
-                    action='Changed', field='InstallOption:ks_meta:%s' % installlog,
-                    old=prov.ks_meta, new=data['ks_meta'])
-            prov.ks_meta = data['ks_meta']
-        if 'kernel_options' in data and prov.kernel_options != data['kernel_options']:
-            system.record_activity(user=identity.current.user, service='CSV',
-                    action='Changed', field='InstallOption:kernel_options:%s' % installlog,
-                    old=prov.kernel_options, new=data['kernel_options'])
-            prov.kernel_options = data['kernel_options']
-        if 'kernel_options_post' in data and prov.kernel_options_post != data['kernel_options_post']:
-            system.record_activity(user=identity.current.user, service='CSV',
-                    action='Changed', field='InstallOption:kernel_options_post:%s' % installlog,
-                    old=prov.kernel_options_post, new=data['kernel_options_post'])
-            prov.kernel_options_post = data['kernel_options_post']
+        if "ks_meta" in data and prov.ks_meta != data["ks_meta"]:
+            system.record_activity(
+                user=identity.current.user,
+                service="CSV",
+                action="Changed",
+                field="InstallOption:ks_meta:%s" % installlog,
+                old=prov.ks_meta,
+                new=data["ks_meta"],
+            )
+            prov.ks_meta = data["ks_meta"]
+        if "kernel_options" in data and prov.kernel_options != data["kernel_options"]:
+            system.record_activity(
+                user=identity.current.user,
+                service="CSV",
+                action="Changed",
+                field="InstallOption:kernel_options:%s" % installlog,
+                old=prov.kernel_options,
+                new=data["kernel_options"],
+            )
+            prov.kernel_options = data["kernel_options"]
+        if (
+            "kernel_options_post" in data
+            and prov.kernel_options_post != data["kernel_options_post"]
+        ):
+            system.record_activity(
+                user=identity.current.user,
+                service="CSV",
+                action="Changed",
+                field="InstallOption:kernel_options_post:%s" % installlog,
+                old=prov.kernel_options_post,
+                new=data["kernel_options_post"],
+            )
+            prov.kernel_options_post = data["kernel_options_post"]
 
         return True
 
@@ -673,100 +795,109 @@ class CSV_Install(CSV):
         self.arch = install.arch
 
     def to_datastruct(self):
-        datastruct = dict(fqdn = self.fqdn,
-                          arch = self.arch,
-                          family = '',
-                          update = '',
-                          ks_meta = self.install.ks_meta or '',
-                          kernel_options = self.install.kernel_options or '',
-                          kernel_options_post = self.install.kernel_options_post or '')
+        datastruct = dict(
+            fqdn=self.fqdn,
+            arch=self.arch,
+            family="",
+            update="",
+            ks_meta=self.install.ks_meta or "",
+            kernel_options=self.install.kernel_options or "",
+            kernel_options_post=self.install.kernel_options_post or "",
+        )
         yield datastruct
         if self.install.provision_families:
             for family in self.install.provision_families.keys():
                 prov_family = self.install.provision_families[family]
-                datastruct['family'] = family
-                datastruct['ks_meta'] = prov_family.ks_meta or ''
-                datastruct['kernel_options'] = prov_family.kernel_options or ''
-                datastruct['kernel_options_post'] = prov_family.kernel_options_post or ''
+                datastruct["family"] = family
+                datastruct["ks_meta"] = prov_family.ks_meta or ""
+                datastruct["kernel_options"] = prov_family.kernel_options or ""
+                datastruct["kernel_options_post"] = prov_family.kernel_options_post or ""
                 yield datastruct
                 if prov_family.provision_family_updates:
                     for update in prov_family.provision_family_updates.keys():
                         prov_update = prov_family.provision_family_updates[update]
-                        datastruct['update'] = update.osminor
-                        datastruct['ks_meta'] = prov_update.ks_meta or ''
-                        datastruct['kernel_options'] = prov_update.kernel_options or ''
-                        datastruct['kernel_options_post'] = prov_update.kernel_options_post or ''
+                        datastruct["update"] = update.osminor
+                        datastruct["ks_meta"] = prov_update.ks_meta or ""
+                        datastruct["kernel_options"] = prov_update.kernel_options or ""
+                        datastruct["kernel_options_post"] = prov_update.kernel_options_post or ""
                         yield datastruct
-                    datastruct['update'] = ''
-        
+                    datastruct["update"] = ""
+
+
 class CSV_KeyValue(CSV):
-    csv_type = 'keyvalue'
-    csv_keys = ['fqdn', 'key', 'key_value', 'deleted' ]
+    csv_type = "keyvalue"
+    csv_keys = ["fqdn", "key", "key_value", "deleted"]
 
     @classmethod
     def query(cls):
         for system in System.all(identity.current.user):
-            for key_int in (Key_Value_Int.query.join('system')
-                                               .yield_per(10000)
-                                               .filter(System.id == system.id)):
+            for key_int in (
+                Key_Value_Int.query.join("system").yield_per(10000).filter(System.id == system.id)
+            ):
                 yield CSV_KeyValue(key_int)
-            for key_string in (Key_Value_String.query.join('system')
-                                               .yield_per(10000)
-                                               .filter(System.id == system.id)):
+            for key_string in (
+                Key_Value_String.query.join("system")
+                .yield_per(10000)
+                .filter(System.id == system.id)
+            ):
                 yield CSV_KeyValue(key_string)
 
     @classmethod
-    def _from_csv(cls,system,data,csv_type,log):
+    def _from_csv(cls, system, data, csv_type, log):
         """
         Import data from CSV file into System Objects
         """
-        if 'key' in data and data['key']:
+        if "key" in data and data["key"]:
             try:
-                key = Key.by_name(data['key'])
+                key = Key.by_name(data["key"])
             except InvalidRequestError:
-                log.append('%s: Invalid Key %s ' % (system.fqdn, data['key']))
+                log.append("%s: Invalid Key %s " % (system.fqdn, data["key"]))
                 return False
         else:
-            log.append('%s: Key must not be blank!' % system.fqdn)
+            log.append("%s: Key must not be blank!" % system.fqdn)
             return False
-        if 'key_value' in data and data['key_value']:
+        if "key_value" in data and data["key_value"]:
             if key.numeric:
                 system_key_values = system.key_values_int
                 try:
-                    key_value = Key_Value_Int.by_key_value(system,
-                                                           key,
-                                                           data['key_value'])
+                    key_value = Key_Value_Int.by_key_value(system, key, data["key_value"])
                 except InvalidRequestError:
-                    key_value = Key_Value_Int(key=key,
-                                              key_value=data['key_value'])
+                    key_value = Key_Value_Int(key=key, key_value=data["key_value"])
             else:
                 system_key_values = system.key_values_string
                 try:
-                    key_value = Key_Value_String.by_key_value(system,
-                                                           key,
-                                                           data['key_value'])
+                    key_value = Key_Value_String.by_key_value(system, key, data["key_value"])
                 except InvalidRequestError:
-                    key_value = Key_Value_String(key=key,
-                                                 key_value=data['key_value'])
+                    key_value = Key_Value_String(key=key, key_value=data["key_value"])
         else:
-            log.append('%s: Key Value must not be blank!' % system.fqdn)
+            log.append("%s: Key Value must not be blank!" % system.fqdn)
             return False
         deleted = False
-        if 'deleted' in data:
-            deleted = smart_bool(data['deleted'])
+        if "deleted" in data:
+            deleted = smart_bool(data["deleted"])
         if deleted:
             if key_value in system_key_values:
-                system.record_activity(user=identity.current.user, service='CSV',
-                        action='Removed', field='Key/Value',
-                        old='%s/%s' % (data['key'],data['key_value']), new='')
+                system.record_activity(
+                    user=identity.current.user,
+                    service="CSV",
+                    action="Removed",
+                    field="Key/Value",
+                    old="%s/%s" % (data["key"], data["key_value"]),
+                    new="",
+                )
                 system_key_values.remove(key_value)
                 if not key_value.id:
                     session.expunge(key_value)
         else:
             if key_value not in system_key_values:
-                system.record_activity(user=identity.current.user, service='CSV',
-                        action='Added', field='Key/Value', old='',
-                        new='%s/%s' % (data['key'],data['key_value']))
+                system.record_activity(
+                    user=identity.current.user,
+                    service="CSV",
+                    action="Added",
+                    field="Key/Value",
+                    old="",
+                    new="%s/%s" % (data["key"], data["key_value"]),
+                )
                 system_key_values.append(key_value)
 
         session.add(key_value)
@@ -778,9 +909,10 @@ class CSV_KeyValue(CSV):
         self.key_value = key.key_value
         self.deleted = False
 
+
 class CSV_GroupUser(CSV):
-    csv_type = 'user_group'
-    csv_keys = ['user', 'group', 'deleted']
+    csv_type = "user_group"
+    csv_keys = ["user", "group", "deleted"]
 
     @classmethod
     def query(cls):
@@ -789,28 +921,25 @@ class CSV_GroupUser(CSV):
                 yield CSV_GroupUser(user, group)
 
     @classmethod
-    def from_csv(cls,user,data,log):
+    def from_csv(cls, user, data, log):
         """
         Import data from CSV file into user.groups
         """
-        if 'group' in data and data['group']:
+        if "group" in data and data["group"]:
             try:
-                group = Group.by_name(data['group'])
+                group = Group.by_name(data["group"])
             except InvalidRequestError:
-                group = Group(group_name=data['group'],
-                              display_name=data['group'])
+                group = Group(group_name=data["group"], display_name=data["group"])
                 session.add(group)
             deleted = False
-            if 'deleted' in data:
-                deleted = smart_bool(data['deleted'])
+            if "deleted" in data:
+                deleted = smart_bool(data["deleted"])
             if deleted:
                 if group in user.groups:
-                    group.remove_member(user, service='CSV',
-                            agent=identity.current.user)
+                    group.remove_member(user, service="CSV", agent=identity.current.user)
             else:
                 if group not in user.groups:
-                    group.add_member(user, service='CSV',
-                            agent=identity.current.user)
+                    group.add_member(user, service="CSV", agent=identity.current.user)
         else:
             log.append("%s: group can't be empty!" % user)
             return False
@@ -821,9 +950,10 @@ class CSV_GroupUser(CSV):
         self.user = user.user_name
         self.deleted = False
 
+
 class CSV_SystemPool(CSV):
-    csv_type = 'system_pool'
-    csv_keys = ['fqdn', 'pool', 'deleted']
+    csv_type = "system_pool"
+    csv_keys = ["fqdn", "pool", "deleted"]
 
     @classmethod
     def query(cls):
@@ -832,30 +962,41 @@ class CSV_SystemPool(CSV):
                 yield CSV_SystemPool(system, pool)
 
     @classmethod
-    def _from_csv(cls,system,data,csv_type,log):
+    def _from_csv(cls, system, data, csv_type, log):
         """
         Import data from CSV file into system.pool
         """
-        if 'pool' in data and data['pool']:
+        if "pool" in data and data["pool"]:
             try:
-                pool = SystemPool.by_name(data['pool'])
+                pool = SystemPool.by_name(data["pool"])
             except InvalidRequestError:
-                log.append('%s: pool does not exist' % data['pool'])
+                log.append("%s: pool does not exist" % data["pool"])
                 return False
             deleted = False
-            if 'deleted' in data:
-                deleted = smart_bool(data['deleted'])
+            if "deleted" in data:
+                deleted = smart_bool(data["deleted"])
             if deleted:
                 if pool in system.pools:
-                    system.record_activity(user=identity.current.user, service='CSV',
-                            action='Removed', field='pool',
-                            old='%s' % pool, new='')
+                    system.record_activity(
+                        user=identity.current.user,
+                        service="CSV",
+                        action="Removed",
+                        field="pool",
+                        old="%s" % pool,
+                        new="",
+                    )
                     system.pools.remove(pool)
             else:
                 if pool not in system.pools:
                     system.pools.append(pool)
-                    system.record_activity(user=identity.current.user, service='CSV',
-                                           action='Added', field='pool', old='', new='%s' % pool)
+                    system.record_activity(
+                        user=identity.current.user,
+                        service="CSV",
+                        action="Added",
+                        field="pool",
+                        old="",
+                        new="%s" % pool,
+                    )
         else:
             log.append("%s: pool can't be empty!" % system.fqdn)
             return False
@@ -866,14 +1007,16 @@ class CSV_SystemPool(CSV):
         self.fqdn = system.fqdn
         self.deleted = False
 
-system_types = ['system', 'labinfo', 'exclude','install','keyvalue',
-                'system_pool', 'power']
-csv_types = dict( system = CSV_System,
-                  system_id = CSV_System_id,
-                  labinfo = CSV_LabInfo,
-                  exclude = CSV_Exclude,
-                  install = CSV_Install,
-                  keyvalue = CSV_KeyValue,
-                  system_pool = CSV_SystemPool,
-                  user_group = CSV_GroupUser,
-                  power      = CSV_Power)
+
+system_types = ["system", "labinfo", "exclude", "install", "keyvalue", "system_pool", "power"]
+csv_types = dict(
+    system=CSV_System,
+    system_id=CSV_System_id,
+    labinfo=CSV_LabInfo,
+    exclude=CSV_Exclude,
+    install=CSV_Install,
+    keyvalue=CSV_KeyValue,
+    system_pool=CSV_SystemPool,
+    user_group=CSV_GroupUser,
+    power=CSV_Power,
+)
