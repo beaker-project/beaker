@@ -109,12 +109,6 @@ Repo Layout
   reStructuredText format.
 
 
-* `SchemaUpgrades/`  
-  Legacy database upgrade instructions, for Beaker versions up to 0.8.2. Newer 
-  database upgrades are managed by Alembic, with migration scripts added to 
-  `Server/bkr/server/alembic/versions/`.
-
-
 * `Common/`  
   Any substantial amount of source code that can be utilized by more than one
   package should be here.
