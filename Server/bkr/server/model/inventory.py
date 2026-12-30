@@ -30,6 +30,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.exc import InvalidRequestError
 from sqlalchemy.ext.associationproxy import association_proxy
+from sqlalchemy.ext.hybrid import hybrid_method, hybrid_property
 from sqlalchemy.orm import (
     contains_eager,
     dynamic_loader,
@@ -53,7 +54,6 @@ from bkr.server.bexceptions import (
 )
 from bkr.server.config import get
 from bkr.server.database import query_with_lockmode, session, session_connection
-from bkr.server.hybrid import hybrid_method, hybrid_property
 from bkr.server.installopts import InstallOptions
 from bkr.server.util import convert_db_lookup_error, is_valid_fqdn, url
 
