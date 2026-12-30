@@ -32,7 +32,6 @@ class JobArguments:
     def __init__(self):
         self.arguments = {}
         self.current = None
-        self.current_node = None
         self.re_tag = re.compile(r"(.*)(\[@(.*)=(.*)\])")
 
     def add_argument(
@@ -170,7 +169,7 @@ class JobConfig:
         self.saveintxml = None
         self.xslt = None
         self.xsltfile = None
-        self.xslt_nodes = None
+        self.xslt_nodes = []
         self.xslt_override = None
         self.xslt_name = None
         self.__jobxml_parsed = False
@@ -574,7 +573,7 @@ class JobConfig:
 
         Returns _XSLTResultTree containing the result of the XSLT processing
         """
-        if self.xsltfile is None:
+        if self.xslt is None:
             raise Exception(
                 "No XSLT file has been loaded (Have JobConfig::LoadXSLT() been called?)"
             )
@@ -611,15 +610,15 @@ class JobConfig:
         """
         with open(filename, "wb") as fd:
             # TODO: Invalid XML can be returned without using etree.tostring
-            self.beakerxml.write_output(fd)
+            self.get_beaker_xml_doc().write_output(fd)
 
     def save_internal_xml(self, filename):
         """
         Saves Internal tree to a given file
         """
-        self.get_internal_xml_doc()  # Make sure Internal XML doc is generated
+        internal_xml = self.get_internal_xml_doc()
         with open(filename, "wb") as fd:
-            fd.write(etree.tostring(self.internalxml, encoding="utf-8", pretty_print=True))
+            fd.write(etree.tostring(internal_xml, encoding="utf-8", pretty_print=True))
 
     def get_internal_xml_doc(self):
         """
@@ -666,20 +665,12 @@ class JobDefaults(configparser.ConfigParser):
     """
 
     def __init__(self):
-        self.vars = {"profile": None, "parsed-files": []}
+        self.profile = None
         self.__jobxml_parsed = False
         configparser.ConfigParser.__init__(self)
 
         deffiles = ("%s/.beaker-client/bks-defaults" % os.path.expanduser("~"), "bks-defaults")
         self.read(deffiles)
-
-    def read(self, fname):
-        """
-        Wrapper around ConfigParser.ConfigParser.read()
-        """
-
-        configparser.ConfigParser.read(self, fname)
-        self.vars["parsed-files"].append(fname)
 
     def update_config_callback(self, option, opt_str, value, parser):
         """
@@ -697,7 +688,7 @@ class JobDefaults(configparser.ConfigParser):
 
     def set_profile(self, profile):
         if len(profile) > 0:
-            self.vars["profile"] = profile
+            self.profile = profile
         else:
             raise OptionValueError("--profile is lacking a profile name")
 
@@ -739,17 +730,16 @@ class JobDefaults(configparser.ConfigParser):
         try:
             file_name = os.path.basename(job_file_name)
             section = (
-                self.vars["profile"] is not None and "%s:%s" % (file_name, self.vars["profile"])
+                self.profile is not None and "%s:%s" % (file_name, self.profile)
             ) or file_name
 
             for d in [{k: v} for k, v in self.items(section)]:
                 job_defaults.update(d)
         except configparser.NoSectionError:
-            if self.vars["profile"] is not None:
+            if self.profile is not None:
                 # if we have a defaults profile set, complain about the miss
                 raise OptionValueError(
-                    "There is no defaults profile '%s' defined for %s"
-                    % (self.vars["profile"], file_name)
+                    "There is no defaults profile '%s' defined for %s" % (self.profile, file_name)
                 )
             # if not, we don't care about it
 

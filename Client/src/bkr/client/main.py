@@ -10,7 +10,7 @@ import sys
 from optparse import SUPPRESS_HELP, IndentedHelpFormatter, Option
 from xmlrpc.client import Fault
 
-import gssapi
+import gssapi.exceptions
 
 from bkr.client.command import (
     BeakerClientConfigurationError,
@@ -108,7 +108,7 @@ def main():
 
     try:
         return cmd.run(*cmd_args, **cmd_opts.__dict__)
-    except gssapi.raw.GSSError as e:
+    except gssapi.exceptions.GSSError as e:
         if e.min_code == krb5krb_ap_err_tkt_expired:  # pylint: disable=no-member
             sys.stderr.write("Kerberos ticket expired (run kinit to obtain a new ticket)\n")
             return 1

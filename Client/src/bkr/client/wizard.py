@@ -337,7 +337,7 @@ import textwrap
 from datetime import date
 from optparse import SUPPRESS_HELP, IndentedHelpFormatter, OptionGroup, OptionParser
 from time import sleep
-from xml.dom.minidom import parse, parseString
+from xml.dom.minidom import Element, parse, parseString
 
 # Version
 WizardVersion = "2.3.2"
@@ -361,6 +361,21 @@ RegExpScript = re.compile(r"\.(sh|py|pl)$")
 RegExpMetadata = re.compile(r"(\$\(METADATA\):\s+Makefile.*)$", re.S)
 RegExpTest = re.compile(r"TEST=(\S+)", re.S)
 RegExpVersion = re.compile(r"TESTVERSION=([\d.]+)", re.S)
+
+Namespaces = [
+    "distribution",
+    "installation",
+    "kernel",
+    "desktop",
+    "tools",
+    "CoreOS",
+    "cluster",
+    "rhn",
+    "examples",
+    "performance",
+    "ISV",
+    "virt",
+]
 
 # Suggested test types (these used to be enforced)
 SuggestedTestTypes = [
@@ -415,7 +430,7 @@ MakefileLineWidth = 17
 VimDictionary = "# vim: dict+=/usr/share/beakerlib/dictionary.vim cpt=.,w,b,u,t,i,k"
 BugzillaUrl = "https://bugzilla.redhat.com/show_bug.cgi?id="
 BugzillaXmlrpc = "https://bugzilla.redhat.com/xmlrpc.cgi"
-PreferencesDir = os.getenv("HOME") + "/.beaker_client"
+PreferencesDir = os.path.expanduser("~/.beaker_client")
 PreferencesFile = PreferencesDir + "/wizard"
 PreferencesTemplate = """<?xml version="1.0" ?>
 
@@ -589,6 +604,14 @@ def findNode(parent, tag, name=None):
         return None
 
 
+def findGroup(regexp, text):
+    """Return the first group of the regular expression, which has to match"""
+    match = regexp.search(text)
+    if match is None:
+        raise ValueError("Nothing matches %s" % regexp.pattern)
+    return match.group(1)
+
+
 def findNodeNames(node, tag):
     """Return list of all name values of specified tags"""
     list = []
@@ -635,8 +658,22 @@ def removeEmbargo(summary):
 class Preferences:
     """Test's author preferences"""
 
-    # There is too much eval() magic for pylint to handle this properly.
-    # pylint: disable=no-member
+    author: Element
+    test: Element
+    licenses: Element
+    skeletons: Element
+    name: Element
+    email: Element
+    confirm: Element
+    skeleton: Element
+    type: Element
+    namespace: Element
+    time: Element
+    priority: Element
+    confidential: Element
+    destructive: Element
+    prefix: Element
+    license: Element
 
     def __init__(self, load_user_prefs=True):
         """Set (in future get) user preferences / defaults"""
@@ -648,23 +685,15 @@ class Preferences:
             self.xml = self.template
             self.parse()
 
-    # XXX (ncoghlan): all of these exec invocations should be replaced with
-    # appropriate usage of setattr and getattr. However, beaker-wizard needs
-    # decent test coverage before embarking on that kind of refactoring...
     def parse(self):
         """Parse values from the xml file"""
         # parse list nodes
         for node in ["author", "test", "licenses", "skeletons"]:
-            exec("self.%s = findNode(self.xml, '%s')" % (node, node))
+            setattr(self, node, findNode(self.xml, node))
 
         # parse single value nodes for author
         for node in ["name", "email", "confirm", "skeleton"]:
-            exec("self.%s = findNode(self.author, '%s')" % (node, node))
-            # if the node cannot be found get the default from template
-            if not eval("self." + node):
-                print("Could not find <%s> in preferences, using default" % node)
-                exec("self.%s = findNode(self.template, '%s').cloneNode(True)" % (node, node))
-                exec("self.author.appendChild(self.%s)" % node)
+            setattr(self, node, self.findOrAddNode(self.author, node))
 
         # parse single value nodes for test
         for node in [
@@ -677,12 +706,16 @@ class Preferences:
             "prefix",
             "license",
         ]:
-            exec("self.%s = findNode(self.test, '%s')" % (node, node))
-            # if the node cannot be found get the default from template
-            if not eval("self." + node):
-                print("Could not find <%s> in preferences, using default" % node)
-                exec("self.%s = findNode(self.template, '%s').cloneNode(True)" % (node, node))
-                exec("self.test.appendChild(self.%s)" % node)
+            setattr(self, node, self.findOrAddNode(self.test, node))
+
+    def findOrAddNode(self, parent, tag):
+        """Find a child node, or add the default one from the template"""
+        node = findNode(parent, tag)
+        if node is None:
+            print("Could not find <%s> in preferences, using default" % tag)
+            node = self.template.getElementsByTagName(tag)[0].cloneNode(True)
+            parent.appendChild(node)
+        return node
 
     def load(self):
         """
@@ -869,15 +902,12 @@ class Makefile:
 
             # locate the metadata section
             print("Inspecting the metadata section...")
-            m = RegExpMetadata.search(self.text)
-            self.metadata = m.group(1)
+            self.metadata = findGroup(RegExpMetadata, self.text)
 
             # parse the $TEST and $TESTVERSION
             print("Checking for the full test name and version...")
-            m = RegExpTest.search(self.text)
-            options.arg = [m.group(1)]
-            m = RegExpVersion.search(self.text)
-            options.opt.version = m.group(1)
+            options.arg = [findGroup(RegExpTest, self.text)]
+            options.opt.version = findGroup(RegExpVersion, self.text)
         except Exception as e:
             print("Failed to parse the original Makefile")
             print(e)
@@ -888,7 +918,8 @@ class Makefile:
         options.opt.confirm = "nothing"
 
         # initialize non-existent options.opt.* vars
-        options.opt.bug = options.opt.owner = options.opt.runfor = None
+        for option in ("bug", "owner", "runfor"):
+            setattr(options.opt, option, None)
         # uknown will be used to store unrecognized metadata fields
         self.unknown = ""
         # map long fields to short versions
@@ -930,13 +961,14 @@ class Makefile:
                 if data == key:
                     # if multiple choice, extend the array
                     if key in ["archs", "bug", "releases", "requires", "runfor"]:
-                        try:
-                            exec("options.opt.%s.append(value)" % key)
-                        except:
-                            exec("options.opt.%s = [value]" % key)
+                        values = getattr(options.opt, key, None)
+                        if isinstance(values, list):
+                            values.append(value)
+                        else:
+                            setattr(options.opt, key, [value])
                     # otherwise just set the value
                     else:
-                        exec("options.opt.%s = value" % key)
+                        setattr(options.opt, key, value)
                     break
             # save unrecognized fields to be able to restore them back
             else:
@@ -961,8 +993,7 @@ class Makefile:
         self.text = RegExpVersion.sub("TESTVERSION=" + version, self.text)
 
         # substitute the new metadata
-        m = RegExpMetadata.search(content)
-        self.text = RegExpMetadata.sub(m.group(1), self.text)
+        self.text = RegExpMetadata.sub(findGroup(RegExpMetadata, content), self.text)
 
         # add unknown metadata fields we were not able to parse at init
         self.text = re.sub("\n\n\trhts-lint", self.unknown + "\n\n\trhts-lint", self.text)
@@ -1195,9 +1226,7 @@ class Options:
                 path_components = os.path.normpath(self.testinfo.rstrip("/")).split("/")
                 if len(path_components) >= 1:
                     self.opt.name = path_components.pop(-1)
-                if len(path_components) >= 3 and re.match(
-                    Namespace().match() + "$", path_components[0]
-                ):
+                if len(path_components) >= 3 and path_components[0] in Namespaces:
                     self.opt.namespace = path_components.pop(0)
                     self.opt.package = path_components.pop(0)
                     self.opt.type = path_components.pop(0)
@@ -1327,15 +1356,13 @@ class Inquisitor:
     friendly and accepts any answer you give him.
     """
 
-    def __init__(self, options=None, suggest=None):
+    def __init__(self, options, suggest=None):
         # set options & initialize
         self.options = options
         self.suggest = suggest
         self.common = True
         self.error = 0
         self.init()
-        if not self.options:
-            return
 
         # finally ask for confirmation or valid value
         if self.confirm or not self.valid():
@@ -1583,7 +1610,10 @@ class MultipleChoice(SingleChoice):
         self.sort = True
         self.default()
 
-    def default(self, optpref):
+    def default(self, optpref=None):
+        if not optpref:
+            return
+
         # initialize opt & pref
         (self.opt, self.pref) = optpref
 
@@ -1616,7 +1646,7 @@ class MultipleChoice(SingleChoice):
 
     def listify(self):
         # make sure data is list
-        if type(self.data) is not list:
+        if isinstance(self.data, str):
             # special value "none" means an empty list
             if self.data.lower() == "none":
                 self.data = []
@@ -1938,26 +1968,8 @@ class Namespace(SingleChoice):
         self.name = "Namespace"
         self.question = "Namespace"
         self.description = "Provide a root namespace for the test."
-        self.list = [
-            "distribution",
-            "installation",
-            "kernel",
-            "desktop",
-            "tools",
-            "CoreOS",
-            "cluster",
-            "rhn",
-            "examples",
-            "performance",
-            "ISV",
-            "virt",
-        ]
-        if self.options:
-            self.default(self.options.namespace())
-
-    def match(self):
-        """Return regular expression matching valid data"""
-        return "(" + "|".join(self.list) + ")"
+        self.list = Namespaces
+        self.default(self.options.namespace())
 
 
 class Package(Inquisitor):
@@ -1989,8 +2001,7 @@ class Type(Inquisitor):
             for o in os.listdir(".")
             if os.path.isdir(os.path.join(".", o)) and not o.startswith(".")
         ]
-        if self.options:
-            self.default(self.options.type())
+        self.default(self.options.type())
 
     def heading(self):
         Inquisitor.heading(self)
@@ -2080,9 +2091,7 @@ class Bugs(MultipleChoice):
 
     def valid(self):
         # let's remove possible (otherwise harmless) bug/CVE prefixes
-        for i in range(len(self.data)):
-            self.data[i] = re.sub(RegExpBugPrefix, "", self.data[i])
-            self.data[i] = re.sub(RegExpCVEPrefix, "", self.data[i])
+        self.data = [RegExpCVEPrefix.sub("", RegExpBugPrefix.sub("", bug)) for bug in self.data]
         # and do the real validation
         return MultipleChoice.valid(self)
 
@@ -2138,11 +2147,11 @@ class Bugs(MultipleChoice):
             else:
                 # for CVE's add the bug id to the list of bugs
                 if RegExpCVE.match(self.data[0]):
-                    self.data.append(str(self.bug.id))
+                    self.data = [*self.data, str(self.bug.id)]
                 # else investigate for possible CVE alias
                 elif self.bug.alias and RegExpCVELong.match(self.bug.alias[0]):
                     cve = re.sub("CVE-", "", self.bug.alias[0])
-                    self.data[:0] = [cve]
+                    self.data = [cve, *self.data]
                 # and search attachments for possible reproducers
                 if self.bug:
                     self.reproducers.find(self.bug)
@@ -2861,6 +2870,8 @@ class Skeleton(SingleChoice):
             # xml tag -> try to expand value of test.tag.show()
             elif child.nodeType == child.ELEMENT_NODE:
                 try:
+                    if test is None:
+                        raise ValueError("No test to take the values from")
                     name = child.tagName
                     # some variables need a special treatment
                     if name == "test":
@@ -3080,7 +3091,7 @@ class Test(SingleChoice):
     def valid(self):
         return self.data is not None and self.data not in ["?"] and self.edit(checkOnly=True)
 
-    def format(self):
+    def format(self, data=None):
         """Format all test fields into nice table"""
         print()
         print(self.fullPath())
@@ -3120,7 +3131,7 @@ class Test(SingleChoice):
         SingleChoice.heading(self)
         self.format()
 
-    def edit(self, checkOnly=False):
+    def edit(self, suggest=None, checkOnly=False):
         """Edit test fields (based on just few letters from field name)
         If checkOnly is on then checks only for valid field name"""
 

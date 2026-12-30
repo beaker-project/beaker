@@ -343,7 +343,8 @@ class CommandOptionParser(optparse.OptionParser):
         formatter=None,
         add_help_option=True,
         prog=None,
-        command_container=None,
+        *,
+        command_container: CommandContainer,
         default_command="help",
         add_username_password_options=False,
     ):
