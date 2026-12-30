@@ -96,6 +96,32 @@ class JobHTTPTest(DatabaseTestCase):
             lxml.etree.tostring(self.job.to_xml(), pretty_print=True, encoding='utf8'),
             response.content)
 
+    def test_job_definition_can_be_submitted(self):
+        with session.begin():
+            self.job.whiteboard = '<before> & \u044f'
+            data_setup.mark_job_complete(self.job)
+        response = requests.get(f'{get_server_base()}jobs/{self.job.id}/definition')
+        response.raise_for_status()
+        self.assertEqual(response.headers['Content-Type'], 'application/xml')
+        job_xml = lxml.etree.fromstring(response.content)
+        self.assertEqual(job_xml.findtext('whiteboard'), '<before> & \u044f')
+        self.assertNotIn('id', job_xml.attrib)
+        self.assertNotIn('result', job_xml.attrib)
+        self.assertNotIn('<log', response.text)
+
+        s = requests.Session()
+        requests_login(s, user=self.owner, password='theowner')
+        response = s.post(get_server_base() + 'jobs/', data=response.content,
+                          headers={'Content-Type': 'application/xml'})
+        self.assertEqual(response.status_code, 201, response.text)
+        with session.begin():
+            clone = Job.by_id(response.json()['id'])
+            self.assertEqual(clone.whiteboard, '<before> & \u044f')
+
+    def test_definition_of_missing_job(self):
+        response = requests.get(get_server_base() + 'jobs/0/definition')
+        self.assertEqual(response.status_code, 404)
+
     # https://bugzilla.redhat.com/show_bug.cgi?id=915319#c6
     def test_get_job_xml_without_logs(self):
         response = requests.get(get_server_base() + 'jobs/%s.xml?include_logs=false' % self.job.id)
@@ -456,6 +482,30 @@ class RecipeSetHTTPTest(DatabaseTestCase):
         response.raise_for_status()
         json = response.json()
         self.assertEqual(json['t_id'], self.job.recipesets[0].t_id)
+
+    def test_recipeset_definition_can_be_submitted(self):
+        with session.begin():
+            job = data_setup.create_job(owner=self.owner, num_recipesets=2)
+            data_setup.mark_job_complete(job)
+        recipeset = job.recipesets[1]
+        response = requests.get(f'{get_server_base()}recipesets/{recipeset.id}/definition')
+        response.raise_for_status()
+        job_xml = lxml.etree.fromstring(response.content)
+        self.assertEqual(len(job_xml.findall('recipeSet')), 1)
+        self.assertNotIn('id', job_xml.find('recipeSet').attrib)
+
+        s = requests.Session()
+        requests_login(s, user=self.owner, password='theowner')
+        response = s.post(get_server_base() + 'jobs/', data=response.content,
+                          headers={'Content-Type': 'application/xml'})
+        self.assertEqual(response.status_code, 201, response.text)
+        with session.begin():
+            clone = Job.by_id(response.json()['id'])
+            self.assertEqual(len(clone.recipesets), 1)
+
+    def test_definition_of_missing_recipeset(self):
+        response = requests.get(get_server_base() + 'recipesets/0/definition')
+        self.assertEqual(response.status_code, 404)
 
     def test_anonymous_cannot_change_recipeset(self):
         response = patch_json(get_server_base() +
