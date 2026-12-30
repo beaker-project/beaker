@@ -4,8 +4,11 @@ line-length = 100
 extend-exclude = ["Server/assets"]
 
 [tool.ruff.lint]
-select = ["E9", "F", "I", "UP", "W605"]
-ignore = ["F403", "F405", "F841", "UP028", "UP030", "UP031", "UP032"]
+select = [
+    "E713", "E714", "E9", "F", "G010", "I", "PIE", "PLE", "PLR1711", "PLR5501", "RET502", "RET505",
+    "RET506", "RET507", "RET508", "RUF019", "RUF021", "RUF022", "SIM905", "SIM910", "UP", "W605",
+]
+ignore = ["F403", "F405", "F841", "PIE810", "UP028", "UP030", "UP031"]
 
 [tool.ruff.lint.per-file-ignores]
 "Server/bkr/server/wsgi.py" = ["F401"]
