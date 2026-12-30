@@ -84,8 +84,10 @@ class CommandQueuePoller(ProxyHelper):
         self.hub.labcontrollers.clear_running_commands(message)
 
     def clear_orphaned_commands(self):
+        known_command_ids = set(self.commands)
         running_command_ids = self.get_running_command_ids()
-        orphaned_command_ids = set(running_command_ids).difference(self.commands.keys())
+        known_command_ids.update(self.commands)
+        orphaned_command_ids = set(running_command_ids).difference(known_command_ids)
         for id in orphaned_command_ids:
             self.mark_command_aborted(id, "Command orphaned, aborting")
 

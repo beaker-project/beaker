@@ -6,7 +6,7 @@ import unittest
 import six
 
 from bkr.common.helpers import SensitiveUnicode
-from bkr.labcontroller.provision import build_power_env
+from bkr.labcontroller.provision import CommandQueuePoller, build_power_env
 
 
 class TestBuildPowerEnv(unittest.TestCase):
@@ -74,3 +74,44 @@ class TestBuildPowerEnv(unittest.TestCase):
         for key, value in six.iteritems(actual):
             self.assertIsInstance(value, str,
                                  "env[%r] is %r, expected str" % (key, value))
+
+
+class FakeHub(object):
+
+    def __init__(self):
+        self.labcontrollers = self
+        self.aborted = []
+        self.while_asking = lambda: None
+
+    def get_running_command_ids(self):
+        ids = [1, 2]
+        self.while_asking()
+        return ids
+
+    def mark_command_aborted(self, id, message):
+        self.aborted.append(id)
+
+
+class TestOrphanedCommands(unittest.TestCase):
+
+    def setUp(self):
+        self.hub = FakeHub()
+        self.poller = CommandQueuePoller.__new__(CommandQueuePoller)
+        self.poller.hub = self.hub
+
+    def test_unknown_command_is_aborted(self):
+        self.poller.commands = {1: {}}
+        self.poller.clear_orphaned_commands()
+        self.assertEqual(self.hub.aborted, [2])
+
+    def test_command_finished_while_asking_is_not_aborted(self):
+        self.poller.commands = {1: {}, 2: {}}
+        self.hub.while_asking = lambda: self.poller.commands.pop(2)
+        self.poller.clear_orphaned_commands()
+        self.assertEqual(self.hub.aborted, [])
+
+    def test_command_started_while_asking_is_not_aborted(self):
+        self.poller.commands = {1: {}}
+        self.hub.while_asking = lambda: self.poller.commands.update({2: {}})
+        self.poller.clear_orphaned_commands()
+        self.assertEqual(self.hub.aborted, [])
