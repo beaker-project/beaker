@@ -346,4 +346,4 @@ def send_scheduler_update(obj):
 
 def _send_payload(header, body):
     bkr_msg = BeakerMessenger()
-    bkr_msg.send(header, json.dumps(body, default=str))  # pylint: disable=no-member
+    bkr_msg.send(header, json.dumps(body, default=str))

@@ -557,7 +557,7 @@ class User(DeclarativeMappedObject, ActivityMixin):
         return False
 
     @in_group.expression
-    def in_group(cls, group):  # pylint: disable=E0213
+    def in_group(cls, group):
         if group.membership_type == GroupMembershipType.inverted:
             return not_(cls.excluded_group_user_assocs.any(ExcludedUserGroup.group == group))
         return cls.group_user_assocs.any(UserGroup.group == group)
@@ -945,7 +945,7 @@ class Group(DeclarativeMappedObject, ActivityMixin):
         )
 
     @has_member.expression
-    def has_member(cls, user):  # pylint: disable=E0213
+    def has_member(cls, user):
         return or_(
             and_(
                 cls.membership_type != GroupMembershipType.inverted,
@@ -962,7 +962,7 @@ class Group(DeclarativeMappedObject, ActivityMixin):
         return session.object_session(self).query(User).filter(User.in_group(self))
 
     @dyn_users.expression
-    def dyn_users(cls):  # pylint: disable=E0213
+    def dyn_users(cls):
         # To satisfy the groups grid which supports filtering by group members, we
         # need to create a customized any() method to handle the dynamic relationship
         # with UserGroup and ExcludedUserGroup tables.
@@ -991,7 +991,7 @@ class Group(DeclarativeMappedObject, ActivityMixin):
 
     @property
     def users(self):
-        return self.dyn_users.all()  # pylint: disable=no-member
+        return self.dyn_users.all()
 
 
 class UserGroup(DeclarativeMappedObject):

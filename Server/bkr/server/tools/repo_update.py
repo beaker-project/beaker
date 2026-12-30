@@ -127,7 +127,7 @@ class RepoSyncer(dnf.Base):
                 )
                 for package in new_packages
             ]
-            self._download_remote_payloads(payloads, drpm, progress, None)  # pylint: disable=no-member
+            self._download_remote_payloads(payloads, drpm, progress, None)
             flag_path = os.path.join(self.output_dir, ".new_files")
             with open(flag_path, "wb"):
                 os.utime(flag_path, None)
