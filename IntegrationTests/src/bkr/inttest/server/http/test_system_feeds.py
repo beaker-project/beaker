@@ -173,6 +173,40 @@ class TestSystemsAtomFeed(DatabaseTestCase):
         self.assertFalse(self.feed_contains_system(feed, virtualised.fqdn))
         self.assertTrue(self.feed_contains_system(feed, not_virtualised.fqdn))
 
+    def test_unknown_search_field_is_an_error(self):
+        response = requests.get(
+            get_server_base(),
+            params={
+                "tg_format": "atom",
+                "systemsearch-0.table": "System/Nonsense",
+                "systemsearch-0.operation": "is",
+                "systemsearch-0.value": "foo",
+            },
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual("Invalid search: System/Nonsense is", response.text)
+
+    def test_search_box_and_form_searches_are_combined(self):
+        with session.begin():
+            vendor = data_setup.unique_name("vendor%s")
+            system = data_setup.create_system(vendor=vendor, model="abc")
+            data_setup.create_system(vendor=vendor, model="def")
+        response = requests.get(
+            get_server_base(),
+            params={
+                "tg_format": "atom",
+                "q": "vendor:%s" % vendor,
+                "systemsearch-0.table": "System/Model",
+                "systemsearch-0.operation": "is",
+                "systemsearch-0.value": "abc",
+            },
+        )
+        response.raise_for_status()
+        titles = atom_xpath("/atom:feed/atom:entry/atom:title/text()")(
+            lxml.etree.fromstring(response.content)
+        )
+        self.assertEqual([system.fqdn], titles)
+
     # https://bugzilla.redhat.com/show_bug.cgi?id=690063
     def test_xml_filter(self):
         with session.begin():

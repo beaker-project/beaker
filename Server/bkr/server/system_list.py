@@ -60,7 +60,7 @@ _SEARCH_FORM_FIELDS = {
 }
 
 
-def _search_term(search):
+def form_search_term(search):
     table = search.get("table")
     if table == "Key/Value":
         field = "key.%s" % search.get("keyvalue")
@@ -76,7 +76,7 @@ def _search_term(search):
 
 def redirect_form_searches(searches, **params):
     """Redirect a search from the search form to the same search in the search box."""
-    return redirect_to_search([_search_term(search) for search in searches], **params)
+    return redirect_to_search([form_search_term(search) for search in searches], **params)
 
 
 def render_systems_grid(title, message=None, view_options=None, **template_vars):
