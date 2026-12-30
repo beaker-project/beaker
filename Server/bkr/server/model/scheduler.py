@@ -461,16 +461,6 @@ class Log(DeclarativeMappedObject):
     def by_id(cls, id):
         return cls.query.filter_by(id=id).one()
 
-    def __cmp__(self, other):
-        """Used to compare logs that are already stored. Log(path,filename) in Recipe.logs  == True"""
-        if hasattr(other, "path"):
-            path = other.path
-        if hasattr(other, "filename"):
-            filename = other.filename
-        if "%s/%s" % (self.path, self.filename) == "%s/%s" % (path, filename):
-            return 0
-        return 1
-
     def __json__(self):
         return {
             "id": self.id,
