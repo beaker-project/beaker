@@ -55,7 +55,7 @@ def main():
         print('There are no bugs for milestone %s' % milestone)
         return 0
     release_file_path = options.release_note_file
-    with open(release_file_path, 'r') as release_file:
+    with open(release_file_path) as release_file:
         # Release notes are not so big, safe enough to read all at once.
         contents = release_file.read()
 

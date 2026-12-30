@@ -156,7 +156,7 @@ def prettyxml(option, opt_str, value, parser):
 def generate_kickstart(template_file):
     abs_path = os.path.abspath(template_file)
 
-    return open(abs_path, 'r').read()
+    return open(abs_path).read()
 
 
 generateKickstart = generate_kickstart
@@ -168,7 +168,7 @@ def generate_kernel_options(template_file):
     lines = []
     # look for ## kernel_options: line
     kernel_options_line_prefix = '## kernel_options:'
-    for line in open(abs_path, 'r').read().split("\n"):
+    for line in open(abs_path).read().split("\n"):
         if line.startswith(kernel_options_line_prefix):
             line = line.split(kernel_options_line_prefix)[-1]
             lines.append(line.strip())

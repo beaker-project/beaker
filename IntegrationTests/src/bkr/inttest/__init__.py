@@ -369,7 +369,7 @@ processes = None
 
 
 def edit_file(file, old_text, new_text):
-    with open(file, 'r') as f:
+    with open(file) as f:
         contents = f.read()
     contents = re.sub(old_text, new_text, contents)
     tmp_config = tempfile.NamedTemporaryFile()

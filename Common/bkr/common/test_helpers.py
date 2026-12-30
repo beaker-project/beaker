@@ -57,7 +57,7 @@ class TestAtomicFileReplacement(unittest.TestCase):
         dest_path = os.path.join(self.tmpdir, 'textfile')
         with AtomicFileReplacement(dest_path) as f:
             f.write('hello')
-        with open(dest_path, 'r') as f:
+        with open(dest_path) as f:
             self.assertEqual(f.read(), 'hello')
 
     def test_binary_mode(self):

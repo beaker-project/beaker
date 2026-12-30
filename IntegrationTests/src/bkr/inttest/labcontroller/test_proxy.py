@@ -853,7 +853,7 @@ class LogUploadTestRestartProxy(LabControllerTestCase):
         if not beaker_proxy_process:
             self.fail('Could not find beaker-proxy process')
         beaker_proxy_process.stop()
-        with open(config_file, 'r') as f:
+        with open(config_file) as f:
             contents = f.read()
         contents = re.sub('URL_DOMAIN = "localhost"', '', contents)
         contents = contents + "\nURL_SCHEME='https'\n%s='testingme.com'\n" % \
@@ -909,13 +909,13 @@ class LogUploadTest(LabControllerTestCase):
                     % (self.get_log_base_url(), self.recipe.id // 1000, self.recipe.id))
             self.assertEqual(self.recipe.logs[0].basepath, local_log_dir)
             self.assertEqual(
-                    open(os.path.join(local_log_dir, 'recipe-log'), 'r').read(),
+                    open(os.path.join(local_log_dir, 'recipe-log')).read(),
                     'aaaaaaaaaa')
         s.recipe_upload_file(self.recipe.id, '/', 'recipe-log', 10, None, 10,
                 b64encode(b'b' * 10).decode('ascii'))
         with session.begin():
             self.assertEqual(
-                    open(os.path.join(local_log_dir, 'recipe-log'), 'r').read(),
+                    open(os.path.join(local_log_dir, 'recipe-log')).read(),
                     'aaaaaaaaaabbbbbbbbbb')
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=962253
@@ -947,14 +947,14 @@ class LogUploadTest(LabControllerTestCase):
                     % (self.get_log_base_url(), self.recipe.id // 1000, self.recipe.id))
             self.assertEqual(self.recipe.logs[0].basepath, local_log_dir)
             self.assertEqual(
-                    open(os.path.join(local_log_dir, 'PUT-recipe-log'), 'r').read(),
+                    open(os.path.join(local_log_dir, 'PUT-recipe-log')).read(),
                     'aaaaaaaaaa')
         response = requests.put(upload_url, data='b' * 10,
                 headers={'Content-Range': 'bytes 10-19/20'})
         self.assertEqual(response.status_code, 204)
         with session.begin():
             self.assertEqual(
-                    open(os.path.join(local_log_dir, 'PUT-recipe-log'), 'r').read(),
+                    open(os.path.join(local_log_dir, 'PUT-recipe-log')).read(),
                     'aaaaaaaaaabbbbbbbbbb')
         response = requests.get(upload_url)
         response.raise_for_status()
@@ -986,13 +986,13 @@ class LogUploadTest(LabControllerTestCase):
                     % (self.get_log_base_url(), task.id // 1000, task.id))
             self.assertEqual(task.logs[0].basepath, local_log_dir)
             self.assertEqual(
-                    open(os.path.join(local_log_dir, 'task-log'), 'r').read(),
+                    open(os.path.join(local_log_dir, 'task-log')).read(),
                     'aaaaaaaaaa')
         s.task_upload_file(task.id, '/', 'task-log', 10, None, 10,
                 b64encode(b'b' * 10).decode('ascii'))
         with session.begin():
             self.assertEqual(
-                    open(os.path.join(local_log_dir, 'task-log'), 'r').read(),
+                    open(os.path.join(local_log_dir, 'task-log')).read(),
                     'aaaaaaaaaabbbbbbbbbb')
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=962253
@@ -1027,14 +1027,14 @@ class LogUploadTest(LabControllerTestCase):
                     % (self.get_log_base_url(), task.id // 1000, task.id))
             self.assertEqual(task.logs[0].basepath, local_log_dir)
             self.assertEqual(
-                    open(os.path.join(local_log_dir, 'PUT-task-log'), 'r').read(),
+                    open(os.path.join(local_log_dir, 'PUT-task-log')).read(),
                     'aaaaaaaaaa')
         response = requests.put(upload_url, data='b' * 10,
                 headers={'Content-Range': 'bytes 10-19/20'})
         self.assertEqual(response.status_code, 204)
         with session.begin():
             self.assertEqual(
-                    open(os.path.join(local_log_dir, 'PUT-task-log'), 'r').read(),
+                    open(os.path.join(local_log_dir, 'PUT-task-log')).read(),
                     'aaaaaaaaaabbbbbbbbbb')
         response = requests.get(upload_url)
         response.raise_for_status()
@@ -1068,13 +1068,13 @@ class LogUploadTest(LabControllerTestCase):
                     % (self.get_log_base_url(), result.id // 1000, result.id))
             self.assertEqual(result.logs[0].basepath, local_log_dir)
             self.assertEqual(
-                    open(os.path.join(local_log_dir, 'result-log'), 'r').read(),
+                    open(os.path.join(local_log_dir, 'result-log')).read(),
                     'aaaaaaaaaa')
         s.result_upload_file(result.id, '/', 'result-log', 10, None, 10,
                 b64encode(b'b' * 10).decode('ascii'))
         with session.begin():
             self.assertEqual(
-                    open(os.path.join(local_log_dir, 'result-log'), 'r').read(),
+                    open(os.path.join(local_log_dir, 'result-log')).read(),
                     'aaaaaaaaaabbbbbbbbbb')
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=962253
@@ -1112,14 +1112,14 @@ class LogUploadTest(LabControllerTestCase):
                     % (self.get_log_base_url(), result.id // 1000, result.id))
             self.assertEqual(result.logs[0].basepath, local_log_dir)
             self.assertEqual(
-                    open(os.path.join(local_log_dir, 'PUT-result-log'), 'r').read(),
+                    open(os.path.join(local_log_dir, 'PUT-result-log')).read(),
                     'aaaaaaaaaa')
         response = requests.put(upload_url, data='b' * 10,
                 headers={'Content-Range': 'bytes 10-19/20'})
         self.assertEqual(response.status_code, 204)
         with session.begin():
             self.assertEqual(
-                    open(os.path.join(local_log_dir, 'PUT-result-log'), 'r').read(),
+                    open(os.path.join(local_log_dir, 'PUT-result-log')).read(),
                     'aaaaaaaaaabbbbbbbbbb')
         response = requests.get(upload_url)
         response.raise_for_status()
@@ -1153,7 +1153,7 @@ class LogUploadTest(LabControllerTestCase):
         response = requests.put(upload_url, data='')
         self.assertEqual(response.status_code, 204)
         self.assertEqual(
-                open(os.path.join(local_log_dir, 'empty-log'), 'r').read(),
+                open(os.path.join(local_log_dir, 'empty-log')).read(),
                 '')
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1003454

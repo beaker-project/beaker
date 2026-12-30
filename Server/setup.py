@@ -62,7 +62,7 @@ class Build(_build):
             if not os.path.exists(infile):
                 continue
             try:
-                f = open(infile, 'r')
+                f = open(infile)
             except IOError:
                 if not self.dry_run:
                     raise
