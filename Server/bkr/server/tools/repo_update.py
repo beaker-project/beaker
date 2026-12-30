@@ -111,9 +111,8 @@ class RepoSyncer(dnf.Base):
                 if self.verify_checksum(package, dest):
                     log.info("Skipping %s", dest)
                     continue
-                else:
-                    log.info("Unlinking bad package %s", dest)
-                    os.unlink(dest)
+                log.info("Unlinking bad package %s", dest)
+                os.unlink(dest)
             new_packages.append(package)
             log.info("Fetching %s", os.path.join(self.output_dir, package.relativepath))
 

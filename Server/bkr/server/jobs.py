@@ -183,7 +183,7 @@ def update_job(id):
             if retention_tag.requires_product() and not data.get("product") and not job.product:
                 raise BadRequest400("Cannot change retention tag as it requires a product")
             if not retention_tag.requires_product() and (
-                data.get("product") or "product" not in data and job.product
+                data.get("product") or ("product" not in data and job.product)
             ):
                 raise BadRequest400("Cannot change retention tag as it does not support a product")
             if retention_tag != job.retention_tag:

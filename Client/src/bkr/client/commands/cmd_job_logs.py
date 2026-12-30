@@ -75,7 +75,7 @@ class Job_Logs(BeakerCommand):
         response = self.session.head(url, allow_redirects=True)
         if response.status_code in (404, 410):
             return "<missing>"
-        elif response.status_code >= 400:
+        if response.status_code >= 400:
             return "<error:%s>" % response.status_code
         try:
             return "%6d" % int(response.headers["Content-Length"])

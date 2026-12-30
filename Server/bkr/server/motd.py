@@ -27,8 +27,7 @@ def _load_motd(filename):
         if e.errno == errno.ENOENT:
             log.info("Motd not found at %s, ignoring", filename)
             return None
-        else:
-            raise
+        raise
     parser = etree.XMLParser(recover=True)
     try:
         tree = etree.parse(f, parser)

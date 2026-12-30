@@ -138,7 +138,7 @@ class TimeoutHandler(MessagingHandler):
             desc = condition.description
             log.log(level, "%s error: %s: %s", objtype, name, desc)
         else:
-            name = "{0} error".format(objtype)
+            name = f"{objtype} error"
             desc = "unspecified"
             log.log(level, "unspecified %s error", objtype)
         event.container.error_msgs.append((self.url, name, desc))
@@ -187,7 +187,7 @@ class AMQProducer:
         elif urls:
             urls = [urls]
         elif host:
-            urls = ["amqps://{0}:{1}".format(host, port or 5671)]
+            urls = [f"amqps://{host}:{port or 5671}"]
         else:
             raise RuntimeError("either host or urls must be specified")
         self.urls = urls
@@ -214,7 +214,7 @@ class AMQProducer:
 
     @staticmethod
     def build_address(channel, address):
-        return "{0}://{1}".format(channel, address)
+        return f"{channel}://{address}"
 
     def _send_all(self, messages):
         messages = list(messages)

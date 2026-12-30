@@ -71,13 +71,13 @@ def _try_autocreate(user_name):
             "User autocreation attempted for %r but REMOTE_USER_FULLNAME env var was not populated",
             user_name,
         )
-        return
+        return None
     if not flask.request.environ.get("REMOTE_USER_EMAIL"):
         log.debug(
             "User autocreation attempted for %r but REMOTE_USER_EMAIL env var was not populated",
             user_name,
         )
-        return
+        return None
     user = User()
     user.user_name = ensure_text(user_name, "utf8")
     user.display_name = ensure_text(flask.request.environ["REMOTE_USER_FULLNAME"], "utf8")

@@ -180,7 +180,7 @@ class ConsoleLogHelper:
         self.proxy = proxy
         self.logfile_name = logfile_name if logfile_name is not None else "console.log"
         self.strip_ansi = re.compile(b"(\033\\[[0-9;\\?]*[ABCDHfsnuJKmhr])")
-        ascii_control_chars = [bytes([c]) for c in list(range(0, 32)) + [127]]
+        ascii_control_chars = [bytes([c]) for c in list(range(32)) + [127]]
         keep_chars = [b"\t", b"\n"]
         strip_control_chars = [c for c in ascii_control_chars if c not in keep_chars]
         self.strip_cntrl = re.compile(b"[%s]" % re.escape(b"".join(strip_control_chars)))
@@ -296,8 +296,7 @@ class ConsoleWatchFile(ConsoleLogHelper):
         except OSError as e:
             if e.errno == errno.ENOENT:
                 return False  # doesn't exist
-            else:
-                raise
+            raise
         try:
             file.seek(self.where)
             block = file.read(self.blocksize)
@@ -360,7 +359,7 @@ class PanicDetector:
 
     def feed(self, line):
         if self.fired:
-            return
+            return None
         # Search the line for panics
         # The regex is stored in /etc/beaker/proxy.conf
         match = self.pattern.search(line)
@@ -414,7 +413,7 @@ class InstallFailureDetector:
 
     def feed(self, line):
         if self.fired:
-            return
+            return None
         for pattern in self.patterns:
             match = pattern.search(line)
             if match:
@@ -468,7 +467,7 @@ class LogArchiver(ProxyHelper):
                         logger.exception("Error hard-linking %s to %s", mysrc, mydst)
                         return
                 else:
-                    logger.warn("Recipe %s file %s missing on disk, ignoring", recipe_id, mysrc)
+                    logger.warning("Recipe %s file %s missing on disk, ignoring", recipe_id, mysrc)
             # rsync the logs to their new home
             rsync_succeeded = self.rsync("%s/" % tmpdir, "%s" % self.conf.get("ARCHIVE_RSYNC"))
             if not rsync_succeeded:
@@ -811,10 +810,9 @@ class ProxyHTTP:
             # XXX need to find a less fragile way to do this
             if "Cannot record result for finished task" in fault.faultString:
                 return Response(status=409, response=fault.faultString, content_type="text/plain")
-            elif "Too many results in recipe" in fault.faultString:
+            if "Too many results in recipe" in fault.faultString:
                 return Response(status=403, response=fault.faultString, content_type="text/plain")
-            else:
-                raise
+            raise
         return redirect(
             "/recipes/%s/tasks/%s/results/%s" % (recipe_id, task_id, result_id), code=201
         )
@@ -854,8 +852,7 @@ class ProxyHTTP:
                 or "Cannot change status for finished task" in fault.faultString
             ):
                 raise Conflict(fault.faultString)
-            else:
-                raise
+            raise
 
     def patch_task(self, request, recipe_id, task_id):
         if request.json:
@@ -917,10 +914,9 @@ class ProxyHTTP:
         except xmlrpc.client.Fault as fault:
             if "Cannot register file for finished " in fault.faultString:
                 return Response(status=409, response=fault.faultString, content_type="text/plain")
-            elif "Too many " in fault.faultString:
+            if "Too many " in fault.faultString:
                 return Response(status=403, response=fault.faultString, content_type="text/plain")
-            else:
-                raise
+            raise
         return Response(status=204)
 
     def _get_log(self, log_file, req):
@@ -929,8 +925,7 @@ class ProxyHTTP:
         except OSError as e:
             if e.errno == errno.ENOENT:
                 raise NotFound()
-            else:
-                raise
+            raise
         return Response(
             status=200,
             response=wrap_file(req.environ, f),
@@ -942,21 +937,21 @@ class ProxyHTTP:
         log_file = self.log_storage.recipe(recipe_id, path)
         if req.method == "GET":
             return self._get_log(log_file, req)
-        elif req.method == "PUT":
+        if req.method == "PUT":
             return self._put_log(log_file, req)
 
     def do_task_log(self, req, recipe_id, task_id, path):
         log_file = self.log_storage.task(task_id, path)
         if req.method == "GET":
             return self._get_log(log_file, req)
-        elif req.method == "PUT":
+        if req.method == "PUT":
             return self._put_log(log_file, req)
 
     def do_result_log(self, req, recipe_id, task_id, result_id, path):
         log_file = self.log_storage.result(result_id, path)
         if req.method == "GET":
             return self._get_log(log_file, req)
-        elif req.method == "PUT":
+        if req.method == "PUT":
             return self._put_log(log_file, req)
 
     # XXX use real templates here, make the Atom feed valid
@@ -988,7 +983,7 @@ class ProxyHTTP:
                 raise NotAcceptable()
         if response_type == "text/html":
             return self._html_log_index(logs)
-        elif response_type == "application/atom+xml":
+        if response_type == "application/atom+xml":
             return self._atom_log_index(logs)
 
     def list_recipe_logs(self, req, recipe_id):
@@ -998,8 +993,7 @@ class ProxyHTTP:
             # XXX need to find a less fragile way to do this
             if "is not a valid Recipe id" in fault.faultString:
                 raise NotFound()
-            else:
-                raise
+            raise
         # The server includes all sub-elements' logs, filter them out
         logs = [log for log in logs if log["tid"].startswith("R:")]
         return self._log_index(req, logs)
@@ -1011,8 +1005,7 @@ class ProxyHTTP:
             # XXX need to find a less fragile way to do this
             if "is not a valid RecipeTask id" in fault.faultString:
                 raise NotFound()
-            else:
-                raise
+            raise
         # The server includes all sub-elements' logs, filter them out
         logs = [log for log in logs if log["tid"].startswith("T:")]
         return self._log_index(req, logs)
@@ -1024,8 +1017,7 @@ class ProxyHTTP:
             # XXX need to find a less fragile way to do this
             if "is not a valid RecipeTaskResult id" in fault.faultString:
                 raise NotFound()
-            else:
-                raise
+            raise
         return self._log_index(req, logs)
 
     def put_power(self, req, fqdn):
@@ -1047,7 +1039,7 @@ class ProxyHTTP:
             raise BadRequest('Missing "action" parameter')
         action = payload["action"]
         if action not in ["on", "off", "reboot"]:
-            raise BadRequest("Unknown action {}".format(action))
+            raise BadRequest(f"Unknown action {action}")
 
         self.hub.systems.power(action, fqdn, False, True)
         return Response(status=204)

@@ -21,8 +21,7 @@ class hybrid_method:
     def __get__(self, instance, owner):
         if instance is None:
             return self.expr.__get__(owner, owner.__class__)
-        else:
-            return self.func.__get__(instance, owner)
+        return self.func.__get__(instance, owner)
 
 
 class hybrid_property:
@@ -37,5 +36,4 @@ class hybrid_property:
     def __get__(self, instance, owner):
         if instance is None:
             return self.expr(owner)
-        else:
-            return self.fget(instance)
+        return self.fget(instance)

@@ -39,8 +39,6 @@ class ImproperlyConfigured(Exception):
     Program is improperly configured.
     """
 
-    pass
-
 
 def get_dict_value(dictionary, key):
     """
@@ -66,7 +64,7 @@ def get_dict_value(dictionary, key):
                     matches.append(pattern)
             if len(matches) == 1:
                 return dictionary[matches[0]]
-            elif len(matches) > 1:
+            if len(matches) > 1:
                 raise KeyError("Key matches multiple values: %s" % key)
         if "*" in dictionary:
             return dictionary["*"]

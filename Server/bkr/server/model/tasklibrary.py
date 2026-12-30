@@ -144,7 +144,7 @@ class TaskLibrary:
         workdirs = [os.path.join(self.rpmspath, dirname) for dirname in [".repodata", ".olddata"]]
         for workdir in workdirs:
             if os.path.exists(workdir):
-                log.warn("Removing stale createrepo directory %s", workdir)
+                log.warning("Removing stale createrepo directory %s", workdir)
                 shutil.rmtree(workdir, ignore_errors=True)
         # Removed --baseurl, if upgrading you will need to manually
         # delete repodata directory before this will work correctly.
@@ -152,7 +152,7 @@ class TaskLibrary:
         if out:
             log.debug("stdout from %s: %s", command, out)
         if err:
-            log.warn("stderr from %s: %s", command, err)
+            log.warning("stderr from %s: %s", command, err)
         if returncode != 0:
             if returncode < 0:
                 msg = "%s killed with signal %s" % (command, -returncode)
@@ -712,7 +712,6 @@ class Task(DeclarativeMappedObject):
         """
         self.library.unlink_rpm(self.rpm)
         self.valid = False
-        return
 
 
 task_exclude_osmajor = Table(

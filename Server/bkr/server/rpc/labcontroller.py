@@ -387,7 +387,7 @@ class LabControllers:
         )
         if purged.rowcount:
             msg = "Aborted %d stale commands before aborting recent running commands for %s"
-            log.warn(msg, purged.rowcount, lab_controller.fqdn)
+            log.warning(msg, purged.rowcount, lab_controller.fqdn)
         running_commands = (
             Command.query.join(Command.system)
             .filter(System.lab_controller == lab_controller)

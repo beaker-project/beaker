@@ -77,9 +77,7 @@ class WatchdogConsoleLogTest(TestHelper):
             str(self.recipe.id),
             "console.log",
         )
-        self.console_log_2 = os.path.join(
-            get_conf().get("CONSOLE_LOGS"), "{}-bmc".format(self.system.fqdn)
-        )
+        self.console_log_2 = os.path.join(get_conf().get("CONSOLE_LOGS"), f"{self.system.fqdn}-bmc")
         self.cached_console_log_2 = os.path.join(
             get_conf().get("CACHEPATH"),
             "recipes",

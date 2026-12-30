@@ -73,8 +73,6 @@ class IncompleteTree(BX):
     found on disk.
     """
 
-    pass
-
 
 class _DummyProxy:
     """A class that enables RPCs to be accessed as attributes ala xmlrpc.client.ServerProxy
@@ -320,13 +318,12 @@ class ComposeInfoLegacy(ComposeInfoMixin, Importer):
                     [arch for arch in specific_arches],
                 )
             )
-        else:
-            return list(
-                filter(
-                    lambda x: url_exists(os.path.join(self.parser.url, x)) and x,
-                    [arch for arch in self.arches],
-                )
+        return list(
+            filter(
+                lambda x: url_exists(os.path.join(self.parser.url, x)) and x,
+                [arch for arch in self.arches],
             )
+        )
 
     def get_os_dir(self, arch):
         """Return path to os directory"""
@@ -364,7 +361,7 @@ class ComposeInfoLegacy(ComposeInfoMixin, Importer):
             except BX as err:
                 if not options.ignore_missing:
                     exit_status = 1
-                    logging.warn(err)
+                    logging.warning(err)
 
         return exit_status
 
@@ -667,8 +664,7 @@ class ComposeInfo(ComposeInfoMixin, Importer):
         if specific_arches:
             applicable_arches = specific_arches.intersection(set(all_arches))
             return list(applicable_arches)
-        else:
-            return all_arches
+        return all_arches
 
     def get_variants(self):
         """Return a list of variants"""
@@ -698,7 +694,7 @@ class ComposeInfo(ComposeInfoMixin, Importer):
                     dict(repoid=variant, type=repotype, path=os.path.join(rpath, repopath))
                 )
             else:
-                logging.warn("%s repo found in .composeinfo but does not exist", variant)
+                logging.warning("%s repo found in .composeinfo but does not exist", variant)
 
         debugrepopath = self.parser.get("variant-%s.%s" % (variant, arch), "debuginfo", "")
         if debugrepopath:
@@ -711,7 +707,9 @@ class ComposeInfo(ComposeInfoMixin, Importer):
                     )
                 )
             else:
-                logging.warn("%s-debuginfo repo found in .composeinfo but does not exist", variant)
+                logging.warning(
+                    "%s-debuginfo repo found in .composeinfo but does not exist", variant
+                )
         if is_rhel8_alpha(self.parser):
             appstream_repos = self._guess_appstream_repos(rpath, arch, repo_base)
             if not debugrepopath:
@@ -722,9 +720,7 @@ class ComposeInfo(ComposeInfoMixin, Importer):
                 if url_exists(url):
                     repos.append(dict(repoid=repo[0], type=repo[1], path=repo[2]))
                 else:
-                    raise ValueError(
-                        "Expected {0} compose at {1} but it doesn't exist".format(repo[0], url)
-                    )
+                    raise ValueError(f"Expected {repo[0]} compose at {url} but it doesn't exist")
 
         return repos
 
@@ -784,8 +780,7 @@ class ComposeInfo(ComposeInfoMixin, Importer):
             logging.debug("Trying to import %s", repos[0][2])
             if not url_exists(url):
                 continue
-            else:
-                appstream_repos = repos
+            appstream_repos = repos
 
         if not appstream_repos:
             raise ValueError("Could not determine repository layout to import AppStream repo")
@@ -805,7 +800,7 @@ class ComposeInfo(ComposeInfoMixin, Importer):
                     options.name = self.parser.get("product", "name")
 
                 # our current path relative to the os_dir "../.."
-                rpath = os.path.join(*[".." for i in range(0, len(os_dir.split("/")))])
+                rpath = os.path.join(*[".." for i in range(len(os_dir.split("/")))])
 
                 # find our repos, but relative from os_dir
                 repos = self.find_repos(os.path.join(self.parser.url, os_dir), rpath, variant, arch)
@@ -816,7 +811,7 @@ class ComposeInfo(ComposeInfoMixin, Importer):
                     options.arch = [arch]
                     build = Build(os.path.join(self.parser.url, os_dir))
                     labels = self.parser.get("compose", "label", "")
-                    tags = [label.strip() for label in (labels and labels.split() or [])]
+                    tags = [label.strip() for label in ((labels and labels.split()) or [])]
                     try:
                         isos_path = self.parser.get("variant-%s.%s" % (variant, arch), "isos")
                         isos_path = os.path.join(rpath, isos_path)
@@ -829,7 +824,7 @@ class ComposeInfo(ComposeInfoMixin, Importer):
                 except BX as err:
                     if not options.ignore_missing:
                         exit_status = 1
-                        logging.warn(err)
+                        logging.warning(err)
         return exit_status
 
 
@@ -889,10 +884,10 @@ class TreeInfoMixin:
             raise IncompleteTree(
                 "Could not find iso url %s as specified in composeinfo" % http_isos_url
             )
-        elif not isos_path_from_compose and not reachable_iso_dir:
+        if not isos_path_from_compose and not reachable_iso_dir:
             # We can't find the isos path, but we were only ever guessing.
             return None
-        elif reachable_iso_dir:
+        if reachable_iso_dir:
             # We've found the isos path via http, convert it back to
             # nfs+iso URL.
             nfs_url_components = list(urllib.parse.urlparse(nfs_url))
@@ -954,7 +949,7 @@ class TreeInfoMixin:
         self.tree["tags"] = list(
             set(self.options.tags)
             | set(common_tags)
-            | set(map(lambda label: label.strip(), labels and labels.split(",") or []))
+            | set(map(lambda label: label.strip(), (labels and labels.split(",")) or []))
         )
         self.tree["osmajor"] = "%s%s" % (family, version.split(".")[0])
         if version.find(".") != -1:
@@ -964,7 +959,7 @@ class TreeInfoMixin:
 
         arches = self.parser.get("general", "arches", "")
         self.tree["arches"] = list(
-            map(lambda arch: arch.strip(), arches and arches.split(",") or [])
+            map(lambda arch: arch.strip(), (arches and arches.split(",")) or [])
         )
         full_os_dir = self.get_os_dir()
         # These would have been passed from the Compose*.process()
@@ -985,7 +980,7 @@ class TreeInfoMixin:
             try:
                 nfs_isos_url = self._installable_isos_url(nfs_url, isos_path)
             except IncompleteTree as e:
-                logging.warn(str(e))
+                logging.warning(str(e))
             else:
                 if nfs_isos_url:
                     self.tree["urls"].append(nfs_isos_url)
@@ -1405,7 +1400,7 @@ class TreeInfoFedoraArm(TreeInfoFedora, Importer):
             images.append(dict(type="uinitrd", path=uinitrd))
         kernel_type_string = self.parser.get(self.tree["arch"], "platforms", "")
         kernel_types = map(
-            lambda item: item.strip(), kernel_type_string and kernel_type_string.split(",") or []
+            lambda item: item.strip(), (kernel_type_string and kernel_type_string.split(",")) or []
         )
         for kernel_type in kernel_types:
             images.append(
@@ -1552,7 +1547,7 @@ class TreeInfoRhel6(TreeInfoMixin, Importer):
             logging.debug(".treeinfo has no repository for variant %s, %s" % (self.parser.url, e))
         try:
             addons = self.parser.get("variant-%s" % self.tree["variant"], "addons")
-            addons = addons and addons.split(",") or []
+            addons = (addons and addons.split(",")) or []
             for addon in addons:
                 repopath = self.parser.get("addon-%s" % addon, "repository", "")
                 if repopath:
@@ -1586,8 +1581,8 @@ class TreeInfoRHVH4(TreeInfoMixin, Importer):
 
         # RHVH assumes that installation is happening based on 'inst.ks' on kernel cmdline
         ks_keyword = "ks_keyword=inst.ks"
-        autopart_type = "autopart_type=thinp liveimg={}".format(img_rpm)
-        self.tree["ks_meta"] = "{} {} {}".format(ks_meta, autopart_type, ks_keyword)
+        autopart_type = f"autopart_type=thinp liveimg={img_rpm}"
+        self.tree["ks_meta"] = f"{ks_meta} {autopart_type} {ks_keyword}"
 
     def _find_image_update_rpm(self):
         if dnf is None:
@@ -1744,7 +1739,7 @@ class TreeInfoRhel(TreeInfoMixin, Importer):
         )
         try:
             addons = self.parser.get("general", "addons")
-            addons = addons and addons.split(",") or []
+            addons = (addons and addons.split(",")) or []
             for addon in addons:
                 repopath = self.parser.get("addon-%s" % addon, "repository", "")
                 if repopath:
@@ -1877,7 +1872,7 @@ class TreeInfoRhelArm(TreeInfoRhel, Importer):
             images.append(dict(type="uinitrd", path=uinitrd))
         kernel_type_string = self.parser.get(self.tree["arch"], "platforms", "")
         kernel_types = map(
-            lambda item: item.strip(), kernel_type_string and kernel_type_string.split(",") or []
+            lambda item: item.strip(), (kernel_type_string and kernel_type_string.split(",")) or []
         )
         for kernel_type in kernel_types:
             images.append(
@@ -1992,8 +1987,7 @@ def Build(url, options=None):
             logging.debug("\tImporter %s Matches", cls.__name__)
             logging.info("Attempting to import: %s", url)
             return cls(parser)
-        else:
-            logging.debug("\tImporter %s does not match", cls.__name__)
+        logging.debug("\tImporter %s does not match", cls.__name__)
     raise BX("No valid importer found for %s" % url)
 
 

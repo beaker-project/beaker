@@ -1251,7 +1251,7 @@ class TestBeakerd(DatabaseTestCase):
         with session.begin():
             distro_tree = data_setup.create_distro_tree()
             user = data_setup.create_admin()
-            for x in range(0, 3):
+            for x in range(3):
                 data_setup.create_system(shared=True, owner=user, lab_controller=lab_controller)
 
         xmljob = lxml.etree.fromstring(
@@ -1473,7 +1473,7 @@ class TestBeakerd(DatabaseTestCase):
 
         with session.begin():
             job = Job.query.get(job.id)
-            for x in range(0, 2):
+            for x in range(2):
                 self.assertEqual(job.recipesets[x].recipes[0].status, TaskStatus.queued)
             for x in range(2, 3):
                 self.assertEqual(job.recipesets[x].recipes[0].status, TaskStatus.scheduled)
@@ -2248,7 +2248,7 @@ class TestBeakerdMetrics(DatabaseTestCase):
         ]
         lc = data_setup.create_labcontroller(fqdn="checkmetrics.invalid.com")
         expected = dict(("%s.%s" % (g, c), 0) for g in gauges for c in categories)
-        for arch in "i386 x86_64 ppc ppc64".split():
+        for arch in ["i386", "x86_64", "ppc", "ppc64"]:
             data_setup.create_system(lab_controller=lc, arch=arch)
             data_setup.create_system(lab_controller=lc, arch=arch, status=SystemStatus.removed)
             categories = ["all", "shared", "by_lab.checkmetrics_invalid_com", "by_arch.%s" % arch]
@@ -2304,7 +2304,7 @@ class TestBeakerdMetrics(DatabaseTestCase):
         expected = dict(("%s.%s" % (g, c), 0) for g in gauges for c in categories)
         lc = data_setup.create_labcontroller()
         recipes = []
-        for arch in "i386 x86_64 ppc ppc64".split():
+        for arch in ["i386", "x86_64", "ppc", "ppc64"]:
             data_setup.create_system(arch=arch, lab_controller=lc, shared=True)
             dt = data_setup.create_distro_tree(arch=arch)
             recipe = data_setup.create_recipe(distro_tree=dt)

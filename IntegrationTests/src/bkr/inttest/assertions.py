@@ -84,8 +84,7 @@ def wait_for_condition(condition_func, timeout=30):
             raise AssertionError(
                 "Condition %r not satisfied within %d seconds" % (condition_func, timeout)
             )
-        else:
-            time.sleep(0.25)
+        time.sleep(0.25)
 
 
 def character_diff_message(expected, actual):

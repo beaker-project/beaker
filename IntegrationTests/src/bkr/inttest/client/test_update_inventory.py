@@ -71,7 +71,7 @@ class UpdateInventoryTest(ClientTestCase):
         m = re.search(r"J:(\d+)", out)
         job_id = m.group(1)
         out = proc.stdout.readline().rstrip()
-        self.assertTrue("Watching tasks (this may be safely interrupted)..." == out)
+        self.assertTrue(out == "Watching tasks (this may be safely interrupted)...")
         with session.begin():
             job = Job.by_id(job_id)
             job.cancel()

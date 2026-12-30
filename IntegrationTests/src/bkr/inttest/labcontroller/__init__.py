@@ -102,7 +102,7 @@ def setup_package():
     global lc_fqdn, _daemons_running_externally
     conf = get_conf()
 
-    if not "BEAKER_LABCONTROLLER_HOSTNAME" in os.environ:
+    if "BEAKER_LABCONTROLLER_HOSTNAME" not in os.environ:
         # Need to start the lab controller daemons ourselves
         with session.begin():
             user = data_setup.create_user(

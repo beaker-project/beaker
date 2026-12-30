@@ -13,8 +13,6 @@ from bkr.common.bexceptions import BX, BeakerException
 class NoChangeException(BeakerException):
     """This is raised when we want to signal we are doing a NOP"""
 
-    pass
-
 
 class StaleTaskStatusException(ValueError):
     """
@@ -22,16 +20,12 @@ class StaleTaskStatusException(ValueError):
     concurrently by another transaction.
     """
 
-    pass
-
 
 class StaleCommandStatusException(ValueError):
     """
     Raised when attempting to update the status of a command which was changed
     concurrently by another transaction.
     """
-
-    pass
 
 
 class StaleSystemUserException(BX):
@@ -41,8 +35,6 @@ class StaleSystemUserException(BX):
 
     """
 
-    pass
-
 
 class InsufficientSystemPermissions(BX):
     """
@@ -51,13 +43,9 @@ class InsufficientSystemPermissions(BX):
 
     """
 
-    pass
-
 
 class DatabaseLookupError(LookupError):
     """
     Raised when attempting to look up a database entity
     which does not exist
     """
-
-    pass

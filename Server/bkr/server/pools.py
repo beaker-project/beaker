@@ -293,7 +293,7 @@ def add_system_to_pool(pool_name):
         system = System.by_fqdn(data["fqdn"], u)
     except DatabaseLookupError:
         raise BadRequest400("System '%s' does not exist" % data["fqdn"])
-    if not pool in system.pools:
+    if pool not in system.pools:
         if pool.can_edit(u) and system.can_edit(u):
             system.record_activity(
                 user=u, service="HTTP", action="Added", field="Pool", old=None, new=str(pool)

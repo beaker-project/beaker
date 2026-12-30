@@ -43,12 +43,11 @@ def _unparse(d, quote=True):
     for key, value in sorted(d.items()):
         if value is None:
             items.append(key)
+        elif isinstance(value, list):
+            for v in value:
+                items.append("%s=%s" % (key, quoted_value(v)))
         else:
-            if isinstance(value, list):
-                for v in value:
-                    items.append("%s=%s" % (key, quoted_value(v)))
-            else:
-                items.append("%s=%s" % (key, quoted_value(value)))
+            items.append("%s=%s" % (key, quoted_value(value)))
 
     return " ".join(items)
 

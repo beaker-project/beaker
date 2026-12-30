@@ -18,4 +18,4 @@ class CheckDistroTreeImportUnitTest(unittest.TestCase):
         with self.assertRaises(ValueError) as context:
             DistroTrees.add_distro_urls(t_distro_tree, t_lab_controller, t_url)
 
-        self.assertEqual("URL {} is not absolute".format(t_url[2]), str(context.exception))
+        self.assertEqual(f"URL {t_url[2]} is not absolute", str(context.exception))

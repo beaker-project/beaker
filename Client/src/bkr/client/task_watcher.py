@@ -28,7 +28,7 @@ def watch_tasks(hub, task_id_list, indentation_level=0, sleep_time=30, task_url=
     Watch the task statuses until they finish.
     """
     if not task_id_list:
-        return
+        return None
     watcher = TaskWatcher()
     is_failed = False
     try:

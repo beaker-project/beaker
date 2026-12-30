@@ -90,8 +90,8 @@ class Workflow_Simple(BeakerWorkflow):
         debug = kwargs.get("debug", False)
         dryrun = kwargs.get("dryrun", False)
         wait = kwargs.get("wait", False)
-        family = kwargs.get("family", None)
-        distro = kwargs.get("distro", None)
+        family = kwargs.get("family")
+        distro = kwargs.get("distro")
         arches = kwargs.get("arches", [])
         taskParams = kwargs.get("taskparam", [])
 

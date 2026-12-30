@@ -296,7 +296,7 @@ class JobConfig:
             #
             argtype = xnode.attrib.get("type") or "string"
             argoptional = xnode.attrib.get("optional") == "1"
-            argaction = (argtype == "bool") and "store_true" or "store"
+            argaction = ((argtype == "bool") and "store_true") or "store"
             arglong = None
             argshort = None
             argmetavar = None
@@ -311,7 +311,7 @@ class JobConfig:
                 if node.tag == "text":
                     # We ignore pure text nodes - should not be processed here
                     continue
-                elif node.tag == "name":
+                if node.tag == "name":
                     # <name short='{short arg}'/> tag
                     # - Defines the long option name in the text node and the short option
                     #   is defined via the 'short' attribute.
@@ -326,15 +326,15 @@ class JobConfig:
                     #   to the tag defined by the (text node) value.  The name of the attribute
                     #   variable is set by a required 'attrname' attribute in the <tag/>.
                     tagname = get_node_text(node).strip()
-                    tagvaltype = "type" in node.attrib and node.attrib["type"].strip() or None
+                    tagvaltype = ("type" in node.attrib and node.attrib["type"].strip()) or None
                     tagvalname = (
-                        "attrname" in node.attrib and node.attrib["attrname"].strip() or None
-                    )
+                        "attrname" in node.attrib and node.attrib["attrname"].strip()
+                    ) or None
                     tagnamelmnt = None
                     if tagvaltype == "list":
                         tagnamelmnt = (
-                            "element_tag" in node.attrib and node.attrib["element_tag"] or "value"
-                        )
+                            "element_tag" in node.attrib and node.attrib["element_tag"]
+                        ) or "value"
                 elif node.tag == "description":
                     # <description/>
                     # - Describes the option in plain English, used by the --help screen
@@ -385,7 +385,7 @@ class JobConfig:
 
             # If argument type is 'bool', remove type flag
             # as 'store_true' cannot have type flag in optparse
-            op_argtype = argtype != "bool" and argtype or None
+            op_argtype = (argtype != "bool" and argtype) or None
 
             # Register the entry as a command line argument
             if argshort is not None and len(argshort) > 0:
@@ -398,7 +398,7 @@ class JobConfig:
                     metavar=argmetavar,
                     action=argaction,
                     help="%s%s (default: %s)"
-                    % (argoptional and "Optional, " or "Required, ", descr, argdefault),
+                    % ((argoptional and "Optional, ") or "Required, ", descr, argdefault),
                 )
             else:
                 self.grparser.add_option(
@@ -409,7 +409,7 @@ class JobConfig:
                     metavar=argmetavar,
                     action=argaction,
                     help="%s%s (default: %s)"
-                    % (argoptional and "Optional, " or "Required, ", descr, argdefault),
+                    % ((argoptional and "Optional, ") or "Required, ", descr, argdefault),
                 )
 
             # Save some important information about this option
@@ -476,7 +476,7 @@ class JobConfig:
                             # without a name attribute
                             self.xsltfile = get_node_text(n)
                             break
-                        elif self.xslt_name is not None and n.attrib.get("name") is not None:
+                        if self.xslt_name is not None and n.attrib.get("name") is not None:
                             # If looking for a named XSLT template
                             if n.prop("name") == self.xslt_name:
                                 self.xsltfile = get_node_text(n)
@@ -494,8 +494,7 @@ class JobConfig:
                         "No matching <xslt/> tag was found for the named XSLT '%s'."
                         % self.xslt_name
                     )
-                else:
-                    raise Exception("No XSLT file is configured")
+                raise Exception("No XSLT file is configured")
 
             # Do the loading and XSLT document parsing
             style_doc = etree.parse(self.xsltfile)
@@ -515,10 +514,9 @@ class JobConfig:
 
         if argtype == "bool":
             # Convert Python True/False value to 'true' or 'false' string
-            return argvalue is True and "true" or "false"
-        else:
-            # Pass through on all other types, using the native type
-            return argvalue
+            return (argvalue is True and "true") or "false"
+        # Pass through on all other types, using the native type
+        return argvalue
 
     def __generate_internal_xml(self):
         """
@@ -741,10 +739,8 @@ class JobDefaults(configparser.ConfigParser):
         try:
             file_name = os.path.basename(job_file_name)
             section = (
-                self.vars["profile"] is not None
-                and "%s:%s" % (file_name, self.vars["profile"])
-                or file_name
-            )
+                self.vars["profile"] is not None and "%s:%s" % (file_name, self.vars["profile"])
+            ) or file_name
 
             for d in [{k: v} for k, v in self.items(section)]:
                 job_defaults.update(d)
@@ -755,9 +751,7 @@ class JobDefaults(configparser.ConfigParser):
                     "There is no defaults profile '%s' defined for %s"
                     % (self.vars["profile"], file_name)
                 )
-            else:
-                # if not, we don't care about it
-                pass
+            # if not, we don't care about it
 
         return job_defaults
 
@@ -853,9 +847,9 @@ class Workflow_XSLT(BeakerCommand):
     def run(self, *args, **kwargs):
 
         dryrun = kwargs.get("dryrun", False)
-        jobxml = kwargs.get("jobxml", None)
-        profile = kwargs.get("profile", None)
-        wait = kwargs.get("wait", None)
+        jobxml = kwargs.get("jobxml")
+        profile = kwargs.get("profile")
+        wait = kwargs.get("wait")
 
         self.job_cfg.validate_arguments(kwargs)
 
@@ -916,7 +910,6 @@ class Workflow_XSLT(BeakerCommand):
                 watch_tasks(self.hub, submitted_jobs)
             if failed:
                 sys.exit(1)
-        else:
-            # If dryrun without saving anything, dump the Beaker XML to stdout
-            if not saved:
-                print(self.job_cfg.get_beaker_xml_string())
+        # If dryrun without saving anything, dump the Beaker XML to stdout
+        elif not saved:
+            print(self.job_cfg.get_beaker_xml_string())

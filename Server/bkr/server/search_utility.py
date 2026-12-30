@@ -18,7 +18,7 @@ from sqlalchemy.orm.exc import NoResultFound
 from sqlalchemy.sql import select, visitors
 from sqlalchemy.sql.expression import false, true
 
-import bkr.server.model as model
+from bkr.server import model
 from bkr.common.bexceptions import BeakerException
 from bkr.server.database import session
 
@@ -34,13 +34,12 @@ def _lucene_coerce_for_column(column, term):
         # Solr stores boolean fields as "true"/"false" so let's follow that
         if term.lower() == "true":
             return True
-        elif term.lower() == "false":
+        if term.lower() == "false":
             return False
-        else:
-            raise ValueError()
+        raise ValueError()
     if isinstance(column.type, sqlalchemy.types.Integer):
         return int(term)
-    elif isinstance(column.type, sqlalchemy.types.Numeric):
+    if isinstance(column.type, sqlalchemy.types.Numeric):
         try:
             return decimal.Decimal(term)
         except decimal.InvalidOperation:
@@ -112,8 +111,7 @@ def _apply_lucene_query(lucene_query, chain):
         return lucene_query.apply(chain)
     if len(chain) == 1:
         return lucene_query.apply(chain[0])
-    else:
-        return chain[0].any(_apply_lucene_query(lucene_query, chain[1:]))
+    return chain[0].any(_apply_lucene_query(lucene_query, chain[1:]))
 
 
 def _negate_lucene_query(lucene_query, chain):
@@ -874,9 +872,8 @@ class System(SystemObject):
         """Filters using a given date on datetime columns"""
         if not date_string:
             return col == None
-        else:
-            date = datetime.datetime.strptime(date_string, "%Y-%m-%d")
-            return and_(col >= date, col < date + datetime.timedelta(days=1))
+        date = datetime.datetime.strptime(date_string, "%Y-%m-%d")
+        return and_(col >= date, col < date + datetime.timedelta(days=1))
 
     added_is_filter = filter_by_exact_date_for_datetime
     reserved_is_filter = filter_by_exact_date_for_datetime
@@ -886,9 +883,8 @@ class System(SystemObject):
     def filter_by_future_date_for_datetime(cls, col, date_string):
         if not date_string:
             return col == None
-        else:
-            date = datetime.datetime.strptime(date_string, "%Y-%m-%d")
-            return col >= date + datetime.timedelta(days=1)
+        date = datetime.datetime.strptime(date_string, "%Y-%m-%d")
+        return col >= date + datetime.timedelta(days=1)
 
     added_after_filter = filter_by_future_date_for_datetime
     reserved_after_filter = filter_by_future_date_for_datetime
@@ -898,9 +894,8 @@ class System(SystemObject):
     def filter_by_past_date_for_datetime(cls, col, date_string):
         if not date_string:
             return col == None
-        else:
-            date = datetime.datetime.strptime(date_string, "%Y-%m-%d")
-            return col < date
+        date = datetime.datetime.strptime(date_string, "%Y-%m-%d")
+        return col < date
 
     added_before_filter = filter_by_past_date_for_datetime
     reserved_before_filter = filter_by_past_date_for_datetime
@@ -914,9 +909,8 @@ class System(SystemObject):
         """
         if not val:
             return or_(col != None, col != val)
-        else:
-            # If anyone knows of a better way to do this, by all means...
-            query = model.System.query.filter(model.System.arch.any(model.Arch.arch == val))
+        # If anyone knows of a better way to do this, by all means...
+        query = model.System.query.filter(model.System.arch.any(model.Arch.arch == val))
 
         ids = [r.id for r in query]
         return not_(model.System.id.in_(ids))
@@ -941,8 +935,7 @@ class Key(SystemObject):
     def create_column(cls, column, type):
         if column == "Value":
             return KeyCreator.create(type=type)
-        else:
-            raise ValueError("%s is an unrecognised column", column)
+        raise ValueError("%s is an unrecognised column", column)
 
     @classmethod
     def value_pre(cls, value, **kw):
@@ -953,10 +946,9 @@ class Key(SystemObject):
         key_id = result.id
         if int_table == 1:
             return KeyCreator.INT
-        elif int_table == 0:
+        if int_table == 0:
             return KeyCreator.STRING
-        else:
-            log.error("Unexpected result %s from value_pre in class %s" % (int_table, cls.__name__))
+        log.error("Unexpected result %s from value_pre in class %s" % (int_table, cls.__name__))
 
     @classmethod
     def value_is_pre(cls, value, **kw):
@@ -1009,8 +1001,7 @@ class Key(SystemObject):
                 or_(col.column == val, col.column == None),
                 or_(column_parent.key_id == key_id, column_parent.key_id == None),
             )
-        else:
-            return and_(col.column == val, column_parent.key_id == key_id)
+        return and_(col.column == val, column_parent.key_id == key_id)
 
     @classmethod
     def value_is_not_filter(cls, col, val, key_name):
@@ -1024,30 +1015,28 @@ class Key(SystemObject):
                     or_(col.column != val, col.column == None),
                     or_(column_parent.key_id == key_id, column_parent.key_id == None),
                 )
-            else:
-                return not_(
-                    model.System.key_values_int.any(
-                        and_(
-                            model.Key_Value_Int.key_value == val,
-                            model.Key_Value_Int.key_id == key_id,
-                        )
+            return not_(
+                model.System.key_values_int.any(
+                    and_(
+                        model.Key_Value_Int.key_value == val,
+                        model.Key_Value_Int.key_id == key_id,
                     )
                 )
-        elif int_table == 0:
+            )
+        if int_table == 0:
             if not val:
                 return and_(
                     or_(col.column != val, column_parent.key_value == None),
                     or_(column_parent.key_id == key_id, column_parent.key_id == None),
                 )
-            else:
-                return not_(
-                    model.System.key_values_string.any(
-                        and_(
-                            model.Key_Value_String.key_value == val,
-                            model.Key_Value_String.key_id == key_id,
-                        )
+            return not_(
+                model.System.key_values_string.any(
+                    and_(
+                        model.Key_Value_String.key_value == val,
+                        model.Key_Value_String.key_id == key_id,
                     )
                 )
+            )
 
 
 class Cpu(SystemObject):
@@ -1080,10 +1069,9 @@ class Cpu(SystemObject):
         """
         if not val:
             return col != val
-        else:
-            query = model.Cpu.query.filter(model.Cpu.flags.any(model.CpuFlag.flag == val))
-            ids = [r.id for r in query]
-            return or_(not_(model.Cpu.id.in_(ids)), col == None)
+        query = model.Cpu.query.filter(model.Cpu.flags.any(model.CpuFlag.flag == val))
+        ids = [r.id for r in query]
+        return or_(not_(model.Cpu.id.in_(ids)), col == None)
 
 
 class Device(SystemObject):
@@ -1101,8 +1089,7 @@ class Device(SystemObject):
     def driver_is_not_filter(cls, col, val):
         if not val:
             return or_(col != None, col != val)
-        else:
-            query = model.System.query.filter(model.System.devices.any(model.Device.driver == val))
+        query = model.System.query.filter(model.System.devices.any(model.Device.driver == val))
 
         ids = [r.id for r in query]
         return not_(model.System.id.in_(ids))

@@ -128,7 +128,13 @@ def job_notify(job, sender=None):
             to=job.owner.email_address,
             cc=job.cc,
             subject="[Beaker Job Completion] [%s/%s] %s%s%s"
-            % (job.status, job.result, job.id, job.whiteboard and ": " or "", job.whiteboard or ""),
+            % (
+                job.status,
+                job.result,
+                job.id,
+                (job.whiteboard and ": ") or "",
+                job.whiteboard or "",
+            ),
             body=failed_recipes(job),
             headers=[("X-Beaker-Notification", "job-completion"), ("X-Beaker-Job-ID", job.id)],
         )

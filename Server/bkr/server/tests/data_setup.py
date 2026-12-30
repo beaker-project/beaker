@@ -353,7 +353,7 @@ def add_distro_tree_to_lab(distro_tree, lab_controller, urls=None):
             % (
                 scheme,
                 lab_controller.fqdn,
-                scheme == "nfs" and ":" or "",
+                (scheme == "nfs" and ":") or "",
                 distro_tree.distro.name,
                 distro_tree.variant,
                 distro_tree.arch.arch,
@@ -689,7 +689,7 @@ def create_recipe(
             recipe.reservation_request.duration = kwargs["reservesys_duration"]
 
     if num_tasks:
-        task_list = [create_task() for i in range(0, num_tasks)]
+        task_list = [create_task() for i in range(num_tasks)]
     if not task_list:  # don't specify a task_list and a task_name...
         try:
             task = Task.by_name(task_name)
@@ -780,7 +780,7 @@ def create_job(
     recipe_whiteboard=None,
     **kwargs,
 ):
-    if kwargs.get("distro_tree", None) is None:
+    if kwargs.get("distro_tree") is None:
         kwargs["distro_tree"] = create_distro_tree(**kwargs)
     recipesets = []
     for _ in range(num_recipesets):

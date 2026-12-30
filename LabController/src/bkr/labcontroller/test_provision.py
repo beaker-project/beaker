@@ -30,7 +30,7 @@ class TestBuildPowerEnv(unittest.TestCase):
         actual = build_power_env(t_command)
 
         for key, value in expected.items():
-            self.assertEqual(expected[key], actual[key])
+            self.assertEqual(value, actual[key])
 
     def test_build_power_env_with_missing_fields(self):
         t_command = {
@@ -49,7 +49,7 @@ class TestBuildPowerEnv(unittest.TestCase):
         actual = build_power_env(t_command)
 
         for key, value in expected.items():
-            self.assertEqual(expected[key], actual[key])
+            self.assertEqual(value, actual[key])
 
     def test_build_power_env_with_none_values(self):
         t_command = {
@@ -120,7 +120,7 @@ class TestOrphanedCommands(unittest.TestCase):
 class TestQueuedCommands(unittest.TestCase):
     def setUp(self):
         self.hub = FakeHub()
-        self.hub.get_running_command_ids = lambda: []
+        self.hub.get_running_command_ids = list
         self.spawned = []
         self.poller = CommandQueuePoller.__new__(CommandQueuePoller)
         self.poller.hub = self.hub

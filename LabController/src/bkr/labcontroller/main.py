@@ -167,22 +167,19 @@ class WSGIApplication:
                         return BadRequest("XML-RPC requests must be text/xml")
                     result = self.xmlrpc_dispatcher._marshaled_dispatch(req.data)
                     return Response(response=result, content_type="text/xml")
-                elif req.method in ("GET", "HEAD"):
+                if req.method in ("GET", "HEAD"):
                     # XML-RPC docs
                     return Response(
                         response=self.xmlrpc_dispatcher.generate_html_documentation(),
                         content_type="text/html",
                     )
-                else:
-                    return MethodNotAllowed()
-            else:
-                (obj, attr), args = self.url_map.bind_to_environ(req.environ).match()
-                if obj is self.proxy:
-                    # pseudo-XML-RPC
-                    result = getattr(obj, attr)(**args)
-                    return Response(response=repr(result), content_type="text/plain")
-                else:
-                    return getattr(obj, attr)(req, **args)
+                return MethodNotAllowed()
+            (obj, attr), args = self.url_map.bind_to_environ(req.environ).match()
+            if obj is self.proxy:
+                # pseudo-XML-RPC
+                result = getattr(obj, attr)(**args)
+                return Response(response=repr(result), content_type="text/plain")
+            return getattr(obj, attr)(req, **args)
         except HTTPException as e:
             return e
 

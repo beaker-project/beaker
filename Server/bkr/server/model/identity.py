@@ -265,16 +265,15 @@ class User(DeclarativeMappedObject, ActivityMixin):
     def add_submission_delegate(self, delegate, service="WEBUI"):
         if delegate.is_delegate_for(self):
             raise NoChangeException("%s is already a submission delegate for %s" % (delegate, self))
-        else:
-            self.submission_delegates.append(delegate)
-            self.record_activity(
-                user=self,
-                service=service,
-                field="Submission delegate",
-                action="Added",
-                old=None,
-                new=delegate.user_name,
-            )
+        self.submission_delegates.append(delegate)
+        self.record_activity(
+            user=self,
+            service=service,
+            field="Submission delegate",
+            action="Added",
+            old=None,
+            new=delegate.user_name,
+        )
 
     def remove_submission_delegate(self, delegate, service="WEBUI"):
         self.submission_delegates.remove(delegate)
@@ -334,7 +333,7 @@ class User(DeclarativeMappedObject, ActivityMixin):
             if len(objects) == 0:
                 return None
             # need exact match
-            elif len(objects) > 1:
+            if len(objects) > 1:
                 return None
             attrs = objects[0][1]
             if "uid" not in attrs.keys() or "cn" not in attrs.keys() or "mail" not in attrs.keys():
@@ -462,8 +461,7 @@ class User(DeclarativeMappedObject, ActivityMixin):
                     # replace obsolete hash with new one
                     self._password = new_hash
                 return True
-            else:
-                return False
+            return False
 
         # If LDAP is enabled, try an LDAP bind.
         ldapenabled = get("identity.ldap.enabled", False)
@@ -479,7 +477,7 @@ class User(DeclarativeMappedObject, ActivityMixin):
             )
             if len(objects) == 0:
                 return False
-            elif len(objects) > 1:
+            if len(objects) > 1:
                 return False
             dn = objects[0][0]
             try:
@@ -523,20 +521,17 @@ class User(DeclarativeMappedObject, ActivityMixin):
     def _get_root_password(self):
         if self._root_password:
             return self._root_password
-        else:
-            pw = ConfigItem.by_name("root_password").current_value()
-            if pw:
-                salt = "".join(
-                    random.choice(string.digits + string.ascii_letters) for i in range(8)
-                )
-                return md5_crypt.using(salt=salt).hash(pw)
+        pw = ConfigItem.by_name("root_password").current_value()
+        if pw:
+            salt = "".join(random.choice(string.digits + string.ascii_letters) for i in range(8))
+            return md5_crypt.using(salt=salt).hash(pw)
 
     root_password = property(_get_root_password, _set_root_password)
 
     @property
     def rootpw_expiry(self):
         if not self._root_password:
-            return
+            return None
         validity = ConfigItem.by_name("root_password_validity").current_value()
         if validity:
             return self.rootpw_changed + timedelta(days=validity)
@@ -545,8 +540,7 @@ class User(DeclarativeMappedObject, ActivityMixin):
     def rootpw_expired(self):
         if self.rootpw_expiry and self.rootpw_expiry < datetime.utcnow():
             return True
-        else:
-            return False
+        return False
 
     def __repr__(self):
         return self.user_name
@@ -566,8 +560,7 @@ class User(DeclarativeMappedObject, ActivityMixin):
     def in_group(cls, group):  # pylint: disable=E0213
         if group.membership_type == GroupMembershipType.inverted:
             return not_(cls.excluded_group_user_assocs.any(ExcludedUserGroup.group == group))
-        else:
-            return cls.group_user_assocs.any(UserGroup.group == group)
+        return cls.group_user_assocs.any(UserGroup.group == group)
 
     def has_permission(self, requested_permission):
         """Check if user has requested permission"""
@@ -627,8 +620,7 @@ class Group(DeclarativeMappedObject, ActivityMixin):
     def by_name(cls, name, lockmode=False):
         if lockmode:
             return query_with_lockmode(cls.query, lockmode).filter(cls.group_name == name).one()
-        else:
-            return cls.query.filter_by(group_name=name).one()
+        return cls.query.filter_by(group_name=name).one()
 
     @classmethod
     def by_id(cls, id):

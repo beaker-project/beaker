@@ -72,7 +72,7 @@ def load_config(configfile=None):
     global _config_loaded
     if _config_loaded is not None and configfile == _config_loaded:
         return
-    elif _config_loaded is not None and configfile != _config_loaded:
+    if _config_loaded is not None and configfile != _config_loaded:
         raise RuntimeError("Config has already been loaded from %s" % _config_loaded)
 
     # In general, we want all messages from application code, but no debugging
@@ -95,7 +95,7 @@ def load_config(configfile=None):
             "TurboGears logging configuration is not supported, "
             "remove [logging] section from config file %s" % configfile
         )
-    if not "global" in configdata:
+    if "global" not in configdata:
         raise RuntimeError("Config file is missing section [global]")
 
     appcfg = os.path.join(os.path.dirname(__file__), "config", "app.cfg")
@@ -180,9 +180,8 @@ def get_reports_engine():
             _reports_engine = create_engine(dburi, **engine_args)
             log.debug("Created reports_engine %r", _reports_engine)
         return _reports_engine
-    else:
-        log.debug("Using default engine for reports_engine")
-        return get_engine()
+    log.debug("Using default engine for reports_engine")
+    return get_engine()
 
 
 # Based on a similar decorator from kobo.decorators

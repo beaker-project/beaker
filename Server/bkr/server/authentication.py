@@ -136,7 +136,7 @@ def login_oauth2():
     if not token_info["active"]:
         raise Unauthorised401("Invalid token")
 
-    if not "https://beaker-project.org/oidc/scope" in token_info.get("scope", "").split(" "):
+    if "https://beaker-project.org/oidc/scope" not in token_info.get("scope", "").split(" "):
         raise Unauthorised401("Token missing required scope")
 
     username = token_info.get("sub")

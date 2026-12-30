@@ -99,7 +99,7 @@ class MonitoredSubprocess(subprocess.Popen):
         self._running.append(self)
         self.dead = gevent.event.Event()
         timeout = kwargs.pop("timeout", None)
-        orig_preexec_fn = kwargs.get("preexec_fn", None)
+        orig_preexec_fn = kwargs.get("preexec_fn")
 
         def preexec_fn():
             os.setpgid(0, 0)

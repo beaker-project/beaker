@@ -159,7 +159,7 @@ def default_install_options_for_distro(osmajor_name, osminor, variant, arch):
 
     # clearpart --cdl
     if arch.arch == "s390x" and (
-        rhel == "7" and int(osminor) >= 6 or rhel == "8" and int(osminor) >= 0
+        (rhel == "7" and int(osminor) >= 6) or (rhel == "8" and int(osminor) >= 0)
     ):
         ks_meta["has_clearpart_cdl"] = True
 
@@ -192,13 +192,13 @@ def default_install_options_for_distro(osmajor_name, osminor, variant, arch):
     # for s390, s390x and armhfp, we default to ''
     kernel_options["netbootloader"] = netbootloader.get(arch.arch, "")
     if arch.arch in ["ppc", "ppc64", "ppc64le"]:
-        if rhel and int(rhel) < 9 or (fedora and fedora != "rawhide" and int(fedora) < 34):
+        if (rhel and int(rhel) < 9) or (fedora and fedora != "rawhide" and int(fedora) < 34):
             kernel_options["leavebootorder"] = None
         else:
             kernel_options["inst.leavebootorder"] = None
 
     # Keep old kernel options for older distros
-    if rhel and int(rhel) < 9 or (fedora and fedora != "rawhide" and int(fedora) < 34):
+    if (rhel and int(rhel) < 9) or (fedora and fedora != "rawhide" and int(fedora) < 34):
         kernel_options["ksdevice"] = "bootif"
         ks_meta["ks_keyword"] = "ks"
 
@@ -791,8 +791,7 @@ class DistroTree(DeclarativeMappedObject, ActivityMixin):
     def __unicode__(self):
         if self.variant:
             return "%s %s %s" % (self.distro, self.variant, self.arch)
-        else:
-            return "%s %s" % (self.distro, self.arch)
+        return "%s %s" % (self.distro, self.arch)
 
     def __str__(self):
         return str(self.__unicode__())
@@ -839,8 +838,7 @@ class DistroTree(DeclarativeMappedObject, ActivityMixin):
         # nothing suitable found
         if required:
             raise ValueError("No usable URL found for %r in %r" % (self, lab_controller))
-        else:
-            return None
+        return None
 
     def repo_by_id(self, repoid):
         for repo in self.repos:

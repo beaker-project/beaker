@@ -1163,7 +1163,7 @@ def system_command(fqdn):
         raise BadRequest400(
             '"reboot" is not a valid power command, send "off" followed by "on" instead'
         )
-    elif action in ["on", "off", "interrupt"]:
+    if action in ["on", "off", "interrupt"]:
         if not system.power:
             raise BadRequest400("System is not configured for power support")
         command = system.action_power(service="HTTP", action=action)

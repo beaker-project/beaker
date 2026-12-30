@@ -81,7 +81,7 @@ def add_to_template_searchpath(dir):
             if isinstance(loader, jinja2.FileSystemLoader):
                 loader.searchpath.insert(0, dir)
                 break
-            elif getattr(loader, "loaders", None):
+            if getattr(loader, "loaders", None):
                 _add_template(loader.loaders, dir)
             else:
                 continue
@@ -159,8 +159,7 @@ class RestrictedDistroTree:
     def url_in_lab(self, lab_controller, scheme=None, required=False):
         if self.distro_tree:
             return self.distro_tree.url_in_lab(lab_controller, scheme)
-        else:
-            return self.tree_url
+        return self.tree_url
 
 
 class RestrictedLabController:
@@ -363,8 +362,7 @@ def generate_kickstart(
             if retval and not retval.endswith("\n"):
                 retval += "\n"
             return retval
-        else:
-            return "# no snippet data for %s\n" % name
+        return "# no snippet data for %s\n" % name
 
     restricted_context["snippet"] = snippet
     context["snippet"] = snippet

@@ -265,8 +265,6 @@ def main():
     else:
         task_sync.logger.info("Task syncing aborted.")
 
-    return
-
 
 # Begin here
 if __name__ == "__main__":

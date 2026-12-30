@@ -18,8 +18,7 @@ def check_http(url):
     except urllib.error.HTTPError as e:
         if e.code in (404, 410):
             return False
-        else:
-            raise
+        raise
 
 
 def check_ftp(url):
@@ -29,8 +28,7 @@ def check_ftp(url):
     except urllib.error.URLError as e:
         if "550" in e.reason:
             return False
-        else:
-            raise
+        raise
 
 
 class NFSServerInaccessible(ValueError):
@@ -69,12 +67,11 @@ def check_url(url):
     scheme = urllib.parse.urlparse(url).scheme
     if scheme == "nfs" or scheme.startswith("nfs+"):
         return check_nfs(url)
-    elif scheme == "http" or scheme == "https":
+    if scheme == "http" or scheme == "https":
         return check_http(url)
-    elif scheme == "ftp":
+    if scheme == "ftp":
         return check_ftp(url)
-    else:
-        raise ValueError("Unrecognised URL scheme %s for tree %s" % (scheme, url))
+    raise ValueError("Unrecognised URL scheme %s for tree %s" % (scheme, url))
 
 
 def check_all_trees(
@@ -137,17 +134,16 @@ def check_all_trees(
                     % (distro_tree["distro_name"], distro_tree["distro_tree_id"])
                 )
                 proxy.remove_distro_trees([distro_tree["distro_tree_id"]])
+    elif len(distro_trees) == 0:
+        if filter is None:
+            sys.stderr.write("All distros are missing! Please check your server!\n")
+            sys.exit(1)
     else:
-        if len(distro_trees) == 0:
-            if filter is None:
-                sys.stderr.write("All distros are missing! Please check your server!\n")
-                sys.exit(1)
-        else:
-            sys.stderr.write(
-                "Stopped removal of all distros for arch %s!! Please check your "
-                "server.\nYou can manually force removal using --remove-all.\n"
-                % (filter["arch"] if (filter_on_arch) else "unset")
-            )
+        sys.stderr.write(
+            "Stopped removal of all distros for arch %s!! Please check your "
+            "server.\nYou can manually force removal using --remove-all.\n"
+            % (filter["arch"] if (filter_on_arch) else "unset")
+        )
 
 
 def main():

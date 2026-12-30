@@ -51,8 +51,7 @@ def copy_ignore(path, source_file):
     except OSError as e:
         if e.errno == errno.EEXIST:
             return
-        else:
-            raise
+        raise
     try:
         logger.debug("%s didn't exist, writing it", path)
         siphon(source_file, f)
@@ -79,8 +78,7 @@ def copy_path_ignore(dest_path, source_path):
     except OSError as e:
         if e.errno == errno.ENOENT:
             return
-        else:
-            raise
+        raise
     try:
         copy_ignore(dest_path, source_file)
     finally:
@@ -185,8 +183,7 @@ def extract_arg(arg, kernel_options):
             tokens.append(token)
     if value:
         return (value, " ".join(tokens))
-    else:
-        return (None, kernel_options)
+    return (None, kernel_options)
 
 
 def configure_grub2(fqdn, default_config_loc, config_file, kernel_options, devicetree=""):
@@ -311,7 +308,7 @@ def _configure_pxelinux_config(basedir, fqdn, initrd_defined, kernel_options, sy
     # supplied from the Beaker side (e.g. a system-specific driver disk) but we
     # also supply the main initrd here which we have fetched from the distro.
     if initrd_defined:
-        initrd = "{0},{1}".format(initrd, initrd_defined)
+        initrd = f"{initrd},{initrd_defined}"
 
     return """default linux
 prompt 0

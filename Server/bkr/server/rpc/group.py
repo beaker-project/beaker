@@ -46,12 +46,11 @@ class Groups:
 
         if len(group.owners()) == 1 and not identity.current.user.is_admin():
             raise GroupOwnerModificationForbidden("Cannot remove the only owner")
-        else:
-            group.revoke_ownership(user=user, agent=identity.current.user, service=service)
-            # hack to return the user removing this owner
-            # so that if the user was logged in as a group
-            # owner, he/she can be redirected appropriately
-            return str(identity.current.user.user_id)
+        group.revoke_ownership(user=user, agent=identity.current.user, service=service)
+        # hack to return the user removing this owner
+        # so that if the user was logged in as a group
+        # owner, he/she can be redirected appropriately
+        return str(identity.current.user.user_id)
 
     # XML-RPC interface
     @expose
@@ -91,9 +90,8 @@ class Groups:
 
         if user not in group.users:
             raise GroupOwnerModificationForbidden("User is not a group member")
-        else:
-            group.grant_ownership(user=user, agent=identity.current.user, service=service)
-            return ""
+        group.grant_ownership(user=user, agent=identity.current.user, service=service)
+        return ""
 
     # XML-RPC interface
     @expose
@@ -267,19 +265,18 @@ class Groups:
 
             if user not in group.users:
                 raise BX("No user %s in group %s" % (username, group.group_name))
-            else:
-                if not group.can_remove_member(identity.current.user, user.user_id):
-                    raise BX("Cannot remove member")
+            if not group.can_remove_member(identity.current.user, user.user_id):
+                raise BX("Cannot remove member")
 
-                groupUsers = group.users
-                for usr in groupUsers:
-                    if usr.user_id == user.user_id:
-                        group.remove_member(user, service="XMLRPC", agent=identity.current.user)
-                        removed = user
-                        mail.group_membership_notify(
-                            user, group, agent=identity.current.user, action="Removed"
-                        )
-                        break
+            groupUsers = group.users
+            for usr in groupUsers:
+                if usr.user_id == user.user_id:
+                    group.remove_member(user, service="XMLRPC", agent=identity.current.user)
+                    removed = user
+                    mail.group_membership_notify(
+                        user, group, agent=identity.current.user, action="Removed"
+                    )
+                    break
 
         # dummy success return value
         return ["1"]

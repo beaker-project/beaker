@@ -21,8 +21,6 @@ class AuthenticationError(Exception):
     Authentication failed for some reason.
     """
 
-    pass
-
 
 class HubProxy:
     """
@@ -139,7 +137,6 @@ class HubProxy:
 
     def _logout(self):
         """No-op for backwards compatibility."""
-        pass
 
     def _login_password(self):
         """Login using username and password."""

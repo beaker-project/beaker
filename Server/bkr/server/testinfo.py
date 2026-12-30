@@ -141,8 +141,6 @@ class Validator:
     Abstract base class for validating fields
     """
 
-    pass
-
 
 class RegexValidator(Validator):
     def __init__(self, pattern, message):
@@ -281,7 +279,7 @@ class Parser:
         raise NotImplementedError
 
     def error_if_not_in_array(self, fieldName, value, validValues):
-        if not value in validValues:
+        if value not in validValues:
             errorMsg = '"%s" is not a valid value for %s; valid values are' % (value, fieldName)
             for validValue in validValues:
                 errorMsg += ' "%s"' % validValue
@@ -556,15 +554,12 @@ class Parser:
         if re.match("^/.*", arg):
             # Absolute path:
             absPath = arg
+        # Relative path:
+        elif self.info.test_name:
+            absPath = self.info.test_name + "/" + arg
         else:
-            # Relative path:
-            if self.info.test_name:
-                absPath = self.info.test_name + "/" + arg
-            else:
-                self.handle_error(
-                    "A relative SiteConfig(): declaration appeared before a Name: field"
-                )
-                return
+            self.handle_error("A relative SiteConfig(): declaration appeared before a Name: field")
+            return
         self.info.siteconfig.append((absPath, value))
 
     def __handle_declaration(self, decl, arg, value):

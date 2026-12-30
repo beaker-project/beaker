@@ -274,7 +274,6 @@ def stringbool(value):
     """
     if value.lower() in _stringbool_true_values:
         return True
-    elif value.lower() in _stringbool_false_values:
+    if value.lower() in _stringbool_false_values:
         return False
-    else:
-        raise ValueError("Value %r is not a valid boolean value" % value)
+    raise ValueError("Value %r is not a valid boolean value" % value)

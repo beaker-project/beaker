@@ -424,8 +424,7 @@ class Log(DeclarativeMappedObject):
         """
         if self.server:
             return self.absolute_url
-        else:
-            return os.path.join(self.parent.logspath, self.parent.filepath, self.combined_path)
+        return os.path.join(self.parent.logspath, self.parent.filepath, self.combined_path)
 
     @property
     def absolute_url(self):
@@ -436,10 +435,9 @@ class Log(DeclarativeMappedObject):
             if not url.endswith("/"):
                 url += "/"
             return "%s%s" % (url, self.combined_path)
-        else:
-            return urllib.parse.urljoin(
-                absolute_url("/"), os.path.join("/logs", self.parent.filepath, self.combined_path)
-            )
+        return urllib.parse.urljoin(
+            absolute_url("/"), os.path.join("/logs", self.parent.filepath, self.combined_path)
+        )
 
     @property
     def dict(self):
@@ -469,8 +467,7 @@ class Log(DeclarativeMappedObject):
             filename = other.filename
         if "%s/%s" % (self.path, self.filename) == "%s/%s" % (path, filename):
             return 0
-        else:
-            return 1
+        return 1
 
     def __json__(self):
         return {
@@ -604,8 +601,7 @@ class TaskBase(DeclarativeMappedObject):
             # update the ORM session state as well
             self.status = new_status
             return True
-        else:
-            return False
+        return False
 
     @hybrid_method
     def is_finished(self):
@@ -927,15 +923,13 @@ class Job(TaskBase, ActivityMixin):
             if like:
                 if len(desc) > 1:
                     raise ValueError("Cannot perform a like operation with multiple values")
-                else:
-                    query = Job.query.filter(Job.whiteboard.like("%%%s%%" % desc.pop()))
+                query = Job.query.filter(Job.whiteboard.like("%%%s%%" % desc.pop()))
             else:
                 query = Job.query.filter(Job.whiteboard.in_(desc))
+        elif like:
+            query = Job.query.filter(Job.whiteboard.like("%%%s%%" % desc))
         else:
-            if like:
-                query = Job.query.filter(Job.whiteboard.like("%%%s%%" % desc))
-            else:
-                query = Job.query.filter_by(whiteboard=desc)
+            query = Job.query.filter_by(whiteboard=desc)
         return query
 
     @classmethod
@@ -994,12 +988,11 @@ class Job(TaskBase, ActivityMixin):
                     "</hostRequires>" % lab_controller.fqdn
                 )
                 recipeSet.lab_controller = lab_controller
-            else:
-                if not MachineRecipe.hypothetical_candidate_systems(
-                    job.owner, distro_tree=distro_tree
-                ).count():
-                    raise BX("No available systems compatible with %s" % distro_tree)
-                pass  # leave hostrequires completely unset
+            elif not MachineRecipe.hypothetical_candidate_systems(
+                job.owner, distro_tree=distro_tree
+            ).count():
+                raise BX("No available systems compatible with %s" % distro_tree)
+                # leave hostrequires completely unset
             if kw.get("ks_meta"):
                 recipe.ks_meta = kw.get("ks_meta")
             if kw.get("koptions"):
@@ -1258,9 +1251,9 @@ class Job(TaskBase, ActivityMixin):
             result="%s" % self.result,
             is_finished=self.is_finished(),
             is_failed=self.is_failed(),
-            owner="{}".format(self.owner),
-            submitter="{}".format(self.submitter),
-            group="{}".format(self.group),
+            owner=f"{self.owner}",
+            submitter=f"{self.submitter}",
+            group=f"{self.group}",
         )
 
     def all_recipes(self):
@@ -1760,7 +1753,7 @@ class RecipeSet(TaskBase, ActivityMixin):
     @classmethod
     def allowed_priorities_initial(cls, user):
         if not user:
-            return
+            return None
         if user.is_admin() or user.has_permission("change_prio"):
             return [pri for pri in TaskPriority]
         default = TaskPriority.default_priority()
@@ -1912,9 +1905,9 @@ class RecipeSet(TaskBase, ActivityMixin):
             result="%s" % self.result,
             is_finished=self.is_finished(),
             is_failed=self.is_failed(),
-            owner="{}".format(self.owner),
-            submitter="{}".format(self.job.submitter),
-            group="{}".format(self.job.group),
+            owner=f"{self.owner}",
+            submitter=f"{self.job.submitter}",
+            group=f"{self.job.group}",
         )
 
     def allowed_priorities(self, user):
@@ -1922,7 +1915,7 @@ class RecipeSet(TaskBase, ActivityMixin):
             return []
         if user.is_admin() or user.has_permission("change_prio"):
             return [pri for pri in TaskPriority]
-        elif self.can_change_priority(user):
+        if self.can_change_priority(user):
             # Normal users are only allowed to *reduce* the priority,
             # to prevent unfair queue jumping.
             return [
@@ -2068,8 +2061,7 @@ class Recipe(TaskBase, ActivityMixin):
                         random.choice(string.digits + string.ascii_letters) for i in range(8)
                     )
                     return crypt.crypt(group_pw, "$1$%s$" % salt)
-                else:
-                    return group_pw
+                return group_pw
         # if it is not a group job or the group password is not set
         return self.owner.root_password
 
@@ -2190,19 +2182,19 @@ class Recipe(TaskBase, ActivityMixin):
         autopick = etree.Element("autopick")
         autopick.set("random", "%s" % str(self.autopick_random).lower())
         recipe.append(autopick)
-        recipe.set("whiteboard", "%s" % self.whiteboard and self.whiteboard or "")
-        recipe.set("role", "%s" % self.role and self.role or "RECIPE_MEMBERS")
+        recipe.set("whiteboard", ("%s" % self.whiteboard and self.whiteboard) or "")
+        recipe.set("role", ("%s" % self.role and self.role) or "RECIPE_MEMBERS")
         if self.kickstart:
             kickstart = etree.Element("kickstart")
             kickstart.text = etree.CDATA("%s" % self.kickstart)
             recipe.append(kickstart)
         if self.installation and self.installation.rendered_kickstart and not clone:
             recipe.set("kickstart_url", self.installation.rendered_kickstart.link)
-        recipe.set("ks_meta", "%s" % self.ks_meta and self.ks_meta or "")
-        recipe.set("kernel_options", "%s" % self.kernel_options and self.kernel_options or "")
+        recipe.set("ks_meta", ("%s" % self.ks_meta and self.ks_meta) or "")
+        recipe.set("kernel_options", ("%s" % self.kernel_options and self.kernel_options) or "")
         recipe.set(
             "kernel_options_post",
-            "%s" % self.kernel_options_post and self.kernel_options_post or "",
+            ("%s" % self.kernel_options_post and self.kernel_options_post) or "",
         )
         if self.start_time and not clone:
             recipe.set("start_time", str(self.start_time))
@@ -2629,11 +2621,11 @@ class Recipe(TaskBase, ActivityMixin):
         when = self.reservation_request.when
         if when == RecipeReservationCondition.always:
             return True
-        elif when == RecipeReservationCondition.onabort:
+        if when == RecipeReservationCondition.onabort:
             return status == TaskStatus.aborted
-        elif when == RecipeReservationCondition.onfail:
+        if when == RecipeReservationCondition.onfail:
             return status == TaskStatus.aborted or result == TaskResult.fail
-        elif when == RecipeReservationCondition.onwarn:
+        if when == RecipeReservationCondition.onwarn:
             return (
                 status == TaskStatus.aborted
                 or result == TaskResult.fail
@@ -2818,9 +2810,9 @@ class Recipe(TaskBase, ActivityMixin):
             result="%s" % self.result,
             is_finished=self.is_finished(),
             is_failed=self.is_failed(),
-            owner="{}".format(self.recipeset.job.owner),
-            submitter="{}".format(self.recipeset.job.submitter),
-            group="{}".format(self.recipeset.job.group),
+            owner=f"{self.recipeset.job.owner}",
+            submitter=f"{self.recipeset.job.submitter}",
+            group=f"{self.recipeset.job.group}",
         )
 
     def extend(self, kill_time):
@@ -2850,8 +2842,7 @@ class Recipe(TaskBase, ActivityMixin):
         if self.watchdog and self.watchdog.kill_time:
             delta = self.watchdog.kill_time - datetime.utcnow()
             return delta.seconds + (86400 * delta.days)
-        else:
-            return False
+        return False
 
     @property
     def all_tasks(self):
@@ -3519,7 +3510,6 @@ class RecipeTask(TaskBase):
         """
         Will implement it in the future.
         """
-        pass
 
     @classmethod
     def from_task(cls, task):
@@ -3616,7 +3606,7 @@ class RecipeTask(TaskBase):
     def to_xml(self, clone=False, include_logs=True, **kwargs):
         task = etree.Element("task")
         task.set("name", "%s" % self.name)
-        task.set("role", "%s" % self.role and self.role or "STANDALONE")
+        task.set("role", ("%s" % self.role and self.role) or "STANDALONE")
         if not clone:
             if self.version is not None:
                 task.set("version", self.version)
@@ -3871,9 +3861,9 @@ class RecipeTask(TaskBase):
             result="%s" % self.result,
             is_finished=self.is_finished(),
             is_failed=self.is_failed(),
-            owner="{}".format(self.recipe.recipeset.job.owner),
-            submitter="{}".format(self.recipe.recipeset.job.submitter),
-            group="{}".format(self.recipe.recipeset.job.group),
+            owner=f"{self.recipe.recipeset.job.owner}",
+            submitter=f"{self.recipe.recipeset.job.submitter}",
+            group=f"{self.recipe.recipeset.job.group}",
         )
 
     def no_value(self):
@@ -4127,11 +4117,9 @@ class RecipeTaskResult(TaskBase):
         if index == 0:
             if self.recipetask.start_time:
                 return self.start_time - self.recipetask.start_time
-            else:
-                return None
-        else:
-            previous_result = self.recipetask.results[index - 1]
-            return self.start_time - previous_result.start_time
+            return None
+        previous_result = self.recipetask.results[index - 1]
+        return self.start_time - previous_result.start_time
 
     @property
     def short_path(self):

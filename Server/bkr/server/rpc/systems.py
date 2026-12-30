@@ -301,9 +301,8 @@ class SystemsController:
         """
         if since is None:
             since = datetime.datetime.utcnow() - datetime.timedelta(days=1)
-        else:
-            if not isinstance(since, datetime.datetime):
-                raise TypeError("'since' must be an XML-RPC datetime")
+        elif not isinstance(since, datetime.datetime):
+            raise TypeError("'since' must be an XML-RPC datetime")
         system = System.by_fqdn(fqdn, identity.current.user)
         activities = SystemActivity.query.filter(
             and_(SystemActivity.object == system, SystemActivity.created >= since)

@@ -79,8 +79,8 @@ class Pool_List(BeakerCommand):
         )
 
     def run(self, *args, **kwargs):
-        owner = kwargs.get("owner", None)
-        owning_group = kwargs.get("owning_group", None)
+        owner = kwargs.get("owner")
+        owning_group = kwargs.get("owning_group")
         limit = kwargs.get("limit")
 
         if len(list(filter(None, [owner, owning_group]))) > 1:

@@ -374,12 +374,33 @@ RegExpTest = re.compile(r"TEST=(\S+)", re.S)
 RegExpVersion = re.compile(r"TESTVERSION=([\d.]+)", re.S)
 
 # Suggested test types (these used to be enforced)
-SuggestedTestTypes = """Regression Performance Stress Certification
-            Security Durations Interoperability Standardscompliance
-            Customeracceptance Releasecriterium Crasher Tier1 Tier2
-            Alpha KernelTier1 KernelTier2 Multihost MultihostDriver
-            Install FedoraTier1 FedoraTier2 KernelRTTier1
-            KernelReporting Sanity Library""".split()
+SuggestedTestTypes = [
+    "Regression",
+    "Performance",
+    "Stress",
+    "Certification",
+    "Security",
+    "Durations",
+    "Interoperability",
+    "Standardscompliance",
+    "Customeracceptance",
+    "Releasecriterium",
+    "Crasher",
+    "Tier1",
+    "Tier2",
+    "Alpha",
+    "KernelTier1",
+    "KernelTier2",
+    "Multihost",
+    "MultihostDriver",
+    "Install",
+    "FedoraTier1",
+    "FedoraTier2",
+    "KernelRTTier1",
+    "KernelReporting",
+    "Sanity",
+    "Library",
+]
 
 # Guesses
 pwd_uinfo = pwd.getpwuid(os.getuid())
@@ -395,7 +416,7 @@ if not RegExpEmail.match(GuessAuthorEmail):
     GuessAuthorEmail = "your@email.com"
 
 # Commands
-GitCommand = "git add".split()
+GitCommand = ["git", "add"]
 
 # Constants
 MaxLengthSuggestedDesc = 50
@@ -649,11 +670,11 @@ class Preferences:
     def parse(self):
         """Parse values from the xml file"""
         # parse list nodes
-        for node in "author test licenses skeletons".split():
+        for node in ["author", "test", "licenses", "skeletons"]:
             exec("self.%s = findNode(self.xml, '%s')" % (node, node))
 
         # parse single value nodes for author
-        for node in "name email confirm skeleton".split():
+        for node in ["name", "email", "confirm", "skeleton"]:
             exec("self.%s = findNode(self.author, '%s')" % (node, node))
             # if the node cannot be found get the default from template
             if not eval("self." + node):
@@ -662,7 +683,16 @@ class Preferences:
                 exec("self.author.appendChild(self.%s)" % node)
 
         # parse single value nodes for test
-        for node in "type namespace time priority confidential destructive prefix license".split():
+        for node in [
+            "type",
+            "namespace",
+            "time",
+            "priority",
+            "confidential",
+            "destructive",
+            "prefix",
+            "license",
+        ]:
             exec("self.%s = findNode(self.test, '%s')" % (node, node))
             # if the node cannot be found get the default from template
             if not eval("self." + node):
@@ -797,8 +827,7 @@ class Preferences:
         content = findNode(self.licenses, "license", license)
         if content:
             return re.sub(r"\n\s+$", "", content.firstChild.nodeValue)
-        else:
-            return None
+        return None
 
 
 class Help:
@@ -849,7 +878,7 @@ class Makefile:
                 self.text = fd.read()
 
             # substitute the old style $TEST sub-variables if present
-            for var in "TOPLEVEL_NAMESPACE PACKAGE_NAME RELATIVE_PATH".split():
+            for var in ["TOPLEVEL_NAMESPACE", "PACKAGE_NAME", "RELATIVE_PATH"]:
                 m = re.search(r"%s=(\S+)" % var, self.text)
                 if m:
                     self.text = re.sub(r"\$\(%s\)" % var, m.group(1), self.text)
@@ -899,13 +928,24 @@ class Makefile:
             if key in ("name", "testversion", "path"):
                 continue
             # save known fields into options
-            for data in (
-                "owner desc type archs releases time priority license "
-                "confidential destructive bug requires runfor".split()
-            ):
+            for data in [
+                "owner",
+                "desc",
+                "type",
+                "archs",
+                "releases",
+                "time",
+                "priority",
+                "license",
+                "confidential",
+                "destructive",
+                "bug",
+                "requires",
+                "runfor",
+            ]:
                 if data == key:
                     # if multiple choice, extend the array
-                    if key in "archs bug releases requires runfor".split():
+                    if key in ["archs", "bug", "releases", "requires", "runfor"]:
                         try:
                             exec("options.opt.%s.append(value)" % key)
                         except:
@@ -1334,11 +1374,8 @@ class Inquisitor:
         (self.opt, self.pref) = optpref
 
         # set confirm flag
-        self.confirm = (
-            self.common
-            and self.options.confirm() != "nothing"
-            or not self.common
-            and self.options.confirm() == "everything"
+        self.confirm = (self.common and self.options.confirm() != "nothing") or (
+            not self.common and self.options.confirm() == "everything"
         )
 
         # now set the data!
@@ -1448,24 +1485,22 @@ class Inquisitor:
                 self.describe()
             return "%s?" % self.show()
         # otherwise suggest the default value
-        else:
-            bad = self.data
-            self.defaultify()
+        bad = self.data
+        self.defaultify()
 
-            # regular suggestion (no question mark for help)
-            if bad is None or "".join(bad) != "?":
-                self.error += 1
-                if self.error > 1 or self.options.verbose():
-                    self.describe()
-                return "%s is not a valid %s, what about %s?" % (
-                    self.show(bad),
-                    self.singleName(),
-                    self.show(self.pref),
-                )
-            # we got question mark ---> display description to help
-            else:
+        # regular suggestion (no question mark for help)
+        if bad is None or "".join(bad) != "?":
+            self.error += 1
+            if self.error > 1 or self.options.verbose():
                 self.describe()
-                return "%s?" % self.show()
+            return "%s is not a valid %s, what about %s?" % (
+                self.show(bad),
+                self.singleName(),
+                self.show(self.pref),
+            )
+        # we got question mark ---> display description to help
+        self.describe()
+        return "%s?" % self.show()
 
     def ask(self, force=False, suggest=None):
         """Ask for valid value"""
@@ -1514,9 +1549,8 @@ class SingleChoice(Inquisitor):
     def valid(self):
         if self.data in self.list:
             return True
-        else:
-            self.propose()
-            return False
+        self.propose()
+        return False
 
     def heading(self):
         Inquisitor.heading(self)
@@ -1572,11 +1606,8 @@ class MultipleChoice(SingleChoice):
         (self.opt, self.pref) = optpref
 
         # set confirm flag
-        self.confirm = (
-            self.common
-            and self.options.confirm() != "nothing"
-            or not self.common
-            and self.options.confirm() == "everything"
+        self.confirm = (self.common and self.options.confirm() != "nothing") or (
+            not self.common and self.options.confirm() == "everything"
         )
 
         # first initialize data as an empty list
@@ -1609,7 +1640,7 @@ class MultipleChoice(SingleChoice):
                 self.data = []
                 return
             # depending on emptyListMeaning "all" can mean
-            elif self.data.lower() == "all":
+            if self.data.lower() == "all":
                 # no restrictions (releases, archs)
                 if self.emptyListMeaning == "All":
                     self.data = []
@@ -1618,8 +1649,7 @@ class MultipleChoice(SingleChoice):
                     self.data = self.list[:]
                 return
             # otherwise just listify
-            else:
-                self.data = [self.data]
+            self.data = [self.data]
 
         # expand comma/space separated items
         result = []
@@ -1772,12 +1802,11 @@ class License(Inquisitor):
 
         if self.data != "other" and self.data in self.licenses:
             return dedentText(self.licenses[self.data])
-        else:
-            license = self.options.pref.getLicenseContent(self.data)
-            if license:  # user defined license from preferences
-                return dedentText(self.licenses["other"] % (license,), count=12)
-            else:  # anything else
-                return dedentText(self.licenses["other"] % ("PROVIDE YOUR LICENSE TEXT HERE.",))
+        license = self.options.pref.getLicenseContent(self.data)
+        if license:  # user defined license from preferences
+            return dedentText(self.licenses["other"] % (license,), count=12)
+        # anything else
+        return dedentText(self.licenses["other"] % ("PROVIDE YOUR LICENSE TEXT HERE.",))
 
 
 class Time(Inquisitor):
@@ -1817,7 +1846,7 @@ class Priority(SingleChoice):
         self.question = "Priority"
         self.description = "Test priority for scheduling purposes"
         self.common = False
-        self.list = "Low Medium Normal High Manual".split()
+        self.list = ["Low", "Medium", "Normal", "High", "Manual"]
         self.default(self.options.priority())
 
 
@@ -1877,9 +1906,9 @@ class Releases(MultipleChoice):
             a specific release (-RHEL4). Refer to Web UI Distro Family
             selection for OSMajor alias name or if none provided use the
             OSMajor Name"""
-        self.list = "RHEL2.1 RHEL3 RHEL4 RHELServer5 RHELClient5".split()
-        self.list += ["RHEL{0}".format(id) for id in range(6, 9)]
-        self.list += ["F{0}".format(release) for release in range(7, 32)]
+        self.list = ["RHEL2.1", "RHEL3", "RHEL4", "RHELServer5", "RHELClient5"]
+        self.list += [f"RHEL{id}" for id in range(6, 9)]
+        self.list += [f"F{release}" for release in range(7, 32)]
         self.sort = True
         self.common = False
         self.emptyListMeaning = "All"
@@ -1890,8 +1919,7 @@ class Releases(MultipleChoice):
         valid = item in self.list
         if not valid:
             return RegExpReleases.match(item)
-        else:
-            return valid
+        return valid
 
 
 class Architectures(MultipleChoice):
@@ -1904,7 +1932,17 @@ class Architectures(MultipleChoice):
             "You can supply more values separated with space or comma\n"
             "but they all must be from the list of possible values above."
         )
-        self.list = "i386 x86_64 ia64 ppc ppc64 ppc64le s390 s390x aarch64".split()
+        self.list = [
+            "i386",
+            "x86_64",
+            "ia64",
+            "ppc",
+            "ppc64",
+            "ppc64le",
+            "s390",
+            "s390x",
+            "aarch64",
+        ]
         self.sort = True
         self.common = False
         self.emptyListMeaning = "All"
@@ -1918,8 +1956,20 @@ class Namespace(SingleChoice):
         self.name = "Namespace"
         self.question = "Namespace"
         self.description = "Provide a root namespace for the test."
-        self.list = """distribution installation kernel desktop tools CoreOS
-                cluster rhn examples performance ISV virt""".split()
+        self.list = [
+            "distribution",
+            "installation",
+            "kernel",
+            "desktop",
+            "tools",
+            "CoreOS",
+            "cluster",
+            "rhn",
+            "examples",
+            "performance",
+            "ISV",
+            "virt",
+        ]
         if self.options:
             self.default(self.options.namespace())
 
@@ -1984,7 +2034,7 @@ class Type(Inquisitor):
         """For multihost tests and library suggest proper skeleton"""
         if self.data == "Multihost":
             return "multihost"
-        elif self.data == "Library":
+        if self.data == "Library":
             return "library"
 
     def valid(self):
@@ -1994,9 +2044,8 @@ class Type(Inquisitor):
             or (self.proposed == 1 and self.proposedname == self.data)
         ):
             return True
-        else:
-            self.propose()
-            return False
+        self.propose()
+        return False
 
 
 class Path(Inquisitor):
@@ -2025,8 +2074,7 @@ class Path(Inquisitor):
     def value(self):
         if self.data:
             return "/" + self.data
-        else:
-            return ""
+        return ""
 
 
 class Bugs(MultipleChoice):
@@ -2059,10 +2107,9 @@ class Bugs(MultipleChoice):
     def showItem(self, item):
         if RegExpBug.match(item):
             return "BZ#" + item
-        elif RegExpCVE.match(item):
+        if RegExpCVE.match(item):
             return "CVE-" + item
-        else:
-            return item
+        return item
 
     def formatMakefileLine(self, name=None, value=None):
         """Format testinfo line for Makefile inclusion"""
@@ -2104,7 +2151,7 @@ class Bugs(MultipleChoice):
                 else:
                     print("Sorry, could not get details for %s\n%s" % (bugid, e))
                 sleep(3)
-                return
+                return None
             # successfully fetched
             else:
                 # for CVE's add the bug id to the list of bugs
@@ -2140,23 +2187,21 @@ class Bugs(MultipleChoice):
         if self.data:
             if RegExpCVE.match(self.data[0]):
                 return "%sCVE-%s" % (BugzillaUrl, self.data[0])
-            else:
-                return BugzillaUrl + self.data[0]
+            return BugzillaUrl + self.data[0]
 
     def suggestType(self):
         """Guess test type according to first bug/CVE"""
         if self.data:
             if RegExpBug.match(self.data[0]):
                 return "Regression"
-            elif RegExpCVE.match(self.data[0]):
+            if RegExpCVE.match(self.data[0]):
                 return "Security"
 
     def suggestConfidential(self):
         """If the first bug is a CVE, suggest as confidential"""
         if self.data and RegExpCVE.match(self.data[0]):
             return "Yes"
-        else:
-            return None
+        return None
 
     def suggestTestName(self):
         """Suggest testname from bugzilla summary"""
@@ -2174,8 +2219,7 @@ class Bugs(MultipleChoice):
         """Put details fetched from Bugzilla into nice format for PURPOSE file"""
         if not self.bug:
             return ""
-        else:
-            return "Bug summary: %s\nBugzilla link: %s\n" % (self.getSummary(), self.getLink())
+        return "Bug summary: %s\nBugzilla link: %s\n" % (self.getSummary(), self.getLink())
 
 
 class Name(Inquisitor):
@@ -2211,8 +2255,7 @@ class Name(Inquisitor):
         bug = self.bugs.getFirstBug()
         if bug and self.prefix.value() == "Yes":
             return bug.replace("BZ#", "bz") + "-" + self.data
-        else:
-            return self.data
+        return self.data
 
     def format(self, data=None):
         """When formatting let's display with bug/CVE numbers"""
@@ -2302,7 +2345,7 @@ class Reproducers(MultipleChoice):
                     # rename the attachment if it has the same name as one
                     # of the files in the current directory
                     if attachment_filename in dirfiles:
-                        print("- file already exists in {0}/".format(path))
+                        print(f"- file already exists in {path}/")
                         new_name = ""
                         while new_name == "":
                             print(
@@ -2928,8 +2971,7 @@ class Skeleton(SingleChoice):
         """Insert the vim completion header if it's an beakerlib skeleton"""
         if re.search("rl[A-Z]", self.getRuntest()):
             return comment(VimDictionary, top=False, bottom=False, padding=0) + "\n"
-        else:
-            return ""
+        return ""
 
     def getLibrary(self, testname, description, package, author):
         """Return lib.sh skeleton"""
@@ -3148,7 +3190,7 @@ class Test(SingleChoice):
                 # if type has changed suggest a new skeleton
                 self.skeleton = Skeleton(self.options, suggest=self.type.suggestSkeleton())
             return True
-        elif self.testname.bugs.matchName(self.data):
+        if self.testname.bugs.matchName(self.data):
             if not checkOnly and self.testname.bugs.edit():
                 # if bugs changed, suggest new name & desc & reproducers
                 if self.testname.bugs.fetchBugDetails():
@@ -3157,13 +3199,12 @@ class Test(SingleChoice):
                     self.testname.bugs.reproducers.edit()
             return True
         # write preferences
-        elif re.match("w", self.data, re.I):
+        if re.match("w", self.data, re.I):
             if not checkOnly:
                 self.savePreferences(force=True)
             return True
         # bad option
-        else:
-            return False
+        return False
 
     def relativePath(self):
         """Return relative path from package directory"""
@@ -3194,7 +3235,7 @@ class Test(SingleChoice):
         if self.type.value() == "Library":
             provides = self.formatMakefileLine(
                 name="Provides",
-                value="library({0}/{1})".format(self.package.value(), self.testname.value()),
+                value=f"library({self.package.value()}/{self.testname.value()})",
             )
         else:
             provides = ""
@@ -3310,8 +3351,7 @@ class Test(SingleChoice):
             if os.path.isdir(path):
                 raise AlreadyExists
             # otherwise attempt to create the whole hiearchy
-            else:
-                os.makedirs(path)
+            os.makedirs(path)
         except OSError:
             print("Bad, cannot create test directory %s :-(" % path)
             sys.exit(1)

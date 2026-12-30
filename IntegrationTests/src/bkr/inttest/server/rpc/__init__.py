@@ -15,10 +15,8 @@ class XmlRpcTestCase(DatabaseTestCase):
     def get_server(cls):
         endpoint = urljoin(get_server_base(), "RPC2")
         transport = (
-            endpoint.startswith("https:")
-            and SafeCookieTransport(use_datetime=True)
-            or CookieTransport(use_datetime=True)
-        )
+            endpoint.startswith("https:") and SafeCookieTransport(use_datetime=True)
+        ) or CookieTransport(use_datetime=True)
         return xmlrpc.client.ServerProxy(
             endpoint, transport=transport, allow_none=True, use_datetime=True
         )

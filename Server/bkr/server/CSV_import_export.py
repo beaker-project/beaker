@@ -329,7 +329,7 @@ class CSV_System(CSV):
                 )
                 system.owner = owner
         # import status
-        if "status" in data and data["status"]:
+        if data.get("status"):
             try:
                 systemstatus = SystemStatus.from_string(data["status"])
             except ValueError:
@@ -591,19 +591,18 @@ class CSV_Exclude(CSV):
                         old="",
                         new="%s/%s" % (osversion, arch),
                     )
-            else:
-                if data["excluded"] == "False":
-                    for old_osversion in system.excluded_osversion_byarch(arch):
-                        if old_osversion.osversion == osversion:
-                            system.record_activity(
-                                user=identity.current.user,
-                                service="CSV",
-                                action="Removed",
-                                field="Excluded_families",
-                                old="%s/%s" % (old_osversion.osversion, arch),
-                                new="",
-                            )
-                            session.delete(old_osversion)
+            elif data["excluded"] == "False":
+                for old_osversion in system.excluded_osversion_byarch(arch):
+                    if old_osversion.osversion == osversion:
+                        system.record_activity(
+                            user=identity.current.user,
+                            service="CSV",
+                            action="Removed",
+                            field="Excluded_families",
+                            old="%s/%s" % (old_osversion.osversion, arch),
+                            new="",
+                        )
+                        session.delete(old_osversion)
         if not data["update"] and data["family"]:
             try:
                 osmajor = OSMajor.by_name(data["family"])
@@ -624,19 +623,18 @@ class CSV_Exclude(CSV):
                         old="",
                         new="%s/%s" % (osmajor, arch),
                     )
-            else:
-                if data["excluded"].lower() == "false":
-                    for old_osmajor in system.excluded_osmajor_byarch(arch):
-                        if old_osmajor.osmajor == osmajor:
-                            system.record_activity(
-                                user=identity.current.user,
-                                service="CSV",
-                                action="Removed",
-                                field="Excluded_families",
-                                old="%s/%s" % (old_osmajor.osmajor, arch),
-                                new="",
-                            )
-                            session.delete(old_osmajor)
+            elif data["excluded"].lower() == "false":
+                for old_osmajor in system.excluded_osmajor_byarch(arch):
+                    if old_osmajor.osmajor == osmajor:
+                        system.record_activity(
+                            user=identity.current.user,
+                            service="CSV",
+                            action="Removed",
+                            field="Excluded_families",
+                            old="%s/%s" % (old_osmajor.osmajor, arch),
+                            new="",
+                        )
+                        session.delete(old_osmajor)
         return True
 
     def __init__(self, exclude):
@@ -848,7 +846,7 @@ class CSV_KeyValue(CSV):
         """
         Import data from CSV file into System Objects
         """
-        if "key" in data and data["key"]:
+        if data.get("key"):
             try:
                 key = Key.by_name(data["key"])
             except InvalidRequestError:
@@ -857,7 +855,7 @@ class CSV_KeyValue(CSV):
         else:
             log.append("%s: Key must not be blank!" % system.fqdn)
             return False
-        if "key_value" in data and data["key_value"]:
+        if data.get("key_value"):
             if key.numeric:
                 system_key_values = system.key_values_int
                 try:
@@ -889,17 +887,16 @@ class CSV_KeyValue(CSV):
                 system_key_values.remove(key_value)
                 if not key_value.id:
                     session.expunge(key_value)
-        else:
-            if key_value not in system_key_values:
-                system.record_activity(
-                    user=identity.current.user,
-                    service="CSV",
-                    action="Added",
-                    field="Key/Value",
-                    old="",
-                    new="%s/%s" % (data["key"], data["key_value"]),
-                )
-                system_key_values.append(key_value)
+        elif key_value not in system_key_values:
+            system.record_activity(
+                user=identity.current.user,
+                service="CSV",
+                action="Added",
+                field="Key/Value",
+                old="",
+                new="%s/%s" % (data["key"], data["key_value"]),
+            )
+            system_key_values.append(key_value)
 
         session.add(key_value)
         return True
@@ -926,7 +923,7 @@ class CSV_GroupUser(CSV):
         """
         Import data from CSV file into user.groups
         """
-        if "group" in data and data["group"]:
+        if data.get("group"):
             try:
                 group = Group.by_name(data["group"])
             except InvalidRequestError:
@@ -938,9 +935,8 @@ class CSV_GroupUser(CSV):
             if deleted:
                 if group in user.groups:
                     group.remove_member(user, service="CSV", agent=identity.current.user)
-            else:
-                if group not in user.groups:
-                    group.add_member(user, service="CSV", agent=identity.current.user)
+            elif group not in user.groups:
+                group.add_member(user, service="CSV", agent=identity.current.user)
         else:
             log.append("%s: group can't be empty!" % user)
             return False
@@ -967,7 +963,7 @@ class CSV_SystemPool(CSV):
         """
         Import data from CSV file into system.pool
         """
-        if "pool" in data and data["pool"]:
+        if data.get("pool"):
             try:
                 pool = SystemPool.by_name(data["pool"])
             except InvalidRequestError:
@@ -987,17 +983,16 @@ class CSV_SystemPool(CSV):
                         new="",
                     )
                     system.pools.remove(pool)
-            else:
-                if pool not in system.pools:
-                    system.pools.append(pool)
-                    system.record_activity(
-                        user=identity.current.user,
-                        service="CSV",
-                        action="Added",
-                        field="pool",
-                        old="",
-                        new="%s" % pool,
-                    )
+            elif pool not in system.pools:
+                system.pools.append(pool)
+                system.record_activity(
+                    user=identity.current.user,
+                    service="CSV",
+                    action="Added",
+                    field="pool",
+                    old="",
+                    new="%s" % pool,
+                )
         else:
             log.append("%s: pool can't be empty!" % system.fqdn)
             return False

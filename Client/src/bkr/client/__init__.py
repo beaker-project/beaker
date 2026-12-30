@@ -521,8 +521,7 @@ class BeakerWorkflow(BeakerCommand):
 
         if distro:
             return self.hub.distros.get_arch(dict(distro=distro, variant=variant))
-        else:
-            return self.hub.distros.get_arch(dict(osmajor=family, tags=tags, variant=variant))
+        return self.hub.distros.get_arch(dict(osmajor=family, tags=tags, variant=variant))
 
     getArches = get_arches
 
@@ -555,8 +554,8 @@ class BeakerWorkflow(BeakerCommand):
         """
         Get the family / OS major for a particular distro
         """
-        distro = kwargs.get("distro", None)
-        family = kwargs.get("family", None)
+        distro = kwargs.get("distro")
+        family = kwargs.get("family")
 
         if family:
             return family
@@ -592,8 +591,8 @@ class BeakerWorkflow(BeakerCommand):
         Get all requested tasks
         """
 
-        types = kwargs.get("type", None)
-        packages = kwargs.get("package", None)
+        types = kwargs.get("type")
+        packages = kwargs.get("package")
         self.n_clients = kwargs.get("clients", 0)
         self.n_servers = kwargs.get("servers", 0)
         quiet = kwargs.get("quiet", False)
@@ -615,7 +614,7 @@ class BeakerWorkflow(BeakerCommand):
             for task in self.hub.tasks.filter(dict(names=task_names, osmajor=filter["osmajor"])):
                 valid_tasks[task["name"]] = task
             for name in task_names:
-                task = valid_tasks.get(name, None)
+                task = valid_tasks.get(name)
                 if task:
                     tasks.append(task)
                 elif not quiet:
@@ -721,7 +720,7 @@ class BeakerWorkflow(BeakerCommand):
                 recipe.addReservesys(duration=reserve_duration)
 
             # process kickstart template if given
-            ksTemplate = kwargs.get("kickstart", None)
+            ksTemplate = kwargs.get("kickstart")
             if ksTemplate:
                 kickstart = generateKickstart(ksTemplate)
                 # additional kernel options from template
@@ -741,8 +740,6 @@ class BeakerJobTemplateError(ValueError):
     Raised to indicate that something invalid or impossible has been requested
     while a BeakerJob template was being used to generate a job definition.
     """
-
-    pass
 
 
 class BeakerBase:
@@ -861,18 +858,18 @@ class BeakerRecipeBase(BeakerBase):
         Add hostRequires
         """
 
-        machine = kwargs.get("machine", None)
+        machine = kwargs.get("machine")
         force = kwargs.get("ignore_system_status", False)
-        systype = kwargs.get("systype", None)
+        systype = kwargs.get("systype")
         keyvalues = kwargs.get("keyvalue", [])
         requires = kwargs.get("hostrequire", [])
         random = kwargs.get("random", False)
-        host_filter = kwargs.get("host_filter", None)
+        host_filter = kwargs.get("host_filter")
         if machine and force:
             # if machine is specified, emit a warning message that any
             # other host selection criteria is ignored
             for opt in ["hostrequire", "keyvalue", "random", "systype", "host_filter"]:
-                if kwargs.get(opt, None):
+                if kwargs.get(opt):
                     sys.stderr.write(
                         "Warning: Ignoring --%s"
                         " because --machine was specified\n" % opt.replace("_", "-")
@@ -936,10 +933,10 @@ class BeakerRecipeBase(BeakerBase):
         """
 
         self._addBaseHostRequires(**kwargs)
-        distro = kwargs.get("distro", None)
-        family = kwargs.get("family", None)
-        variant = kwargs.get("variant", None)
-        method = kwargs.get("method", None)
+        distro = kwargs.get("distro")
+        family = kwargs.get("family")
+        variant = kwargs.get("variant")
+        method = kwargs.get("method")
         ks_metas = []
         ks_meta = kwargs.get("ks_meta", "")
         kernel_options = kwargs.get("kernel_options", "")
@@ -1131,7 +1128,7 @@ EOF
 
     def add_autopick(self, random):
         recipeAutopick = self.doc.createElement("autopick")
-        random = "{}".format(random).lower()
+        random = f"{random}".lower()
         recipeAutopick.setAttribute("random", random)
         self.node.appendChild(recipeAutopick)
 

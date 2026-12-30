@@ -112,14 +112,13 @@ def main():
         if e.min_code == krb5krb_ap_err_tkt_expired:  # pylint: disable=no-member
             sys.stderr.write("Kerberos ticket expired (run kinit to obtain a new ticket)\n")
             return 1
-        elif e.min_code == krb5_fcc_nofile:  # pylint: disable=no-member
+        if e.min_code == krb5_fcc_nofile:  # pylint: disable=no-member
             sys.stderr.write("No Kerberos credential cache file found (run kinit to create one)\n")
             return 1
-        elif e.min_code == kg_empty_ccache:  # pylint: disable=no-member
+        if e.min_code == kg_empty_ccache:  # pylint: disable=no-member
             sys.stderr.write("Kerberos credential cache is empty (run kinit to create one)\n")
             return 1
-        else:
-            raise
+        raise
     except Fault as e:
         sys.stderr.write("XML-RPC fault: %s\n" % e.faultString)
         return 1

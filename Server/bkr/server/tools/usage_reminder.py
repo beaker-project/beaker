@@ -193,7 +193,6 @@ def main(*args):
                 "delayed_jobs": delayed_jobs,
             }
             mail.send_usage_reminder(user, data, testing)
-    return
 
 
 if __name__ == "__main__":

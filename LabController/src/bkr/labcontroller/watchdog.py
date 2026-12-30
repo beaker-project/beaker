@@ -54,9 +54,8 @@ def run_monitor(monitor):
         if updated:
             if shutting_down.is_set():
                 break
-        else:
-            if shutting_down.wait(timeout=monitor.conf.get("SLEEP_TIME", 20)):
-                break
+        elif shutting_down.wait(timeout=monitor.conf.get("SLEEP_TIME", 20)):
+            break
 
 
 class Watchdog(ProxyHelper):
@@ -73,8 +72,7 @@ class Watchdog(ProxyHelper):
                 logger.debug("Session expired, re-authenticating")
                 self.hub._login()
                 return self.hub.recipes.tasks.watchdogs("active")
-            else:
-                raise
+            raise
 
     def get_expired_watchdogs(self):
         logger.debug("Polling for expired watchdogs")
@@ -85,8 +83,7 @@ class Watchdog(ProxyHelper):
                 logger.debug("Session expired, re-authenticating")
                 self.hub._login()
                 return self.hub.recipes.tasks.watchdogs("expired")
-            else:
-                raise
+            raise
 
     def abort(self, recipe_id, system):
         # Don't import this at global scope. It triggers gevent to create its default hub,

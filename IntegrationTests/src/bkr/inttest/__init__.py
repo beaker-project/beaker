@@ -434,7 +434,7 @@ def setup_package():
 
     from bkr.inttest import data_setup
 
-    if not "BEAKER_SKIP_INIT_DB" in os.environ:
+    if "BEAKER_SKIP_INIT_DB" not in os.environ:
         data_setup.setup_model()
     with session.begin():
         # Fill in the bare minimum data which Beaker assumes will always be present.
@@ -446,7 +446,7 @@ def setup_package():
             data_setup.create_task(name="/distribution/check-install")
             data_setup.create_task(
                 name="/distribution/reservesys",
-                requires="emacs vim-enhanced unifdef sendmail".split(),
+                requires=["emacs", "vim-enhanced", "unifdef", "sendmail"],
             )
             data_setup.create_task(name="/distribution/utils/dummy")
             data_setup.create_task(name="/distribution/inventory")

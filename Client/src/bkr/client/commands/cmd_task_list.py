@@ -164,9 +164,9 @@ class Task_List(BeakerCommand):
 
         # Make sure they didn't specify both destructive and non_destructive.
         if not kwargs.get("destructive") or not kwargs.get("non_destructive"):
-            if kwargs.get("destructive", None):
+            if kwargs.get("destructive"):
                 filter["destructive"] = 1
-            if kwargs.get("non_destructive", None):
+            if kwargs.get("non_destructive"):
                 filter["destructive"] = 0
         params = kwargs.pop("params", [])
         xml = kwargs.pop("xml")

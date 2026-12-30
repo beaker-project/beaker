@@ -427,11 +427,11 @@ class MigrationTest(unittest.TestCase):
                 ):
                     # PKs and FKs are checked below on individual columns
                     continue
-                elif isinstance(constraint, sqlalchemy.CheckConstraint):
+                if isinstance(constraint, sqlalchemy.CheckConstraint):
                     # SA generates CheckConstraints for ENUM columns but they
                     # are not actually used in MySQL, so we ignore them
                     continue
-                elif isinstance(constraint, sqlalchemy.UniqueConstraint):
+                if isinstance(constraint, sqlalchemy.UniqueConstraint):
                     expected_uniques.append([col.name for col in constraint.columns])
                 else:
                     raise AssertionError("Need code to handle %r" % constraint)
@@ -526,19 +526,18 @@ class MigrationTest(unittest.TestCase):
                 expected.server_default,
                 "%r has incorrect database default" % actual,
             )
-        else:
-            if not actual.nullable and actual.server_default:
-                # MySQL forces non-NULLable columns to have a default even if
-                # we don't want to specify one, so we just ignore those.
-                default_text = str(actual.server_default.arg)
-                if default_text not in ["''", "'0'", "0"]:
-                    raise AssertionError(
-                        "%r should not have database default %s" % (actual, default_text)
-                    )
-            else:
-                self.assertIsNone(
-                    actual.server_default, "%r should not have a database default" % actual
+        elif not actual.nullable and actual.server_default:
+            # MySQL forces non-NULLable columns to have a default even if
+            # we don't want to specify one, so we just ignore those.
+            default_text = str(actual.server_default.arg)
+            if default_text not in ["''", "'0'", "0"]:
+                raise AssertionError(
+                    "%r should not have database default %s" % (actual, default_text)
                 )
+        else:
+            self.assertIsNone(
+                actual.server_default, "%r should not have a database default" % actual
+            )
         actual_fk_targets = set(fk.target_fullname for fk in actual.foreign_keys)
         expected_fk_targets = set(fk.target_fullname for fk in expected.foreign_keys)
         self.assertItemsEqual(

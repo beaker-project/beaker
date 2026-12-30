@@ -254,7 +254,7 @@ class RemoteLogDeletionTest(DatabaseTestCase):
             # XXX This assumes we are running against apache, and allows
             # WebDAV to delete stuff.
             os.chmod(self.recipe_logs_dir, 0o2777)
-            orig_umask = os.umask(000)
+            orig_umask = os.umask(0o000)
             self.addCleanup(os.umask, orig_umask)
 
     def create_deleted_job_with_log(self, path, filename):

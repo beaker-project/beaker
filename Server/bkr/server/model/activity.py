@@ -123,7 +123,7 @@ class ActivityMixin:
     """
 
     _fields = ("object_id", "service", "field", "action", "old", "new", "user")
-    _field_fmt = ", ".join("{0}=%({0})r".format(name) for name in _fields)
+    _field_fmt = ", ".join(f"{name}=%({name})r" for name in _fields)
     _log_fmt = "Tentative %(kind)s: " + _field_fmt
 
     def record_activity(self, **kwds):

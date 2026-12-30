@@ -53,7 +53,7 @@ class BkrThreadPool:
         for t in tpool:
             t.join(timeout)
             if t.isAlive():
-                log.warn("Thread %s did not shutdown cleanly" % t.ident)
+                log.warning("Thread %s did not shutdown cleanly" % t.ident)
 
 
 class RepeatTimer(Thread):
@@ -270,7 +270,7 @@ def load_source(name, path):
 def ensure_str(s, encoding="utf-8", errors="strict"):
     if isinstance(s, bytes):
         return s.decode(encoding, errors)
-    elif isinstance(s, str):
+    if isinstance(s, str):
         return s
     raise TypeError("not expecting type '%s'" % type(s))
 
@@ -281,6 +281,6 @@ ensure_text = ensure_str
 def ensure_binary(s, encoding="utf-8", errors="strict"):
     if isinstance(s, str):
         return s.encode(encoding, errors)
-    elif isinstance(s, bytes):
+    if isinstance(s, bytes):
         return s
     raise TypeError("not expecting type '%s'" % type(s))

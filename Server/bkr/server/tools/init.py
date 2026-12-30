@@ -473,8 +473,7 @@ def process_is_alive(pid):
     except OSError as e:
         if e.errno == errno.ENOENT:
             return False
-        else:
-            raise
+        raise
     if process_name != "beaker-init":
         return False
     return True
@@ -489,22 +488,20 @@ def main():
     if not opts.background:
         log_to_stream(sys.stderr, level=logging.DEBUG if opts.debug else logging.WARNING)
         return doit(opts)
-    else:
-        pidlockfile = PIDLockFile(PIDFILE)
-        existing_pid = pidlockfile.read_pid()
-        if existing_pid:
-            if process_is_alive(existing_pid):
-                sys.stderr.write("Another beaker-init process is running (pid %s)\n" % existing_pid)
-                return 1
-            else:
-                sys.stderr.write(
-                    "Pid file %s exists but pid %s is dead, "
-                    "removing the pid file\n" % (PIDFILE, existing_pid)
-                )
-                pidlockfile.break_lock()
-        with daemon.DaemonContext(pidfile=pidlockfile, detach_process=True):
-            log_to_syslog("beaker-init")
-            return doit(opts)
+    pidlockfile = PIDLockFile(PIDFILE)
+    existing_pid = pidlockfile.read_pid()
+    if existing_pid:
+        if process_is_alive(existing_pid):
+            sys.stderr.write("Another beaker-init process is running (pid %s)\n" % existing_pid)
+            return 1
+        sys.stderr.write(
+            "Pid file %s exists but pid %s is dead, "
+            "removing the pid file\n" % (PIDFILE, existing_pid)
+        )
+        pidlockfile.break_lock()
+    with daemon.DaemonContext(pidfile=pidlockfile, detach_process=True):
+        log_to_syslog("beaker-init")
+        return doit(opts)
 
 
 @log_traceback(logger)
@@ -517,7 +514,7 @@ def doit(opts, metadata=None):
     if opts.check:
         version = opts.downgrade or "head"
         return 0 if check_db(metadata, version) else 1
-    elif opts.downgrade:
+    if opts.downgrade:
         downgrade_db(metadata, opts.downgrade)
     else:
         table_names = inspect(metadata.bind).get_table_names()

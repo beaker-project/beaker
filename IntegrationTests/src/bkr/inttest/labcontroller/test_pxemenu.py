@@ -94,7 +94,7 @@ class PxemenuTest(LabControllerTestCase):
         menu = open(os.path.join(self.tftp_dir, "pxelinux.cfg", "beaker_menu")).read()
         self.assertEqual(
             menu,
-            """\
+            f"""\
 default menu
 prompt 0
 timeout 6000
@@ -113,13 +113,13 @@ menu title PinkUshankaLinux8.1
 
 label PinkUshankaLinux8.1-20140620.0-Server-x86_64
     menu title PinkUshankaLinux8.1-20140620.0 Server x86_64
-    kernel /distrotrees/{0}/kernel
-    append initrd=/distrotrees/{0}/initrd method=http://localhost:19998/ repo=http://localhost:19998/ 
+    kernel /distrotrees/{distro_tree.id}/kernel
+    append initrd=/distrotrees/{distro_tree.id}/initrd method=http://localhost:19998/ repo=http://localhost:19998/ 
 
 menu end
 
 menu end
-""".format(distro_tree.id),
+""",
         )
 
     def test_ipxe_menu(self):
@@ -217,13 +217,13 @@ boot || goto PinkUshankaLinux8.1
         menu = open(os.path.join(self.tftp_dir, "grub", "efidefault")).read()
         self.assertEqual(
             menu,
-            """\
+            f"""\
 
 title PinkUshankaLinux8.1-20140620.1 Server x86_64
     root (nd)
-    kernel /distrotrees/{0}/kernel method=http://localhost:19998/ repo=http://localhost:19998/
-    initrd /distrotrees/{0}/initrd
-""".format(distro_tree.id),
+    kernel /distrotrees/{distro_tree.id}/kernel method=http://localhost:19998/ repo=http://localhost:19998/
+    initrd /distrotrees/{distro_tree.id}/initrd
+""",
         )
 
     def test_aarch64_menu(self):
@@ -402,7 +402,7 @@ boot || goto RedHatEnterpriseLinux9.0
         menu = open(os.path.join(self.tftp_dir, "pxelinux.cfg", "beaker_menu")).read()
         self.assertEqual(
             menu,
-            """\
+            f"""\
 default menu
 prompt 0
 timeout 6000
@@ -421,13 +421,13 @@ menu title RedHatEnterpriseLinux9.0
 
 label RHEL-9.0.0-20211201.1-Server-x86_64
     menu title RHEL-9.0.0-20211201.1 Server x86_64
-    kernel /distrotrees/{0}/kernel
-    append initrd=/distrotrees/{0}/initrd  inst.repo=http://localhost:19998/ 
+    kernel /distrotrees/{distro_tree.id}/kernel
+    append initrd=/distrotrees/{distro_tree.id}/initrd  inst.repo=http://localhost:19998/ 
 
 menu end
 
 menu end
-""".format(distro_tree.id),
+""",
         )  # noqa: W291
 
     def test_aarch64_menu_and_latest_distros(self):

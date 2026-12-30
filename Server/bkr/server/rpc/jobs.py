@@ -343,7 +343,7 @@ class Jobs:
             else:
                 result = {"success": False, "msg": "Nothing to do"}
 
-            if not result["success"] is True:
+            if result["success"] is not True:
                 raise BeakerException(
                     "Job %s not updated: %s" % (job.id, result.get("msg", "Unknown reason"))
                 )
@@ -444,7 +444,7 @@ class Jobs:
             alternatively you could use one of the following tags %s"
                 % ",".join([x.tag for x in RetentionTag.get_all() if not x.requires_product()])
             )
-        elif product is not None and not tag.requires_product():
+        if product is not None and not tag.requires_product():
             raise BX(
                 "Cannot specify a product with tag %s, please use %s as a tag "
                 % (
@@ -452,8 +452,6 @@ class Jobs:
                     ",".join([x.tag for x in RetentionTag.get_all() if x.requires_product()]),
                 )
             )
-        else:
-            pass
 
         if tag.requires_product():
             try:
