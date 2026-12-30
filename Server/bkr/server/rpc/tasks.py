@@ -109,7 +109,7 @@ class Tasks:
             # if not a list, make it into a list.
             if isinstance(filter["types"], str):
                 filter["types"] = [filter["types"]]
-            tasks = tasks.join("types")
+            tasks = tasks.join(Task.types)
             or_types = []
             for type in filter["types"]:
                 try:

@@ -26,7 +26,9 @@ class Distros:
         osmajors = session.query(OSMajor.osmajor)
         if tags:
             osmajors = (
-                osmajors.join(OSMajor.osversions, OSVersion.distros, Distro.trees)
+                osmajors.join(OSMajor.osversions)
+                .join(OSVersion.distros)
+                .join(Distro.trees)
                 .filter(DistroTree.lab_controller_assocs.any())
                 .filter(Distro._tags.any(DistroTag.tag.in_(tags)))
             )
@@ -122,7 +124,7 @@ class Distros:
         if distroid:
             distros = distros.filter(Distro.id == int(distroid))
         if family:
-            distros = distros.join(Distro.osversion, OSVersion.osmajor)
+            distros = distros.join(Distro.osversion).join(OSVersion.osmajor)
             distros = distros.filter(OSMajor.osmajor == "%s" % family)
         # we only want distros that are active in at least one lab controller
         distros = distros.filter(Distro.trees.any(DistroTree.lab_controller_assocs.any()))

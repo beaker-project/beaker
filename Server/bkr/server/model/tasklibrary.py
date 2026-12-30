@@ -413,13 +413,13 @@ class Task(DeclarativeMappedObject):
     def by_type(cls, type, query=None):
         if not query:
             query = cls.query
-        return query.join("types").filter(TaskType.type == type)
+        return query.join(cls.types).filter(TaskType.type == type)
 
     @classmethod
     def by_package(cls, package, query=None):
         if not query:
             query = cls.query
-        return query.join("runfor").filter(TaskPackage.package == package)
+        return query.join(cls.runfor).filter(TaskPackage.package == package)
 
     @classmethod
     def compatible_with_distro(cls, distro):

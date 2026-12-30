@@ -63,7 +63,8 @@ class RecipeTasks:
             .count()
         )
         result_log_count = (
-            LogRecipeTaskResult.query.join(LogRecipeTaskResult.parent, RecipeTaskResult.recipetask)
+            LogRecipeTaskResult.query.join(LogRecipeTaskResult.parent)
+            .join(RecipeTaskResult.recipetask)
             .filter(RecipeTask.recipe_id == recipetask.recipe_id)
             .count()
         )

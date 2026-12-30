@@ -112,11 +112,12 @@ def list_executed_tasks(*criteria):
         .outerjoin(Recipe.resource)
         .filter(and_(not_(Job.is_deleted), *(list(criteria) + ids_match)))
         .options(
-            contains_eager(RecipeTask.recipe),
-            contains_eager(RecipeTask.recipe, Recipe.distro_tree),
-            contains_eager(RecipeTask.recipe, Recipe.distro_tree, DistroTree.arch),
-            contains_eager(RecipeTask.recipe, Recipe.distro_tree, DistroTree.distro),
-            contains_eager(RecipeTask.recipe, Recipe.resource),
+            contains_eager(RecipeTask.recipe).options(
+                contains_eager(Recipe.distro_tree).options(
+                    contains_eager(DistroTree.arch), contains_eager(DistroTree.distro)
+                ),
+                contains_eager(Recipe.resource),
+            ),
             joinedload(RecipeTask.logs),
             joinedload(RecipeTask.watchdog),
         )
@@ -157,8 +158,7 @@ def list_recipe_tasks(recipe, only_failed=False):
         .options(
             joinedload(RecipeTask.watchdog),
             subqueryload(RecipeTask.logs),
-            subqueryload(RecipeTask.results),
-            subqueryload(RecipeTask.results, RecipeTaskResult.logs),
+            subqueryload(RecipeTask.results).subqueryload(RecipeTaskResult.logs),
         )
         .order_by(RecipeTask.id)
     )

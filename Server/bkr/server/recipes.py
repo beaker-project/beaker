@@ -326,7 +326,8 @@ def extend_watchdog_by_fqdn(fqdn):
     """
     try:
         recipe = (
-            Recipe.query.join(Recipe.watchdog, Recipe.resource)
+            Recipe.query.join(Recipe.watchdog)
+            .join(Recipe.resource)
             .filter(RecipeResource.fqdn == fqdn)
             .filter(Recipe.status == TaskStatus.running)
             .one()

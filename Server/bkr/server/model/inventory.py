@@ -1701,8 +1701,8 @@ class System(DeclarativeMappedObject, ActivityMixin):
         List excluded osmajor for system by arch
         """
         excluded = (
-            ExcludeOSMajor.query.join("system")
-            .join("arch")
+            ExcludeOSMajor.query.join(ExcludeOSMajor.system)
+            .join(ExcludeOSMajor.arch)
             .filter(and_(System.id == self.id, Arch.id == arch.id))
         )
         return excluded
@@ -1712,8 +1712,8 @@ class System(DeclarativeMappedObject, ActivityMixin):
         List excluded osversion for system by arch
         """
         excluded = (
-            ExcludeOSVersion.query.join("system")
-            .join("arch")
+            ExcludeOSVersion.query.join(ExcludeOSVersion.system)
+            .join(ExcludeOSVersion.arch)
             .filter(and_(System.id == self.id, Arch.id == arch.id))
         )
         return excluded
@@ -1732,7 +1732,7 @@ class System(DeclarativeMappedObject, ActivityMixin):
             .with_entities(Distro.id.distinct().label("inner_distro_id"))
             .subquery("inner_distro_trees")
         )
-        query = query.join((trees_subquery, trees_subquery.c.inner_distro_id == Distro.id))
+        query = query.join(trees_subquery, trees_subquery.c.inner_distro_id == Distro.id)
         return query
 
     def distro_trees(self, only_in_lab=True, query=None, osmajor_name=None):
@@ -1741,8 +1741,15 @@ class System(DeclarativeMappedObject, ActivityMixin):
         """
         if not query:
             query = DistroTree.query
-        query = query.join(DistroTree.distro, Distro.osversion, OSVersion.osmajor).options(
-            contains_eager(DistroTree.distro, Distro.osversion, OSVersion.osmajor)
+        query = (
+            query.join(DistroTree.distro)
+            .join(Distro.osversion)
+            .join(OSVersion.osmajor)
+            .options(
+                contains_eager(DistroTree.distro)
+                .contains_eager(Distro.osversion)
+                .contains_eager(OSVersion.osmajor)
+            )
         )
         if osmajor_name:
             query = query.filter(OSMajor.osmajor == osmajor_name)
@@ -2009,7 +2016,8 @@ class System(DeclarativeMappedObject, ActivityMixin):
             .subquery()
         )
         count = (
-            self.dyn_recipes.join(Recipe.distro_tree, DistroTree.distro)
+            self.dyn_recipes.join(Recipe.distro_tree)
+            .join(DistroTree.distro)
             .filter(
                 and_(
                     Distro.tags.contains(ensure_text(reliable_distro_tag)),

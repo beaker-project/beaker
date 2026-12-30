@@ -17,6 +17,7 @@ from bkr.server.model import (
     Recipe,
     RecipeReservationCondition,
     RecipeSet,
+    RecipeTask,
     System,
     SystemResource,
     SystemSchedulerStatus,
@@ -29,8 +30,15 @@ from bkr.server.tools import beakerd
 
 def watchdogs_for_job(job):
     return (
-        Watchdog.query.join("recipe", "recipeset", "job").filter(RecipeSet.job == job).all()
-        + Watchdog.query.join("recipetask", "recipe", "recipeset", "job")
+        Watchdog.query.join(Watchdog.recipe)
+        .join(Recipe.recipeset)
+        .join(RecipeSet.job)
+        .filter(RecipeSet.job == job)
+        .all()
+        + Watchdog.query.join(Watchdog.recipetask)
+        .join(RecipeTask.recipe)
+        .join(Recipe.recipeset)
+        .join(RecipeSet.job)
         .filter(RecipeSet.job == job)
         .all()
     )

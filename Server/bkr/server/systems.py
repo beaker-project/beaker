@@ -1343,12 +1343,16 @@ def get_system_executed_tasks(fqdn):
         RecipeTask.query.filter(
             RecipeTask.recipe.has(Recipe.recipeset.has(RecipeSet.job.has(not_(Job.is_deleted))))
         )
-        .join(RecipeTask.recipe, Recipe.resource)
+        .join(RecipeTask.recipe)
+        .join(Recipe.resource)
         .filter(RecipeResource.fqdn == fqdn)
-        .outerjoin(RecipeTask.recipe, Recipe.distro_tree, DistroTree.distro, DistroTree.arch)
+        .outerjoin(Recipe.distro_tree)
+        .outerjoin(DistroTree.distro)
+        .outerjoin(DistroTree.arch)
         .options(
-            contains_eager(RecipeTask.recipe, Recipe.distro_tree, DistroTree.distro),
-            contains_eager(RecipeTask.recipe, Recipe.distro_tree, DistroTree.arch),
+            contains_eager(RecipeTask.recipe)
+            .contains_eager(Recipe.distro_tree)
+            .options(contains_eager(DistroTree.distro), contains_eager(DistroTree.arch)),
         )
         .order_by(desc(RecipeTask.id))
     )

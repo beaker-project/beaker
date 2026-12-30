@@ -26,7 +26,15 @@ from bkr.server.flask_util import (
     read_json_request,
     request_wants_json,
 )
-from bkr.server.model import Activity, Group, GroupMembershipType, Permission, SystemPool, User
+from bkr.server.model import (
+    Activity,
+    Group,
+    GroupMembershipType,
+    Permission,
+    SystemPool,
+    User,
+    UserGroup,
+)
 from bkr.server.util import absolute_url
 
 log = logging.getLogger(__name__)
@@ -50,7 +58,7 @@ def get_groups():
     """
     query = Group.query.order_by(Group.group_name)
     # Eager load all group members as an optimisation to avoid N database roundtrips
-    query = query.options(joinedload("user_group_assocs"), joinedload("user_group_assocs.user"))
+    query = query.options(joinedload(Group.user_group_assocs).joinedload(UserGroup.user))
     json_result = json_collection(
         query,
         columns={

@@ -571,9 +571,9 @@ class OSVersion(DeclarativeMappedObject):
     @classmethod
     def list_osmajor_by_name(cls, name, find_anywhere=False):
         if find_anywhere:
-            q = cls.query.join("osmajor").filter(OSMajor.osmajor.like("%%%s%%" % name))
+            q = cls.query.join(cls.osmajor).filter(OSMajor.osmajor.like("%%%s%%" % name))
         else:
-            q = cls.query.join("osmajor").filter(OSMajor.osmajor.like("%s%%" % name))
+            q = cls.query.join(cls.osmajor).filter(OSMajor.osmajor.like("%s%%" % name))
         return q
 
     def __repr__(self):

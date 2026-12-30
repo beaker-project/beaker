@@ -120,7 +120,9 @@ class DistroTrees:
         .. versionadded:: 0.9
         """
         query = (
-            DistroTree.query.join(DistroTree.distro, Distro.osversion, OSVersion.osmajor)
+            DistroTree.query.join(DistroTree.distro)
+            .join(Distro.osversion)
+            .join(OSVersion.osmajor)
             .join(DistroTree.arch)
             .options(contains_eager(DistroTree.distro), contains_eager(DistroTree.arch))
         )

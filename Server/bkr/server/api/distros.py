@@ -54,8 +54,7 @@ def list_distros():
         .join(OSVersion.osmajor)
         .filter(Distro.trees.any(DistroTree.lab_controller_assocs.any()))
         .options(
-            contains_eager(Distro.osversion),
-            contains_eager(Distro.osversion, OSVersion.osmajor),
+            contains_eager(Distro.osversion).contains_eager(OSVersion.osmajor),
             subqueryload(Distro._tags),
         )
         .order_by(Distro.date_created.desc(), Distro.id.desc())

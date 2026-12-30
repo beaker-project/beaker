@@ -310,7 +310,7 @@ class XmlDistroFamily(ElementWrapper):
         value = self.get_xml_attr("value", str, None)
         query = None
         if op and value:
-            joins = joins.join(DistroTree.distro, Distro.osversion, OSVersion.osmajor)
+            joins = joins.join(DistroTree.distro).join(Distro.osversion).join(OSVersion.osmajor)
             query = getattr(OSMajor.osmajor, op)(value)
         return (joins, query)
 
@@ -746,7 +746,7 @@ class XmlSystemOwner(ElementWrapper):
         query = None
         if value:
             owner_alias = aliased(User)
-            joins = joins.join((owner_alias, System.owner))
+            joins = joins.join(owner_alias, System.owner)
             query = getattr(owner_alias.user_name, op)(value)
         return (joins, query)
 
@@ -762,7 +762,7 @@ class XmlSystemUser(ElementWrapper):
         query = None
         if value:
             user_alias = aliased(User)
-            joins = joins.join((user_alias, System.user))
+            joins = joins.join(user_alias, System.user)
             query = getattr(user_alias.user_name, op)(value)
         return (joins, query)
 
@@ -778,7 +778,7 @@ class XmlSystemLoaned(ElementWrapper):
         query = None
         if value:
             loaned_alias = aliased(User)
-            joins = joins.join((loaned_alias, System.loaned))
+            joins = joins.join(loaned_alias, System.loaned)
             query = getattr(loaned_alias.user_name, op)(value)
         return (joins, query)
 
@@ -820,7 +820,7 @@ class XmlSystemPowertype(ElementWrapper):
         value = self.get_xml_attr("value", str, None)
         query = None
         if value:
-            joins = joins.join(System.power, Power.power_type)
+            joins = joins.join(System.power).join(Power.power_type)
             query = getattr(PowerType.name, op)(value)
         return (joins, query)
 

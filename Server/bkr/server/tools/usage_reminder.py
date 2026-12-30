@@ -116,12 +116,10 @@ class BeakerUsage:
             .group_by(System.id)
             .subquery()
         )
-        # For sqlalchemy < 0.7, query.join() takes an onclause as in the following:
-        # query.join((target, onclause), (target2, onclause2), ...)
         query = (
             Reservation.query.filter(Reservation.user == self.user)
             .join(Reservation.system)
-            .join((waiting_recipes, Reservation.system_id == waiting_recipes.c.id))
+            .join(waiting_recipes, Reservation.system_id == waiting_recipes.c.id)
             .filter(
                 Reservation.start_time
                 <= (datetime.utcnow() - timedelta(days=self.reservation_length))

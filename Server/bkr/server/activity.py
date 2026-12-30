@@ -149,8 +149,8 @@ def get_distro_tree_activity():
         query.join(DistroTreeActivity.object)
         .join(DistroTree.distro)
         .join(DistroTree.arch)
-        .options(contains_eager(DistroTreeActivity.object, DistroTree.distro))
-        .options(contains_eager(DistroTreeActivity.object, DistroTree.arch))
+        .options(contains_eager(DistroTreeActivity.object).contains_eager(DistroTree.distro))
+        .options(contains_eager(DistroTreeActivity.object).contains_eager(DistroTree.arch))
     )
     if not request.args.get("q"):
         # need to avoid a filesort due to MySQL picking distro_tree as first table
