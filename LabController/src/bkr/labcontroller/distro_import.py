@@ -159,8 +159,7 @@ class Parser:
             if isinstance(data, bytes):
                 data = data.decode("utf-8", errors="replace")
             self.parser = configparser.ConfigParser()
-            reader = getattr(self.parser, "read_file", None) or self.parser.readfp
-            reader(io.StringIO(data))
+            self.parser.read_file(io.StringIO(data))
         except urllib.error.URLError:
             return False
         except configparser.MissingSectionHeaderError as e:

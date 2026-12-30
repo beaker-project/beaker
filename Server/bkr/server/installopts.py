@@ -33,8 +33,7 @@ def _parse(s):  # based on Cobbler's string_to_hash
 
 
 def _unparse(d, quote=True):
-    # items are sorted for predictable ordering of the output,
-    # but a better solution would be to use OrderedDict in Python 2.7+
+    # items are sorted for predictable ordering of the output
     if quote:
         quoted_value = lambda value: shlex.quote(str(value))
     else:

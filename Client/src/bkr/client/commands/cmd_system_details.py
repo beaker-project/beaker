@@ -21,7 +21,7 @@ Description
 Prints to stdout an RDF/XML description of the given system.
 
 A copy of the Beaker RDF schema definition is installed as
-:file:`/usr/lib/python2.{x}/bkr/common/schema/beaker-inventory.ttl`.
+:file:`/usr/lib/python3.{x}/site-packages/bkr/common/schema/beaker-inventory.ttl`.
 
 Options
 -------

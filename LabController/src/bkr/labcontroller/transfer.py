@@ -7,6 +7,7 @@ import logging
 import signal
 import sys
 from optparse import OptionParser
+from ssl import SSLError
 
 import daemon
 from daemon import pidfile
@@ -15,11 +16,6 @@ from bkr.labcontroller.config import get_conf, load_conf
 from bkr.labcontroller.exceptions import ShutdownException
 from bkr.labcontroller.proxy import LogArchiver
 from bkr.log import log_to_stream, log_to_syslog
-
-try:
-    from ssl import SSLError
-except (ImportError, AttributeError):
-    from socket import sslerror as SSLError
 
 logger = logging.getLogger(__name__)
 

@@ -38,13 +38,6 @@ def request_wants_json():
 class PaginationRequiredException(HTTPException):
     code = 302
 
-    # delete the following when we have Werkzeug 0.9:
-    def __init__(self, response):
-        self.response = response
-
-    def get_response(self, environ=None, scope=None):
-        return self.response
-
 
 def json_collection(
     query,

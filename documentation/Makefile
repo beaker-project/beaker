@@ -9,7 +9,7 @@ bkr_path_injected := "../Common/bkr", "../Server/bkr", "../Client/src/bkr"
 endif
 SHELL = /bin/bash
 export PYTHONPATH=$(python_path)
-SPHINXBUILD ?= $(firstword $(shell command -v sphinx-1.0-build sphinx-build))
+SPHINXBUILD ?= $(firstword $(shell command -v sphinx-build))
 
 # This Makefile contains some frustrating hacks, centering around the fact that
 # the docs use autodoc and therefore need to be able to import bkr modules from
@@ -19,8 +19,6 @@ SPHINXBUILD ?= $(firstword $(shell command -v sphinx-1.0-build sphinx-build))
 # parallel, but we need to be able to load bkr for autodoc generation. The
 # semi-supported hack using __requires__ in the $SPHINXBUILD definition
 # is a workaround: http://bugs.python.org/setuptools/issue139
-# (Fedora/EPEL has python-cherrypy2 = 2.3 and python-cherrypy = 3)
-# (EPEL6 has python-sphinx = 0.6 and python-sphinx10 = 1.0)
 #
 # In addition, if the pkg_resources dependency chain includes anything which
 # needs to be added to sys.path *and* anything which is in site-packages, then

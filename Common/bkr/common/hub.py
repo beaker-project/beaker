@@ -98,11 +98,11 @@ class HubProxy:
             raise ImproperlyConfigured(
                 "CA_CERT configuration points to non-existing file: %s" % ca_cert
             )
-        if hasattr(ssl, "create_default_context") and ca_cert:
+        if ca_cert:
             context = ssl.create_default_context()
             context.load_verify_locations(cafile=ca_cert)
             return context
-        if hasattr(ssl, "_create_unverified_context") and not self._conf.get("SSL_VERIFY", True):
+        if not self._conf.get("SSL_VERIFY", True):
             return ssl._create_unverified_context()
         return None
 
