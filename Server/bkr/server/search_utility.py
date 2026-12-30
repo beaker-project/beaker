@@ -11,7 +11,7 @@ import re
 import sqlalchemy
 from copy import copy
 import sqlalchemy.types
-from sqlalchemy import or_, and_, not_
+from sqlalchemy import inspect, or_, and_, not_
 from sqlalchemy.sql import visitors, select
 from sqlalchemy.sql.expression import true, false
 from sqlalchemy.exc import InvalidRequestError
@@ -26,12 +26,6 @@ import logging
 log = logging.getLogger(__name__)
 
 def get_alias_target(aliased_class):
-    # SQLAlchemy 0.8+ has a proper inspection API,
-    # on earlier versions we just hack it
-    try:
-        from sqlalchemy import inspect
-    except ImportError:
-        return aliased_class._AliasedClass__target
     return inspect(aliased_class).mapper.entity #pylint: disable=E1102
 
 def _lucene_coerce_for_column(column, term):
@@ -273,10 +267,7 @@ class MyColumn:
 
     @property
     def parent_entity(self):
-        try:
-            return self.column.parent.entity
-        except AttributeError: # sqlalchemy < 0.8
-            return self.column.parententity
+        return self.column.parent.entity
 
 
 class CpuColumn(MyColumn):
