@@ -52,6 +52,12 @@ def _read_from_pipe(f):
         return b"".join(chunks).decode("utf-8", "replace")
     return "".join(chunks)
 
+def _read_and_close(f):
+    try:
+        return _read_from_pipe(f)
+    finally:
+        f.close()
+
 def _timeout_kill(p, timeout):
     gevent.sleep(timeout)
     _kill_process_group(p.pid)
@@ -103,9 +109,9 @@ class MonitoredSubprocess(subprocess.Popen):
         kwargs["preexec_fn"] = preexec_fn
         super(MonitoredSubprocess, self).__init__(*args, **kwargs)
         if kwargs.get('stdout') == subprocess.PIPE:
-            self.stdout_reader = gevent.spawn(_read_from_pipe, self.stdout)
+            self.stdout_reader = gevent.spawn(_read_and_close, self.stdout)
         if kwargs.get('stderr') == subprocess.PIPE:
-            self.stderr_reader = gevent.spawn(_read_from_pipe, self.stderr)
+            self.stderr_reader = gevent.spawn(_read_and_close, self.stderr)
         if timeout:
             self.timeout_killer = gevent.spawn(_timeout_kill, self, timeout)
 
