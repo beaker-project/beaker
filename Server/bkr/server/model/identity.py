@@ -416,7 +416,7 @@ class User(DeclarativeMappedObject, ActivityMixin):
     )
 
     def _set_password(self, raw_password):
-        self._password = ensure_text(self._password_context.encrypt(raw_password))
+        self._password = ensure_text(self._password_context.hash(raw_password))
 
     def _get_password(self):
         return self._password
