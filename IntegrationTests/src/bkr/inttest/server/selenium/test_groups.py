@@ -9,7 +9,7 @@ from bkr.inttest import data_setup, get_server_base, with_transaction
 from bkr.inttest.server.selenium import WebDriverTestCase
 from bkr.inttest.server.webdriver_utils import login, \
         check_group_search_results, logout
-from bkr.server.model import session, Group, GroupMembershipType
+from bkr.server.model import Group, GroupMembershipType
 
 
 class GroupsGridTest(WebDriverTestCase):
