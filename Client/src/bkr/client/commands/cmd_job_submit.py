@@ -100,6 +100,7 @@ See also
 
 import sys
 import xml.dom.minidom
+import xml.parsers.expat
 
 import lxml.etree
 

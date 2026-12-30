@@ -182,7 +182,7 @@ class ReleasesTest(unittest.TestCase):
 class TypeTest(unittest.TestCase):
     @patch("sys.stdout", new_callable=StringIO)
     def test_prints_full_heading(self, cpt_stdout):
-        type = wizard.Type()
+        type = wizard.Type(wizard.Options(["beaker-wizard", "--yes"], load_user_prefs=False))
         type.heading()
         cpt_stdout.seek(0)
         printout = cpt_stdout.read()

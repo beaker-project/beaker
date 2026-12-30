@@ -77,13 +77,9 @@ from bkr.client import BeakerJob, BeakerRecipe, BeakerRecipeSet, BeakerWorkflow
 class SkipBlockExtension(Extension):
     """
     Jinja2 extension to skip template blocks.
-    To use add it to Environment and set
-    env.skip_blocks to a list of block names to skip.
     """
 
-    def __init__(self, environment):
-        super().__init__(environment)
-        environment.extend(skip_blocks=[])
+    skip_blocks = ("kernel_options",)
 
     def filter_stream(self, stream):
         block_level = 0
@@ -94,7 +90,7 @@ class SkipBlockExtension(Extension):
             if token.type == "block_begin":
                 if stream.current.value == "block":
                     block_level += 1
-                    if stream.look().value in self.environment.skip_blocks:
+                    if stream.look().value in self.skip_blocks:
                         skip_level = block_level
 
             if token.value == "endblock":
@@ -128,7 +124,6 @@ def generateKickstart(template_file, args):
         cache_size=0,
         line_comment_prefix="##",
     )
-    env.skip_blocks.append("kernel_options")  # pylint: disable=no-member
 
     template = env.get_template(base_name)
     return "\n" + template.render(args)

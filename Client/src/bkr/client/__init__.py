@@ -115,14 +115,16 @@ class BeakerCommand(Command):
                 elif ca_cert:
                     self.verify = ca_cert
 
-            def request(self, method, url, **kwargs):
+            def request(self, method, url, *args, **kwargs):
                 # callers can pass in a relative URL and we will figure it out for them
                 url = urljoin(base_url, url)
                 # turn 'json' parameter into a suitably formatted request
                 if "json" in kwargs:
                     kwargs["data"] = json.dumps(kwargs.pop("json"))
                     kwargs.setdefault("headers", {}).update({"Content-Type": "application/json"})
-                return super(BeakerClientRequestsSession, self).request(method, url, **kwargs)  # pylint: disable=bad-super-call
+                return super(BeakerClientRequestsSession, self).request(
+                    method, url, *args, **kwargs
+                )  # pylint: disable=bad-super-call
 
         return BeakerClientRequestsSession()
 
@@ -744,10 +746,11 @@ class BeakerJobTemplateError(ValueError):
 
 class BeakerBase:
     doc = xml.dom.minidom.Document()
+    node: xml.dom.minidom.Element
 
     def clone(self):
         cloned = self.__class__()
-        cloned.node = self.node.cloneNode(True)
+        cloned.node = self.doc.importNode(self.node, True)
         return cloned
 
     def toxml(self, prettyxml=False, **kwargs):
@@ -764,22 +767,24 @@ class BeakerJob(BeakerBase):
         self.node = self.doc.createElement("job")
         whiteboard = self.doc.createElement("whiteboard")
         whiteboard.appendChild(self.doc.createTextNode(kwargs.get("whiteboard", "")))
-        if kwargs.get("cc"):
+        cc_list = kwargs.get("cc")
+        if cc_list:
             notify = self.doc.createElement("notify")
-            for cc in kwargs.get("cc"):
+            for cc in cc_list:
                 ccnode = self.doc.createElement("cc")
                 ccnode.appendChild(self.doc.createTextNode(cc))
                 notify.appendChild(ccnode)
             self.node.appendChild(notify)
         self.node.appendChild(whiteboard)
-        if kwargs.get("retention_tag"):
-            self.node.setAttribute("retention_tag", kwargs.get("retention_tag"))
-        if kwargs.get("product"):
-            self.node.setAttribute("product", kwargs.get("product"))
-        if kwargs.get("job_group"):
-            self.node.setAttribute("group", kwargs.get("job_group"))
-        if kwargs.get("job_owner"):
-            self.node.setAttribute("user", kwargs.get("job_owner"))
+        for attribute, option in (
+            ("retention_tag", "retention_tag"),
+            ("product", "product"),
+            ("group", "job_group"),
+            ("user", "job_owner"),
+        ):
+            value = kwargs.get(option)
+            if value:
+                self.node.setAttribute(attribute, value)
 
     def add_recipe_set(self, recipeSet=None):
         """
