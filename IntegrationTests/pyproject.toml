@@ -20,3 +20,6 @@ Homepage = "https://beaker-project.org/"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/bkr"]
+
+[tool.pytest.ini_options]
+filterwarnings = ["error:Object of type:sqlalchemy.exc.SAWarning"]

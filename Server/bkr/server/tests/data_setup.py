@@ -309,6 +309,7 @@ def create_distro_tree(
             date_created=date_created,
         )
     distro_tree = DistroTree(distro=distro, arch=Arch.lazy_create(arch=arch), variant=variant)
+    session.add(distro_tree)
     if date_created is not None:
         distro_tree.date_created = date_created
     if distro_tree.arch not in distro.osversion.arches:
@@ -471,7 +472,8 @@ def create_system(
                 for osversion in exclude_osversion
             )
     elif arch is not None:
-        system.arch.append(Arch.by_name(arch))
+        if Arch.by_name(arch) not in system.arch:
+            system.arch.append(Arch.by_name(arch))
         system.excluded_osmajor.extend(
             ExcludeOSMajor(arch=Arch.by_name(arch), osmajor=osmajor) for osmajor in exclude_osmajor
         )
@@ -506,9 +508,9 @@ def create_system_pool(
         owning_user=owning_user,
         systems=systems,
     )
+    session.add(pool)
     pool.access_policy = SystemAccessPolicy()
     pool.access_policy.add_rule(SystemPermission.view, everybody=True)
-    session.add(pool)
     log.debug("Created System Pool %s", pool.name)
     return pool
 

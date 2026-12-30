@@ -1016,6 +1016,7 @@ def provision_system(fqdn):
         installation = distro_tree.create_installation_from_tree()
         installation.tree_url = distro_tree.url_in_lab(lab_controller=system.lab_controller)
         installation.system = system
+        session.add(installation)
 
         ks_keyword = install_options.ks_meta.get("ks_keyword", "inst.ks")
         if ks_keyword not in install_options.kernel_options:
