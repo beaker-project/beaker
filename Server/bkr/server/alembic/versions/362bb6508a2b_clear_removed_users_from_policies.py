@@ -45,7 +45,8 @@ def upgrade():
         WHERE id = :rule_id
         """)
     connection = op.get_bind()
-    rows = connection.execute("""
+    rows = connection.execute(
+        text("""
         SELECT system_access_policy_rule.id, permission, tg_user.user_name, system.id
         FROM system_access_policy_rule
         INNER JOIN system_access_policy ON system_access_policy_rule.policy_id = system_access_policy.id
@@ -53,16 +54,20 @@ def upgrade():
         INNER JOIN tg_user ON tg_user.user_id = system_access_policy_rule.user_id
         WHERE tg_user.removed IS NOT NULL
         """)
+    )
     for rule_id, permission, user_name, system_id in rows:
         log.debug("Clearing user %s from system %s access policy", user_name, system_id)
         old_value = "<grant %s to %s>" % (permission, user_name)
         result = connection.execute(
-            activity_insert, activity_type="system_activity", old_value=old_value
+            activity_insert, {"activity_type": "system_activity", "old_value": old_value}
         )
         activity_id = result.lastrowid
-        connection.execute(system_activity_insert, activity_id=activity_id, system_id=system_id)
-        connection.execute(rule_delete, rule_id=rule_id)
-    rows = connection.execute("""
+        connection.execute(
+            system_activity_insert, {"activity_id": activity_id, "system_id": system_id}
+        )
+        connection.execute(rule_delete, {"rule_id": rule_id})
+    rows = connection.execute(
+        text("""
         SELECT system_access_policy_rule.id, permission, tg_user.user_name, system_pool.id
         FROM system_access_policy_rule
         INNER JOIN system_access_policy ON system_access_policy_rule.policy_id = system_access_policy.id
@@ -70,15 +75,18 @@ def upgrade():
         INNER JOIN tg_user ON tg_user.user_id = system_access_policy_rule.user_id
         WHERE tg_user.removed IS NOT NULL
         """)
+    )
     for rule_id, permission, user_name, pool_id in rows:
         log.debug("Clearing user %s from pool %s access policy", user_name, pool_id)
         old_value = "<grant %s to %s>" % (permission, user_name)
         result = connection.execute(
-            activity_insert, activity_type="system_pool_activity", old_value=old_value
+            activity_insert, {"activity_type": "system_pool_activity", "old_value": old_value}
         )
         activity_id = result.lastrowid
-        connection.execute(system_pool_activity_insert, activity_id=activity_id, pool_id=pool_id)
-        connection.execute(rule_delete, rule_id=rule_id)
+        connection.execute(
+            system_pool_activity_insert, {"activity_id": activity_id, "pool_id": pool_id}
+        )
+        connection.execute(rule_delete, {"rule_id": rule_id})
 
 
 def downgrade():

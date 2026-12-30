@@ -13,13 +13,16 @@ we clear the purged timestamp so that beaker-log-delete will try purging again.
 
 import logging
 
+from sqlalchemy import text
+
 logger = logging.getLogger(__name__)
 
 
 def migrate_one_batch(engine):
     logger.info("Clearing purged timestamp on jobs with logs")
     with engine.begin() as connection:
-        result = connection.execute("""
+        result = connection.execute(
+            text("""
             UPDATE job
             SET purged = NULL
             WHERE purged IS NOT NULL
@@ -36,5 +39,6 @@ def migrate_one_batch(engine):
                 WHERE recipe_set.job_id = job.id
             )
             """)
+        )
     logger.info("Cleared purged timestamp on %d jobs with logs", result.rowcount)
     return True  # migration complete

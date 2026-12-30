@@ -14,6 +14,7 @@ from unittest import mock
 
 import lxml.etree
 import netaddr
+from sqlalchemy import text
 from sqlalchemy.orm.exc import NoResultFound
 
 from bkr.server import config, dynamic_virt
@@ -97,9 +98,9 @@ def setup_model(override=True):
         connection = engine.connect()
         if override:
             log.info("Dropping database %s", db_name)
-            connection.execute("DROP DATABASE IF EXISTS %s" % db_name)
+            connection.execute(text("DROP DATABASE IF EXISTS %s" % db_name))
         log.info("Creating database %s", db_name)
-        connection.execute("CREATE DATABASE %s" % db_name)
+        connection.execute(text("CREATE DATABASE %s" % db_name))
         connection.invalidate()  # can't reuse this one
         del connection
     log.info("Initialising model")

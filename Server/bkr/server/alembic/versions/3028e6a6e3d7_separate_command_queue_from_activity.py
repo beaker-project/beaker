@@ -20,7 +20,7 @@ down_revision = "38cfd9b8ce52"
 import logging
 
 from alembic import op
-from sqlalchemy import Column, DateTime, Enum, ForeignKey, Integer, String, insert
+from sqlalchemy import Column, DateTime, Enum, ForeignKey, Integer, String, insert, text
 
 # These are the "lightweight" SQL expression versions (not using metadata):
 from sqlalchemy.sql.expression import column, table
@@ -100,11 +100,13 @@ def downgrade():
     )
     # First we find the lowest conflicting id (if any):
     connection = op.get_bind()
-    first_conflicting_id = connection.scalar("""
+    first_conflicting_id = connection.scalar(
+        text("""
         SELECT MIN(command_queue.id)
         FROM command_queue
         INNER JOIN activity ON command_queue.id = activity.id
         """)
+    )
     if first_conflicting_id:
         # We have to renumber all command_queue rows from this id and above.
         # We do it one row at a time in Python land, since we have to insert
