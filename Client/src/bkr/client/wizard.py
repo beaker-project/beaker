@@ -484,11 +484,6 @@ def dedentText(text, count=12):
     return re.compile("\n" + " " * count).sub("\n", text)
 
 
-def indentText(text, count=12):
-    """Insert leading spaces to the beginning of lines"""
-    return re.compile("\n").sub("\n" + " " * count, text)
-
-
 def shortenText(text, max=50):
     """Shorten long texts into something more usable"""
     # if shorter, nothing to do

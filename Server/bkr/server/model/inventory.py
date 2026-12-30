@@ -4,7 +4,6 @@
 # (at your option) any later version.
 
 import logging
-import sys
 import urllib.parse
 import xml.dom.minidom
 from collections import defaultdict
@@ -3293,9 +3292,3 @@ class Key_Value_Int(DeclarativeMappedObject):
                 Key_Value_Int.system == system,
             )
         ).one()
-
-
-# available in python 2.7+ importlib
-def import_module(modname):
-    __import__(modname)
-    return sys.modules[modname]

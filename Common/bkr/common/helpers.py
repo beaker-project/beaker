@@ -6,54 +6,12 @@
 import errno
 import fcntl
 import os
-import queue
 import tempfile
 from importlib.util import module_from_spec, spec_from_file_location
 from logging import getLogger
 from threading import Event, Thread
 
 log = getLogger(__name__)
-
-
-class _QueueAccess:
-    def __init__(self, in_q, out_q):
-        self.in_queue = in_q
-        self.out_queue = out_q
-
-
-class BkrThreadPool:
-    _qpool = {}
-    _tpool = {}
-
-    def __init__(self):
-        pass
-
-    @classmethod
-    def create_and_run(cls, name, target_f, target_args, num=30, *args, **kw):
-        if name in cls._qpool:
-            raise Exception("%s has already been initialised in the BkrThreadPool" % name)
-
-        out_q = queue.Queue()
-        in_q = queue.Queue()
-        cls._qpool[name] = _QueueAccess(in_q, out_q)
-        cls._tpool[name] = []
-        for i in range(num):
-            t = Thread(target=target_f, args=target_args)
-            cls._tpool[name].append(t)
-            t.setDaemon(False)
-            t.start()
-
-    @classmethod
-    def get(self, name):
-        return self._qpool[name]
-
-    @classmethod
-    def join(cls, name, timeout):
-        tpool = cls._tpool[name]
-        for t in tpool:
-            t.join(timeout)
-            if t.isAlive():
-                log.warning("Thread %s did not shutdown cleanly" % t.ident)
 
 
 class RepeatTimer(Thread):
