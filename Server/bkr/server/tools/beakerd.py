@@ -789,7 +789,6 @@ def schedule():
 
     if _threadpool_executor:
         _threadpool_executor.shutdown()
-    interface.stop()
     main_recipes_thread.join(10)
 
     sys.exit(rc)
