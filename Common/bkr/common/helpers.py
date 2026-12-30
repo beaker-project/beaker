@@ -4,17 +4,15 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-from __future__ import division
-
 from threading import Thread, Event
 from logging import getLogger
 import tempfile
+from importlib.util import module_from_spec, spec_from_file_location
 import os
 import fcntl
 import errno
 
-import six
-from six.moves import queue
+import queue
 
 log = getLogger(__name__)
 
@@ -102,28 +100,13 @@ class RepeatTimer(Thread):
             self.finished.clear()
 
 
-class SensitiveUnicode(six.text_type):
-    """The intent of this class is to standardize the behavior of Unicode strings across Python 2 and 3,
-    while treating the contents of the string as sensitive.
-
-    In Python 2, it encodes the unicode string to bytes (str), wrapped in SensitiveStr.
-    In Python 3, it preserves the unicode representation (str) by overriding the default 'encode' behavior.
-    """
+class SensitiveUnicode(str):
+    """A string whose contents are sensitive and must not show up in its repr."""
     def __repr__(self):
         return '<repr blocked>'
 
     def encode(self, *args, **kwargs):
-        if six.PY2:
-            return SensitiveStr(super(SensitiveUnicode, self).encode(*args, **kwargs))
         return self
-
-
-class SensitiveStr(str):
-    def __repr__(self):
-        return '<repr blocked>'
-
-    def decode(self, *args, **kwargs):
-        return SensitiveUnicode(super(SensitiveStr, self).decode(*args, **kwargs))
 
 
 # Would be nice if Python did this for us: http://bugs.python.org/issue8604
@@ -282,22 +265,7 @@ class Flock(object):
         del self.fd
 
 
-# This is a method on timedelta in Python 2.7+
-def total_seconds(td):
-    """
-    Returns the total number of seconds (float)
-    represented by the given timedelta.
-    """
-    return (float(td.microseconds) + (td.seconds + td.days * 24 * 3600) * 10**6) / 10**6
-
-
 def load_source(name, path):
-    # TODO: drop the imp fallback once the server runs on Python 3 only
-    try:
-        from importlib.util import spec_from_file_location, module_from_spec
-    except ImportError:
-        import imp
-        return imp.load_source(name, path)
     spec = spec_from_file_location(name, path)
     module = module_from_spec(spec)
     spec.loader.exec_module(module)
@@ -305,26 +273,19 @@ def load_source(name, path):
 
 
 def ensure_str(s, encoding='utf-8', errors='strict'):
-    if six.PY2 and isinstance(s, six.text_type):
-        return s.encode(encoding, errors)
-    elif six.PY3 and isinstance(s, six.binary_type):
+    if isinstance(s, bytes):
         return s.decode(encoding, errors)
-    elif not isinstance(s, (six.text_type, six.binary_type)):
-        raise TypeError("not expecting type '%s'" % type(s))
-    return s
-
-
-def ensure_text(s, encoding='utf-8', errors='strict'):
-    if isinstance(s, six.binary_type):
-        return s.decode(encoding, errors)
-    elif isinstance(s, six.text_type):
+    elif isinstance(s, str):
         return s
     raise TypeError("not expecting type '%s'" % type(s))
 
 
+ensure_text = ensure_str
+
+
 def ensure_binary(s, encoding='utf-8', errors='strict'):
-    if isinstance(s, six.text_type):
+    if isinstance(s, str):
         return s.encode(encoding, errors)
-    elif isinstance(s, six.binary_type):
+    elif isinstance(s, bytes):
         return s
     raise TypeError("not expecting type '%s'" % type(s))

@@ -12,12 +12,11 @@ import ssl
 import threading
 import logging
 import time
-# Make pylint2 happy
-import six.moves.http_client as httplib
-import six.moves.http_cookiejar as cookielib
-import six.moves.xmlrpc_client as xmlrpclib
-from six.moves.urllib_parse import urlparse
-from six.moves.urllib import request
+import http.client as httplib
+import http.cookiejar as cookielib
+import xmlrpc.client as xmlrpclib
+from urllib.parse import urlparse
+from urllib import request
 
 try:
     import kerberos

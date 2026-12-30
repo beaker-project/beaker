@@ -10,17 +10,12 @@ import os
 import tempfile
 
 import gssapi
-import six
 import ssl
-from six.moves import urllib_parse as urlparse
-from six.moves import xmlrpc_client
+import urllib.parse as urlparse
+import xmlrpc.client
 
 from bkr.common.pyconfig import PyConfigParser, ImproperlyConfigured
-
-if six.PY2:
-    from bkr.common.xmlrpc2 import CookieTransport, SafeCookieTransport, retry_request_decorator
-if six.PY3:
-    from bkr.common.xmlrpc3 import CookieTransport, SafeCookieTransport, retry_request_decorator
+from bkr.common.xmlrpc3 import CookieTransport, SafeCookieTransport, retry_request_decorator
 
 
 class AuthenticationError(Exception):
@@ -69,7 +64,7 @@ class HubProxy(object):
                 TransportClass = retry_request_decorator(CookieTransport)
             self._transport = TransportClass(**transport_args)
 
-        self._hub = xmlrpc_client.ServerProxy(
+        self._hub = xmlrpc.client.ServerProxy(
                 "%s/%s/" % (self._hub_url, self._client_type),
                 allow_none=True, transport=self._transport,
                 verbose=self._conf.get("DEBUG_XMLRPC"))
@@ -210,12 +205,5 @@ class HubProxy(object):
                 message += ". Make sure you correctly set KRB_REALM (current value: %s)." % realm
                 ex.args = (message,)
             raise ex
-        if six.PY2:
-            req_enc = base64.encodestring(res.token)
-        else:
-            req_enc = base64.encodebytes(res.token)  # pylint: disable=maybe-no-member
-        try:
-            req_enc = str(req_enc, 'utf-8')  # bytes to string
-        except TypeError:
-            pass
+        req_enc = base64.encodebytes(res.token).decode('utf-8')
         self._hub.auth.login_krbv(req_enc, proxyuser)
