@@ -21,22 +21,22 @@ class SystemStatusHTTPTest(DatabaseTestCase):
         with session.begin():
             system = data_setup.create_system(lab_controller=data_setup.create_labcontroller(),
                                               status=SystemStatus.manual)
-            reserved_by = data_setup.create_user(u'dracula')
-            loaned_to = data_setup.create_user(u'wolfman')
-            system.reserve_manually(user=reserved_by, service=u'testdata')
+            reserved_by = data_setup.create_user('dracula')
+            loaned_to = data_setup.create_user('wolfman')
+            system.reserve_manually(user=reserved_by, service='testdata')
             system.loaned = loaned_to
-            system.loan_comment = u'For evil purposes'
+            system.loan_comment = 'For evil purposes'
         response = requests.get(get_server_base() + 'systems/%s/status' % system.fqdn)
         response.raise_for_status()
         json = response.json()
         self.assertEqual(json['condition'], 'Manual')
         reservation_info = json['current_reservation']
-        self.assertEqual(reservation_info['user_name'], u'dracula') # Beaker 0.15.3
+        self.assertEqual(reservation_info['user_name'], 'dracula') # Beaker 0.15.3
         self.assertEqual(reservation_info['user']['user_name'], 'dracula') # Beaker 19
         loan_info = json['current_loan']
-        self.assertEqual(loan_info['recipient'], u'wolfman') # Beaker 0.15.3
+        self.assertEqual(loan_info['recipient'], 'wolfman') # Beaker 0.15.3
         self.assertEqual(loan_info['recipient_user']['user_name'], 'wolfman') # Beaker 19
-        self.assertEqual(loan_info['comment'], u'For evil purposes')
+        self.assertEqual(loan_info['comment'], 'For evil purposes')
 
 class SystemActivityHTTPTest(DatabaseTestCase):
     """
@@ -49,8 +49,8 @@ class SystemActivityHTTPTest(DatabaseTestCase):
             system = data_setup.create_system()
             # need >500 activity rows to trigger forced pagination
             for _ in range(501):
-                system.record_activity(service=u'testdata',
-                        field=u'nonsense', action=u'poke')
+                system.record_activity(service='testdata',
+                        field='nonsense', action='poke')
         original_url = (get_server_base() +
                 'systems/%s/activity/?q=action:poke' % system.fqdn)
         expected_redirect = (get_server_base() +
@@ -73,10 +73,10 @@ class SystemActivityHTTPTest(DatabaseTestCase):
     def test_filter_by_activity_id_range(self):
         with session.begin():
             system = data_setup.create_system()
-            excluded_activity = system.record_activity(service=u'testdata',
-                    field=u'nonsense', action=u'fire')
-            included_activity = system.record_activity(service=u'testdata',
-                    field=u'nonsense', action=u'fire')
+            excluded_activity = system.record_activity(service='testdata',
+                    field='nonsense', action='fire')
+            included_activity = system.record_activity(service='testdata',
+                    field='nonsense', action='fire')
         url = (get_server_base() +
                 'systems/%s/activity/?q=id:[%s TO *]' %
                 (system.fqdn, included_activity.id))
@@ -101,13 +101,13 @@ class SystemRenameHTTPTest(DatabaseTestCase):
         response = patch_json(get_server_base() + 'systems/%s/' % self.system.fqdn,
                 session=s, data=dict(fqdn=fqdn))
         self.assertEqual(response.status_code, 400)
-        self.assertEqual(response.text, u'Invalid FQDN for system: %s' % fqdn)
+        self.assertEqual(response.text, 'Invalid FQDN for system: %s' % fqdn)
 
     def test_rejects_malformed_fqdn(self):
-        self.check_rejects_fqdn(u'lol...?')
+        self.check_rejects_fqdn('lol...?')
 
     def test_rejects_non_ascii_chars_in_fqdn(self):
-        self.check_rejects_fqdn(u'löööööl')
+        self.check_rejects_fqdn('löööööl')
 
 class SystemExecutedTasksHTTPTest(DatabaseTestCase):
     """
@@ -167,8 +167,8 @@ class SystemNotifyCcHTTPTest(DatabaseTestCase):
         return response.json()['notify_cc']
 
     def check_activity(self, activity, action, old, new):
-        self.assertEqual(activity.field_name, u'Cc')
-        self.assertEqual(activity.service, u'HTTP')
+        self.assertEqual(activity.field_name, 'Cc')
+        self.assertEqual(activity.service, 'HTTP')
         self.assertEqual(activity.action, action)
         self.assertEqual(activity.old_value, old)
         self.assertEqual(activity.new_value, new)
@@ -178,25 +178,25 @@ class SystemNotifyCcHTTPTest(DatabaseTestCase):
             self.system.cc = []
         self.change_cc('PUT', 'roy.baty@pkd.com')
         self.assertEqual(set(self.change_cc('PUT', 'deckard@police.gov')),
-                set([u'roy.baty@pkd.com', u'deckard@police.gov']))
+                set(['roy.baty@pkd.com', 'deckard@police.gov']))
         with session.begin():
             session.expire_all()
             self.assertEqual(set(self.system.cc),
-                    set([u'roy.baty@pkd.com', u'deckard@police.gov']))
-            self.check_activity(self.system.activity[0], u'Added',
-                    None, u'deckard@police.gov')
-            self.check_activity(self.system.activity[1], u'Added',
-                    None, u'roy.baty@pkd.com')
+                    set(['roy.baty@pkd.com', 'deckard@police.gov']))
+            self.check_activity(self.system.activity[0], 'Added',
+                    None, 'deckard@police.gov')
+            self.check_activity(self.system.activity[1], 'Added',
+                    None, 'roy.baty@pkd.com')
 
     def test_remove_cc(self):
         with session.begin():
-            self.system.cc = [u'roy.baty@pkd.com', u'deckard@police.gov']
+            self.system.cc = ['roy.baty@pkd.com', 'deckard@police.gov']
         self.change_cc('DELETE', 'roy.baty@pkd.com')
         self.assertEqual(self.change_cc('DELETE', 'deckard@police.gov'), [])
         with session.begin():
             session.expire_all()
             self.assertEqual(self.system.cc, [])
-            self.check_activity(self.system.activity[0], u'Removed',
-                    u'deckard@police.gov', None)
-            self.check_activity(self.system.activity[1], u'Removed',
-                    u'roy.baty@pkd.com', None)
+            self.check_activity(self.system.activity[0], 'Removed',
+                    'deckard@police.gov', None)
+            self.check_activity(self.system.activity[1], 'Removed',
+                    'roy.baty@pkd.com', None)

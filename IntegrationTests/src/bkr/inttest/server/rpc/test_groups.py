@@ -17,7 +17,7 @@ class GroupXmlRpcTest(XmlRpcTestCase):
 
     def setUp(self):
         with session.begin():
-            self.owner = data_setup.create_user(password=u'owner')
+            self.owner = data_setup.create_user(password='owner')
             self.group = data_setup.create_group(owner=self.owner)
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1497881
@@ -26,6 +26,6 @@ class GroupXmlRpcTest(XmlRpcTestCase):
             deleted_user = data_setup.create_user()
             deleted_user.removed = datetime.datetime.utcnow()
         server = self.get_server()
-        server.auth.login_password(self.owner.user_name, u'owner')
+        server.auth.login_password(self.owner.user_name, 'owner')
         with self.assertRaisesRegex(xmlrpc.client.Fault, 'Cannot add deleted user .* to group'):
             server.groups.modify(self.group.group_name, {'add_member': deleted_user.user_name})

@@ -87,9 +87,9 @@ class TestSystemsAtomFeed(DatabaseTestCase):
 
     def test_filter_by_pool(self):
         with session.begin():
-            data_setup.create_system(fqdn=u'nopool.system')
+            data_setup.create_system(fqdn='nopool.system')
             pool = data_setup.create_system_pool()
-            data_setup.create_system(fqdn=u'inpool.system').pools.append(pool)
+            data_setup.create_system(fqdn='inpool.system').pools.append(pool)
         feed_url = urljoin(get_server_base(), '?' + urlencode({
                 'tg_format': 'atom', 'list_tgp_order': '-date_modified',
                 'systemsearch-0.table': 'System/Pools',
@@ -123,7 +123,7 @@ class TestSystemsAtomFeed(DatabaseTestCase):
             not_virtualised = data_setup.create_system()
             not_virtualised.hypervisor = None
             virtualised = data_setup.create_system()
-            virtualised.hypervisor = Hypervisor.by_name(u'KVM')
+            virtualised.hypervisor = Hypervisor.by_name('KVM')
         feed_url = urljoin(get_server_base(), '?' + urlencode({
                 'tg_format': 'atom',
                 'list_tgp_order': '-date_modified',
@@ -137,11 +137,11 @@ class TestSystemsAtomFeed(DatabaseTestCase):
     # https://bugzilla.redhat.com/show_bug.cgi?id=690063
     def test_xml_filter(self):
         with session.begin():
-            module_key = Key.by_name(u'MODULE')
+            module_key = Key.by_name('MODULE')
             with_module = data_setup.create_system()
             with_module.key_values_string.extend([
-                    Key_Value_String(module_key, u'cciss'),
-                    Key_Value_String(module_key, u'kvm')])
+                    Key_Value_String(module_key, 'cciss'),
+                    Key_Value_String(module_key, 'kvm')])
             without_module = data_setup.create_system()
         feed_url = urljoin(get_server_base(), '?' + urlencode({
                 'tg_format': 'atom', 'list_tgp_order': '-date_modified',
@@ -158,7 +158,7 @@ class TestSystemsAtomFeed(DatabaseTestCase):
 
     def test_feed_accepts_the_search_of_the_page(self):
         with session.begin():
-            vendor = data_setup.unique_name(u'vendor%s')
+            vendor = data_setup.unique_name('vendor%s')
             system = data_setup.create_system(vendor=vendor)
             data_setup.create_system()
         response = requests.get(get_server_base(), params={

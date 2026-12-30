@@ -46,7 +46,7 @@ class JobModifyTest(ClientTestCase):
     # https://bugzilla.redhat.com/show_bug.cgi?id=877344
     def test_empty_product_name_is_always_accepted(self):
         with session.begin():
-            job = data_setup.create_job(retention_tag=u'scratch')
+            job = data_setup.create_job(retention_tag='scratch')
         out = run_client(['bkr', 'job-modify', job.t_id,
                 '--retention-tag', '60days', '--product', ''])
         self.assertIn('Successfully modified', out)
@@ -123,7 +123,7 @@ class JobModifyTest(ClientTestCase):
         with session.begin():
             rt = data_setup.create_retention_tag()
         out = run_client(['bkr', 'job-modify', self.job.t_id,  '--retention-tag', '%s' % rt.tag])
-        self.assertEqual(self.job.activity[0].action, u'Changed')
+        self.assertEqual(self.job.activity[0].action, 'Changed')
         self.assertEqual(self.job.activity[0].field_name, 'Retention Tag')
         self.assertEqual(self.job.activity[0].old_value, self.job.retention_tag.tag)
         self.assertEqual(self.job.activity[0].new_value, rt.tag)
@@ -131,14 +131,14 @@ class JobModifyTest(ClientTestCase):
     # https://bugzilla.redhat.com/show_bug.cgi?id=995012
     def test_record_nak_job(self):
         out = run_client(['bkr', 'job-modify', self.job.t_id,  '--response', 'nak'])
-        self.assertEqual(self.job.recipesets[0].activity[0].action, u'Changed')
+        self.assertEqual(self.job.recipesets[0].activity[0].action, 'Changed')
         self.assertEqual(self.job.recipesets[0].activity[0].field_name, 'Waived')
         self.assertEqual(self.job.recipesets[0].activity[0].new_value, 'True')
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=995012
     def test_record_nak_rs(self):
         out = run_client(['bkr', 'job-modify', self.job.recipesets[0].t_id,  '--response', 'nak'])
-        self.assertEqual(self.job.recipesets[0].activity[0].action, u'Changed')
+        self.assertEqual(self.job.recipesets[0].activity[0].action, 'Changed')
         self.assertEqual(self.job.recipesets[0].activity[0].field_name, 'Waived')
         self.assertEqual(self.job.recipesets[0].activity[0].new_value, 'True')
 
@@ -150,7 +150,7 @@ class JobModifyTest(ClientTestCase):
             session.expire_all()
             for rs in self.job.recipesets:
                 self.assertEqual(rs.priority.value, 'High')
-            self.assertEqual(self.job.recipesets[0].activity[0].action, u'Changed')
+            self.assertEqual(self.job.recipesets[0].activity[0].action, 'Changed')
             self.assertEqual(self.job.recipesets[0].activity[0].field_name, 'Priority')
             self.assertEqual(self.job.recipesets[0].activity[0].new_value, 'High')
 
@@ -161,7 +161,7 @@ class JobModifyTest(ClientTestCase):
         self.assertIn('Successfully modified jobs %s' % self.job.t_id, out)
         with session.begin():
             session.expire_all()
-            self.assertEqual(self.job.whiteboard, u'Gregor Samsa awoke')
+            self.assertEqual(self.job.whiteboard, 'Gregor Samsa awoke')
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1298055
     def test_set_recipe_whiteboard(self):
@@ -171,7 +171,7 @@ class JobModifyTest(ClientTestCase):
         self.assertIn('Successfully modified jobs %s' % recipe.t_id, out)
         with session.begin():
             session.expire_all()
-            self.assertEqual(recipe.whiteboard, u'found himself transformed')
+            self.assertEqual(recipe.whiteboard, 'found himself transformed')
 
     def test_processes_all_arguments_even_if_one_fails(self):
         # This behaviour is actually contrary to what the other subcommands do,
@@ -184,4 +184,4 @@ class JobModifyTest(ClientTestCase):
         self.assertEqual(out, 'Successfully modified jobs %s\n' % self.job.t_id)
         with session.begin():
             session.expire_all()
-            self.assertEqual(self.job.whiteboard, u'uneasy dreams')
+            self.assertEqual(self.job.whiteboard, 'uneasy dreams')

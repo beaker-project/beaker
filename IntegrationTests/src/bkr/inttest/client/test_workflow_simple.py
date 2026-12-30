@@ -19,11 +19,11 @@ class WorkflowSimpleTest(ClientTestCase):
 
     @with_transaction
     def setUp(self):
-        self.distro = data_setup.create_distro(tags=[u'STABLE'])
+        self.distro = data_setup.create_distro(tags=['STABLE'])
         self.distro_tree = data_setup.create_distro_tree(distro=self.distro)
         # multihost task required as bkr assumes there is always one available
-        self.multihost_task = data_setup.create_task(type=[u'Multihost'])
-        self.task = data_setup.create_task(runfor=[u'apache'])
+        self.multihost_task = data_setup.create_task(type=['Multihost'])
+        self.task = data_setup.create_task(runfor=['apache'])
 
     def test_no_specified_tasks_throws_relevant_error_with_hint(self):
         with self.assertRaises(ClientError) as assertion:
@@ -90,7 +90,7 @@ class WorkflowSimpleTest(ClientTestCase):
         with session.begin():
             bot = data_setup.create_user(password='bot')
             user = data_setup.create_user()
-            user.add_submission_delegate(bot, service=u'testdata')
+            user.add_submission_delegate(bot, service='testdata')
         config = create_client_config(username=bot.user_name, password='bot')
         out = run_client(['bkr', 'workflow-simple',
                           '--job-owner', user.user_name,
@@ -378,13 +378,13 @@ class WorkflowSimpleTest(ClientTestCase):
         # supposed to look up all applicable arches and create a recipe set for
         # each one.
         with session.begin():
-            distro = data_setup.create_distro(osmajor=u'DansAwesomeLinux7',
-                                              tags=[u'STABLE'])
-            data_setup.create_distro_tree(distro=distro, arch=u'x86_64')
-            data_setup.create_distro_tree(distro=distro, arch=u's390x')
+            distro = data_setup.create_distro(osmajor='DansAwesomeLinux7',
+                                              tags=['STABLE'])
+            data_setup.create_distro_tree(distro=distro, arch='x86_64')
+            data_setup.create_distro_tree(distro=distro, arch='s390x')
         self.submit_job_and_check_arches(
             ['--family', distro.osversion.osmajor.osmajor],
-            [u'x86_64', u's390x'])
+            ['x86_64', 's390x'])
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1255420
     def test_looks_up_arches_for_suitable_osminor(self):
@@ -394,17 +394,17 @@ class WorkflowSimpleTest(ClientTestCase):
         # options we are using, e.g. latest RedHatEnterpriseLinux7 should be
         # using RHEL7.2 arches, not RHEL7.0.
         with session.begin():
-            older_arches = [u'x86_64', u's390x']
+            older_arches = ['x86_64', 's390x']
             older_distro = data_setup.create_distro(
-                osmajor=u'DansAwesomeLinux8', osminor=u'0',
+                osmajor='DansAwesomeLinux8', osminor='0',
                 arches=older_arches,
                 date_created=datetime.datetime(2010, 1, 1, 0, 0),
-                tags=[u'STABLE'])
+                tags=['STABLE'])
             for arch in older_arches:
                 data_setup.create_distro_tree(distro=older_distro, arch=arch)
-            newer_arches = [u'x86_64', u's390x', u'ppc64le']
+            newer_arches = ['x86_64', 's390x', 'ppc64le']
             newer_distro = data_setup.create_distro(
-                osmajor=u'DansAwesomeLinux8', osminor=u'1',
+                osmajor='DansAwesomeLinux8', osminor='1',
                 arches=newer_arches,
                 date_created=datetime.datetime(2012, 1, 1, 0, 0),
                 tags=[])
@@ -492,12 +492,12 @@ install
         job_id = m.group(1)
         with session.begin():
             job = Job.by_id(job_id)
-            self.assertEqual(job.recipesets[0].recipes[0].ks_meta, u'')
+            self.assertEqual(job.recipesets[0].recipes[0].ks_meta, '')
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1323921
     def test_can_do_dry_run_anonymously(self):
-        config = create_client_config(username=u'ignored', password=u'ignored',
-                                      auth_method=u'none')
+        config = create_client_config(username='ignored', password='ignored',
+                                      auth_method='none')
         out = run_client(['bkr', 'workflow-simple', '--distro', self.distro.name,
                           '--task', self.task.name, '--dry-run', '--pretty-xml'],
                          config=config)
@@ -573,13 +573,13 @@ install
     # https://bugzilla.redhat.com/show_bug.cgi?id=1188539
     def test_uses_new_check_install_task_by_default(self):
         with session.begin():
-            distro = data_setup.create_distro(osmajor=u'Fedora29')
+            distro = data_setup.create_distro(osmajor='Fedora29')
             data_setup.create_distro_tree(distro=distro)
         self._verify_check_install(distro=distro)
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1806987
     def test_uses_original_install_task_on_older_distros(self):
         with session.begin():
-            distro = data_setup.create_distro(osmajor=u'RedHatEnterpriseLinux7')
+            distro = data_setup.create_distro(osmajor='RedHatEnterpriseLinux7')
             data_setup.create_distro_tree(distro=distro)
         self._verify_check_install(distro=distro)

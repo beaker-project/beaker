@@ -23,7 +23,7 @@ class DistroFamily(WebDriverTestCase):
 
     def test_admin_cannot_edit_here(self):
         with session.begin():
-            data_setup.create_distro(osmajor=u'FamilyLinux1')
+            data_setup.create_distro(osmajor='FamilyLinux1')
         b = self.browser
         login(b)
         b.get(get_server_base() + 'distrofamily/?q=osmajor:FamilyLinux1')

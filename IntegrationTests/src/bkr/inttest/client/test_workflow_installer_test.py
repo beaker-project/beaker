@@ -13,7 +13,7 @@ class WorkflowInstallerTest(ClientTestCase):
 
     def test_sanity(self):
         with session.begin():
-            distro = data_setup.create_distro(tags=[u'STABLE'])
+            distro = data_setup.create_distro(tags=['STABLE'])
             distro_tree = data_setup.create_distro_tree(distro=distro)
         p = start_client(['bkr', 'workflow-installer-test',
             '--family', distro.osversion.osmajor.osmajor,
@@ -29,7 +29,7 @@ class WorkflowInstallerTest(ClientTestCase):
     #https://bugzilla.redhat.com/show_bug.cgi?id=1078610
     def test_dryrun(self):
         with session.begin():
-            distro = data_setup.create_distro(tags=[u'STABLE'])
+            distro = data_setup.create_distro(tags=['STABLE'])
             distro_tree = data_setup.create_distro_tree(distro=distro)
         p = start_client(['bkr', 'workflow-installer-test',
                           '--family', distro.osversion.osmajor.osmajor,

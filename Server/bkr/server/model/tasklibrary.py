@@ -420,9 +420,9 @@ class Task(DeclarativeMappedObject):
         if len(tinfo.test_name) > 255:
             raise BX("Task name should be <= 255 characters")
         if tinfo.test_name.endswith('/'):
-            raise BX(u'Task name must not end with slash')
+            raise BX('Task name must not end with slash')
         if '//' in tinfo.test_name: # pylint:disable=unsupported-membership-test
-            raise BX(u'Task name must not contain redundant slashes')
+            raise BX('Task name must not contain redundant slashes')
 
         existing_task = Task.query.filter(Task.name == tinfo.test_name).first()
         if existing_task is not None:
@@ -521,7 +521,7 @@ class Task(DeclarativeMappedObject):
                     rpm = self.rpm,
                     path = self.path,
                     description = self.description,
-                    repo = u'None', # for compatibility only
+                    repo = 'None', # for compatibility only
                     max_time = self.avg_time,
                     destructive = self.destructive,
                     nda = self.nda,
@@ -562,21 +562,21 @@ class Task(DeclarativeMappedObject):
                 task.set(attr, str(getattr(self, attr)).lower())
 
         desc =  lxml.etree.Element('description')
-        desc.text =u'%s' % self.description
+        desc.text ='%s' % self.description
         task.append(desc)
 
         owner = lxml.etree.Element('owner')
-        owner.text = u'%s' % self.owner
+        owner.text = '%s' % self.owner
         task.append(owner)
 
         path = lxml.etree.Element('path')
-        path.text = u'%s' % self.path
+        path.text = '%s' % self.path
         task.append(path)
 
         rpms = lxml.etree.Element('rpms')
         rpms.append(lxml.etree.Element('rpm',
                                        url=absolute_url('/rpms/%s' % self.rpm),
-                                       name=u'%s' % self.rpm))
+                                       name='%s' % self.rpm))
         task.append(rpms)
         if self.bugzillas:
             bzs = lxml.etree.Element('bugzillas')

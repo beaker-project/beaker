@@ -56,10 +56,10 @@ class OSVersionsTest(WebDriverTestCase):
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=972397
     def test_sorts_by_alias(self):
-        osmajor = data_setup.unique_name(u'SortedLinux%s')
+        osmajor = data_setup.unique_name('SortedLinux%s')
         with session.begin():
             data_setup.create_distro(osmajor=osmajor)
-            OSMajor.by_name(osmajor).alias = u'zzzlast'
+            OSMajor.by_name(osmajor).alias = 'zzzlast'
         b = self.browser
         b.get(get_server_base() + 'osversions/?sort_by=alias&order=desc')
         b.find_element_by_xpath('//div[@id="grid"]/table/tbody/tr[1]/td[2][text()="zzzlast"]')
@@ -68,10 +68,10 @@ class OSVersionsTest(WebDriverTestCase):
                                 'not(text())]')
 
     def test_edit_osmajor_install_options(self):
-        osmajor = data_setup.unique_name(u'OptionsLinux%s')
+        osmajor = data_setup.unique_name('OptionsLinux%s')
         with session.begin():
-            data_setup.create_distro_tree(osmajor=osmajor, arch=u'ia64')
-            data_setup.create_distro_tree(osmajor=osmajor, arch=u'ppc64')
+            data_setup.create_distro_tree(osmajor=osmajor, arch='ia64')
+            data_setup.create_distro_tree(osmajor=osmajor, arch='ppc64')
         login(self.browser)
         modal = self.open_osmajor_modal(osmajor)
         modal.find_element_by_id('install_options_ia64')
@@ -100,12 +100,12 @@ class OSVersionsTest(WebDriverTestCase):
                          self.get_install_options(osmajor))
 
     def test_keeps_install_options_of_arch_without_trees(self):
-        osmajor = data_setup.unique_name(u'KeepLinux%s')
+        osmajor = data_setup.unique_name('KeepLinux%s')
         with session.begin():
-            data_setup.create_distro_tree(osmajor=osmajor, arch=u'ia64')
+            data_setup.create_distro_tree(osmajor=osmajor, arch='ia64')
             OSMajorInstallOptions.lazy_create(
                 osmajor_id=OSMajor.by_name(osmajor).id,
-                arch_id=Arch.by_name(u's390x').id).ks_meta = u'kept'
+                arch_id=Arch.by_name('s390x').id).ks_meta = 'kept'
         login(self.browser)
         modal = self.open_osmajor_modal(osmajor)
         modal.find_element_by_id('install_options_s390x')
@@ -115,8 +115,8 @@ class OSVersionsTest(WebDriverTestCase):
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=975644
     def test_edit_osmajor_alias(self):
-        osmajor = data_setup.unique_name(u'AliasLinux%s')
-        alias = data_setup.unique_name(u'aliaslinux%s')
+        osmajor = data_setup.unique_name('AliasLinux%s')
+        alias = data_setup.unique_name('aliaslinux%s')
         with session.begin():
             data_setup.create_distro_tree(osmajor=osmajor)
         login(self.browser)
@@ -131,13 +131,13 @@ class OSVersionsTest(WebDriverTestCase):
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1173362
     def test_cannot_save_duplicate_alias(self):
-        existing = u'OrangeBucketLinux7'
+        existing = 'OrangeBucketLinux7'
         with session.begin():
-            OSMajor.lazy_create(osmajor=existing).alias = u'OBL7'
-            data_setup.create_distro_tree(osmajor=u'YellowSpaceshipLinux1')
+            OSMajor.lazy_create(osmajor=existing).alias = 'OBL7'
+            data_setup.create_distro_tree(osmajor='YellowSpaceshipLinux1')
         login(self.browser)
-        for alias in (u'OBL7', existing):
-            modal = self.open_osmajor_modal(u'YellowSpaceshipLinux1')
+        for alias in ('OBL7', existing):
+            modal = self.open_osmajor_modal('YellowSpaceshipLinux1')
             self.set_field(modal, 'alias', alias)
             self.submit(modal)
             self.assertIn('Cannot save alias %s, it is already used by %s' % (alias, existing),
@@ -146,11 +146,11 @@ class OSVersionsTest(WebDriverTestCase):
     # https://bugzilla.redhat.com/show_bug.cgi?id=1173362
     def test_clearing_alias_stores_null(self):
         with session.begin():
-            data_setup.create_distro_tree(osmajor=u'YellowSpaceshipLinux2')
-            osmajor = OSMajor.by_name(u'YellowSpaceshipLinux2')
-            osmajor.alias = u'YSL2'
+            data_setup.create_distro_tree(osmajor='YellowSpaceshipLinux2')
+            osmajor = OSMajor.by_name('YellowSpaceshipLinux2')
+            osmajor.alias = 'YSL2'
         login(self.browser)
-        modal = self.open_osmajor_modal(u'YellowSpaceshipLinux2')
+        modal = self.open_osmajor_modal('YellowSpaceshipLinux2')
         modal.find_element_by_name('alias').clear()
         self.save(modal)
         with session.begin():
@@ -158,10 +158,10 @@ class OSVersionsTest(WebDriverTestCase):
             self.assertIsNone(osmajor.alias)
 
     def test_edit_osversion_arches(self):
-        osmajor = data_setup.unique_name(u'ArchesLinux%s')
+        osmajor = data_setup.unique_name('ArchesLinux%s')
         with session.begin():
-            osversion = data_setup.create_distro(osmajor=osmajor, osminor=u'3').osversion
-            osversion.arches = [Arch.by_name(u'ia64')]
+            osversion = data_setup.create_distro(osmajor=osmajor, osminor='3').osversion
+            osversion.arches = [Arch.by_name('ia64')]
             id = osversion.id
         b = self.browser
         login(b)
@@ -183,7 +183,7 @@ class OSVersionsTest(WebDriverTestCase):
 
     def test_anonymous_can_only_view(self):
         with session.begin():
-            data_setup.create_distro(osmajor=u'ReadOnlyLinux1')
-        self.open_page(u'ReadOnlyLinux1')
+            data_setup.create_distro(osmajor='ReadOnlyLinux1')
+        self.open_page('ReadOnlyLinux1')
         self.browser.find_element_by_xpath(
             '//div[@id="grid"]/table/tbody[tr/td[1]/text()="ReadOnlyLinux1" and not(.//a)]')

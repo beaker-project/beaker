@@ -19,19 +19,19 @@ class GroupModifyTest(ClientTestCase):
 
     def setUp(self):
         with session.begin():
-            self.user = data_setup.create_user(password=u'asdf')
+            self.user = data_setup.create_user(password='asdf')
             self.group = data_setup.create_group(owner=self.user)
             self.client_config = create_client_config(username=self.user.user_name,
-                                                      password=u'asdf')
+                                                      password='asdf')
 
-            rand_user = data_setup.create_user(password=u'asdf')
+            rand_user = data_setup.create_user(password='asdf')
             self.group.add_member(rand_user)
             self.rand_client_config = create_client_config(username=rand_user.user_name,
-                                                           password=u'asdf')
+                                                           password='asdf')
 
-            admin = data_setup.create_admin(password=u'password')
+            admin = data_setup.create_admin(password='password')
             self.admin_client_config = create_client_config(username=admin.user_name,
-                                                            password=u'password')
+                                                            password='password')
 
             self.fake_ldap_group = data_setup.create_group(
                     membership_type=GroupMembershipType.ldap)
@@ -115,12 +115,12 @@ class GroupModifyTest(ClientTestCase):
             session.refresh(self.group)
             group = Group.by_name(self.group.group_name)
             self.assertEqual(group.display_name, display_name)
-            self.assertEqual(group.activity[-1].action, u'Changed')
-            self.assertEqual(group.activity[-1].field_name, u'Display Name')
+            self.assertEqual(group.activity[-1].action, 'Changed')
+            self.assertEqual(group.activity[-1].field_name, 'Display Name')
             self.assertEqual(group.activity[-1].user.user_id,
                               self.user.user_id)
             self.assertEqual(group.activity[-1].new_value, display_name)
-            self.assertEqual(group.activity[-1].service, u'HTTP')
+            self.assertEqual(group.activity[-1].service, 'HTTP')
 
         try:
             out = run_client(['bkr', 'group-modify',
@@ -134,7 +134,7 @@ class GroupModifyTest(ClientTestCase):
                     e.stderr_output)
 
     def test_group_modify_group_name(self):
-        group_name = u'mynewgroup'
+        group_name = 'mynewgroup'
         out = run_client(['bkr', 'group-modify',
                           '--group-name', group_name,
                           self.group.group_name],
@@ -144,12 +144,12 @@ class GroupModifyTest(ClientTestCase):
             session.refresh(self.group)
             group = Group.by_name(group_name)
             self.assertEqual(group.group_name, group_name)
-            self.assertEqual(group.activity[-1].action, u'Changed')
-            self.assertEqual(group.activity[-1].field_name, u'Name')
+            self.assertEqual(group.activity[-1].action, 'Changed')
+            self.assertEqual(group.activity[-1].field_name, 'Name')
             self.assertEqual(group.activity[-1].user.user_id,
                               self.user.user_id)
             self.assertEqual(group.activity[-1].new_value, group_name)
-            self.assertEqual(group.activity[-1].service, u'HTTP')
+            self.assertEqual(group.activity[-1].service, 'HTTP')
 
         try:
             out = run_client(['bkr', 'group-modify',
@@ -171,11 +171,11 @@ class GroupModifyTest(ClientTestCase):
         with session.begin():
             group = self.group
             self.assertEqual(group.root_password, hashed_password)
-            self.assertEqual(group.activity[-1].action, u'Changed')
-            self.assertEqual(group.activity[-1].field_name, u'Root Password')
+            self.assertEqual(group.activity[-1].action, 'Changed')
+            self.assertEqual(group.activity[-1].field_name, 'Root Password')
             self.assertEqual(group.activity[-1].user.user_id,
                               self.user.user_id)
-            self.assertEqual(group.activity[-1].service, u'HTTP')
+            self.assertEqual(group.activity[-1].service, 'HTTP')
 
         # Test successful cleartext password change
         good_password = data_setup.unique_name('Borrow or %srob?')
@@ -185,11 +185,11 @@ class GroupModifyTest(ClientTestCase):
         with session.begin():
             group = self.group
             self.assertEqual(group.root_password, good_password)
-            self.assertEqual(group.activity[-1].action, u'Changed')
-            self.assertEqual(group.activity[-1].field_name, u'Root Password')
+            self.assertEqual(group.activity[-1].action, 'Changed')
+            self.assertEqual(group.activity[-1].field_name, 'Root Password')
             self.assertEqual(group.activity[-1].user.user_id,
                               self.user.user_id)
-            self.assertEqual(group.activity[-1].service, u'HTTP')
+            self.assertEqual(group.activity[-1].service, 'HTTP')
 
         # Test unsuccessful cleartext password change
         short_password = 'fa1l'
@@ -208,8 +208,8 @@ class GroupModifyTest(ClientTestCase):
                 self.assertEqual(group.root_password, good_password)
 
     def test_group_modify_group_and_display_names(self):
-        display_name = u'Shiny New Display Name'
-        group_name = u'shinynewgroup'
+        display_name = 'Shiny New Display Name'
+        group_name = 'shinynewgroup'
         out = run_client(['bkr', 'group-modify',
                           '--display-name', display_name,
                           '--group-name', group_name,
@@ -239,7 +239,7 @@ class GroupModifyTest(ClientTestCase):
 
     def test_admin_cannot_rename_protected_group(self):
         # See https://bugzilla.redhat.com/show_bug.cgi?id=961206
-        protected_group_name = u'admin'
+        protected_group_name = 'admin'
         with session.begin():
             group = Group.by_name(protected_group_name)
             expected_display_name = group.display_name
@@ -327,12 +327,12 @@ class GroupModifyTest(ClientTestCase):
         with session.begin():
             session.refresh(self.group)
             group = Group.by_name(self.group.group_name)
-            self.assertEqual(group.activity[-1].action, u'Added')
-            self.assertEqual(group.activity[-1].field_name, u'User')
+            self.assertEqual(group.activity[-1].action, 'Added')
+            self.assertEqual(group.activity[-1].field_name, 'User')
             self.assertEqual(group.activity[-1].user.user_id,
                               self.user.user_id)
             self.assertEqual(group.activity[-1].new_value, user.user_name)
-            self.assertEqual(group.activity[-1].service, u'HTTP')
+            self.assertEqual(group.activity[-1].service, 'HTTP')
 
         try:
             out = run_client(['bkr', 'group-modify',
@@ -384,13 +384,13 @@ class GroupModifyTest(ClientTestCase):
         with session.begin():
             session.refresh(self.group)
             group = Group.by_name(self.group.group_name)
-            self.assertEqual(group.activity[-1].action, u'Removed')
-            self.assertEqual(group.activity[-1].field_name, u'User')
+            self.assertEqual(group.activity[-1].action, 'Removed')
+            self.assertEqual(group.activity[-1].field_name, 'User')
             self.assertEqual(group.activity[-1].user.user_id,
                               self.user.user_id)
             self.assertEqual(group.activity[-1].old_value, user.user_name)
             self.assertEqual(group.activity[-1].new_value, None)
-            self.assertEqual(group.activity[-1].service, u'HTTP')
+            self.assertEqual(group.activity[-1].service, 'HTTP')
 
         try:
             out = run_client(['bkr', 'group-modify',
@@ -431,7 +431,7 @@ class GroupModifyTest(ClientTestCase):
 
         # try to remove self from admin group
         # first remove all other users except 'admin'
-        group = Group.by_name(u'admin')
+        group = Group.by_name('admin')
         group_users = group.users
         # remove  all other users from 'admin'
         for usr in group_users:
@@ -545,14 +545,14 @@ class GroupModifyTest(ClientTestCase):
             group = Group.by_name(self.group.group_name)
             self.assertTrue(user1.user_id in [u.user_id for u in group.owners()])
             self.assertTrue(user2.user_id in [u.user_id for u in group.owners()])
-            self.assertEqual(Activity.query.filter_by(service=u'HTTP',
-                                                       field_name=u'Owner', action=u'Added',
+            self.assertEqual(Activity.query.filter_by(service='HTTP',
+                                                       field_name='Owner', action='Added',
                                                        new_value=user2.user_name).count(), 1)
             group = Group.by_name(group.group_name)
-            self.assertEqual(group.activity[-1].action, u'Added')
-            self.assertEqual(group.activity[-1].field_name, u'Owner')
+            self.assertEqual(group.activity[-1].action, 'Added')
+            self.assertEqual(group.activity[-1].field_name, 'Owner')
             self.assertEqual(group.activity[-1].new_value, user2.user_name)
-            self.assertEqual(group.activity[-1].service, u'HTTP')
+            self.assertEqual(group.activity[-1].service, 'HTTP')
 
         # If the user is not a group member, add the user into the members list
         # first and then grant the group ownership.
@@ -598,10 +598,10 @@ class GroupModifyTest(ClientTestCase):
             self.assertTrue(group.has_owner(user1))
             self.assertTrue(group.has_owner(user2))
             self.assertTrue(group.has_owner(user3))
-            self.assertEqual(group.activity[-1].action, u'Added')
-            self.assertEqual(group.activity[-1].field_name, u'Owner')
+            self.assertEqual(group.activity[-1].action, 'Added')
+            self.assertEqual(group.activity[-1].field_name, 'Owner')
             self.assertEqual(group.activity[-1].new_value, user3.user_name)
-            self.assertEqual(group.activity[-1].service, u'HTTP')
+            self.assertEqual(group.activity[-1].service, 'HTTP')
 
     def test_group_modify_revoke_owner(self):
         with session.begin():
@@ -628,13 +628,13 @@ class GroupModifyTest(ClientTestCase):
             group = Group.by_name(self.group.group_name)
             self.assertTrue(user1.user_id not in [u.user_id for u in group.owners()])
             self.assertTrue(user2.user_id not in [u.user_id for u in group.owners()])
-            self.assertEqual(Activity.query.filter_by(service=u'HTTP',
-                                                       field_name=u'Owner', action=u'Removed',
+            self.assertEqual(Activity.query.filter_by(service='HTTP',
+                                                       field_name='Owner', action='Removed',
                                                        old_value=user2.user_name).count(), 1)
-            self.assertEqual(group.activity[-1].action, u'Removed')
-            self.assertEqual(group.activity[-1].field_name, u'Owner')
+            self.assertEqual(group.activity[-1].action, 'Removed')
+            self.assertEqual(group.activity[-1].field_name, 'Owner')
             self.assertEqual(group.activity[-1].old_value, user2.user_name)
-            self.assertEqual(group.activity[-1].service, u'HTTP')
+            self.assertEqual(group.activity[-1].service, 'HTTP')
 
         try:
             out = run_client(['bkr', 'group-modify',
@@ -654,7 +654,7 @@ class GroupModifyTest(ClientTestCase):
             self.assertTrue('Cannot edit ownership of group' in e.stderr_output, e.stderr_output)
 
     def test_escapes_uri_characters_in_group_name(self):
-        bad_group_name = u'!@#$%^&*()_+{}|:><?'
+        bad_group_name = '!@#$%^&*()_+{}|:><?'
         with session.begin():
             group = data_setup.create_group(group_name=bad_group_name)
         run_client(['bkr', 'group-modify', bad_group_name, '--display-name', 'a'])

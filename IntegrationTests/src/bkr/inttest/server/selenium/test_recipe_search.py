@@ -70,9 +70,9 @@ class SearchRecipes(WebDriverTestCase):
 
     def test_shows_message_for_invalid_recipe_once(self):
         with session.begin():
-            user = data_setup.create_user(password=u'password')
+            user = data_setup.create_user(password='password')
         b = self.browser
-        login(b, user=user.user_name, password=u'password')
+        login(b, user=user.user_name, password='password')
         b.get(get_server_base() + 'recipes/0')
         b.find_element_by_xpath('//div[contains(@class, "flash") and '
                                 'contains(., "Invalid recipe id 0")]')
@@ -97,7 +97,7 @@ class RecipeGridTest(WebDriverTestCase):
         with session.begin():
             system = data_setup.create_system(
                 lab_controller=data_setup.create_labcontroller())
-            recipe = data_setup.create_recipe(whiteboard=u'some <b>whiteboard</b>')
+            recipe = data_setup.create_recipe(whiteboard='some <b>whiteboard</b>')
             job = data_setup.create_job_for_recipes([recipe])
             data_setup.mark_recipe_complete(recipe, system=system)
             job._mark_clean()
@@ -133,7 +133,7 @@ class RecipeGridTest(WebDriverTestCase):
             recipe = data_setup.create_job().recipesets[0].recipes[0]
             recipe.recipeset.job._mark_dirty()
         self.go_to_recipe(recipe)
-        self.assertEqual(self.cell(recipe, 7).text, u'Updating\u2026')
+        self.assertEqual(self.cell(recipe, 7).text, 'Updating\u2026')
 
     def test_openstack_instance(self):
         with session.begin():
@@ -146,11 +146,11 @@ class RecipeGridTest(WebDriverTestCase):
 
     def test_shows_50_recipes_per_page(self):
         with session.begin():
-            user = data_setup.create_user(password=u'password')
+            user = data_setup.create_user(password='password')
             data_setup.create_job_for_recipes(
                 [data_setup.create_recipe() for _ in range(51)], owner=user)
         b = self.browser
-        login(b, user=user.user_name, password=u'password')
+        login(b, user=user.user_name, password='password')
         b.get(get_server_base() + 'recipes/mine')
         rows = '//div[@id="grid"]/table/tbody[count(tr)=%d]'
         b.find_element_by_xpath(rows % 50)

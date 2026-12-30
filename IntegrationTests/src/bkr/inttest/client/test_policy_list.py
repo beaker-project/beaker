@@ -93,13 +93,13 @@ class PolicyListTest(ClientTestCase):
 
     def test_private_system(self):
         with session.begin():
-            owner = data_setup.create_user(password=u'owner')
+            owner = data_setup.create_user(password='owner')
             system = data_setup.create_system(private=True, owner=owner)
-            other_user = data_setup.create_user(password=u'other')
+            other_user = data_setup.create_user(password='other')
         owner_client_config = create_client_config(
-                username=owner.user_name, password=u'owner')
+                username=owner.user_name, password='owner')
         other_client_config = create_client_config(
-                username=other_user.user_name, password=u'other')
+                username=other_user.user_name, password='other')
         # owner should be able to see their own system
         out = run_client(['bkr', 'policy-list', system.fqdn],
                 config=owner_client_config)

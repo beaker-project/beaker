@@ -61,7 +61,7 @@ class _LuceneTermQuery(object):
         self.text = text
 
     def apply(self, column):
-        if self.text == u'*':
+        if self.text == '*':
             return column != None
         try:
             value = _lucene_coerce_for_column(column, self.text)
@@ -84,7 +84,7 @@ class _LuceneRangeQuery(object):
         self.end_inclusive = end_inclusive
 
     def apply(self, column):
-        if self.start == u'*':
+        if self.start == '*':
             start_clause = true()
         else:
             try:
@@ -96,7 +96,7 @@ class _LuceneRangeQuery(object):
                     start_clause = column >= start_value
                 else:
                     start_clause = column > start_value
-        if self.end == u'*':
+        if self.end == '*':
             end_clause = true()
         else:
             try:

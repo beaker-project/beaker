@@ -62,7 +62,7 @@ def get_activity():
         return jsonify(json_result)
     return render_template(
         'backgrid.html',
-        title=u'Activity',
+        title='Activity',
         grid_collection_type='Activity',
         grid_collection_data=json_result,
         grid_collection_url=request.path,
@@ -100,7 +100,7 @@ def get_distro_activity():
         return jsonify(json_result)
     return render_template(
         'backgrid.html',
-        title=u'Distro Activity',
+        title='Distro Activity',
         grid_collection_type='Activity',
         grid_collection_data=json_result,
         grid_collection_url=request.path,
@@ -147,7 +147,7 @@ def get_distro_tree_activity():
         return jsonify(json_result)
     return render_template(
         'backgrid.html',
-        title=u'Distro Tree Activity',
+        title='Distro Tree Activity',
         grid_collection_type='Activity',
         grid_collection_data=json_result,
         grid_collection_url=request.path,
@@ -184,7 +184,7 @@ def get_group_activity():
         return jsonify(json_result)
     return render_template(
         'backgrid.html',
-        title=u'Group Activity',
+        title='Group Activity',
         grid_collection_type='Activity',
         grid_collection_data=json_result,
         grid_collection_url=request.path,
@@ -221,7 +221,7 @@ def get_lab_controller_activity():
         return jsonify(json_result)
     return render_template(
         'backgrid.html',
-        title=u'Lab Controller Activity',
+        title='Lab Controller Activity',
         grid_collection_type='Activity',
         grid_collection_data=json_result,
         grid_collection_url=request.path,
@@ -259,7 +259,7 @@ def get_systems_activity(): # distinct from get_system_activity
         return jsonify(json_result)
     return render_template(
         'backgrid.html',
-        title=u'System Activity',
+        title='System Activity',
         grid_collection_type='Activity',
         grid_collection_data=json_result,
         grid_collection_url=request.path,
@@ -304,7 +304,7 @@ def get_system_pools_activity():
         return jsonify(json_result)
     return render_template(
         'backgrid.html',
-        title=u'System Pool Activity',
+        title='System Pool Activity',
         grid_collection_type='Activity',
         grid_collection_data=json_result,
         grid_collection_url=request.path,

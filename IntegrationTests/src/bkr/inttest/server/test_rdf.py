@@ -33,7 +33,7 @@ class SystemRDFTest(DatabaseTestCase):
         self.assertTrue((None, INV.controlledBy, None) not in graph)
 
     def test_cpu_speed_is_decimal(self):
-        system = data_setup.create_system(fqdn=u'cpu-speed-decimal.test-rdf.invalid')
+        system = data_setup.create_system(fqdn='cpu-speed-decimal.test-rdf.invalid')
         system.cpu = Cpu(speed=2666.67)
         session.flush()
         graph = self.describe(system)

@@ -28,21 +28,21 @@ class TaskAddTest(ClientTestCase):
                                                  'task-rpms/tmp-test-add-new-task-successfully.noarch.rpm')
         new_rpm = path.join(config.get('basepath.rpms'), 'tmp-test-add-new-task-successfully.noarch.rpm')
         out = run_client(['bkr', 'task-add', test_rpm])
-        self.assertIn(u'Success', out)
+        self.assertIn('Success', out)
         self.assertTrue(path.exists(new_rpm))
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1422410
     def test_adding_task_with_releases_list(self):
         with session.begin():
-            OSMajor.lazy_create(osmajor=u'RedHatEnterpriseLinux5')
-            OSMajor.lazy_create(osmajor=u'RedHatEnterpriseLinux6')
+            OSMajor.lazy_create(osmajor='RedHatEnterpriseLinux5')
+            OSMajor.lazy_create(osmajor='RedHatEnterpriseLinux6')
         rpm_path = pkg_resources.resource_filename('bkr.inttest.server',
                 'task-rpms/tmp-distribution-beaker-dummy_for_bz1422410-1.0-1.noarch.rpm')
         out = run_client(['bkr', 'task-add', rpm_path])
-        self.assertIn(u'Success', out)
+        self.assertIn('Success', out)
         with session.begin():
-            task = Task.by_name(u'/distribution/beaker/dummy_for_bz1422410')
-            self.assertItemsEqual([OSMajor.by_name(u'RedHatEnterpriseLinux5')],
+            task = Task.by_name('/distribution/beaker/dummy_for_bz1422410')
+            self.assertItemsEqual([OSMajor.by_name('RedHatEnterpriseLinux5')],
                     task.exclusive_osmajors)
 
     def test_cannot_add_duplicate_tasks(self):

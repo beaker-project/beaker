@@ -17,8 +17,8 @@ from bkr.server.model import Group, GroupMembershipType, User
 class GroupCreateTest(ClientTestCase):
 
     def test_group_create(self):
-        group_name = data_setup.unique_name(u'group%s')
-        display_name = u'My Group'
+        group_name = data_setup.unique_name('group%s')
+        display_name = 'My Group'
         out = run_client(['bkr', 'group-create',
                           '--display-name', display_name,
                           group_name])
@@ -26,18 +26,18 @@ class GroupCreateTest(ClientTestCase):
         with session.begin():
             group = Group.by_name(group_name)
             self.assertEqual(group.display_name, display_name)
-            self.assertEqual(group.activity[-1].action, u'Added')
-            self.assertEqual(group.activity[-1].field_name, u'Owner')
+            self.assertEqual(group.activity[-1].action, 'Added')
+            self.assertEqual(group.activity[-1].field_name, 'Owner')
             self.assertEqual(group.activity[-1].new_value, data_setup.ADMIN_USER)
-            self.assertEqual(group.activity[-1].service, u'HTTP')
-            self.assertEqual(group.activity[-2].action, u'Added')
-            self.assertEqual(group.activity[-2].field_name, u'User')
+            self.assertEqual(group.activity[-1].service, 'HTTP')
+            self.assertEqual(group.activity[-2].action, 'Added')
+            self.assertEqual(group.activity[-2].field_name, 'User')
             self.assertEqual(group.activity[-2].new_value, data_setup.ADMIN_USER)
-            self.assertEqual(group.activity[-2].service, u'HTTP')
-            self.assertEqual(group.activity[-3].action, u'Created')
-            self.assertEqual(group.activity[-3].service, u'HTTP')
+            self.assertEqual(group.activity[-2].service, 'HTTP')
+            self.assertEqual(group.activity[-3].action, 'Created')
+            self.assertEqual(group.activity[-3].service, 'HTTP')
 
-        group_name = data_setup.unique_name(u'group%s')
+        group_name = data_setup.unique_name('group%s')
         out = run_client(['bkr', 'group-create',
                           group_name])
         self.assertTrue('Group created' in out, out)
@@ -47,7 +47,7 @@ class GroupCreateTest(ClientTestCase):
             self.assertEqual(group.group_name, group_name)
             self.assertEqual(group.display_name, group_name)
 
-        group_name = data_setup.unique_name(u'group%s')
+        group_name = data_setup.unique_name('group%s')
 
         try:
             _ = run_client(['bkr', 'group-create',
@@ -79,15 +79,15 @@ class GroupCreateTest(ClientTestCase):
         if not config.get("identity.ldap.enabled", False):
             raise SkipTest('Server is not configured for LDAP')
 
-        group_name = u'wyfp'
-        display_name = u'My LDAP Group'
+        group_name = 'wyfp'
+        display_name = 'My LDAP Group'
         _ = run_client(['bkr', 'group-create', '--ldap',
                         '--display-name', display_name,
                         group_name])
 
         group = Group.by_name(group_name)
         self.assertEqual(group.membership_type, GroupMembershipType.ldap)
-        self.assertEqual(group.users, [User.by_user_name(u'asaha')])
+        self.assertEqual(group.users, [User.by_user_name('asaha')])
 
         with session.begin():
             rand_user = data_setup.create_user(password='asdf')
@@ -95,8 +95,8 @@ class GroupCreateTest(ClientTestCase):
         rand_client_config = create_client_config(username=rand_user.user_name,
                                                   password='asdf')
 
-        group_name = u'alp'
-        display_name = u'ALP'
+        group_name = 'alp'
+        display_name = 'ALP'
         try:
             _ = run_client(['bkr', 'group-create', '--ldap',
                             '--display-name', display_name,
@@ -112,7 +112,7 @@ class GroupCreateTest(ClientTestCase):
         if config.get("identity.ldap.enabled", False):
             raise SkipTest('Server is configured for LDAP')
         try:
-            group_name = data_setup.unique_name(u'group%s')
+            group_name = data_setup.unique_name('group%s')
             run_client(['bkr', 'group-create', '--ldap',
                         '--display-name', 'Test Display Name',
                         group_name])
@@ -121,7 +121,7 @@ class GroupCreateTest(ClientTestCase):
             self.assertIn('LDAP is not enabled', e.stderr_output)
 
     def test_group_passwords(self):
-        group_name = data_setup.unique_name(u'group%s')
+        group_name = data_setup.unique_name('group%s')
 
         try:
             _ = run_client(['bkr', 'group-create',
@@ -149,8 +149,8 @@ class GroupCreateTest(ClientTestCase):
         self.assertTrue('Group created' in out)
 
     def test_group_duplicate(self):
-        group_name = data_setup.unique_name(u'group%s')
-        display_name = u'My Group'
+        group_name = data_setup.unique_name('group%s')
+        display_name = 'My Group'
         out = run_client(['bkr', 'group-create',
                           '--display-name', display_name,
                           group_name])
@@ -166,7 +166,7 @@ class GroupCreateTest(ClientTestCase):
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=960359
     def test_group_description(self):
-        group_name = data_setup.unique_name(u'group%s')
+        group_name = data_setup.unique_name('group%s')
         description = 'This is a boring group'
         out = run_client(['bkr', 'group-create',
                           '--description', description,

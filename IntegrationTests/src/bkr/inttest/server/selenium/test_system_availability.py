@@ -24,7 +24,7 @@ class SystemAvailabilityTest(WebDriverTestCase):
         with session.begin():
             system = data_setup.create_system(status=SystemStatus.automated,
                     shared=True, lab_controller=self.lc)
-            user = data_setup.create_user(password=u'testing')
+            user = data_setup.create_user(password='testing')
         b = self.browser
         login(b, user=user.user_name, password='testing')
         self.check_system_is_available(system)
@@ -35,7 +35,7 @@ class SystemAvailabilityTest(WebDriverTestCase):
         with session.begin():
             system = data_setup.create_system(status=SystemStatus.automated,
                     shared=True, lab_controller=self.lc)
-            user = data_setup.create_user(password=u'testing')
+            user = data_setup.create_user(password='testing')
         b = self.browser
         login(b, user=user.user_name, password='testing')
         self.check_cannot_take(system)
@@ -50,7 +50,7 @@ class SystemAvailabilityTest(WebDriverTestCase):
         """
         b = self.browser
         b.get(get_server_base() + 'available')
-        search_systems_grid(b, u'fqdn:%s' % system.fqdn)
+        search_systems_grid(b, 'fqdn:%s' % system.fqdn)
         check_systems_grid(b, present=[system])
 
     def check_system_is_free(self, system):
@@ -61,7 +61,7 @@ class SystemAvailabilityTest(WebDriverTestCase):
         """
         b = self.browser
         b.get(get_server_base() + 'free')
-        search_systems_grid(b, u'fqdn:%s' % system.fqdn)
+        search_systems_grid(b, 'fqdn:%s' % system.fqdn)
         check_systems_grid(b, present=[system])
 
     def go_to_system_view(self, system):

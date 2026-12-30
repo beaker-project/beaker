@@ -240,7 +240,7 @@ class DistroActivity(Activity):
     distro_id = Column(Integer, ForeignKey('distro.id'), index=True, nullable=False)
     object_id = synonym('distro_id')
     object = relationship('Distro', back_populates='activity')
-    __mapper_args__ = {'polymorphic_identity': u'distro_activity'}
+    __mapper_args__ = {'polymorphic_identity': 'distro_activity'}
 
     def object_name(self):
         return "Distro: %s" % self.object.name
@@ -261,10 +261,10 @@ class DistroTreeActivity(Activity):
     distro_tree_id = Column(Integer, ForeignKey('distro_tree.id'), index=True, nullable=False)
     object_id = synonym('distro_tree_id')
     object = relationship('DistroTree', back_populates='activity')
-    __mapper_args__ = {'polymorphic_identity': u'distro_tree_activity'}
+    __mapper_args__ = {'polymorphic_identity': 'distro_tree_activity'}
 
     def object_name(self):
-        return u'DistroTree: %s' % self.object
+        return 'DistroTree: %s' % self.object
 
     def __json__(self):
         result = super(DistroTreeActivity, self).__json__()
@@ -634,7 +634,7 @@ class Distro(DeclarativeMappedObject, ActivityMixin):
             'name': self.name,
         }
 
-    def expire(self, service=u'XMLRPC'):
+    def expire(self, service='XMLRPC'):
         for tree in self.trees:
             tree.expire(service=service)
 
@@ -703,15 +703,15 @@ class DistroTree(DeclarativeMappedObject, ActivityMixin):
             'arch': self.arch,
         }
 
-    def expire(self, lab_controller=None, service=u'XMLRPC'):
+    def expire(self, lab_controller=None, service='XMLRPC'):
         """ Expire this tree """
         for lca in list(self.lab_controller_assocs):
             if not lab_controller or lca.lab_controller == lab_controller:
                 self.lab_controller_assocs.remove(lca)
                 self.activity.append(DistroTreeActivity(
                     user=identity.current.user, service=service,
-                    action=u'Removed', field_name=u'lab_controller_assocs',
-                    old_value=u'%s %s' % (lca.lab_controller, lca.url),
+                    action='Removed', field_name='lab_controller_assocs',
+                    old_value='%s %s' % (lca.lab_controller, lca.url),
                     new_value=None))
 
     def to_xml(self, clone=False):
@@ -742,9 +742,9 @@ class DistroTree(DeclarativeMappedObject, ActivityMixin):
 
     def __unicode__(self):
         if self.variant:
-            return u'%s %s %s' % (self.distro, self.variant, self.arch)
+            return '%s %s %s' % (self.distro, self.variant, self.arch)
         else:
-            return u'%s %s' % (self.distro, self.arch)
+            return '%s %s' % (self.distro, self.arch)
 
     def __str__(self):
         return str(self.__unicode__())
@@ -840,7 +840,7 @@ class DistroTreeImage(DeclarativeMappedObject):
     distro_tree = relationship(DistroTree, back_populates='images')
     image_type = Column(ImageType.db_type(), nullable=False, primary_key=True)
     kernel_type_id = Column(Integer, ForeignKey('kernel_type.id'),
-            default=select([KernelType.id], limit=1).where(KernelType.kernel_type == u'default').correlate(None),
+            default=select([KernelType.id], limit=1).where(KernelType.kernel_type == 'default').correlate(None),
             nullable=False, primary_key=True)
     kernel_type = relationship(KernelType)
     path = Column(UnicodeText, nullable=False)

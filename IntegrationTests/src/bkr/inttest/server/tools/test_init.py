@@ -28,12 +28,12 @@ class BeakerInitTest(DatabaseTestCase):
     # https://bugzilla.redhat.com/show_bug.cgi?id=745560
     def test_adds_existing_user_to_admin_group(self):
         with session.begin():
-            admin_group = Group.by_name(u'admin')
+            admin_group = Group.by_name('admin')
             existing_user = data_setup.create_user()
             self.assertNotIn(admin_group, existing_user.groups)
         run_command('init.py', 'beaker-init', ['--user', existing_user.user_name])
         with session.begin():
-            admin_group = Group.by_name(u'admin')
+            admin_group = Group.by_name('admin')
             existing_user = User.query.get(existing_user.user_id)
             self.assertIn(admin_group, existing_user.groups)
         # run the same thing again, should have no effect but should not break

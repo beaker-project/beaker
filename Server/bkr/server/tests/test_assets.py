@@ -31,6 +31,6 @@ class WrapTemplatesTest(unittest.TestCase):
 
     def test_template(self):
         self.assertEqual(
-            u'window.JST = window.JST || {};\n'
-            u'window.JST["dir/name"] = _.template("<p class=\\"x\\">\\u2026</p>\\n");\n',
-            wrap_templates([('dir/name', u'<p class="x">\u2026</p>\n')]))
+            'window.JST = window.JST || {};\n'
+            'window.JST["dir/name"] = _.template("<p class=\\"x\\">\\u2026</p>\\n");\n',
+            wrap_templates([('dir/name', '<p class="x">\u2026</p>\n')]))

@@ -17,7 +17,7 @@ class DistrosTagTest(ClientTestCase):
         run_client(['bkr', 'distros-tag', '--name', self.distro.name, 'LOL'])
         with session.begin():
             session.refresh(self.distro)
-            self.assertTrue(u'LOL' in self.distro.tags)
+            self.assertTrue('LOL' in self.distro.tags)
 
     def test_cannot_add_empty_tag(self):
         try:
@@ -42,4 +42,4 @@ class DistrosTagTest(ClientTestCase):
         with session.begin():
             session.expire_all()
             for distro in Distro.query:
-                self.assertIn(u'addAll', distro.tags)
+                self.assertIn('addAll', distro.tags)

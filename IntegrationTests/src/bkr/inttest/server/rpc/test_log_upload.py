@@ -15,7 +15,7 @@ class LogUploadXmlRpcTest(XmlRpcTestCase):
     def setUp(self):
         with session.begin():
             self.lc = data_setup.create_labcontroller()
-            self.lc.user.password = u'logmein'
+            self.lc.user.password = 'logmein'
             job = data_setup.create_job()
             self.recipe = job.recipesets[0].recipes[0]
             session.flush()
@@ -29,15 +29,15 @@ class LogUploadXmlRpcTest(XmlRpcTestCase):
         with session.begin():
             session.refresh(self.recipe)
             self.assertEqual(len(self.recipe.logs), 1, self.recipe.logs)
-            self.assertEqual(self.recipe.logs[0].path, u'/')
-            self.assertEqual(self.recipe.logs[0].filename, u'log.txt')
-            self.assertEqual(self.recipe.logs[0].server, u'http://myserver/log.txt')
+            self.assertEqual(self.recipe.logs[0].path, '/')
+            self.assertEqual(self.recipe.logs[0].filename, 'log.txt')
+            self.assertEqual(self.recipe.logs[0].server, 'http://myserver/log.txt')
         # Register it again with a different URL
         self.server.recipes.register_file('http://elsewhere/log.txt',
                 self.recipe.id, '/', 'log.txt', '')
         with session.begin():
             session.refresh(self.recipe)
             self.assertEqual(len(self.recipe.logs), 1, self.recipe.logs)
-            self.assertEqual(self.recipe.logs[0].path, u'/')
-            self.assertEqual(self.recipe.logs[0].filename, u'log.txt')
-            self.assertEqual(self.recipe.logs[0].server, u'http://elsewhere/log.txt')
+            self.assertEqual(self.recipe.logs[0].path, '/')
+            self.assertEqual(self.recipe.logs[0].filename, 'log.txt')
+            self.assertEqual(self.recipe.logs[0].server, 'http://elsewhere/log.txt')

@@ -55,8 +55,8 @@ class JobListTest(ClientTestCase):
     # https://bugzilla.redhat.com/show_bug.cgi?id=1277340
     def test_list_jobs_by_whiteboard_substring(self):
         with session.begin():
-            included_job = data_setup.create_completed_job(whiteboard=u'Prince of Penzance')
-            excluded_job = data_setup.create_completed_job(whiteboard=u'Princess of Persia')
+            included_job = data_setup.create_completed_job(whiteboard='Prince of Penzance')
+            excluded_job = data_setup.create_completed_job(whiteboard='Princess of Persia')
         out = run_client(['bkr', 'job-list', '--format=list', '--whiteboard=penzance'])
         listed_job_ids = out.splitlines()
         self.assertIn(included_job.t_id, listed_job_ids)
@@ -73,9 +73,9 @@ class JobListTest(ClientTestCase):
     def test_list_jobs_by_retention_tag(self):
         with session.begin():
             job_tagged_scratch = data_setup.create_completed_job(
-                    retention_tag=u'scratch')
+                    retention_tag='scratch')
             job_tagged_audit = data_setup.create_completed_job(
-                    retention_tag=u'audit', product=data_setup.create_product())
+                    retention_tag='audit', product=data_setup.create_product())
         out = run_client(['bkr', 'job-list', '--format=json', '--tag=audit'])
         joblist = json.loads(out)
         self.assertIn(job_tagged_audit.t_id, joblist)

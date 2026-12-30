@@ -74,7 +74,7 @@ class DeclEnum(metaclass=EnumMeta):
         try:
             return cls._symbols_by_value[value]
         except KeyError:
-            raise ValueError(u'Invalid value for %s: %r is not one of %s'
+            raise ValueError('Invalid value for %s: %r is not one of %s'
                     % (cls.__name__, value,
                        ', '.join(value for value in cls.values())))
 

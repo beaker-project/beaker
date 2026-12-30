@@ -21,8 +21,8 @@ from bkr.server.alembic.migration_utils import drop_fk
 
 
 def upgrade():
-    op.add_column('tg_group', sa.Column('membership_type', sa.Enum(u'normal',
-            u'ldap', u'inverted'), nullable=False))
+    op.add_column('tg_group', sa.Column('membership_type', sa.Enum('normal',
+            'ldap', 'inverted'), nullable=False))
     op.create_index('ix_tg_group_membership_type', 'tg_group', ['membership_type'])
     # Before dropping the ldap column, we need to migrate the existing LDAP
     # groups.
@@ -47,7 +47,7 @@ def upgrade():
 
 def downgrade():
     op.add_column('tg_group', sa.Column('ldap', sa.Boolean,
-            nullable=False, server_default=u'0'))
+            nullable=False, server_default='0'))
     op.create_index('ix_tg_group_ldap', 'tg_group', ['ldap'])
     op.execute("""
         UPDATE tg_group

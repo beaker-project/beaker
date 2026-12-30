@@ -37,7 +37,7 @@ class SystemReturnHTTPTest(DatabaseTestCase):
         with session.begin():
             system = data_setup.create_system(shared=True,
                     status=SystemStatus.manual)
-            user = data_setup.create_user(password=u'password')
+            user = data_setup.create_user(password='password')
         admin_session = requests.Session()
         requests_login(admin_session)
         response = post_json(get_server_base() +
@@ -56,7 +56,7 @@ class SystemReturnHTTPTest(DatabaseTestCase):
     # https://bugzilla.redhat.com/show_bug.cgi?id=1102442
     def test_system_reserved_on_recipe(self):
         with session.begin():
-            user = data_setup.create_user(password=u'password')
+            user = data_setup.create_user(password='password')
             lc = data_setup.create_labcontroller()
             system = data_setup.create_system(owner=user, lab_controller=lc)
             recipe = data_setup.create_recipe(reservesys=True)

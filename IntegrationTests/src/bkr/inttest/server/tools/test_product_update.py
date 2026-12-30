@@ -54,8 +54,8 @@ class ProductUpdateTest(DatabaseTestCase):
         run_command('product_update.py', 'product-update', ['-f', xml_file.name])
         with session.begin():
             # check that the products have been inserted into the db
-            Product.by_name(u'cpe:/a:redhat:ceph_storage:2')
-            Product.by_name(u'cpe:/o:redhat:enterprise_linux:4:update8')
+            Product.by_name('cpe:/a:redhat:ceph_storage:2')
+            Product.by_name('cpe:/o:redhat:enterprise_linux:4:update8')
 
     def test_ignores_duplicate_cpe_identifiers(self):
         xml_file = tempfile.NamedTemporaryFile()
@@ -72,7 +72,7 @@ class ProductUpdateTest(DatabaseTestCase):
         xml_file.flush()
         run_command('product_update.py', 'product-update', ['-f', xml_file.name])
         with session.begin():
-            Product.by_name(u'cpe:/a:redhat:ceph_storage:69')
+            Product.by_name('cpe:/a:redhat:ceph_storage:69')
 
     def test_ignores_empty_cpe_identifiers(self):
         xml_file = tempfile.NamedTemporaryFile()
@@ -86,8 +86,8 @@ class ProductUpdateTest(DatabaseTestCase):
         xml_file.flush()
         run_command('product_update.py', 'product-update', ['-f', xml_file.name])
         with session.begin():
-            self.assertEqual(Product.query.filter(Product.name == u'').count(), 0)
-            self.assertEqual(Product.query.filter(Product.name == u'None').count(), 0)
+            self.assertEqual(Product.query.filter(Product.name == '').count(), 0)
+            self.assertEqual(Product.query.filter(Product.name == 'None').count(), 0)
 
     def test_loads_cpe_identifiers_from_xml_url(self):
         with open(os.path.join(self.product_docroot, 'product.xml'), 'wb') as xml_file:
@@ -104,8 +104,8 @@ class ProductUpdateTest(DatabaseTestCase):
         run_command('product_update.py', 'product-update',
                 ['--product-url', 'http://localhost:19998/product.xml'])
         with session.begin():
-            Product.by_name(u'cpe:/o:redhat:enterprise_linux:7.0')
-            Product.by_name(u'cpe:/o:redhat:enterprise_linux:7:2')
+            Product.by_name('cpe:/o:redhat:enterprise_linux:7.0')
+            Product.by_name('cpe:/o:redhat:enterprise_linux:7:2')
 
     def test_loads_cpe_identifiers_from_json_url(self):
         with open(os.path.join(self.product_docroot, 'product.json'), 'wb') as json_file:
@@ -120,5 +120,5 @@ class ProductUpdateTest(DatabaseTestCase):
         run_command('product_update.py', 'product-update',
                 ['--product-url', 'http://localhost:19998/product.json'])
         with session.begin():
-            Product.by_name(u'cpe:/a:redhat:jboss_data_virtualization:6.2.0')
-            Product.by_name(u'cpe:/a:redhat:jboss_operations_network:3.2.0')
+            Product.by_name('cpe:/a:redhat:jboss_data_virtualization:6.2.0')
+            Product.by_name('cpe:/a:redhat:jboss_operations_network:3.2.0')

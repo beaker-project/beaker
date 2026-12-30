@@ -18,10 +18,10 @@ from alembic import op
 from sqlalchemy import Column, Enum
 
 def upgrade():
-    when_enum_type = Enum(u'always', u'onwarn', u'onfail', u'onabort')
+    when_enum_type = Enum('always', 'onwarn', 'onfail', 'onabort')
     # Once with server_default to populate existing rows...
     op.add_column('recipe_reservation', Column('when', when_enum_type,
-            nullable=False, server_default=u'always'))
+            nullable=False, server_default='always'))
     # Then take the server_default back out, to match the model definition.
     op.alter_column('recipe_reservation', 'when',
             existing_type=when_enum_type, server_default=None)

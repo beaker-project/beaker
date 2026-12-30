@@ -57,7 +57,7 @@ def render_task_page(task):
 def new_task_page():
     return render_template(
         'task_upload.html',
-        title=u'New Task',
+        title='New Task',
     )
 
 
@@ -72,7 +72,7 @@ def _executed_tasks_search_form_terms():
             terms.append(search_term(field, 'is', found or request.args[name]))
     if request.args.get('is_failed'):
         terms.extend(search_term('result', 'is not', result)
-                     for result in (u'New', u'Pass', u'None', u'Skip'))
+                     for result in ('New', 'Pass', 'None', 'Skip'))
     return sorted(terms)
 
 
@@ -84,7 +84,7 @@ def render_executed_tasks_page():
         return redirect_to_search(terms, **filters)
     return render_template(
         'backgrid.html',
-        title=u'Executed Tasks',
+        title='Executed Tasks',
         grid_collection_type='ExecutedTasks',
         grid_collection_data=list_executed_tasks(),
         grid_collection_url=url('/tasks/executed', **filters),

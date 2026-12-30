@@ -55,7 +55,7 @@ def delete_powertype(id):
 
     session.delete(powertype)
 
-    activity = Activity(identity.current.user, u'HTTP', u'Deleted', u'PowerType', powertype.name)
+    activity = Activity(identity.current.user, 'HTTP', 'Deleted', 'PowerType', powertype.name)
     session.add(activity)
 
     return '', 204
@@ -76,7 +76,7 @@ def create_powertype():
         if PowerType.query.filter_by(**data).count():
             raise Conflict409('Power type %s already exists' % data['name'])
         powertype = PowerType(**data)
-        activity = Activity(identity.current.user, u'HTTP', u'Created', u'PowerType', powertype.name)
+        activity = Activity(identity.current.user, 'HTTP', 'Created', 'PowerType', powertype.name)
         session.add_all([powertype, activity])
 
     response = jsonify(powertype.__json__())

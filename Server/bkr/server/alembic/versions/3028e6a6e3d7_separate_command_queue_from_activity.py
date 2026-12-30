@@ -74,8 +74,8 @@ def downgrade():
             Column('id', Integer, ForeignKey('activity.id'), primary_key=True),
             Column('system_id', Integer, ForeignKey('system.id',
                 onupdate='CASCADE', ondelete='CASCADE'), nullable=False),
-            Column('status', Enum(u'Queued', u'Running', u'Completed',
-                u'Failed', u'Aborted'), nullable=False, index=True),
+            Column('status', Enum('Queued', 'Running', 'Completed',
+                'Failed', 'Aborted'), nullable=False, index=True),
             Column('task_id', String(255)),
             Column('delay_until', DateTime),
             Column('quiescent_period', Integer),
@@ -118,11 +118,11 @@ def downgrade():
             result = connection.execute(insert(activity_table).values(
                     user_id=row.user_id,
                     created=row.queue_time,
-                    type=u'command_activity',
-                    field_name=u'Command',
+                    type='command_activity',
+                    field_name='Command',
                     service=row.service,
                     action=row.action,
-                    old_value=u'',
+                    old_value='',
                     new_value=(row.error_message or '')[:60]))
             new_id = result.lastrowid
             connection.execute(insert(command_queue_downgraded).values(

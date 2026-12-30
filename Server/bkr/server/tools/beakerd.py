@@ -158,14 +158,14 @@ def process_new_recipe(recipe_id):
             pass
         else:
             log.info("recipe ID %s matches one system, bumping priority" % recipe.id)
-            recipe.recipeset.record_activity(user=None, service=u'Scheduler',
-                    action=u'Changed', field=u'Priority',
+            recipe.recipeset.record_activity(user=None, service='Scheduler',
+                    action='Changed', field='Priority',
                     old=str(old_prio), new=str(new_prio))
             recipe.recipeset.priority = new_prio
     recipe.virt_status = recipe.check_virtualisability()
     if not recipe.systems and not _virt_possible(recipe):
         log.info("recipe ID %s moved from New to Aborted" % recipe.id)
-        recipe.recipeset.abort(u'Recipe ID %s does not match any systems' % recipe.id)
+        recipe.recipeset.abort('Recipe ID %s does not match any systems' % recipe.id)
         return
     recipe.process()
     log.info("recipe ID %s moved from New to Processed" % recipe.id)
@@ -293,7 +293,7 @@ def queue_processed_recipeset(recipeset_id):
             log.debug('Not enough systems logic for %s left %s with no candidate systems',
                     recipeset.t_id, ', '.join(recipe.t_id for recipe in dead_recipes))
             log.info('%s moved from Processed to Aborted' % recipeset.t_id)
-            recipeset.abort(u'Recipe ID %s does not match any systems'
+            recipeset.abort('Recipe ID %s does not match any systems'
                     % ', '.join(str(recipe.id) for recipe in dead_recipes))
             return
 
@@ -377,11 +377,11 @@ def abort_dead_recipe(recipe_id):
     # There are two ways to have your recipe aborted;
     # no distros, or no automated systems available
     if recipe.distro_tree and len(recipe.distro_tree.lab_controller_assocs) == 0:
-        msg = u"R:%s does not have a valid distro tree, aborting." % recipe.id
+        msg = "R:%s does not have a valid distro tree, aborting." % recipe.id
         log.info(msg)
         recipe.recipeset.abort(msg)
     else:
-        msg = u"R:%s does not match any systems, aborting." % recipe.id
+        msg = "R:%s does not match any systems, aborting." % recipe.id
         log.info(msg)
         recipe.recipeset.abort(msg)
 
@@ -507,7 +507,7 @@ def provision_virt_recipe(recipe_id):
         # id guarantees consistency of our results
         flavor = min(possible_flavors, key=lambda flavor: (flavor.ram, flavor.disk, flavor.id))
         vm_name = '%srecipe-%s' % (
-                ConfigItem.by_name(u'guest_name_prefix').current_value(u'beaker-'),
+                ConfigItem.by_name('guest_name_prefix').current_value('beaker-'),
                 recipe.id)
         log.debug('Creating VM named %s as flavor %s', vm_name, flavor)
         vm = manager.create_vm(vm_name, flavor)
@@ -584,7 +584,7 @@ def provision_scheduled_recipeset(recipeset_id):
             session.rollback()
             log.exception("Failed to provision recipeid %s", recipe.id)
             session.begin()
-            recipe.recipeset.abort(u"Failed to provision recipeid %s, %s" % (recipe.id, e))
+            recipe.recipeset.abort("Failed to provision recipeid %s, %s" % (recipe.id, e))
             return
 
 # Online data migration

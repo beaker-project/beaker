@@ -153,9 +153,9 @@ class LabControllers(object):
             if cmd.delay_until:
                 d['delay'] = max(0, (cmd.delay_until - datetime.utcnow()).total_seconds())
             # Fill in details specific to the type of command
-            if cmd.action in (u'on', u'off', u'reboot', u'interrupt'):
+            if cmd.action in ('on', 'off', 'reboot', 'interrupt'):
                 if not cmd.system.power:
-                    cmd.abort(u'Power control unavailable for %s' % cmd.system)
+                    cmd.abort('Power control unavailable for %s' % cmd.system)
                     continue
                 d['power'] = {
                     'type': cmd.system.power.power_type.name,
@@ -164,7 +164,7 @@ class LabControllers(object):
                     'user': cmd.system.power.power_user,
                     'passwd': cmd.system.power.power_passwd,
                 }
-            elif cmd.action == u'configure_netboot':
+            elif cmd.action == 'configure_netboot':
                 installation = cmd.installation
                 distro_tree = cmd.installation.distro_tree
                 if distro_tree:
@@ -178,7 +178,7 @@ class LabControllers(object):
                 else:
                     distro_tree_url = installation.tree_url
                 if not distro_tree_url:
-                    cmd.abort(u'No usable URL found for distro tree %s in lab %s'
+                    cmd.abort('No usable URL found for distro tree %s in lab %s'
                             % (distro_tree.id, lab_controller.fqdn))
                     continue
 
@@ -262,7 +262,7 @@ class LabControllers(object):
         if cmd.status != CommandStatus.running:
             raise ValueError('Command %s not running' % command_id)
         cmd.change_status(CommandStatus.completed)
-        if cmd.action == u'on' and cmd.installation:
+        if cmd.action == 'on' and cmd.installation:
             cmd.installation.rebooted = datetime.utcnow()
             recipe = cmd.installation.recipe
             if recipe:
@@ -277,7 +277,7 @@ class LabControllers(object):
         # synchronously by the lab controller
         user = identity.current.user
         system = System.by_fqdn(fqdn, user)
-        cmd = Command(user=user, service=u"XMLRPC", action=action,
+        cmd = Command(user=user, service="XMLRPC", action=action,
                 status=CommandStatus.completed)
         cmd.start_time = cmd.finish_time = datetime.utcnow()
         system.command_queue.append(cmd)
@@ -318,7 +318,7 @@ class LabControllers(object):
         # Ignore failures for 'interrupt' commands because most power types
         # don't support it and will report a "failure" in that case.
         if system_broken and cmd.action != 'interrupt' and cmd.system.status == SystemStatus.automated:
-            cmd.system.mark_broken(reason=u'Power command failed: %s' % message)
+            cmd.system.mark_broken(reason='Power command failed: %s' % message)
         if cmd.installation:
             if cmd.installation.recipe:
                 cmd.installation.recipe.abort('Command %s failed' % cmd.id)

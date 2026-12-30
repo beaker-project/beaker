@@ -22,7 +22,7 @@ class DistroTrees(object):
     exposed = True
 
     @staticmethod
-    def add_distro_urls(distro_tree, lab_controller, urls, service=u'XMLRPC'):
+    def add_distro_urls(distro_tree, lab_controller, urls, service='XMLRPC'):
         """
         Adds supplied URLs to specific distro tree under specific lab controller.
         Old URL will be replaced if new URL uses the same scheme
@@ -42,17 +42,17 @@ class DistroTrees(object):
                 if new_url is not None and lca.url != new_url:
                     distro_tree.activity.append(DistroTreeActivity(
                         user=identity.current.user, service=service,
-                        action=u'Changed', field_name=u'lab_controller_assocs',
-                        old_value=u'%s %s' % (lca.lab_controller, lca.url),
-                        new_value=u'%s %s' % (lca.lab_controller, new_url)))
+                        action='Changed', field_name='lab_controller_assocs',
+                        old_value='%s %s' % (lca.lab_controller, lca.url),
+                        new_value='%s %s' % (lca.lab_controller, new_url)))
                     lca.url = new_url
         for url in new_urls_by_scheme.values():
             distro_tree.lab_controller_assocs.append(LabControllerDistroTree(
                 lab_controller=lab_controller, url=url))
             distro_tree.activity.append(DistroTreeActivity(
                 user=identity.current.user, service=service,
-                action=u'Added', field_name=u'lab_controller_assocs',
-                old_value=None, new_value=u'%s %s' % (lab_controller, url)))
+                action='Added', field_name='lab_controller_assocs',
+                old_value=None, new_value='%s %s' % (lab_controller, url)))
 
     # XMLRPC method for listing distro trees
     @expose
@@ -154,8 +154,8 @@ class DistroTrees(object):
                  'arch': str(dt.arch),
                  'variant': dt.variant,
                  'images' : [(str(image.image_type), image.path) for image in dt.images],
-                 'kernel_options': dt.kernel_options or u'',
-                 'kernel_options_post': dt.kernel_options_post or u'',
-                 'ks_meta': dt.ks_meta or u'',
+                 'kernel_options': dt.kernel_options or '',
+                 'kernel_options_post': dt.kernel_options_post or '',
+                 'ks_meta': dt.ks_meta or '',
                  'available': [(lca.lab_controller.fqdn, lca.url) for lca in dt.lab_controller_assocs],
                 } for dt in query]

@@ -19,8 +19,8 @@ class DistroViewTest(WebDriverTestCase):
     @with_transaction
     def setUp(self):
         self.distro = data_setup.create_distro()
-        self.distro.tags.append(u'SAD')
-        self.user = data_setup.create_user(password=u'distro')
+        self.distro.tags.append('SAD')
+        self.user = data_setup.create_user(password='distro')
         self.browser = self.get_browser()
 
     def add_tag(self, tag):
@@ -36,11 +36,11 @@ class DistroViewTest(WebDriverTestCase):
         b.find_element_by_xpath('//div[@class="tags"]//td[text()="HAPPY"]')
         with session.begin():
             session.refresh(self.distro)
-            self.assertIn(u'HAPPY', self.distro.tags)
+            self.assertIn('HAPPY', self.distro.tags)
 
     def test_tag_field_completes_existing_tags(self):
         with session.begin():
-            tag = data_setup.unique_name(u'COMPLETE%s')
+            tag = data_setup.unique_name('COMPLETE%s')
             data_setup.create_distro(tags=[tag])
         b = self.browser
         login(b, data_setup.ADMIN_USER, data_setup.ADMIN_PASSWORD)
@@ -60,7 +60,7 @@ class DistroViewTest(WebDriverTestCase):
         b.find_element_by_xpath('//div[@class="tags"]//table[not(.//td[text()="SAD"])]')
         with session.begin():
             session.refresh(self.distro)
-            self.assertNotIn(u'SAD', self.distro.tags)
+            self.assertNotIn('SAD', self.distro.tags)
 
     def test_tag_controls_are_shown_only_with_permission(self):
         b = self.browser
@@ -70,7 +70,7 @@ class DistroViewTest(WebDriverTestCase):
                                 'not(.//button) and not(.//input)]')
         with session.begin():
             group = data_setup.create_group()
-            group.permissions.append(Permission.by_name(u'tag_distro'))
+            group.permissions.append(Permission.by_name('tag_distro'))
             group.add_member(self.user)
         go_to_distro_view(b, self.distro)
         self.add_tag('HAPPY')
@@ -99,7 +99,7 @@ class DistroViewTest(WebDriverTestCase):
         for recipe in recipes:
             b.find_element_by_xpath(
                 row % (recipe.tasks[0].t_id, recipe.tasks[0].name, recipe.resource.fqdn))
-        search_systems_grid(b, u'system:%s' % recipes[0].resource.fqdn)
+        search_systems_grid(b, 'system:%s' % recipes[0].resource.fqdn)
         b.find_element_by_xpath('//div[@id="executed-tasks"]//tbody[count(tr)=1]/tr[td[1]/a/'
                                 'text()="%s"]' % recipes[0].tasks[0].t_id)
 
@@ -107,9 +107,9 @@ class DistroViewTest(WebDriverTestCase):
     def test_provision_links_arent_shown_for_expired_trees(self):
         with session.begin():
             not_expired_tree = data_setup.create_distro_tree(
-                    distro=self.distro, variant=u'Client')
+                    distro=self.distro, variant='Client')
             expired_tree = data_setup.create_distro_tree(
-                    distro=self.distro, variant=u'Server')
+                    distro=self.distro, variant='Server')
             session.flush()
             expired_tree.lab_controller_assocs[:] = []
         b = self.browser

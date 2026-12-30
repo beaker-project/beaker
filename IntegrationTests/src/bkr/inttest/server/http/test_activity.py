@@ -15,10 +15,10 @@ class ActivityHTTPTest(DatabaseTestCase):
     Directly tests the HTTP interface for searching activity: /activity/*.
     """
 
-    def record_activity(self, obj, service=u'testdata', new=u'omgwtfbbq'):
+    def record_activity(self, obj, service='testdata', new='omgwtfbbq'):
         return obj.record_activity(service=service,
                 user=User.by_user_name(data_setup.ADMIN_USER),
-                action=u'Changed', field=u'Nonsense', old=u'asdf', new=new)
+                action='Changed', field='Nonsense', old='asdf', new=new)
 
     def check_search(self, path, query, present, absent):
         response = requests.get(get_server_base() + path,
@@ -34,15 +34,15 @@ class ActivityHTTPTest(DatabaseTestCase):
     def test_can_search_custom_service(self):
         with session.begin():
             distro_tree = data_setup.create_distro_tree()
-            act1 = self.record_activity(distro_tree, service=u'TESTSERVICE')
-            act2 = self.record_activity(distro_tree, service=u'TESTSERVICE2')
+            act1 = self.record_activity(distro_tree, service='TESTSERVICE')
+            act2 = self.record_activity(distro_tree, service='TESTSERVICE2')
         self.check_search('activity/distrotree', 'service:TESTSERVICE',
                 present=[act1], absent=[act2])
 
     def test_can_search_by_distro_tree_specifics(self):
         with session.begin():
-            act1 = self.record_activity(data_setup.create_distro_tree(arch=u'i386'))
-            act2 = self.record_activity(data_setup.create_distro_tree(arch=u'x86_64'))
+            act1 = self.record_activity(data_setup.create_distro_tree(arch='i386'))
+            act2 = self.record_activity(data_setup.create_distro_tree(arch='x86_64'))
         self.check_search('activity/distrotree', 'distro_tree.arch:i386',
                 present=[act1], absent=[act2])
 
@@ -102,7 +102,7 @@ class ActivityHTTPTest(DatabaseTestCase):
         with session.begin():
             recipe = data_setup.create_recipe()
             data_setup.create_job_for_recipes([recipe])
-            act1 = self.record_activity(recipe, new=u'newwhiteboard')
-            act2 = self.record_activity(recipe, new=u'otherwhiteboard')
+            act1 = self.record_activity(recipe, new='newwhiteboard')
+            act2 = self.record_activity(recipe, new='otherwhiteboard')
         self.check_search('activity/', 'field_name:Nonsense new_value:newwhiteboard',
                 present=[act1], absent=[act2])

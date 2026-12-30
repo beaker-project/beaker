@@ -30,8 +30,8 @@ class JobCloneTest(ClientTestCase):
 
     def test_can_print_xml(self):
         with session.begin():
-            distro_tree = data_setup.create_distro_tree(distro_name=u'DansAwesomeLinux6.5-20160418.0')
-            job = data_setup.create_completed_job(whiteboard=u'foo', distro_tree=distro_tree)
+            distro_tree = data_setup.create_distro_tree(distro_name='DansAwesomeLinux6.5-20160418.0')
+            job = data_setup.create_completed_job(whiteboard='foo', distro_tree=distro_tree)
         expected_xml = (
             '<?xml version=\'1.0\' encoding=\'utf8\'?>\n'
             '<job retention_tag="scratch">'
@@ -65,8 +65,8 @@ class JobCloneTest(ClientTestCase):
 
     def test_can_print_prettyxml(self):
         with session.begin():
-            distro_tree = data_setup.create_distro_tree(distro_name=u'DansAwesomeLinux6.5-20160418.1')
-            job = data_setup.create_completed_job(whiteboard=u'foo', distro_tree=distro_tree)
+            distro_tree = data_setup.create_distro_tree(distro_name='DansAwesomeLinux6.5-20160418.1')
+            job = data_setup.create_completed_job(whiteboard='foo', distro_tree=distro_tree)
         expected_xml = """
 <?xml version='1.0' encoding='utf8'?>
 <job retention_tag="scratch">
@@ -117,7 +117,7 @@ class JobCloneTest(ClientTestCase):
     def test_nonascii_chars_in_job_xml(self):
         with session.begin():
             job = data_setup.create_completed_job(
-                    whiteboard=u'Фёдор Михайлович Достоевский')
+                    whiteboard='Фёдор Михайлович Достоевский')
         out = run_client(['bkr', 'job-clone', job.t_id])
         self.assertIn('Submitted:', out)
         out = run_client(['bkr', 'job-clone', '--xml', job.t_id])
@@ -129,8 +129,8 @@ class JobCloneTest(ClientTestCase):
     def test_delegate_submission_fails(self):
         with session.begin():
             job = data_setup.create_completed_job()
-            user = data_setup.create_user(password=u'bar')
-            bot = data_setup.create_user(password=u'bot')
+            user = data_setup.create_user(password='bar')
+            bot = data_setup.create_user(password='bot')
         with self.assertRaises(ClientError) as cm:
             run_client(['bkr', 'job-clone',
                 '--username', bot.user_name,
@@ -145,10 +145,10 @@ class JobCloneTest(ClientTestCase):
     def test_can_delegate_submission(self):
         with session.begin():
             job = data_setup.create_completed_job()
-            user = data_setup.create_user(password=u'foo')
-            bot = data_setup.create_user(password=u'bot')
+            user = data_setup.create_user(password='foo')
+            bot = data_setup.create_user(password='bot')
             # Add bot as delegate submission of foo
-            user.add_submission_delegate(bot, service=u'testdata')
+            user.add_submission_delegate(bot, service='testdata')
         out = run_client(['bkr', 'job-clone',
             '--username', bot.user_name,
             '--password', 'bot',

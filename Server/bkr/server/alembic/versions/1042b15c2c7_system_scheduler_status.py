@@ -19,7 +19,7 @@ from sqlalchemy import Column, Enum
 
 def upgrade():
     # Create the column NULLable initially
-    op.add_column('system', Column('scheduler_status', Enum(u'Idle', u'Pending', u'Reserved')))
+    op.add_column('system', Column('scheduler_status', Enum('Idle', 'Pending', 'Reserved')))
     # Populate it with values:
     # Removed systems -> Idle
     # Reserved systems -> Reserved
@@ -43,7 +43,7 @@ def upgrade():
         """)
     # Make it non-NULLable
     op.alter_column('system', 'scheduler_status',
-            type_=Enum(u'Idle', u'Pending', u'Reserved'),
+            type_=Enum('Idle', 'Pending', 'Reserved'),
             nullable=False)
 
 def downgrade():

@@ -75,7 +75,7 @@ def get_groups():
         grid_add_view_options = {}
     return render_template(
         'backgrid.html',
-        title=u'Groups',
+        title='Groups',
         grid_collection_type='Groups',
         grid_collection_data=json_result,
         grid_collection_url=request.path,
@@ -144,8 +144,8 @@ def create_group():
         group.description = data.get('description')
         group.root_password = data.get('root_password')
         session.add(group)
-        group.record_activity(user=user, service=u'HTTP',
-                field=u'Group', action=u'Created')
+        group.record_activity(user=user, service='HTTP',
+                field='Group', action='Created')
         if data.get('membership_type'):
             group.membership_type = GroupMembershipType.from_string(
                 data['membership_type'])
@@ -230,20 +230,20 @@ def update_group(group_name):
             if new_name != group.group_name:
                 if Group.query.filter(Group.group_name == new_name).count():
                     raise Conflict409('Group %s already exists' % new_name)
-                group.set_name(user, u'HTTP', new_name)
+                group.set_name(user, 'HTTP', new_name)
                 renamed = True
         if 'display_name' in data:
             new_display_name = data['display_name']
             if new_display_name != group.display_name:
-                group.set_display_name(user, u'HTTP', new_display_name)
+                group.set_display_name(user, 'HTTP', new_display_name)
         if 'description' in data:
             new_description = data['description']
             if new_description != group.description:
-                group.set_description(user, u'HTTP', new_description)
+                group.set_description(user, 'HTTP', new_description)
         if 'root_password' in data:
             new_root_password = data['root_password']
             if new_root_password != group.root_password:
-                group.set_root_password(user, u'HTTP', new_root_password)
+                group.set_root_password(user, 'HTTP', new_root_password)
         # for backwards compatibility
         if data.pop('ldap', False):
             data['membership_type'] = 'ldap'
@@ -285,9 +285,9 @@ def delete_group(group_name):
     # and set owning_user to the user deleting this group
     pools = SystemPool.query.filter_by(owning_group=group)
     for pool in pools:
-        pool.change_owner(user=identity.current.user, service=u'HTTP')
+        pool.change_owner(user=identity.current.user, service='HTTP')
     session.delete(group)
-    activity = Activity(identity.current.user, u'HTTP', u'Removed', u'Group', group.display_name)
+    activity = Activity(identity.current.user, 'HTTP', 'Removed', 'Group', group.display_name)
     session.add(activity)
     return '', 204
 
@@ -490,8 +490,8 @@ def add_permission(group_name):
     permission = _get_permission_by_name(data['permission_name'])
     if permission not in group.permissions:
         group.permissions.append(permission)
-        group.record_activity(user=u, service=u'HTTP',
-                             action=u'Added', field=u'Permission', old=None,
+        group.record_activity(user=u, service='HTTP',
+                             action='Added', field='Permission', old=None,
                              new=str(permission))
     return '', 204
 
@@ -515,8 +515,8 @@ def remove_permission(group_name):
     permission = _get_permission_by_name(permission_name)
     if permission in group.permissions:
         group.permissions.remove(permission)
-        group.record_activity(user=u, service=u'HTTP',
-                             action=u'Removed', field=u'Permission',
+        group.record_activity(user=u, service='HTTP',
+                             action='Removed', field='Permission',
                              old=str(permission), new=None)
     else:
         raise Conflict409('Group %s does not have permission %s' % (group_name, permission_name))

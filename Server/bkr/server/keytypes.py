@@ -17,7 +17,7 @@ def key_types_page():
     can_edit = user is not None and user.is_admin()
     return render_template(
         'backgrid.html',
-        title=u'Key Types',
+        title='Key Types',
         grid_collection_type='KeyTypes',
         grid_collection_data=list_key_types(),
         grid_collection_url=url('/key-types'),

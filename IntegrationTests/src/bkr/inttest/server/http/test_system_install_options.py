@@ -28,17 +28,17 @@ class SystemInstallOptionsHTTPTest(DatabaseTestCase):
 
     def setUp(self):
         with session.begin():
-            self.owner = data_setup.create_user(password=u'owner')
-            self.system = data_setup.create_system(owner=self.owner, arch=u'i386')
+            self.owner = data_setup.create_user(password='owner')
+            self.system = data_setup.create_system(owner=self.owner, arch='i386')
             self.system.date_modified = datetime(2020, 1, 1)
-            for osmajor, osminor in ((u'Opts9', u'2'), (u'Opts10', u'9'),
-                                     (u'Opts10', u'10')):
+            for osmajor, osminor in (('Opts9', '2'), ('Opts10', '9'),
+                                     ('Opts10', '10')):
                 data_setup.create_distro_tree(osmajor=osmajor, osminor=osminor)
         self.url = get_server_base() + 'systems/%s/install-options/' % self.system.fqdn
         self.s = requests.Session()
 
     def login(self):
-        requests_login(self.s, user=self.owner.user_name, password=u'owner')
+        requests_login(self.s, user=self.owner.user_name, password='owner')
 
     def get(self):
         response = self.s.get(self.url)
@@ -57,12 +57,12 @@ class SystemInstallOptionsHTTPTest(DatabaseTestCase):
     def create_all_levels(self):
         with session.begin():
             osversion = data_setup.create_distro_tree(
-                osmajor=u'Opts10', osminor=u'9').distro.osversion
-            i386 = Arch.by_name(u'i386')
-            provision = Provision(arch=i386, ks_meta=u'arch')
-            family = ProvisionFamily(osmajor=osversion.osmajor, ks_meta=u'family')
+                osmajor='Opts10', osminor='9').distro.osversion
+            i386 = Arch.by_name('i386')
+            provision = Provision(arch=i386, ks_meta='arch')
+            family = ProvisionFamily(osmajor=osversion.osmajor, ks_meta='family')
             family.provision_family_updates[osversion] = ProvisionFamilyUpdate(
-                osversion=osversion, ks_meta=u'update')
+                osversion=osversion, ks_meta='update')
             provision.provision_families[osversion.osmajor] = family
             self.system.provisions[i386] = provision
 
@@ -77,18 +77,18 @@ class SystemInstallOptionsHTTPTest(DatabaseTestCase):
 
     def test_adds_and_changes(self):
         self.login()
-        response = self.put('i386', ks_meta=u'one', kernel_options=u'console=ttyS0')
+        response = self.put('i386', ks_meta='one', kernel_options='console=ttyS0')
         self.assertEqual(200, response.status_code)
         self.assertEqual(make_entry('one', kernel_options='console=ttyS0'), response.json())
-        self.put('i386', ks_meta=u'two').raise_for_status()
+        self.put('i386', ks_meta='two').raise_for_status()
         self.assertEqual([make_entry('two')], self.get())
         self.assertEqual([
-            (u'HTTP', u'Added', u'InstallOption:ks_meta:i386', None, u'one'),
-            (u'HTTP', u'Added', u'InstallOption:kernel_options:i386', None, u'console=ttyS0'),
-            (u'HTTP', u'Added', u'InstallOption:kernel_options_post:i386', None, u''),
-            (u'HTTP', u'Changed', u'InstallOption:ks_meta:i386', u'one', u'two'),
-            (u'HTTP', u'Changed', u'InstallOption:kernel_options:i386', u'console=ttyS0', u''),
-            (u'HTTP', u'Changed', u'InstallOption:kernel_options_post:i386', u'', u''),
+            ('HTTP', 'Added', 'InstallOption:ks_meta:i386', None, 'one'),
+            ('HTTP', 'Added', 'InstallOption:kernel_options:i386', None, 'console=ttyS0'),
+            ('HTTP', 'Added', 'InstallOption:kernel_options_post:i386', None, ''),
+            ('HTTP', 'Changed', 'InstallOption:ks_meta:i386', 'one', 'two'),
+            ('HTTP', 'Changed', 'InstallOption:kernel_options:i386', 'console=ttyS0', ''),
+            ('HTTP', 'Changed', 'InstallOption:kernel_options_post:i386', '', ''),
         ], self.get_activity())
         self.assertGreater(self.system.date_modified, datetime(2020, 1, 1))
 
@@ -104,9 +104,9 @@ class SystemInstallOptionsHTTPTest(DatabaseTestCase):
             make_entry('i386/Opts10/10', osmajor='Opts10', osminor='10'),
         ], self.get())
         self.assertEqual(
-            [u'InstallOption:ks_meta:i386/Opts10.10',
-             u'InstallOption:ks_meta:i386/Opts10.9',
-             u'InstallOption:ks_meta:i386/Opts9'],
+            ['InstallOption:ks_meta:i386/Opts10.10',
+             'InstallOption:ks_meta:i386/Opts10.9',
+             'InstallOption:ks_meta:i386/Opts9'],
             [entry[2] for entry in self.get_activity() if 'ks_meta' in entry[2]])
 
     def test_deletes_a_level_and_everything_under_it(self):
@@ -117,11 +117,11 @@ class SystemInstallOptionsHTTPTest(DatabaseTestCase):
             self.assertEqual(left, len(self.get()))
             self.assertEqual(404, self.s.delete(self.url + path).status_code)
         self.assertEqual(
-            [(u'HTTP', u'Removed', u'InstallOption:ks_meta:i386/Opts10.9',
-              u'update', None),
-             (u'HTTP', u'Removed', u'InstallOption:ks_meta:i386/Opts10',
-              u'family', None),
-             (u'HTTP', u'Removed', u'InstallOption:ks_meta:i386', u'arch', None)],
+            [('HTTP', 'Removed', 'InstallOption:ks_meta:i386/Opts10.9',
+              'update', None),
+             ('HTTP', 'Removed', 'InstallOption:ks_meta:i386/Opts10',
+              'family', None),
+             ('HTTP', 'Removed', 'InstallOption:ks_meta:i386', 'arch', None)],
             [entry for entry in self.get_activity() if 'ks_meta' in entry[2]])
 
     def create_all_levels_again(self):
@@ -133,13 +133,13 @@ class SystemInstallOptionsHTTPTest(DatabaseTestCase):
     def test_unknown_levels(self):
         self.login()
         for path in ('s390x', 'i386/NotExist1', 'i386/Opts10/99'):
-            self.assertEqual(404, self.put(path, ks_meta=u'x').status_code, path)
+            self.assertEqual(404, self.put(path, ks_meta='x').status_code, path)
             self.assertEqual(404, self.s.delete(self.url + path).status_code, path)
         self.assertEqual([], self.get())
 
     def test_rejects_bad_options(self):
         self.login()
-        for value in (1, u'x' * 1025):
+        for value in (1, 'x' * 1025):
             self.assertEqual(400, self.put('i386', ks_meta=value).status_code)
         self.assertEqual([], self.get())
         self.assertEqual([], self.get_activity())
@@ -148,11 +148,11 @@ class SystemInstallOptionsHTTPTest(DatabaseTestCase):
         self.create_all_levels()
 
         def statuses():
-            return [self.put('i386', ks_meta=u'x').status_code,
+            return [self.put('i386', ks_meta='x').status_code,
                     self.s.delete(self.url + 'i386').status_code]
         self.assertEqual([401, 401], statuses())
         with session.begin():
-            user = data_setup.create_user(password=u'password')
-        requests_login(self.s, user, u'password')
+            user = data_setup.create_user(password='password')
+        requests_login(self.s, user, 'password')
         self.assertEqual([403, 403], statuses())
         self.assertEqual(3, len(self.get()))

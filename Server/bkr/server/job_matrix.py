@@ -14,6 +14,6 @@ from bkr.server.app import app
 def job_matrix_page():
     return render_template(
         'job_matrix.html',
-        title=u'Job Matrix Report',
+        title='Job Matrix Report',
         whiteboards=list_job_whiteboards(request.args.get('filter'))['entries'],
     )

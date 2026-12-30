@@ -24,7 +24,7 @@ class JobLogsTest(ClientTestCase):
                 '--base', self.logs_dir], listen_port=19998)
         self.archive_server.start()
         self.addCleanup(self.archive_server.stop)
-        self.log_server_url = u'http://localhost:19998/'
+        self.log_server_url = 'http://localhost:19998/'
         # job for testing
         with session.begin():
             self.job = data_setup.create_completed_job()
@@ -32,63 +32,63 @@ class JobLogsTest(ClientTestCase):
             os.mkdir(os.path.join(self.logs_dir, 'R'))
             open(os.path.join(self.logs_dir, 'R', 'dummy.txt'), 'w').write('recipe\n')
             self.recipe.logs[:] = [LogRecipe(server=self.log_server_url,
-                    path=u'R', filename=u'dummy.txt')]
+                    path='R', filename='dummy.txt')]
             os.mkdir(os.path.join(self.logs_dir, 'T'))
             open(os.path.join(self.logs_dir, 'T', 'dummy.txt'), 'w').write('task\n')
             self.recipe.tasks[0].logs[:] = [LogRecipeTask(server=self.log_server_url,
-                    path=u'T', filename=u'dummy.txt')]
+                    path='T', filename='dummy.txt')]
             os.mkdir(os.path.join(self.logs_dir, 'TR'))
             open(os.path.join(self.logs_dir, 'TR', 'dummy.txt'), 'w').write('result\n')
             self.recipe.tasks[0].results[0].logs[:] = [LogRecipeTaskResult(
                     server=self.log_server_url,
-                    path=u'TR', filename=u'dummy.txt')]
+                    path='TR', filename='dummy.txt')]
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1391282
     def test_by_job(self):
         out = run_client(['bkr', 'job-logs', self.job.t_id])
         logs = out.splitlines()
-        self.assertEqual(logs[0], get_server_base() + u'recipes/%s/logs/R/dummy.txt'
+        self.assertEqual(logs[0], get_server_base() + 'recipes/%s/logs/R/dummy.txt'
                % self.recipe.id)
-        self.assertEqual(logs[1], get_server_base() + u'recipes/%s/tasks/%s/logs/T/dummy.txt'
+        self.assertEqual(logs[1], get_server_base() + 'recipes/%s/tasks/%s/logs/T/dummy.txt'
                 % (self.recipe.id, self.recipe.tasks[0].id))
-        self.assertEqual(logs[2], get_server_base() + u'recipes/%s/tasks/%s/results/%s/logs/TR/dummy.txt'
+        self.assertEqual(logs[2], get_server_base() + 'recipes/%s/tasks/%s/results/%s/logs/TR/dummy.txt'
                 % (self.recipe.id, self.recipe.tasks[0].id, self.recipe.tasks[0].results[0].id))
 
     def test_by_recipeset(self):
         out = run_client(['bkr', 'job-logs', self.job.recipesets[0].t_id])
         logs = out.splitlines()
-        self.assertEqual(logs[0], get_server_base() + u'recipes/%s/logs/R/dummy.txt'
+        self.assertEqual(logs[0], get_server_base() + 'recipes/%s/logs/R/dummy.txt'
                % self.recipe.id)
-        self.assertEqual(logs[1], get_server_base() + u'recipes/%s/tasks/%s/logs/T/dummy.txt'
+        self.assertEqual(logs[1], get_server_base() + 'recipes/%s/tasks/%s/logs/T/dummy.txt'
                 % (self.recipe.id, self.recipe.tasks[0].id))
-        self.assertEqual(logs[2], get_server_base() + u'recipes/%s/tasks/%s/results/%s/logs/TR/dummy.txt'
+        self.assertEqual(logs[2], get_server_base() + 'recipes/%s/tasks/%s/results/%s/logs/TR/dummy.txt'
                 % (self.recipe.id, self.recipe.tasks[0].id, self.recipe.tasks[0].results[0].id))
 
     def test_by_recipe(self):
         out = run_client(['bkr', 'job-logs',
                 self.job.recipesets[0].recipes[0].t_id])
         logs = out.splitlines()
-        self.assertEqual(logs[0], get_server_base() + u'recipes/%s/logs/R/dummy.txt'
+        self.assertEqual(logs[0], get_server_base() + 'recipes/%s/logs/R/dummy.txt'
                % self.recipe.id)
-        self.assertEqual(logs[1], get_server_base() + u'recipes/%s/tasks/%s/logs/T/dummy.txt'
+        self.assertEqual(logs[1], get_server_base() + 'recipes/%s/tasks/%s/logs/T/dummy.txt'
                 % (self.recipe.id, self.recipe.tasks[0].id))
-        self.assertEqual(logs[2], get_server_base() + u'recipes/%s/tasks/%s/results/%s/logs/TR/dummy.txt'
+        self.assertEqual(logs[2], get_server_base() + 'recipes/%s/tasks/%s/results/%s/logs/TR/dummy.txt'
                 % (self.recipe.id, self.recipe.tasks[0].id, self.recipe.tasks[0].results[0].id))
 
     def test_by_task(self):
         out = run_client(['bkr', 'job-logs',
                 self.job.recipesets[0].recipes[0].tasks[0].t_id])
         logs = out.splitlines()
-        self.assertEqual(logs[0], get_server_base() + u'recipes/%s/tasks/%s/logs/T/dummy.txt'
+        self.assertEqual(logs[0], get_server_base() + 'recipes/%s/tasks/%s/logs/T/dummy.txt'
                 % (self.recipe.id, self.recipe.tasks[0].id))
-        self.assertEqual(logs[1], get_server_base() + u'recipes/%s/tasks/%s/results/%s/logs/TR/dummy.txt'
+        self.assertEqual(logs[1], get_server_base() + 'recipes/%s/tasks/%s/results/%s/logs/TR/dummy.txt'
                 % (self.recipe.id, self.recipe.tasks[0].id, self.recipe.tasks[0].results[0].id))
 
     def test_by_taskresult(self):
         out = run_client(['bkr', 'job-logs',
                 self.job.recipesets[0].recipes[0].tasks[0].results[0].t_id])
         logs = out.splitlines()
-        self.assertEqual(logs[0], get_server_base() + u'recipes/%s/tasks/%s/results/%s/logs/TR/dummy.txt'
+        self.assertEqual(logs[0], get_server_base() + 'recipes/%s/tasks/%s/results/%s/logs/TR/dummy.txt'
                 % (self.recipe.id, self.recipe.tasks[0].id, self.recipe.tasks[0].results[0].id))
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=595512
@@ -111,7 +111,7 @@ class JobLogsTest(ClientTestCase):
 
     def test_size_handles_404(self):
         with session.begin():
-            self.job.recipesets[0].recipes[0].logs[0].filename = u'idontexist.txt'
+            self.job.recipesets[0].recipes[0].logs[0].filename = 'idontexist.txt'
         out = run_client(['bkr', 'job-logs', '--size', self.job.t_id])
         lines = out.splitlines()
         self.assertEqual(lines[0], '<missing> %srecipes/%s/logs/R/idontexist.txt' %
@@ -120,8 +120,8 @@ class JobLogsTest(ClientTestCase):
     def test_size_handles_http_errors(self):
         with session.begin():
             # /error/500 is treated specially by http_server.py, returns 500
-            self.job.recipesets[0].recipes[0].logs[0].path = u'error'
-            self.job.recipesets[0].recipes[0].logs[0].filename = u'500'
+            self.job.recipesets[0].recipes[0].logs[0].path = 'error'
+            self.job.recipesets[0].recipes[0].logs[0].filename = '500'
         out = run_client(['bkr', 'job-logs', '--size', self.job.t_id])
         lines = out.splitlines()
         self.assertEqual(lines[0], '<error:500> %srecipes/%s/logs/error/500' %

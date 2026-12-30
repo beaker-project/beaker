@@ -46,7 +46,7 @@ def _search_form_terms():
         searches = [{'table': table, 'operation': operation, 'value': value}]
     return [
         search_term(_SEARCH_FORM_FIELDS[search['table']],
-                    search.get('operation'), search.get('value', u''))
+                    search.get('operation'), search.get('value', ''))
         for search in searches
         if search.get('table') in _SEARCH_FORM_FIELDS
     ]
@@ -59,7 +59,7 @@ def render_recipes_page(*criteria):
         return redirect_to_search(terms)
     return render_template(
         'backgrid.html',
-        title=u'Recipes',
+        title='Recipes',
         grid_collection_type='Recipes',
         grid_collection_data=list_recipes(*criteria),
         grid_collection_url=request.path,
@@ -70,7 +70,7 @@ def render_recipes_page(*criteria):
 def render_possible_systems_page(recipe):
     return render_template(
         'backgrid.html',
-        title=u'Recipe Systems',
+        title='Recipe Systems',
         grid_collection_type='PossibleSystems',
         grid_collection_data=list_possible_systems(recipe),
         grid_collection_url=url('/recipes/systems', recipe_id=recipe.id),
@@ -103,7 +103,7 @@ def get_recipe(id):
     except NotFound404:
         if request_wants_json():
             raise
-        return _redirect_to_recipes(u'Invalid recipe id %s' % id)
+        return _redirect_to_recipes('Invalid recipe id %s' % id)
     if identity.current.user and (recipe.is_finished()
                                   or recipe.status == TaskStatus.reserved):
         recipe.set_reviewed_state(identity.current.user, True)
@@ -143,8 +143,8 @@ def recipe_junit_xml(id):
     response.headers.add('Content-Type', 'text/xml; charset=utf-8')
     return response
 
-def _record_activity(recipe, field, old, new, action=u'Changed'):
-    recipe.record_activity(user=identity.current.user, service=u'HTTP',
+def _record_activity(recipe, field, old, new, action='Changed'):
+    recipe.record_activity(user=identity.current.user, service='HTTP',
             action=action, field=field, old=old, new=new)
 
 @app.route('/recipes/<int:id>', methods=['PATCH'])
@@ -168,7 +168,7 @@ def update_recipe(id):
         if 'whiteboard' in data:
             new_whiteboard = data['whiteboard']
             if new_whiteboard != recipe.whiteboard:
-                _record_activity(recipe, u'Whiteboard', recipe.whiteboard,
+                _record_activity(recipe, 'Whiteboard', recipe.whiteboard,
                     new_whiteboard)
                 recipe.whiteboard = new_whiteboard
         if 'reviewed' in data:
@@ -232,20 +232,20 @@ def update_reservation_request(id):
                             % MAX_HOURS_PROVISION)
                 old_duration = recipe.reservation_request.duration
                 recipe.reservation_request.duration = duration
-                _record_activity(recipe, u'Reservation Request', old_duration,
+                _record_activity(recipe, 'Reservation Request', old_duration,
                         duration)
             if 'when' in data:
                 old_condition = recipe.reservation_request.when
                 new_condition = RecipeReservationCondition.from_string(data['when'])
                 recipe.reservation_request.when = new_condition
-                _record_activity(recipe, u'Reservation Condition',
+                _record_activity(recipe, 'Reservation Condition',
                         old_condition, new_condition)
             session.flush() # to ensure the id is populated
             return jsonify(recipe.reservation_request.__json__())
         else:
             if recipe.reservation_request:
                 session.delete(recipe.reservation_request)
-                _record_activity(recipe, u'Reservation Request',
+                _record_activity(recipe, 'Reservation Request',
                         recipe.reservation_request.duration, None)
             return jsonify(RecipeReservationRequest.empty_json())
 

@@ -26,45 +26,45 @@ class AddDistroTreeXmlRpcTest(XmlRpcTestCase):
             arches=['i386', 'x86_64'], arch='x86_64',
             osmajor='RedHatEnterpriseLinux6', osminor='1',
             variant='Workstation', tree_build_time=1305067998.6483951,
-            urls=[u'nfs://example.invalid:/RHEL-6-Workstation/U1/x86_64/os/',
-                  u'http://example.invalid/RHEL-6-Workstation/U1/x86_64/os/'],
+            urls=['nfs://example.invalid:/RHEL-6-Workstation/U1/x86_64/os/',
+                  'http://example.invalid/RHEL-6-Workstation/U1/x86_64/os/'],
             repos=[
-                dict(repoid=u'Workstation', type='os', path=u''),
-                dict(repoid=u'ScalableFileSystem', type='addon', path=u'ScalableFileSystem/'),
-                dict(repoid=u'optional', type='addon', path=u'../../optional/x86_64/os/'),
-                dict(repoid=u'debuginfo', type='debug', path=u'../debug/'),
+                dict(repoid='Workstation', type='os', path=''),
+                dict(repoid='ScalableFileSystem', type='addon', path='ScalableFileSystem/'),
+                dict(repoid='optional', type='addon', path='../../optional/x86_64/os/'),
+                dict(repoid='debuginfo', type='debug', path='../debug/'),
             ],
             images=[
-                dict(type='kernel', path=u'images/pxeboot/vmlinuz'),
-                dict(type='initrd', path=u'images/pxeboot/initrd.img'),
+                dict(type='kernel', path='images/pxeboot/vmlinuz'),
+                dict(type='initrd', path='images/pxeboot/initrd.img'),
             ],
             tags=['RELEASED'])
 
     def setUp(self):
         with session.begin():
             self.lc = data_setup.create_labcontroller()
-            self.lc.user.password = u'logmein'
+            self.lc.user.password = 'logmein'
             self.lc2 = data_setup.create_labcontroller()
-            self.lc2.user.password = u'logmein'
+            self.lc2.user.password = 'logmein'
         self.server = self.get_server()
 
     def test_add_distro_tree(self):
-        self.server.auth.login_password(self.lc.user.user_name, u'logmein')
+        self.server.auth.login_password(self.lc.user.user_name, 'logmein')
         self.server.labcontrollers.add_distro_tree(self.distro_data)
         with session.begin():
-            distro = Distro.by_name(u'RHEL-6-U1')
-            self.assertEqual(distro.osversion.osmajor.osmajor, u'RedHatEnterpriseLinux6')
-            self.assertEqual(distro.osversion.osminor, u'1')
+            distro = Distro.by_name('RHEL-6-U1')
+            self.assertEqual(distro.osversion.osmajor.osmajor, 'RedHatEnterpriseLinux6')
+            self.assertEqual(distro.osversion.osminor, '1')
             self.assertEqual(distro.osversion.arches,
-                    [Arch.by_name(u'i386'), Arch.by_name(u'x86_64')])
+                    [Arch.by_name('i386'), Arch.by_name('x86_64')])
             self.assertEqual(distro.date_created,
                     datetime.datetime(2011, 5, 10, 22, 53, 18))
             distro_tree = DistroTree.query.filter_by(distro=distro,
-                    variant=u'Workstation', arch=Arch.by_name('x86_64')).one()
+                    variant='Workstation', arch=Arch.by_name('x86_64')).one()
             self.assertEqual(distro_tree.date_created,
                     datetime.datetime(2011, 5, 10, 22, 53, 18))
             self.assertEqual(distro_tree.url_in_lab(self.lc, scheme='nfs'),
-                              u'nfs://example.invalid:/RHEL-6-Workstation/U1/x86_64/os/')
+                              'nfs://example.invalid:/RHEL-6-Workstation/U1/x86_64/os/')
             self.assertEqual(distro_tree.repo_by_id('Workstation').path,
                     '')
             self.assertEqual(distro_tree.repo_by_id('ScalableFileSystem').path,
@@ -74,54 +74,54 @@ class AddDistroTreeXmlRpcTest(XmlRpcTestCase):
             self.assertEqual(distro_tree.repo_by_id('debuginfo').path,
                     '../debug/')
             self.assertEqual(distro_tree.image_by_type(ImageType.kernel,
-                    KernelType.by_name(u'default')).path,
+                    KernelType.by_name('default')).path,
                     'images/pxeboot/vmlinuz')
             self.assertEqual(distro_tree.image_by_type(ImageType.initrd,
-                    KernelType.by_name(u'default')).path,
+                    KernelType.by_name('default')).path,
                     'images/pxeboot/initrd.img')
-            self.assertEqual(distro_tree.activity[0].field_name, u'lab_controller_assocs')
-            self.assertEqual(distro_tree.activity[0].action, u'Added')
+            self.assertEqual(distro_tree.activity[0].field_name, 'lab_controller_assocs')
+            self.assertEqual(distro_tree.activity[0].action, 'Added')
             self.assertTrue(self.lc.fqdn in distro_tree.activity[0].new_value,
                     distro_tree.activity[0].new_value)
             del distro, distro_tree
 
         # another lab controller adds the same distro tree
-        self.server.auth.login_password(self.lc2.user.user_name, u'logmein')
+        self.server.auth.login_password(self.lc2.user.user_name, 'logmein')
         self.server.labcontrollers.add_distro_tree(self.distro_data)
         with session.begin():
-            distro = Distro.by_name(u'RHEL-6-U1')
+            distro = Distro.by_name('RHEL-6-U1')
             distro_tree = DistroTree.query.filter_by(distro=distro,
-                    variant=u'Workstation', arch=Arch.by_name('x86_64')).one()
+                    variant='Workstation', arch=Arch.by_name('x86_64')).one()
             self.assertEqual(distro_tree.url_in_lab(self.lc2, scheme='nfs'),
-                              u'nfs://example.invalid:/RHEL-6-Workstation/U1/x86_64/os/')
-            self.assertEqual(distro_tree.activity[0].field_name, u'lab_controller_assocs')
-            self.assertEqual(distro_tree.activity[0].action, u'Added')
+                              'nfs://example.invalid:/RHEL-6-Workstation/U1/x86_64/os/')
+            self.assertEqual(distro_tree.activity[0].field_name, 'lab_controller_assocs')
+            self.assertEqual(distro_tree.activity[0].action, 'Added')
             self.assertTrue(self.lc2.fqdn in distro_tree.activity[0].new_value,
                     distro_tree.activity[0].new_value)
             del distro, distro_tree
 
     def test_change_url(self):
-        self.server.auth.login_password(self.lc.user.user_name, u'logmein')
+        self.server.auth.login_password(self.lc.user.user_name, 'logmein')
         self.server.labcontrollers.add_distro_tree(self.distro_data)
 
         # add it again, but with different urls
         new_distro_data = dict(self.distro_data)
         new_distro_data['urls'] = [
             # nfs:// is not included here, so it shouldn't change
-            u'nfs+iso://example.invalid:/RHEL-6-Workstation/U1/x86_64/iso/',
-            u'http://moved/',
+            'nfs+iso://example.invalid:/RHEL-6-Workstation/U1/x86_64/iso/',
+            'http://moved/',
         ]
         self.server.labcontrollers.add_distro_tree(new_distro_data)
         with session.begin():
-            distro = Distro.by_name(u'RHEL-6-U1')
+            distro = Distro.by_name('RHEL-6-U1')
             distro_tree = DistroTree.query.filter_by(distro=distro,
-                    variant=u'Workstation', arch=Arch.by_name('x86_64')).one()
+                    variant='Workstation', arch=Arch.by_name('x86_64')).one()
             self.assertEqual(distro_tree.url_in_lab(self.lc, scheme='nfs'),
-                    u'nfs://example.invalid:/RHEL-6-Workstation/U1/x86_64/os/')
+                    'nfs://example.invalid:/RHEL-6-Workstation/U1/x86_64/os/')
             self.assertEqual(distro_tree.url_in_lab(self.lc, scheme='nfs+iso'),
-                    u'nfs+iso://example.invalid:/RHEL-6-Workstation/U1/x86_64/iso/')
+                    'nfs+iso://example.invalid:/RHEL-6-Workstation/U1/x86_64/iso/')
             self.assertEqual(distro_tree.url_in_lab(self.lc, scheme='http'),
-                    u'http://moved/')
+                    'http://moved/')
             del distro, distro_tree
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=825913
@@ -132,21 +132,21 @@ class AddDistroTreeXmlRpcTest(XmlRpcTestCase):
         name = 'RHEL6-bz825913'
         with session.begin():
             data_setup.create_distro(name=name,
-                    osmajor=u'RedHatEnterpriseLinux6', osminor=u'0')
+                    osmajor='RedHatEnterpriseLinux6', osminor='0')
         distro_data = dict(self.distro_data)
         distro_data.update({
             'name': name,
             'osmajor': 'RedHatEnterpriseLinux6',
             'osminor': '1',
         })
-        self.server.auth.login_password(self.lc.user.user_name, u'logmein')
+        self.server.auth.login_password(self.lc.user.user_name, 'logmein')
         self.server.labcontrollers.add_distro_tree(distro_data)
         with session.begin():
             session.expire_all()
             distro = Distro.by_name(name)
             self.assertEqual(distro.osversion.osmajor.osmajor,
-                    u'RedHatEnterpriseLinux6')
-            self.assertEqual(distro.osversion.osminor, u'1')
+                    'RedHatEnterpriseLinux6')
+            self.assertEqual(distro.osversion.osminor, '1')
 
     def add_distro_trees_concurrently(self, distro_data1, distro_data2):
         # This doesn't actually call through XML-RPC, it calls the 
@@ -215,9 +215,9 @@ class AddDistroTreeXmlRpcTest(XmlRpcTestCase):
                     for arch in distro_data['arches']]
             Distro.lazy_create(name=distro_data['name'], osversion=osversion)
         # ensure two different trees
-        distro_data['variant'] = u'Workstation'
+        distro_data['variant'] = 'Workstation'
         distro_data2 = dict(distro_data)
-        distro_data2['variant'] = u'Server'
+        distro_data2['variant'] = 'Server'
         self.add_distro_trees_concurrently(distro_data, distro_data2)
 
     def test_concurrent_same_tree(self):
@@ -262,7 +262,7 @@ class AddDistroTreeXmlRpcTest(XmlRpcTestCase):
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1173368
     def test_empty_osmajor_is_invalid(self):
-        self.server.auth.login_password(self.lc.user.user_name, u'logmein')
+        self.server.auth.login_password(self.lc.user.user_name, 'logmein')
         distro_data = dict(self.distro_data)
         # set osmajor empty
         distro_data['osmajor'] = ''
@@ -274,7 +274,7 @@ class AddDistroTreeXmlRpcTest(XmlRpcTestCase):
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1173368
     def test_empty_name_is_invalid(self):
-        self.server.auth.login_password(self.lc.user.user_name, u'logmein')
+        self.server.auth.login_password(self.lc.user.user_name, 'logmein')
         distro_data = dict(self.distro_data)
         # set distro name empty
         distro_data['name'] = ''
@@ -290,7 +290,7 @@ class GetDistroTreesXmlRpcTest(XmlRpcTestCase):
     def setUp(self):
         with session.begin():
             self.lc = data_setup.create_labcontroller()
-            self.lc.user.password = u'logmein'
+            self.lc.user.password = 'logmein'
             self.other_lc = data_setup.create_labcontroller()
         self.server = self.get_server()
 
@@ -302,7 +302,7 @@ class GetDistroTreesXmlRpcTest(XmlRpcTestCase):
             # ... and another which is not
             dt_out = data_setup.create_distro_tree(
                     lab_controllers=[self.other_lc])
-        self.server.auth.login_password(self.lc.user.user_name, u'logmein')
+        self.server.auth.login_password(self.lc.user.user_name, 'logmein')
         result = self.server.labcontrollers.get_distro_trees()
         self.assertEqual(len(result), 1)
         self.assertEqual(result[0]['distro_tree_id'], dt_in.id)
@@ -312,12 +312,12 @@ class GetDistroTreesXmlRpcTest(XmlRpcTestCase):
     def test_filter_by_arch(self):
         with session.begin():
             # one distro which has the desired arch
-            dt_in  = data_setup.create_distro_tree(arch=u'i386',
+            dt_in  = data_setup.create_distro_tree(arch='i386',
                     lab_controllers=[self.other_lc, self.lc])
             # ... and another which does not
-            dt_out = data_setup.create_distro_tree(arch=u'ppc64',
+            dt_out = data_setup.create_distro_tree(arch='ppc64',
                     lab_controllers=[self.other_lc, self.lc])
-        self.server.auth.login_password(self.lc.user.user_name, u'logmein')
+        self.server.auth.login_password(self.lc.user.user_name, 'logmein')
         result = self.server.labcontrollers.get_distro_trees(
                 {'arch': ['i386', 'x86_64']})
         self.assertEqual(len(result), 1)
@@ -328,9 +328,9 @@ class CommandQueueXmlRpcTest(XmlRpcTestCase):
     def setUp(self):
         with session.begin():
             self.lc = data_setup.create_labcontroller()
-            self.lc.user.password = u'logmein'
+            self.lc.user.password = 'logmein'
         self.server = self.get_server()
-        self.server.auth.login_password(self.lc.user.user_name, u'logmein')
+        self.server.auth.login_password(self.lc.user.user_name, 'logmein')
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=911515
     def test_queued_commands_with_user_defined_metadata(self):
@@ -338,8 +338,8 @@ class CommandQueueXmlRpcTest(XmlRpcTestCase):
             system = data_setup.create_system(lab_controller=self.lc)
             installation = Installation(tree_url='ftp://dummylab.example.com/distros/MyAwesomeLinux1/',
                                         initrd_path='pxeboot/initrd', kernel_path='pxeboot/vmlinuz',
-                                        arch=Arch.by_name('i386'), system=system, kernel_options=u'anwesha')
-            system.configure_netboot(installation=installation, service=u'testdata')
+                                        arch=Arch.by_name('i386'), system=system, kernel_options='anwesha')
+            system.configure_netboot(installation=installation, service='testdata')
         queued_commands = self.server.labcontrollers.get_queued_command_details()
         self.assertEqual(queued_commands[1]['action'], 'configure_netboot')
         self.assertEqual(queued_commands[1]['fqdn'], system.fqdn)
@@ -349,18 +349,18 @@ class CommandQueueXmlRpcTest(XmlRpcTestCase):
                           'ftp://dummylab.example.com/distros/MyAwesomeLinux1/pxeboot/vmlinuz')
         self.assertEqual(queued_commands[1]['netboot']['initrd_url'],
                           'ftp://dummylab.example.com/distros/MyAwesomeLinux1/pxeboot/initrd')
-        self.assertEqual(queued_commands[1]['netboot']['kernel_options'], u'anwesha')
+        self.assertEqual(queued_commands[1]['netboot']['kernel_options'], 'anwesha')
 
     def setup_system_with_queued_commands(self):
         with session.begin():
-            system = data_setup.create_system(arch=[u'i386', u'x86_64'],
+            system = data_setup.create_system(arch=['i386', 'x86_64'],
                                               lab_controller=self.lc,
                                               status=SystemStatus.automated, shared=True)
-            distro_tree = data_setup.create_distro_tree(osmajor=u'Fedora20')
+            distro_tree = data_setup.create_distro_tree(osmajor='Fedora20')
             installation = Installation(distro_tree=distro_tree, system=system,
-                    kernel_options=u'')
-            system.configure_netboot(installation=installation, service=u'testdata')
-            system.action_power(action='reboot', installation=installation, service=u'testdata')
+                    kernel_options='')
+            system.configure_netboot(installation=installation, service='testdata')
+            system.action_power(action='reboot', installation=installation, service='testdata')
 
         self.assertEqual(4, len(system.command_queue))
         return system
@@ -369,7 +369,7 @@ class CommandQueueXmlRpcTest(XmlRpcTestCase):
         with session.begin():
             for _ in range(15):
                 system = data_setup.create_system(lab_controller=self.lc)
-                system.action_power(action=u'on', service=u'testdata')
+                system.action_power(action='on', service='testdata')
         commands = self.server.labcontrollers.get_queued_command_details()
         # 10 is the configured limit in server-test.cfg
         self.assertEqual(len(commands), 10, commands)
@@ -378,15 +378,15 @@ class CommandQueueXmlRpcTest(XmlRpcTestCase):
         with session.begin():
             system = data_setup.create_system(lab_controller=self.lc)
             command = Command(
-                    user=None, service=u'testdata', action=u'on',
+                    user=None, service='testdata', action='on',
                     status=CommandStatus.running)
             system.command_queue.append(command)
             other_system = data_setup.create_system()
             other_command = Command(
-                    user=None, service=u'testdata', action=u'on',
+                    user=None, service='testdata', action='on',
                     status=CommandStatus.running)
             other_system.command_queue.append(other_command)
-        self.server.labcontrollers.clear_running_commands(u'Staleness')
+        self.server.labcontrollers.clear_running_commands('Staleness')
         with session.begin():
             session.refresh(command)
             self.assertEqual(command.status, CommandStatus.aborted)
@@ -396,7 +396,7 @@ class CommandQueueXmlRpcTest(XmlRpcTestCase):
 
     def test_purge_stale_running_commands(self):
         with session.begin():
-            distro_tree = data_setup.create_distro_tree(osmajor=u'Fedora20')
+            distro_tree = data_setup.create_distro_tree(osmajor='Fedora20')
             # Helper to build the commands
             def _make_command(lc, creation_date=None):
                 job = data_setup.create_job(distro_tree=distro_tree)
@@ -404,7 +404,7 @@ class CommandQueueXmlRpcTest(XmlRpcTestCase):
                 system = data_setup.create_system(lab_controller=lc)
                 data_setup.mark_recipe_waiting(recipe, system=system)
                 command = Command(
-                        user=None, service=u'testdata', action=u'on',
+                        user=None, service='testdata', action='on',
                         status=CommandStatus.running)
                 command.installation = recipe.installation
                 if creation_date is not None:
@@ -419,7 +419,7 @@ class CommandQueueXmlRpcTest(XmlRpcTestCase):
             backdated -= datetime.timedelta(days=1, minutes=1)
             old_task, old_command = _make_command(lc=other_lc, creation_date=backdated)
 
-        self.server.labcontrollers.clear_running_commands(u'Staleness')
+        self.server.labcontrollers.clear_running_commands('Staleness')
         with session.begin():
             session.expire_all()
             # Recent commands have their callback invoked
@@ -435,7 +435,7 @@ class CommandQueueXmlRpcTest(XmlRpcTestCase):
             fqdn = system.fqdn
         queued = self.server.labcontrollers.get_queued_command_details()
         self.assertEqual(len(queued), 0, queued)
-        expected = u'Arbitrary command!'
+        expected = 'Arbitrary command!'
         self.server.labcontrollers.add_completed_command(fqdn, expected)
         queued = self.server.labcontrollers.get_queued_command_details()
         self.assertEqual(len(queued), 0, queued)
@@ -454,14 +454,14 @@ class CommandQueueXmlRpcTest(XmlRpcTestCase):
 
     def test_automated_system_marked_broken_on_power_failure(self):
         with session.begin():
-            automated_system = data_setup.create_system(fqdn=u'broken1.example.org',
+            automated_system = data_setup.create_system(fqdn='broken1.example.org',
                                                         lab_controller=self.lc,
                                                         status = SystemStatus.automated)
-            automated_system.action_power(u'on')
+            automated_system.action_power('on')
             command = automated_system.command_queue[0]
         self.server.labcontrollers.mark_command_running(command.id)
         self.server.labcontrollers.mark_command_failed(command.id,
-                u'needs moar powa')
+                'needs moar powa')
         with session.begin():
             session.refresh(automated_system)
             self.assertEqual(automated_system.status, SystemStatus.broken)
@@ -476,12 +476,12 @@ class CommandQueueXmlRpcTest(XmlRpcTestCase):
         with session.begin():
             system = data_setup.create_system(lab_controller=self.lc,
                                               status=SystemStatus.automated)
-            system.action_power(u'interrupt')
+            system.action_power('interrupt')
             command = system.command_queue[0]
 
         self.server.labcontrollers.mark_command_running(command.id)
         self.server.labcontrollers.mark_command_failed(command.id,
-                                                       u'needs moar powa')
+                                                       'needs moar powa')
         with session.begin():
             self.assertEqual(SystemStatus.automated, system.status)
             self.assertNotEqual(SystemStatus.broken, system.status)
@@ -489,14 +489,14 @@ class CommandQueueXmlRpcTest(XmlRpcTestCase):
     # https://bugzilla.redhat.com/show_bug.cgi?id=720672
     def test_manual_system_status_not_changed_on_power_failure(self):
         with session.begin():
-            manual_system = data_setup.create_system(fqdn = u'broken2.example.org',
+            manual_system = data_setup.create_system(fqdn = 'broken2.example.org',
                                                      lab_controller=self.lc,
                                                      status = SystemStatus.manual)
-            manual_system.action_power(u'on')
+            manual_system.action_power('on')
             command = manual_system.command_queue[0]
         self.server.labcontrollers.mark_command_running(command.id)
         self.server.labcontrollers.mark_command_failed(command.id,
-                u'needs moar powa')
+                'needs moar powa')
         with session.begin():
             session.refresh(manual_system)
             self.assertEqual(manual_system.status, SystemStatus.manual)
@@ -519,7 +519,7 @@ class CommandQueueXmlRpcTest(XmlRpcTestCase):
 
         self.server.labcontrollers.mark_command_running(command.id)
         self.server.labcontrollers.mark_command_failed(command.id,
-                u'needs moar powa')
+                'needs moar powa')
 
         with session.begin():
             session.expire_all()
@@ -561,7 +561,7 @@ class CommandQueueXmlRpcTest(XmlRpcTestCase):
 
         self.server.labcontrollers.mark_command_running(command.id)
         self.server.labcontrollers.mark_command_failed(command.id,
-                u'oops it borked')
+                'oops it borked')
 
         with session.begin():
             session.expire_all()
@@ -570,13 +570,13 @@ class CommandQueueXmlRpcTest(XmlRpcTestCase):
 
     def test_netboot_config_arch(self):
         with session.begin():
-            system = data_setup.create_system(arch=[u'i386', u'x86_64'],
+            system = data_setup.create_system(arch=['i386', 'x86_64'],
                                               lab_controller=self.lc,
                                               status=SystemStatus.automated, shared=True)
-            distro_tree = data_setup.create_distro_tree(osmajor=u'Fedora20')
+            distro_tree = data_setup.create_distro_tree(osmajor='Fedora20')
             installation = Installation(distro_tree=distro_tree, system=system, arch=Arch.by_name('i386'),
-                                        kernel_options=u'')
-            system.configure_netboot(installation=installation, service=u'testdata')
+                                        kernel_options='')
+            system.configure_netboot(installation=installation, service='testdata')
         queued_commands = self.server.labcontrollers.get_queued_command_details()
         self.assertEqual(queued_commands[1]['action'], 'configure_netboot')
         self.assertEqual(queued_commands[1]['fqdn'], system.fqdn)
@@ -587,29 +587,29 @@ class CommandQueueXmlRpcTest(XmlRpcTestCase):
     # https://bugzilla.redhat.com/show_bug.cgi?id=1322235
     def test_s390_configure_netboot_commands_use_ftp_urls(self):
         with session.begin():
-            system = data_setup.create_system(arch=u's390x', lab_controller=self.lc)
-            distro_tree = data_setup.create_distro_tree(osmajor=u'Fedora23', arch=u's390x',
+            system = data_setup.create_system(arch='s390x', lab_controller=self.lc)
+            distro_tree = data_setup.create_distro_tree(osmajor='Fedora23', arch='s390x',
                     lab_controllers=[self.lc], urls=[
-                        u'http://mylabmirror.example.invalid/Fedora23/s390x/',
-                        u'ftp://mylabmirror.example.invalid/Fedora23/s390x/',
+                        'http://mylabmirror.example.invalid/Fedora23/s390x/',
+                        'ftp://mylabmirror.example.invalid/Fedora23/s390x/',
                     ])
             installation = Installation(distro_tree=distro_tree, system=system,
-                    kernel_options=u'', arch=Arch.by_name('s390x'),
+                    kernel_options='', arch=Arch.by_name('s390x'),
                     initrd_path='pxeboot/initrd', kernel_path='pxeboot/vmlinuz')
-            system.configure_netboot(installation=installation, service=u'testdata')
+            system.configure_netboot(installation=installation, service='testdata')
         queued_commands = self.server.labcontrollers.get_queued_command_details()
         self.assertEqual(queued_commands[1]['action'], 'configure_netboot')
         self.assertEqual(queued_commands[1]['fqdn'], system.fqdn)
         self.assertEqual(queued_commands[1]['netboot']['arch'], 's390x')
         self.assertEqual(queued_commands[1]['netboot']['kernel_url'],
-                u'ftp://mylabmirror.example.invalid/Fedora23/s390x/pxeboot/vmlinuz')
+                'ftp://mylabmirror.example.invalid/Fedora23/s390x/pxeboot/vmlinuz')
         self.assertEqual(queued_commands[1]['netboot']['initrd_url'],
-                u'ftp://mylabmirror.example.invalid/Fedora23/s390x/pxeboot/initrd')
+                'ftp://mylabmirror.example.invalid/Fedora23/s390x/pxeboot/initrd')
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1568217
     def test_netboot_parameters_for_pre_beaker_25_recipes(self):
         with session.begin():
-            job = data_setup.create_job(arch=u's390x')
+            job = data_setup.create_job(arch='s390x')
             recipe = job.recipesets[0].recipes[0]
             data_setup.mark_recipe_scheduled(recipe, lab_controller=self.lc)
             recipe.provision()
@@ -680,7 +680,7 @@ class CommandQueueXmlRpcTest(XmlRpcTestCase):
             recipe.provision()
             recipe.waiting()
         cmd = system.command_queue[0]
-        self.assertEqual(cmd.action, u'on')
+        self.assertEqual(cmd.action, 'on')
         self.server.labcontrollers.mark_command_running(cmd.id)
         self.server.labcontrollers.mark_command_completed(cmd.id)
         with session.begin():
@@ -696,7 +696,7 @@ class CommandQueueXmlRpcTest(XmlRpcTestCase):
     def test_start_time_is_recorded(self):
         with session.begin():
             system = data_setup.create_system(lab_controller=self.lc)
-            system.action_power(u'on')
+            system.action_power('on')
             command = system.command_queue[0]
         self.server.labcontrollers.mark_command_running(command.id)
         with session.begin():
@@ -710,7 +710,7 @@ class CommandQueueXmlRpcTest(XmlRpcTestCase):
     def test_finish_time_is_recorded(self):
         with session.begin():
             system = data_setup.create_system(lab_controller=self.lc)
-            system.action_power(u'on')
+            system.action_power('on')
             command = system.command_queue[0]
         self.server.labcontrollers.mark_command_running(command.id)
         self.server.labcontrollers.mark_command_completed(command.id)
@@ -725,7 +725,7 @@ class CommandQueueXmlRpcTest(XmlRpcTestCase):
     def test_finish_time_is_recorded_for_failures(self):
         with session.begin():
             system = data_setup.create_system(lab_controller=self.lc)
-            system.action_power(u'on')
+            system.action_power('on')
             command = system.command_queue[0]
         self.server.labcontrollers.mark_command_running(command.id)
         self.server.labcontrollers.mark_command_failed(command.id)

@@ -27,7 +27,7 @@ class JobCommentTest(ClientTestCase):
         with session.begin():
             recipe = self.job.recipesets[0]
 
-        comment_text = u'Never gonna give you up'
+        comment_text = 'Never gonna give you up'
         out = run_client(['bkr', 'job-comment', recipe.t_id,
                           '--message', comment_text])
         with session.begin():
@@ -39,7 +39,7 @@ class JobCommentTest(ClientTestCase):
             recipe = self.job.recipesets[0].recipes[0]
             task = recipe.tasks[0]
 
-        comment_text = u'Never gonna let you down'
+        comment_text = 'Never gonna let you down'
         out = run_client(['bkr', 'job-comment', task.t_id,
                           '--message', comment_text])
         with session.begin():
@@ -53,7 +53,7 @@ class JobCommentTest(ClientTestCase):
             data_setup.mark_job_complete(job)
             result = recipe.tasks[0].results[0]
 
-        comment_text = u'Never gonna run around and desert you'
+        comment_text = 'Never gonna run around and desert you'
         out = run_client(['bkr', 'job-comment', result.t_id,
                           '--message', comment_text])
 
@@ -65,7 +65,7 @@ class JobCommentTest(ClientTestCase):
         with session.begin():
             client_config = create_client_config(username=None, password=None)
 
-        comment_text = u'Never gonna make you cry'
+        comment_text = 'Never gonna make you cry'
         try:
             run_client(['bkr', 'job-comment', self.job.recipesets[0].t_id,
                         '--message', comment_text], config=client_config)
@@ -88,7 +88,7 @@ class JobCommentTest(ClientTestCase):
             recipe1 = self.job.recipesets[0]
             recipe2 = job.recipesets[0]
 
-        comment_text = u'Never gonna say goodbye'
+        comment_text = 'Never gonna say goodbye'
         out = run_client(['bkr', 'job-comment', recipe1.t_id, recipe2.t_id,
                           '--message', comment_text])
         with session.begin():
@@ -97,7 +97,7 @@ class JobCommentTest(ClientTestCase):
             self.assertEqual(recipe2.comments[0].comment, comment_text)
 
     def test_post_comment_to_tr_taskspec_string_fails(self):
-        comment_text = u'Never gonna tell a lie...'
+        comment_text = 'Never gonna tell a lie...'
         try:
             run_client(['bkr', 'job-comment', 'TR:thisisnotanint', '--message',
                         comment_text])

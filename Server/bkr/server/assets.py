@@ -235,14 +235,14 @@ def rewrite_css_urls(css, directory):
 
 def wrap_templates(templates):
     """Return JavaScript which defines the given (name, text) pairs as Underscore templates."""
-    lines = [u'window.JST = window.JST || {};']
+    lines = ['window.JST = window.JST || {};']
     for name, text in templates:
-        lines.append(u'window.JST[%s] = _.template(%s);' % (json.dumps(name), json.dumps(text)))
-    return u'\n'.join(lines) + u'\n'
+        lines.append('window.JST[%s] = _.template(%s);' % (json.dumps(name), json.dumps(text)))
+    return '\n'.join(lines) + '\n'
 
 
 def _get_library_css(source_dir):
-    return u'\n'.join(rewrite_css_urls(_read(source_dir, path), posixpath.dirname(path))
+    return '\n'.join(rewrite_css_urls(_read(source_dir, path), posixpath.dirname(path))
                       for path in CSS_LIBRARIES)
 
 
@@ -256,14 +256,14 @@ def _get_templates_js(source_dir):
 
 
 def _get_css(source_dir):
-    return minify_css(_get_library_css(source_dir) + u'\n' + _get_style_css(source_dir))
+    return minify_css(_get_library_css(source_dir) + '\n' + _get_style_css(source_dir))
 
 
 def _get_js(source_dir):
     parts = [_read(source_dir, path) for path in JS_LIBRARIES]
     parts.append(_get_templates_js(source_dir))
     parts.extend(_read(source_dir, path) for path in JS_FILES)
-    return minify_js(u'\n'.join(parts))
+    return minify_js('\n'.join(parts))
 
 
 def _generate(name, extension, sources, build):

@@ -34,9 +34,9 @@ class TestViewJob(WebDriverTestCase):
     def test_recipe_summary(self):
         with session.begin():
             job = data_setup.create_completed_job(
-                recipe_whiteboard=u'thewhiteboard', role=u'SERVERS',
-                distro_name=u'RHEL-6.8', variant=u'ComputeNode', arch=u'x86_64',
-                fqdn=u'test-recipe-summary.example.invalid')
+                recipe_whiteboard='thewhiteboard', role='SERVERS',
+                distro_name='RHEL-6.8', variant='ComputeNode', arch='x86_64',
+                fqdn='test-recipe-summary.example.invalid')
             recipe = job.recipesets[0].recipes[0]
         b = self.browser
         self.go_to_job_page(job)
@@ -45,16 +45,16 @@ class TestViewJob(WebDriverTestCase):
             '/tr[td/a[@class="recipe-id" and string(.)="R:%s"]]' % recipe.id)
         self.assertEqual(
             recipe_row.find_element_by_xpath('.//span[@class="recipe-whiteboard"]').text,
-            u'thewhiteboard')
+            'thewhiteboard')
         self.assertEqual(
             recipe_row.find_element_by_xpath('.//span[@class="recipe-role"]').text,
-            u'Role: SERVERS')
+            'Role: SERVERS')
         self.assertEqual(
             recipe_row.find_element_by_xpath('.//span[@class="recipe-distro"]').text,
-            u'RHEL-6.8 ComputeNode x86_64')
+            'RHEL-6.8 ComputeNode x86_64')
         self.assertEqual(
             recipe_row.find_element_by_xpath('.//span[@class="recipe-resource"]').text,
-            u'test-recipe-summary.example.invalid')
+            'test-recipe-summary.example.invalid')
 
     def test_group_job(self):
         with session.begin():
@@ -69,10 +69,10 @@ class TestViewJob(WebDriverTestCase):
 
     def test_job_owner_sees_edit_button(self):
         with session.begin():
-            job_owner = data_setup.create_user(password=u'owner')
+            job_owner = data_setup.create_user(password='owner')
             job = data_setup.create_job(owner=job_owner)
         b = self.browser
-        login(b, user=job_owner.user_name, password=u'owner')
+        login(b, user=job_owner.user_name, password='owner')
         self.go_to_job_page(job)
         b.find_element_by_xpath('//button[normalize-space(string(.))="Edit"]')
 
@@ -80,29 +80,29 @@ class TestViewJob(WebDriverTestCase):
         with session.begin():
             group = data_setup.create_group()
             job_owner = data_setup.create_user()
-            group_member = data_setup.create_user(password=u'group_member')
+            group_member = data_setup.create_user(password='group_member')
             group.add_member(job_owner)
             group.add_member(group_member)
             job = data_setup.create_job(owner=job_owner, group=group)
         b = self.browser
-        login(b, user=group_member.user_name, password=u'group_member')
+        login(b, user=group_member.user_name, password='group_member')
         self.go_to_job_page(job)
         b.find_element_by_xpath('//button[normalize-space(string(.))="Edit"]')
 
     def test_other_user_does_not_see_edit_button(self):
         with session.begin():
-            other_user = data_setup.create_user(password=u'other_user')
+            other_user = data_setup.create_user(password='other_user')
             job = data_setup.create_job()
         b = self.browser
-        login(b, user=other_user.user_name, password=u'other_user')
+        login(b, user=other_user.user_name, password='other_user')
         self.go_to_job_page(job)
         b.find_element_by_xpath('//body[not(.//button[normalize-space(string(.))="Edit"])]')
 
     def test_edit_cc_list(self):
         with session.begin():
-            user = data_setup.create_user(password=u'password')
+            user = data_setup.create_user(password='password')
             job = data_setup.create_job(owner=user,
-                                        cc=[u'laika@mir.su', u'tereshkova@kosmonavt.su'])
+                                        cc=['laika@mir.su', 'tereshkova@kosmonavt.su'])
         b = self.browser
         login(b, user=user.user_name, password='password')
         self.go_to_job_page(job)
@@ -119,11 +119,11 @@ class TestViewJob(WebDriverTestCase):
         with session.begin():
             session.expire_all()
             self.assertEqual(job.cc,
-                              ['gagarin@kosmonavt.su', u'tereshkova@kosmonavt.su'])
+                              ['gagarin@kosmonavt.su', 'tereshkova@kosmonavt.su'])
 
     def test_edit_job_whiteboard(self):
         with session.begin():
-            user = data_setup.create_user(password=u'asdf')
+            user = data_setup.create_user(password='asdf')
             job = data_setup.create_job(owner=user)
         b = self.browser
         login(b, user=user.user_name, password='asdf')
@@ -145,13 +145,13 @@ class TestViewJob(WebDriverTestCase):
 
     def test_change_product(self):
         with session.begin():
-            job_owner = data_setup.create_user(password=u'owner')
+            job_owner = data_setup.create_user(password='owner')
             job = data_setup.create_job(owner=job_owner,
-                                        retention_tag=u'active',
+                                        retention_tag='active',
                                         product=data_setup.create_product())
             new_product = data_setup.create_product()
         b = self.browser
-        login(b, user=job_owner.user_name, password=u'owner')
+        login(b, user=job_owner.user_name, password='owner')
         self.go_to_job_page(job)
         b.find_element_by_xpath('//button[normalize-space(string(.))="Edit"]').click()
         modal = b.find_element_by_class_name('modal')
@@ -165,11 +165,11 @@ class TestViewJob(WebDriverTestCase):
 
     def test_change_retention_tag(self):
         with session.begin():
-            job_owner = data_setup.create_user(password=u'owner')
+            job_owner = data_setup.create_user(password='owner')
             job = data_setup.create_job(owner=job_owner,
-                                        retention_tag=u'scratch')
+                                        retention_tag='scratch')
         b = self.browser
-        login(b, user=job_owner.user_name, password=u'owner')
+        login(b, user=job_owner.user_name, password='owner')
         self.go_to_job_page(job)
         b.find_element_by_xpath('//button[normalize-space(string(.))="Edit"]').click()
         modal = b.find_element_by_class_name('modal')
@@ -179,17 +179,17 @@ class TestViewJob(WebDriverTestCase):
         b.find_element_by_xpath('//body[not(.//div[contains(@class, "modal")])]')
         with session.begin():
             session.expire_all()
-            self.assertEqual(job.retention_tag.tag, u'60days')
+            self.assertEqual(job.retention_tag.tag, '60days')
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1022333
     def test_change_retention_tag_clearing_product(self):
         with session.begin():
-            job_owner = data_setup.create_user(password=u'owner')
+            job_owner = data_setup.create_user(password='owner')
             job = data_setup.create_job(owner=job_owner,
-                                        retention_tag=u'active',
+                                        retention_tag='active',
                                         product=data_setup.create_product())
         b = self.browser
-        login(b, user=job_owner.user_name, password=u'owner')
+        login(b, user=job_owner.user_name, password='owner')
         self.go_to_job_page(job)
         b.find_element_by_xpath('//button[normalize-space(string(.))="Edit"]').click()
         modal = b.find_element_by_class_name('modal')
@@ -199,20 +199,20 @@ class TestViewJob(WebDriverTestCase):
         b.find_element_by_xpath('//body[not(.//div[contains(@class, "modal")])]')
         with session.begin():
             session.expire_all()
-            self.assertEqual(job.retention_tag.tag, u'scratch')
+            self.assertEqual(job.retention_tag.tag, 'scratch')
             self.assertEqual(job.product, None)
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=662703
     def test_product_dropdown_is_sorted(self):
         with session.begin():
-            job_owner = data_setup.create_user(password=u'owner')
+            job_owner = data_setup.create_user(password='owner')
             job = data_setup.create_job(owner=job_owner,
-                                        retention_tag=u'audit',
+                                        retention_tag='audit',
                                         product=data_setup.create_product())
-            product_before = data_setup.create_product(u'aardvark')
-            product_after = data_setup.create_product(u'zebra')
+            product_before = data_setup.create_product('aardvark')
+            product_after = data_setup.create_product('zebra')
         b = self.browser
-        login(b, user=job_owner.user_name, password=u'owner')
+        login(b, user=job_owner.user_name, password='owner')
         self.go_to_job_page(job)
         b.find_element_by_xpath('//button[normalize-space(string(.))="Edit"]').click()
         modal = b.find_element_by_class_name('modal')
@@ -223,10 +223,10 @@ class TestViewJob(WebDriverTestCase):
 
     def test_cancel_job(self):
         with session.begin():
-            job_owner = data_setup.create_user(password=u'owner')
+            job_owner = data_setup.create_user(password='owner')
             job = data_setup.create_job(owner=job_owner)
         b = self.browser
-        login(b, user=job_owner.user_name, password=u'owner')
+        login(b, user=job_owner.user_name, password='owner')
         self.go_to_job_page(job)
         b.find_element_by_xpath('//div[@class="page-header"]'
                                 '//button[normalize-space(string(.))="Cancel"]').click()
@@ -234,8 +234,8 @@ class TestViewJob(WebDriverTestCase):
         modal.find_element_by_name('message').send_keys('lecnac')
         modal.find_element_by_tag_name('form').submit()
         b.find_element_by_xpath('//body[not(.//div[contains(@class, "modal")])]')
-        b.find_element_by_xpath(u'//div[@class="page-header"]'
-                                u'//button[normalize-space(string(.))="Cancelling\u2026"]')
+        b.find_element_by_xpath('//div[@class="page-header"]'
+                                '//button[normalize-space(string(.))="Cancelling\u2026"]')
         with session.begin():
             session.expire_all()
             job.update_status()
@@ -244,10 +244,10 @@ class TestViewJob(WebDriverTestCase):
     # https://bugzilla.redhat.com/show_bug.cgi?id=1335370
     def test_cancel_job_submission_ctrl_enter(self):
         with session.begin():
-            job_owner = data_setup.create_user(password=u'owner')
+            job_owner = data_setup.create_user(password='owner')
             job = data_setup.create_job(owner=job_owner)
         b = self.browser
-        login(b, user=job_owner.user_name, password=u'owner')
+        login(b, user=job_owner.user_name, password='owner')
         self.go_to_job_page(job)
         b.find_element_by_xpath('//div[@class="page-header"]'
                                 '//button[normalize-space(string(.))="Cancel"]').click()
@@ -255,8 +255,8 @@ class TestViewJob(WebDriverTestCase):
         modal.find_element_by_name('message').send_keys(
             'LEEEEEEROY, JENKINS' + Keys.CONTROL + Keys.ENTER)
         b.find_element_by_xpath('//body[not(.//div[contains(@class, "modal")])]')
-        b.find_element_by_xpath(u'//div[@class="page-header"]'
-                                u'//button[normalize-space(string(.))="Cancelling\u2026"]')
+        b.find_element_by_xpath('//div[@class="page-header"]'
+                                '//button[normalize-space(string(.))="Cancelling\u2026"]')
         with session.begin():
             session.expire_all()
             job.update_status()
@@ -267,8 +267,8 @@ class TestViewJob(WebDriverTestCase):
         with session.begin():
             job = data_setup.create_completed_job()
             # no special permissions required to comment
-            user = data_setup.create_user(password=u'theuser')
-        comment_text = u'at least i have chicken'
+            user = data_setup.create_user(password='theuser')
+        comment_text = 'at least i have chicken'
         b = self.browser
         login(b, user=user.user_name, password='theuser')
         self.go_to_job_page(job)
@@ -286,11 +286,11 @@ class TestViewJob(WebDriverTestCase):
 
     def test_cancel_recipeset(self):
         with session.begin():
-            job_owner = data_setup.create_user(password=u'owner')
+            job_owner = data_setup.create_user(password='owner')
             job = data_setup.create_job(owner=job_owner)
             recipeset = job.recipesets[0]
         b = self.browser
-        login(b, user=job_owner.user_name, password=u'owner')
+        login(b, user=job_owner.user_name, password='owner')
         self.go_to_job_page(job)
         rs_row = b.find_element_by_xpath(
             '//tr[td/span[@class="recipeset-id" and normalize-space(string(.))="%s"]]'
@@ -301,7 +301,7 @@ class TestViewJob(WebDriverTestCase):
         modal.find_element_by_tag_name('form').submit()
         b.find_element_by_xpath('//body[not(.//div[contains(@class, "modal")])]')
         rs_row.find_element_by_xpath(
-            u'.//button[normalize-space(string(.))="Cancelling\u2026"]')
+            './/button[normalize-space(string(.))="Cancelling\u2026"]')
         with session.begin():
             session.expire_all()
             job.update_status()
@@ -309,17 +309,17 @@ class TestViewJob(WebDriverTestCase):
 
     def test_can_change_mind_about_cancelling_recipeset(self):
         with session.begin():
-            job_owner = data_setup.create_user(password=u'owner')
+            job_owner = data_setup.create_user(password='owner')
             job = data_setup.create_job(owner=job_owner)
             recipeset = job.recipesets[0]
         b = self.browser
-        login(b, user=job_owner.user_name, password=u'owner')
+        login(b, user=job_owner.user_name, password='owner')
         self.go_to_job_page(job)
         b.find_element_by_xpath(
             '//tr[td/span[@class="recipeset-id" and normalize-space(string(.))="%s"]]'
             '//button[normalize-space(string(.))="Cancel"]' % recipeset.t_id).click()
         b.find_element_by_class_name('modal').find_element_by_xpath(
-            u'.//button[text()="Don\u2019t cancel"]').click()
+            './/button[text()="Don\u2019t cancel"]').click()
         b.find_element_by_xpath('//body[not(.//div[contains(@class, "modal")])]')
         with session.begin():
             session.expire_all()
@@ -327,11 +327,11 @@ class TestViewJob(WebDriverTestCase):
 
     def test_change_recipeset_priority(self):
         with session.begin():
-            job_owner = data_setup.create_user(password=u'owner')
+            job_owner = data_setup.create_user(password='owner')
             job = data_setup.create_job(owner=job_owner)
             recipeset = job.recipesets[0]
         b = self.browser
-        login(b, user=job_owner.user_name, password=u'owner')
+        login(b, user=job_owner.user_name, password='owner')
         self.go_to_job_page(job)
         rs_row = b.find_element_by_xpath(
             '//tr[td/span[@class="recipeset-id" and normalize-space(string(.))="%s"]]'
@@ -348,11 +348,11 @@ class TestViewJob(WebDriverTestCase):
     # https://bugzilla.redhat.com/show_bug.cgi?id=980711
     def test_priority_button_visible_on_job_complete(self):
         with session.begin():
-            job_owner = data_setup.create_user(password=u'owner')
+            job_owner = data_setup.create_user(password='owner')
             job = data_setup.create_completed_job(owner=job_owner)
             recipeset = job.recipesets[0]
         b = self.browser
-        login(b, user=job_owner.user_name, password=u'owner')
+        login(b, user=job_owner.user_name, password='owner')
         self.go_to_job_page(job)
         rs_row = b.find_element_by_xpath(
             '//tr[td/span[@class="recipeset-id" and normalize-space(string(.))="%s"]]'
@@ -363,11 +363,11 @@ class TestViewJob(WebDriverTestCase):
     # https://bugzilla.redhat.com/show_bug.cgi?id=980711
     def test_on_job_complete_priority_settings_are_disabled_except_current_value(self):
         with session.begin():
-            job_owner = data_setup.create_user(password=u'owner')
+            job_owner = data_setup.create_user(password='owner')
             job = data_setup.create_completed_job(owner=job_owner)
             recipeset = job.recipesets[0]
         b = self.browser
-        login(b, user=job_owner.user_name, password=u'owner')
+        login(b, user=job_owner.user_name, password='owner')
         self.go_to_job_page(job)
         rs_row = b.find_element_by_xpath(
             '//tr[td/span[@class="recipeset-id" and normalize-space(string(.))="%s"]]'
@@ -401,20 +401,20 @@ class TestViewJob(WebDriverTestCase):
     # https://bugzilla.redhat.com/show_bug.cgi?id=995012
     def test_job_activities_view(self):
         with session.begin():
-            job_owner = data_setup.create_user(password=u'owner')
+            job_owner = data_setup.create_user(password='owner')
             job = data_setup.create_job(owner=job_owner)
-            job.record_activity(user=job_owner, service=u'test',
-                                field=u'test', action=u'change',
-                                old=u'old', new=u'new')
-        login(self.browser, user=job_owner.user_name, password=u'owner')
+            job.record_activity(user=job_owner, service='test',
+                                field='test', action='change',
+                                old='old', new='new')
+        login(self.browser, user=job_owner.user_name, password='owner')
         b = self.browser
         self.go_to_job_page(job)
         b.find_element_by_link_text('(Job activity)').click()
         modal = b.find_element_by_class_name('modal')
         activity_row = modal.find_element_by_xpath('.//table/tbody/tr[1]')
-        activity_row.find_element_by_xpath('./td[2][text()="%s"]' % u'test')
+        activity_row.find_element_by_xpath('./td[2][text()="%s"]' % 'test')
         activity_row.find_element_by_xpath('./td[4][text()="%s"]' % job.t_id)
-        activity_row.find_element_by_xpath('./td[6][text()="%s"]' % u'change')
+        activity_row.find_element_by_xpath('./td[6][text()="%s"]' % 'change')
 
     def test_view_job_which_does_not_have_submitter(self):
         with session.begin():
@@ -428,7 +428,7 @@ class TestViewJob(WebDriverTestCase):
     def test_view_job_containing_guest_recipe(self):
         with session.begin():
             job = data_setup.create_running_job(num_guestrecipes=1,
-                                                whiteboard=u'contains a guest')
+                                                whiteboard='contains a guest')
         b = self.browser
         login(b)
         self.go_to_job_page(job)
@@ -454,7 +454,7 @@ class TestViewJob(WebDriverTestCase):
 
     def test_waive_recipeset(self):
         with session.begin():
-            owner = data_setup.create_user(password=u'asdf')
+            owner = data_setup.create_user(password='asdf')
             job = data_setup.create_completed_job(owner=owner)
             recipeset = job.recipesets[0]
         b = self.browser
@@ -475,13 +475,13 @@ class TestViewJob(WebDriverTestCase):
         with session.begin():
             session.refresh(recipeset)
             self.assertEqual(recipeset.waived, True)
-            self.assertEqual(recipeset.comments[-1].comment, u'fnord')
+            self.assertEqual(recipeset.comments[-1].comment, 'fnord')
             self.assertEqual(recipeset.comments[-1].user, owner)
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1340689
     def test_can_waive_recipeset_after_clicking_the_comments_link(self):
         with session.begin():
-            owner = data_setup.create_user(password=u'password')
+            owner = data_setup.create_user(password='password')
             job = data_setup.create_completed_job(owner=owner)
             recipeset = job.recipesets[0]
         b = self.browser
@@ -503,12 +503,12 @@ class TestViewJob(WebDriverTestCase):
         with session.begin():
             session.refresh(recipeset)
             self.assertEqual(recipeset.waived, True)
-            self.assertEqual(recipeset.comments[-1].comment, u'fnord')
+            self.assertEqual(recipeset.comments[-1].comment, 'fnord')
             self.assertEqual(recipeset.comments[-1].user, owner)
 
     def test_unwaive_waived_recipeset(self):
         with session.begin():
-            owner = data_setup.create_user(password=u'asdf')
+            owner = data_setup.create_user(password='asdf')
             job = data_setup.create_completed_job(owner=owner)
             recipeset = job.recipesets[0]
             recipeset.waived = True
@@ -534,7 +534,7 @@ class TestViewJob(WebDriverTestCase):
             job = data_setup.create_completed_job(num_recipesets=2)
             # comment on first recipe set, no comments on second recipe set
             job.recipesets[0].comments.append(RecipeSetComment(
-                comment=u'something', user=data_setup.create_user()))
+                comment='something', user=data_setup.create_user()))
         b = self.browser
         self.go_to_job_page(job)
         # first recipe set row should have comments link
@@ -551,8 +551,8 @@ class TestViewJob(WebDriverTestCase):
         with session.begin():
             job = data_setup.create_completed_job()
             # no special permissions required to comment
-            user = data_setup.create_user(password=u'otheruser')
-        comment_text = u'comments are fun'
+            user = data_setup.create_user(password='otheruser')
+        comment_text = 'comments are fun'
         b = self.browser
         login(b, user=user.user_name, password='otheruser')
         self.go_to_job_page(job)
@@ -577,7 +577,7 @@ class TestViewJob(WebDriverTestCase):
     def test_popup_comment_box_is_closed_when_clicking_outside(self):
         with session.begin():
             job = data_setup.create_completed_job()
-            user = data_setup.create_user(password=u'otheruser')
+            user = data_setup.create_user(password='otheruser')
         b = self.browser
         login(b, user=user.user_name, password='otheruser')
         self.go_to_job_page(job)
@@ -591,7 +591,7 @@ class TestViewJob(WebDriverTestCase):
     # https://bugzilla.redhat.com/show_bug.cgi?id=1215030
     def test_html_in_comments_is_escaped(self):
         with session.begin():
-            owner = data_setup.create_user(password=u'owner')
+            owner = data_setup.create_user(password='owner')
             job = data_setup.create_completed_job(owner=owner)
         bad_comment = "<script>alert('xss')</script>"
         b = self.browser
@@ -616,7 +616,7 @@ class TestViewJob(WebDriverTestCase):
 
     def test_can_control_recipe_reviewed_state(self):
         with session.begin():
-            owner = data_setup.create_user(password=u'asdf')
+            owner = data_setup.create_user(password='asdf')
             job = data_setup.create_completed_job(owner=owner)
             recipe = job.recipesets[0].recipes[0]
             # Recipe is already reviewed
@@ -679,27 +679,27 @@ class TestViewJob(WebDriverTestCase):
     # https://bugzilla.redhat.com/show_bug.cgi?id=1334552
     def test_recipe_whiteboard_appears_as_markdown(self):
         with session.begin():
-            whiteboard = u'[google](http://www.google.com) is a *really* cool site!\n\nDont you agree?'
+            whiteboard = '[google](http://www.google.com) is a *really* cool site!\n\nDont you agree?'
             job = data_setup.create_job(recipe_whiteboard=whiteboard)
             self.assertEqual(job.recipesets[0].recipes[0].whiteboard, whiteboard)
         b = self.browser
         login(b)
         self.go_to_job_page(job)
-        expected_html = u'<a href="http://www.google.com">google</a> is a <em>really</em> cool site!'
+        expected_html = '<a href="http://www.google.com">google</a> is a <em>really</em> cool site!'
         recipe_row = b.find_element_by_xpath("//td/span[@class='recipe-whiteboard']")
         self.assertEqual(expected_html, recipe_row.get_attribute('innerHTML'))
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1334552
     def test_weird_recipe_whiteboard_content_should_not_be_shown(self):
         with session.begin():
-            whiteboard = u'* foo\r * bar\r * none\r'
+            whiteboard = '* foo\r * bar\r * none\r'
             job = data_setup.create_job(recipe_whiteboard=whiteboard)
             self.assertEqual(job.recipesets[0].recipes[0].whiteboard, whiteboard)
         b = self.browser
         login(b)
         self.go_to_job_page(job)
         recipe_row = b.find_element_by_xpath("//td/span[@class='recipe-whiteboard']")
-        self.assertEqual(recipe_row.get_attribute('innerHTML'), u'')
+        self.assertEqual(recipe_row.get_attribute('innerHTML'), '')
 
 
 def queue_loaded_job(browser):
@@ -713,8 +713,8 @@ class NewJobTestWD(WebDriverTestCase):
     def setUp(self):
         self.browser = self.get_browser()
         with session.begin():
-            self.user = data_setup.create_user(password=u'password')
-            data_setup.create_product(product_name=u'the_product')
+            self.user = data_setup.create_user(password='password')
+            data_setup.create_product(product_name='the_product')
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=949777
     def test_invalid_inventory_date_with_equal(self):
@@ -865,7 +865,7 @@ class NewJobTest(WebDriverTestCase):
 
     @with_transaction
     def setUp(self):
-        data_setup.create_product(product_name=u'the_product')
+        data_setup.create_product(product_name='the_product')
         self.browser = self.get_browser()
 
     def test_warns_about_xsd_validation_errors(self):
@@ -920,8 +920,8 @@ class NewJobTest(WebDriverTestCase):
 
     def test_valid_job_xml_doesnt_trigger_xsd_warning(self):
         with session.begin():
-            group = data_setup.create_group(group_name=u'somegroup')
-            user = data_setup.create_user(password=u'hornet')
+            group = data_setup.create_group(group_name='somegroup')
+            user = data_setup.create_user(password='hornet')
             group.add_member(user)
 
         b = self.browser
@@ -971,7 +971,7 @@ class NewJobTest(WebDriverTestCase):
         b.get(get_server_base())
         click_menu_item(b, 'Scheduler', 'New Job')
         xml_file = tempfile.NamedTemporaryFile()
-        xml_file.write(u'''<?xml version="1.0" encoding="utf-8"?>
+        xml_file.write('''<?xml version="1.0" encoding="utf-8"?>
             <job>
                 <whiteboard>job with encoding in XML declaration яяя</whiteboard>
                 <recipeSet>
@@ -1027,8 +1027,8 @@ class CloneJobTest(WebDriverTestCase):
 
     def test_edit_and_queue_cloned_job(self):
         with session.begin():
-            user = data_setup.create_user(password=u'password')
-            job = data_setup.create_job(owner=user, whiteboard=u'<before> & \u044f')
+            user = data_setup.create_user(password='password')
+            job = data_setup.create_job(owner=user, whiteboard='<before> & \u044f')
         b = self.browser
         login(b, user=user.user_name, password='password')
         b.get(get_server_base() + 'jobs/clone?job_id=%s' % job.id)
@@ -1036,7 +1036,7 @@ class CloneJobTest(WebDriverTestCase):
         self.assertEqual(b.find_elements_by_id('job_file'), [])
         textarea = b.find_element_by_name('textxml')
         xml = textarea.get_attribute('value')
-        self.assertIn(u'&lt;before&gt; &amp; \u044f', xml)
+        self.assertIn('&lt;before&gt; &amp; \u044f', xml)
         b.execute_script('arguments[0].value = arguments[1]', textarea,
                          xml.replace('before', 'after'))
         b.find_element_by_xpath('//button[text()="Queue"]').click()
@@ -1045,7 +1045,7 @@ class CloneJobTest(WebDriverTestCase):
         self.assertEqual(b.title, 'My Jobs')
         with session.begin():
             new_job = Job.by_id(int(flash.split(': ')[1]))
-            self.assertEqual(new_job.whiteboard, u'<after> & \u044f')
+            self.assertEqual(new_job.whiteboard, '<after> & \u044f')
 
     def test_invalid_ids(self):
         b = self.browser
@@ -1060,7 +1060,7 @@ class CloneJobTest(WebDriverTestCase):
         with session.begin():
             job = data_setup.create_job()
             job.retention_tag = RetentionTag.list_by_requires_product()[0]
-            job.product = Product(u'product_name')
+            job.product = Product('product_name')
         b = self.browser
         login(b)
         b.get(get_server_base() + 'jobs/clone?job_id=%s' % job.id)
@@ -1169,7 +1169,7 @@ class TestJobsGrid(WebDriverTestCase):
     # https://bugzilla.redhat.com/show_bug.cgi?id=1420106
     def test_renders_whiteboard_as_markdown(self):
         with session.begin():
-            job = data_setup.create_job(whiteboard=u'hello & *here* is '
+            job = data_setup.create_job(whiteboard='hello & *here* is '
                                                    '[a link](http://example.com/) lol\n\n'
                                                    'with a separate paragraph that is ignored')
         b = self.browser
@@ -1221,21 +1221,21 @@ class TestJobsGrid(WebDriverTestCase):
             job = data_setup.create_job()
             job._mark_dirty()
         self.go_to_job(job)
-        self.assertEqual(self.cell(job, 6).text, u'Updating\u2026')
+        self.assertEqual(self.cell(job, 6).text, 'Updating\u2026')
 
     def test_whiteboard_without_a_paragraph(self):
         with session.begin():
-            job = data_setup.create_job(whiteboard=u'# only a heading')
+            job = data_setup.create_job(whiteboard='# only a heading')
         self.go_to_job(job)
         self.assertEqual(self.cell(job, 2).text, '# only a heading')
 
     def test_shows_50_jobs_per_page(self):
         with session.begin():
-            user = data_setup.create_user(password=u'password')
+            user = data_setup.create_user(password='password')
             for _ in range(51):
                 data_setup.create_job(owner=user)
         b = self.browser
-        login(b, user=user.user_name, password=u'password')
+        login(b, user=user.user_name, password='password')
         b.get(get_server_base() + 'jobs/mine')
         rows = '//div[@id="grid"]/table/tbody[count(tr)=%d]'
         b.find_element_by_xpath(rows % 50)

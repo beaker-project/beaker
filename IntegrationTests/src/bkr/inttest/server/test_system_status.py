@@ -33,7 +33,7 @@ class SystemStatusTest(DatabaseTestCase):
 
     def setup_system_with_queued_commands(self):
         with session.begin():
-            system = data_setup.create_system(status=u'Automated',
+            system = data_setup.create_system(status='Automated',
                                               lab_controller=data_setup.create_labcontroller())
             system.action_power(action='clear_logs')
             system.action_power(action='configure_netboot')
@@ -53,7 +53,7 @@ class SystemStatusTest(DatabaseTestCase):
         # This test just touches the model objects directly, so that we can 
         # use threads to guarantee concurrent transactions.
         with session.begin():
-            system = data_setup.create_system(status=u'Automated')
+            system = data_setup.create_system(status='Automated')
             self.check_status_durations(system)
 
         class MarkBrokenThread(Thread):
@@ -68,7 +68,7 @@ class SystemStatusTest(DatabaseTestCase):
                     assert system_local.status == SystemStatus.automated
                     self.ready_evt.set()
                     self.continue_evt.wait()
-                    system_local.mark_broken(reason=u'Murphy', service=u'testdata')
+                    system_local.mark_broken(reason='Murphy', service='testdata')
                     session.commit()
                 except:
                     # We expect one thread to get an exception, don't care which one though.
@@ -103,4 +103,4 @@ class SystemStatusTest(DatabaseTestCase):
         system.lab_controller = None
         self.assert_commands_in_same_state(system, CommandStatus.aborted)
         for c in system.command_queue:
-            self.assertEqual(u"System disassociated from lab controller", c.error_message)
+            self.assertEqual("System disassociated from lab controller", c.error_message)

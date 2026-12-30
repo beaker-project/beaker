@@ -266,7 +266,7 @@ class TestBeakerd(DatabaseTestCase):
             dt_for_guest = DistroTree.by_id(dt_for_guest_id)
             dt_for_guest.lab_controller_assocs.append(
                 LabControllerDistroTree(lab_controller=host_lab_controller,
-                    url=u'http://whatevs.com'))
+                    url='http://whatevs.com'))
         beakerd.schedule_pending_systems()
         beakerd.update_dirty_jobs()
         with session.begin():
@@ -420,12 +420,12 @@ class TestBeakerd(DatabaseTestCase):
             j1 = data_setup.create_job_for_recipes([r1])
             j1_id = j1.id
             data_setup.mark_recipe_running(r1, system=systemA)
-            systemA = System.by_fqdn(systemA.fqdn, User.by_user_name(u'admin'))
-            systemB = System.by_fqdn(systemB.fqdn, User.by_user_name(u'admin'))
+            systemA = System.by_fqdn(systemA.fqdn, User.by_user_name('admin'))
+            systemB = System.by_fqdn(systemB.fqdn, User.by_user_name('admin'))
             r2 = data_setup.create_recipe()
-            r2._host_requires = u'<hostRequires force="%s"/>' % systemA.fqdn
+            r2._host_requires = '<hostRequires force="%s"/>' % systemA.fqdn
             r3 = data_setup.create_recipe()
-            r3._host_requires = u'<hostRequires force="%s"/>' % systemB.fqdn
+            r3._host_requires = '<hostRequires force="%s"/>' % systemB.fqdn
             j2 = data_setup.create_job_for_recipes([r2,r3])
             j2_id = j2.id
             r2_id = r2.id
@@ -442,12 +442,12 @@ class TestBeakerd(DatabaseTestCase):
         self.assertEqual(r3.status, TaskStatus.scheduled)
 
         with session.begin():
-            systemA = System.by_fqdn(systemA.fqdn, User.by_user_name(u'admin'))
-            systemB = System.by_fqdn(systemB.fqdn, User.by_user_name(u'admin'))
+            systemA = System.by_fqdn(systemA.fqdn, User.by_user_name('admin'))
+            systemB = System.by_fqdn(systemB.fqdn, User.by_user_name('admin'))
             r4 = data_setup.create_recipe()
-            r4._host_requires = u'<hostRequires force="%s"/>' % systemA.fqdn
+            r4._host_requires = '<hostRequires force="%s"/>' % systemA.fqdn
             r5 = data_setup.create_recipe()
-            r5._host_requires = u'<hostRequires force="%s"/>' % systemB.fqdn
+            r5._host_requires = '<hostRequires force="%s"/>' % systemB.fqdn
             j3 = data_setup.create_job_for_recipes([r4,r5])
             r4_id = r4.id
             r5_id = r5.id
@@ -478,7 +478,7 @@ class TestBeakerd(DatabaseTestCase):
     def test_loaned_machine_can_be_scheduled(self):
         with session.begin():
             user = data_setup.create_user()
-            system = data_setup.create_system(status=u'Automated',
+            system = data_setup.create_system(status='Automated',
                     shared=False, lab_controller=self.lab_controller)
             # User is denied by the policy, but system is loaned to the user
             self.assertFalse(system.custom_access_policy.grants(user,
@@ -486,7 +486,7 @@ class TestBeakerd(DatabaseTestCase):
             system.loaned = user
             job = data_setup.create_job(owner=user)
             job.recipesets[0].recipes[0]._host_requires = (
-                    u'<hostRequires><hostname op="=" value="%s"/></hostRequires>'
+                    '<hostRequires><hostname op="=" value="%s"/></hostRequires>'
                     % system.fqdn)
         beakerd.process_new_recipes()
         beakerd.update_dirty_jobs()
@@ -498,16 +498,16 @@ class TestBeakerd(DatabaseTestCase):
 
         with session.begin():
             user = data_setup.create_user()
-            system1 = data_setup.create_system(status=u'Automated',
+            system1 = data_setup.create_system(status='Automated',
                     fqdn='boston1.redhat.com',
                     lab_controller=self.lab_controller)
             # Notice name change s/bos/boz/ in next system create
-            system2 = data_setup.create_system(status=u'Automated',
+            system2 = data_setup.create_system(status='Automated',
                     fqdn='bozton2.redhat.com',
                     lab_controller=self.lab_controller)
             job = data_setup.create_job(owner=user)
             job.recipesets[0].recipes[0]._host_requires = (
-                    u'<hostRequires><hostname op="like" value="%bos%"/></hostRequires>')
+                    '<hostRequires><hostname op="like" value="%bos%"/></hostRequires>')
 
         beakerd.process_new_recipes()
         beakerd.update_dirty_jobs()
@@ -517,16 +517,16 @@ class TestBeakerd(DatabaseTestCase):
             self.assertEqual(job.status, TaskStatus.processed)
             self.assertEqual(len(job.recipesets[0].recipes[0].systems), 1)
             system = job.recipesets[0].recipes[0].systems[0]
-            self.assertEqual(system.fqdn, u'boston1.redhat.com')
+            self.assertEqual(system.fqdn, 'boston1.redhat.com')
 
     def test_reservations_are_created(self):
         with session.begin():
             user = data_setup.create_user()
-            system = data_setup.create_system(owner=user, status=u'Automated',
+            system = data_setup.create_system(owner=user, status='Automated',
                     shared=True, lab_controller=self.lab_controller)
             job = data_setup.create_job(owner=user)
             job.recipesets[0].recipes[0]._host_requires = (
-                    u'<hostRequires><and><hostname op="=" value="%s"/></and></hostRequires>'
+                    '<hostRequires><and><hostname op="=" value="%s"/></and></hostRequires>'
                     % system.fqdn)
 
         beakerd.process_new_recipes()
@@ -539,7 +539,7 @@ class TestBeakerd(DatabaseTestCase):
             system = System.query.get(system.id)
             user = User.query.get(user.user_id)
             self.assertEqual(job.status, TaskStatus.scheduled)
-            self.assertEqual(system.reservations[0].type, u'recipe')
+            self.assertEqual(system.reservations[0].type, 'recipe')
             self.assertEqual(system.reservations[0].user, user)
             assert_datetime_within(system.reservations[0].start_time,
                     tolerance=datetime.timedelta(seconds=60),
@@ -550,11 +550,11 @@ class TestBeakerd(DatabaseTestCase):
     def test_empty_and_element(self):
         with session.begin():
             user = data_setup.create_user()
-            system = data_setup.create_system(owner=user, status=u'Automated',
+            system = data_setup.create_system(owner=user, status='Automated',
                     shared=True, lab_controller=self.lab_controller)
             job = data_setup.create_job(owner=user)
             job.recipesets[0].recipes[0]._host_requires = (
-                    u'<hostRequires><and></and></hostRequires>')
+                    '<hostRequires><and></and></hostRequires>')
 
         beakerd.process_new_recipes()
         beakerd.update_dirty_jobs()
@@ -569,12 +569,12 @@ class TestBeakerd(DatabaseTestCase):
             lc1 = data_setup.create_labcontroller()
             lc2 = data_setup.create_labcontroller()
             lc3 = data_setup.create_labcontroller()
-            system1 = data_setup.create_system(arch=u'i386', shared=True, lab_controller=lc1)
-            system2 = data_setup.create_system(arch=u'i386', shared=True, lab_controller=lc2)
-            system3 = data_setup.create_system(arch=u'i386', shared=True, lab_controller=lc3)
+            system1 = data_setup.create_system(arch='i386', shared=True, lab_controller=lc1)
+            system2 = data_setup.create_system(arch='i386', shared=True, lab_controller=lc2)
+            system3 = data_setup.create_system(arch='i386', shared=True, lab_controller=lc3)
             distro_tree = data_setup.create_distro_tree(lab_controllers=[lc1, lc2, lc3])
             job = data_setup.create_job(owner=user, distro_tree=distro_tree)
-            job.recipesets[0].recipes[0]._host_requires = (u"""
+            job.recipesets[0].recipes[0]._host_requires = ("""
                    <hostRequires>
                     <or>
                      <hostlabcontroller op="=" value="%s"/>
@@ -822,7 +822,7 @@ class TestBeakerd(DatabaseTestCase):
 
     def test_disabled_lab_controller(self):
         with session.begin():
-            system = data_setup.create_system(status=u'Automated', shared=True,
+            system = data_setup.create_system(status='Automated', shared=True,
                     lab_controller=self.lab_controller)
             job = data_setup.create_job()
             job.recipesets[0].recipes[0]._host_requires = (
@@ -850,12 +850,12 @@ class TestBeakerd(DatabaseTestCase):
     def test_fail_harness_repo(self):
         with session.begin():
             user = data_setup.create_user()
-            system = data_setup.create_system(owner=user, status=u'Automated', shared=True,
+            system = data_setup.create_system(owner=user, status='Automated', shared=True,
                     lab_controller=self.lab_controller)
             job = data_setup.create_job(owner=user)
             recipe = job.recipesets[0].recipes[0]
             recipe._host_requires = (
-                    u'<hostRequires><and><hostname op="=" value="%s"/></and></hostRequires>'
+                    '<hostRequires><and><hostname op="=" value="%s"/></and></hostRequires>'
                     % system.fqdn)
 
         harness_dir = '%s/%s' % (recipe.harnesspath, \
@@ -879,9 +879,9 @@ class TestBeakerd(DatabaseTestCase):
     def test_success_harness_repo(self):
         with session.begin():
             user = data_setup.create_user()
-            system = data_setup.create_system(owner=user, status=u'Automated',
+            system = data_setup.create_system(owner=user, status='Automated',
                     shared=True, lab_controller=self.lab_controller)
-            distro_tree = data_setup.create_distro_tree(osmajor=u'Fedora20')
+            distro_tree = data_setup.create_distro_tree(osmajor='Fedora20')
             job = data_setup.create_job(owner=user, distro_tree=distro_tree)
             recipe = job.recipesets[0].recipes[0]
             recipe._host_requires = (
@@ -907,14 +907,14 @@ class TestBeakerd(DatabaseTestCase):
     def test_harness_repo_not_required_when_using_alternative_harness(self):
         with session.begin():
             user = data_setup.create_user()
-            system = data_setup.create_system(owner=user, status=u'Automated', shared=True,
+            system = data_setup.create_system(owner=user, status='Automated', shared=True,
                     lab_controller=self.lab_controller)
-            distro_tree = data_setup.create_distro_tree(osmajor=u'Fedora20')
+            distro_tree = data_setup.create_distro_tree(osmajor='Fedora20')
             job = data_setup.create_job(owner=user, distro_tree=distro_tree)
             recipe = job.recipesets[0].recipes[0]
             recipe.ks_meta = "harness='myharness' no_default_harness_repo"
             recipe._host_requires = (
-                    u'<hostRequires><and><hostname op="=" value="%s"/></and></hostRequires>'
+                    '<hostRequires><and><hostname op="=" value="%s"/></and></hostRequires>'
                     % system.fqdn)
 
         harness_dir = '%s/%s' % (recipe.harnesspath, \
@@ -938,7 +938,7 @@ class TestBeakerd(DatabaseTestCase):
     # https://bugzilla.redhat.com/show_bug.cgi?id=1157348
     def test_harness_repo_not_required_contained_harness(self):
         with session.begin():
-            distro_tree = data_setup.create_distro_tree(osmajor=u'MyAwesomeNewLinux',
+            distro_tree = data_setup.create_distro_tree(osmajor='MyAwesomeNewLinux',
                                                         harness_dir=False)
             recipe = data_setup.create_recipe(distro_tree=distro_tree)
             recipe.ks_meta = "contained_harness no_default_harness_repo"
@@ -956,7 +956,7 @@ class TestBeakerd(DatabaseTestCase):
             system_one_proc_owner = data_setup.create_system(
                 lab_controller=self.lab_controller, owner=user, cpu=Cpu(processors=1))
             system_one_proc_kvm = data_setup.create_system(
-                lab_controller=self.lab_controller, cpu=Cpu(processors=1), hypervisor=u'KVM')
+                lab_controller=self.lab_controller, cpu=Cpu(processors=1), hypervisor='KVM')
             system_two_proc = data_setup.create_system(
                 lab_controller=self.lab_controller, cpu=Cpu(processors=2))
             system_one_proc = data_setup.create_system(
@@ -1021,10 +1021,10 @@ class TestBeakerd(DatabaseTestCase):
         with session.begin():
             system = data_setup.create_system(shared=True,
                     lab_controller=self.lab_controller)
-            distro_tree = data_setup.create_distro_tree(osmajor=u'Fedora20')
+            distro_tree = data_setup.create_distro_tree(osmajor='Fedora20')
             job = data_setup.create_job(distro_tree=distro_tree)
             recipe = job.recipesets[0].recipes[0]
-            recipe._host_requires = (u"""
+            recipe._host_requires = ("""
                 <hostRequires>
                     <hostname op="=" value="%s" />
                 </hostRequires>
@@ -1064,11 +1064,11 @@ class TestBeakerd(DatabaseTestCase):
         with session.begin():
             system = data_setup.create_system(shared=True,
                     lab_controller=self.lab_controller)
-            distro_tree = data_setup.create_distro_tree(osmajor=u'Fedora20')
+            distro_tree = data_setup.create_distro_tree(osmajor='Fedora20')
             task = Task.by_id(self.task_id)
             recipe = data_setup.create_recipe(distro_tree=distro_tree,
                     task_list=[task])
-            recipe._host_requires = (u"""
+            recipe._host_requires = ("""
                 <hostRequires>
                     <hostname op="=" value="%s" />
                 </hostRequires>
@@ -1093,15 +1093,15 @@ class TestBeakerd(DatabaseTestCase):
             # before system2
             # See: bkr.server.model.inventory:scheduler_ordering
             system1 = data_setup.create_system(shared=True,
-                                               fqdn=u'no-longer-has-access1.invalid',
+                                               fqdn='no-longer-has-access1.invalid',
                                                lab_controller=self.lab_controller)
             system1.pools.append(data_setup.create_system_pool())
             system2 = data_setup.create_system(shared=True,
-                    fqdn=u'no-longer-has-access2.invalid',
+                    fqdn='no-longer-has-access2.invalid',
                     lab_controller=self.lab_controller)
             distro_tree = data_setup.create_distro_tree()
             job = data_setup.create_job(owner=job_owner, distro_tree=distro_tree)
-            job.recipesets[0].recipes[0]._host_requires = u"""
+            job.recipesets[0].recipes[0]._host_requires = """
                 <hostRequires>
                     <or>
                         <hostname op="=" value="no-longer-has-access1.invalid" />
@@ -1151,14 +1151,14 @@ class TestBeakerd(DatabaseTestCase):
     # https://bugzilla.redhat.com/show_bug.cgi?id=826379
     def test_recipe_install_options_can_remove_system_options(self):
         with session.begin():
-            distro_tree = data_setup.create_distro_tree(osmajor=u'Fedora20')
+            distro_tree = data_setup.create_distro_tree(osmajor='Fedora20')
             system = data_setup.create_system(shared=True,
                     lab_controller=self.lab_controller)
             system.provisions[distro_tree.arch] = Provision(arch=distro_tree.arch,
                     kernel_options='console=ttyS0 vnc')
             job = data_setup.create_job(distro_tree=distro_tree)
-            job.recipesets[0].recipes[0].kernel_options = u'!vnc'
-            job.recipesets[0].recipes[0]._host_requires = (u"""
+            job.recipesets[0].recipes[0].kernel_options = '!vnc'
+            job.recipesets[0].recipes[0]._host_requires = ("""
                 <hostRequires>
                     <hostname op="=" value="%s" />
                 </hostRequires>
@@ -1182,12 +1182,12 @@ class TestBeakerd(DatabaseTestCase):
         # URL contains ~ which is quoted by pipes.quote
         bad_arg = 'inst.updates=http://people.redhat.com/~dlehman/updates-1054806.1.img'
         with session.begin():
-            distro_tree = data_setup.create_distro_tree(osmajor=u'Fedora20')
+            distro_tree = data_setup.create_distro_tree(osmajor='Fedora20')
             system = data_setup.create_system(shared=True,
                     lab_controller=self.lab_controller)
             job = data_setup.create_job(distro_tree=distro_tree)
-            job.recipesets[0].recipes[0].kernel_options = u'%s' % bad_arg
-            job.recipesets[0].recipes[0]._host_requires = (u"""
+            job.recipesets[0].recipes[0].kernel_options = '%s' % bad_arg
+            job.recipesets[0].recipes[0]._host_requires = ("""
                 <hostRequires>
                     <hostname op="=" value="%s" />
                 </hostRequires>
@@ -1446,7 +1446,7 @@ class TestBeakerd(DatabaseTestCase):
     #https://bugzilla.redhat.com/show_bug.cgi?id=851354
     def test_provision_broken_manual_systems(self):
         with session.begin():
-            distro_tree = data_setup.create_distro_tree(osmajor=u'Fedora')
+            distro_tree = data_setup.create_distro_tree(osmajor='Fedora')
             system1 = data_setup.create_system(shared=True,
                                                lab_controller=self.lab_controller)
             system1.status = SystemStatus.broken
@@ -1461,7 +1461,7 @@ class TestBeakerd(DatabaseTestCase):
             job2 = data_setup.create_job(distro_tree=distro_tree)
             job3 = data_setup.create_job(distro_tree=distro_tree)
 
-            host_requires = u'<hostRequires force="{0}" />'
+            host_requires = '<hostRequires force="{0}" />'
             job1.recipesets[0].recipes[0]._host_requires = host_requires.format(system1.fqdn)
             job2.recipesets[0].recipes[0]._host_requires = host_requires.format(system2.fqdn)
             job3.recipesets[0].recipes[0]._host_requires = host_requires.format(system3.fqdn)
@@ -1495,7 +1495,7 @@ class TestBeakerd(DatabaseTestCase):
         with session.begin():
             user1 = data_setup.create_user()
             user2 = data_setup.create_user()
-            system = data_setup.create_system(status=u'Automated',
+            system = data_setup.create_system(status='Automated',
                     shared=False, lab_controller=self.lab_controller)
             system.custom_access_policy.add_rule(
                 permission=SystemPermission.reserve, user=user2)
@@ -1520,7 +1520,7 @@ class TestBeakerd(DatabaseTestCase):
     def test_recipes_with_force_are_queued(self):
         with session.begin():
             # Two recipes with force="" for the same system.
-            system = data_setup.create_system(status=u'Manual', shared=True,
+            system = data_setup.create_system(status='Manual', shared=True,
                     lab_controller=self.lab_controller)
             job1 = data_setup.create_job()
             job1.recipesets[0].recipes[0]._host_requires = (
@@ -1567,7 +1567,7 @@ class TestBeakerd(DatabaseTestCase):
     def test_recipe_state_reserved(self):
         with session.begin():
             recipe = data_setup.create_recipe(
-                task_list=[Task.by_name(u'/distribution/check-install')] * 2,
+                task_list=[Task.by_name('/distribution/check-install')] * 2,
                 reservesys=True,
                 reservesys_duration=3600,
             )
@@ -1606,10 +1606,10 @@ class TestBeakerd(DatabaseTestCase):
 
         with session.begin():
             recipe = data_setup.create_recipe(
-                task_list=[Task.by_name(u'/distribution/check-install')] * 2,
+                task_list=[Task.by_name('/distribution/check-install')] * 2,
                 reservesys=True)
             recipe._host_requires = (
-                u'<hostRequires><hostname op="=" value="Ineverexisted.fqdn"/></hostRequires>')
+                '<hostRequires><hostname op="=" value="Ineverexisted.fqdn"/></hostRequires>')
             job = data_setup.create_job_for_recipes([recipe])
 
         beakerd.process_new_recipes()
@@ -1707,20 +1707,20 @@ class TestBeakerd(DatabaseTestCase):
             self.assertEqual(len(job.recipesets[0].activity), 1)
             activity_entry = job.recipesets[0].activity[0]
             self.assertEqual(activity_entry.user, None)
-            self.assertEqual(activity_entry.service, u'Scheduler')
-            self.assertEqual(activity_entry.action, u'Changed')
-            self.assertEqual(activity_entry.field_name, u'Priority')
-            self.assertEqual(activity_entry.old_value, u'Low')
-            self.assertEqual(activity_entry.new_value, u'Medium')
+            self.assertEqual(activity_entry.service, 'Scheduler')
+            self.assertEqual(activity_entry.action, 'Changed')
+            self.assertEqual(activity_entry.field_name, 'Priority')
+            self.assertEqual(activity_entry.old_value, 'Low')
+            self.assertEqual(activity_entry.new_value, 'Medium')
 
     def test_installation_table_parameters_filled_out_at_provisioning_time(self):
         with session.begin():
             lc = data_setup.create_labcontroller()
             system = data_setup.create_system(lab_controller=lc)
-            distro_tree = data_setup.create_distro_tree(distro_name=u'MyUniqueLinux5-5',
+            distro_tree = data_setup.create_distro_tree(distro_name='MyUniqueLinux5-5',
                                                         lab_controllers=[lc])
-            user = data_setup.create_user(user_name=u'test-job-owner',
-                                          email_address=u'test-job-owner@example.com')
+            user = data_setup.create_user(user_name='test-job-owner',
+                                          email_address='test-job-owner@example.com')
         jobxml = lxml.etree.fromstring('''
                     <job>
                         <whiteboard>
@@ -1749,17 +1749,17 @@ class TestBeakerd(DatabaseTestCase):
             job = Job.query.get(job.id)
             recipe = job.recipesets[0].recipes[0]
         self.assertEqual(recipe.installation.tree_url,
-                         u'nfs://%s:/distros/MyUniqueLinux5-5/Server/i386/os/' % lc)
-        self.assertEqual(recipe.installation.kernel_path, u'pxeboot/vmlinuz')
-        self.assertEqual(recipe.installation.initrd_path, u'pxeboot/initrd')
+                         'nfs://%s:/distros/MyUniqueLinux5-5/Server/i386/os/' % lc)
+        self.assertEqual(recipe.installation.kernel_path, 'pxeboot/vmlinuz')
+        self.assertEqual(recipe.installation.initrd_path, 'pxeboot/initrd')
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=911515
     def test_provision_does_not_fail_when_kickstart_element_used_with_custom_distro(self):
         with session.begin():
             lc = data_setup.create_labcontroller()
             system = data_setup.create_system(lab_controller=lc)
-            user = data_setup.create_user(user_name=u'test-job-owner',
-                                          email_address=u'test-job-owner@example.com')
+            user = data_setup.create_user(user_name='test-job-owner',
+                                          email_address='test-job-owner@example.com')
         jobxml = lxml.etree.fromstring('''
                     <job>
                         <whiteboard>
@@ -1801,7 +1801,7 @@ class TestBeakerd(DatabaseTestCase):
             lc = data_setup.create_labcontroller()
             system = data_setup.create_system(lab_controller=lc)
             recipe = data_setup.create_recipe(custom_distro=True, osmajor='IDontExist1',
-                                              task_list=[Task.by_name(u'/distribution/check-install')] * 2)
+                                              task_list=[Task.by_name('/distribution/check-install')] * 2)
             job = data_setup.create_job_for_recipes([recipe])
         beakerd.process_new_recipes()
         beakerd.update_dirty_jobs()
@@ -1818,7 +1818,7 @@ class TestBeakerd(DatabaseTestCase):
 
     def test_user_defined_distro_provisioning_uses_correct_exclusions_and_kernel_options(self):
         with session.begin():
-            osmajor = OSMajor.by_name(u'DansAwesomeLinux6')
+            osmajor = OSMajor.by_name('DansAwesomeLinux6')
             lc = data_setup.create_labcontroller()
             # exclude the osmajor used on system 1, not on 2
             excluded_system = data_setup.create_system(lab_controller=lc, exclude_osmajor=[osmajor])
@@ -1826,9 +1826,9 @@ class TestBeakerd(DatabaseTestCase):
             arch = Arch.by_name('i386')
             included_system.provisions[arch] = Provision(arch=arch, kernel_options='anwesha')
             recipe = data_setup.create_recipe(custom_distro=True, osmajor='DansAwesomeLinux6', arch='i386',
-                                              task_list=[Task.by_name(u'/distribution/check-install')] * 2)
+                                              task_list=[Task.by_name('/distribution/check-install')] * 2)
             job = data_setup.create_job_for_recipes([recipe])
-            job.recipesets[0].recipes[0]._host_requires = (u"""
+            job.recipesets[0].recipes[0]._host_requires = ("""
                    <hostRequires>
                      <labcontroller op="=" value="%s"/>
                    </hostRequires>
@@ -1877,7 +1877,7 @@ class TestBeakerd(DatabaseTestCase):
             host_recipe = data_setup.create_recipe(arch='i386')
             guest_recipe = data_setup.create_guestrecipe(host=host_recipe, custom_distro=True,
                                                          osmajor='DansAwesomeLinux6', arch='i386',
-                                                         task_list=[Task.by_name(u'/distribution/check-install')] * 2)
+                                                         task_list=[Task.by_name('/distribution/check-install')] * 2)
             job = data_setup.create_job_for_recipes([host_recipe, guest_recipe])
             session.flush()
             job_id = job.id
@@ -1906,7 +1906,7 @@ class TestBeakerd(DatabaseTestCase):
             lc = data_setup.create_labcontroller()
             system = data_setup.create_system(lab_controller=lc)
             host_recipe = data_setup.create_recipe(custom_distro=True, osmajor='DansAwesomeLinux6',
-                                                   task_list=[Task.by_name(u'/distribution/check-install')] * 2)
+                                                   task_list=[Task.by_name('/distribution/check-install')] * 2)
             guest_recipe = data_setup.create_guestrecipe(host=host_recipe, custom_distro=True)
             job = data_setup.create_job_for_recipes([host_recipe, guest_recipe])
             session.flush()
@@ -1959,7 +1959,7 @@ class TestBeakerd(DatabaseTestCase):
             self.assertEqual(r1.status, TaskStatus.aborted)
             self.assertEqual(r2.status, TaskStatus.aborted)
 
-            msg = u"Failed to provision recipeid %s, 'NoneType' object has no attribute 'distro_name'" % r2.id
+            msg = "Failed to provision recipeid %s, 'NoneType' object has no attribute 'distro_name'" % r2.id
             self.assertEqual(1, len(r1.tasks))
             self.assertEqual(msg, r1.tasks[0].results[0].log)
             self.assertEqual(1, len(r2.tasks))
@@ -2016,7 +2016,7 @@ class TestProvisionVirtRecipes(DatabaseTestCase):
                 instance,
                 "Instance not found for recipe ID %s, resource instance ID %s"
                 % (self.recipe.id, recipe.resource.instance_id))
-            self.assertTrue(instance.status, u'ACTIVE')
+            self.assertTrue(instance.status, 'ACTIVE')
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1361936
     def test_after_reboot_watchdog_killtime_extended_on_virt_recipes(self):
@@ -2083,7 +2083,7 @@ class TestProvisionVirtRecipes(DatabaseTestCase):
                                  "Recipe ID %s does not have a resource" % self.recipe.id)
             instance = self.virt_manager.novaclient.servers.get(
                 recipe.resource.instance_id)
-            self.assertTrue(instance.status, u'ACTIVE')
+            self.assertTrue(instance.status, 'ACTIVE')
             recipe.recipeset.job.cancel()
             recipe.recipeset.job.update_status()
         # the instance should be deleted
@@ -2175,10 +2175,10 @@ class TestBeakerdMetrics(DatabaseTestCase):
             'by_arch.ppc64',
             'by_lab.checkmetrics_invalid_com',
         ]
-        lc = data_setup.create_labcontroller(fqdn=u"checkmetrics.invalid.com")
+        lc = data_setup.create_labcontroller(fqdn="checkmetrics.invalid.com")
         expected = dict(("%s.%s" % (g, c), 0)
                             for g in gauges for c in categories)
-        for arch in u"i386 x86_64 ppc ppc64".split():
+        for arch in "i386 x86_64 ppc ppc64".split():
             data_setup.create_system(lab_controller=lc, arch=arch)
             data_setup.create_system(lab_controller=lc, arch=arch,
                                      status=SystemStatus.removed)
@@ -2189,7 +2189,7 @@ class TestBeakerdMetrics(DatabaseTestCase):
                 expected[key] += 1
         # Ensure the test can cope with other systems showing
         # up as "idle_removed" in the metrics.
-        lc = data_setup.create_labcontroller(fqdn=u"emptylab.invalid.com")
+        lc = data_setup.create_labcontroller(fqdn="emptylab.invalid.com")
         data_setup.create_system(lab_controller=lc,
                                   status=SystemStatus.removed)
         session.flush()
@@ -2239,12 +2239,12 @@ class TestBeakerdMetrics(DatabaseTestCase):
                             for g in gauges for c in categories)
         lc = data_setup.create_labcontroller()
         recipes = []
-        for arch in u"i386 x86_64 ppc ppc64".split():
+        for arch in "i386 x86_64 ppc ppc64".split():
             data_setup.create_system(arch=arch, lab_controller=lc, shared=True)
             dt = data_setup.create_distro_tree(arch=arch)
             recipe = data_setup.create_recipe(distro_tree=dt)
             user = data_setup.create_user()
-            user.openstack_trust_id = u'dummpy_openstack_trust_id_%s' % user
+            user.openstack_trust_id = 'dummpy_openstack_trust_id_%s' % user
             data_setup.create_job_for_recipes([recipe], owner=user)
             recipes.append(recipe)
             expected['gauges.recipes_new.all'] += 1
@@ -2300,10 +2300,10 @@ class TestBeakerdMetrics(DatabaseTestCase):
         mock_metrics.measure.assert_called_with('gauges.dirty_jobs', 0)
 
     def test_system_command_metrics(self, mock_metrics):
-        lc = data_setup.create_labcontroller(fqdn=u'testcommandmetrics.invalid')
-        system = data_setup.create_system(lab_controller=lc, arch=u'x86_64')
-        data_setup.configure_system_power(system, power_type=u'drac')
-        command = system.enqueue_command(u'on', service=u'testdata')
+        lc = data_setup.create_labcontroller(fqdn='testcommandmetrics.invalid')
+        system = data_setup.create_system(lab_controller=lc, arch='x86_64')
+        data_setup.configure_system_power(system, power_type='drac')
+        command = system.enqueue_command('on', service='testdata')
 
         categories = ['all', 'by_lab.testcommandmetrics_invalid',
                 'by_arch.x86_64', 'by_power_type.drac']

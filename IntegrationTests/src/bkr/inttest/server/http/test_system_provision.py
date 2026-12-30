@@ -24,7 +24,7 @@ class SystemProvisionHTTPTest(unittest.TestCase):
         with session.begin():
             user = data_setup.create_user(password='password')
         s = requests.Session()
-        requests_login(s, user=user.user_name, password=u'password')
+        requests_login(s, user=user.user_name, password='password')
         response = post_json(get_server_base() +
                              'systems/%s/installations/' % self.system.fqdn,
                              session=s, data={'distro_tree': {'id': -1}})
@@ -37,17 +37,17 @@ class ManualProvisionHTTPTest(DatabaseTestCase):
 
     def setUp(self):
         with session.begin():
-            self.user = data_setup.create_user(password=u'testing')
+            self.user = data_setup.create_user(password='testing')
             lc = data_setup.create_labcontroller()
             self.distro_tree = data_setup.create_distro_tree(
-                osmajor=u'RedHatEnterpriseLinux6', lab_controllers=[lc])
+                osmajor='RedHatEnterpriseLinux6', lab_controllers=[lc])
             self.system = data_setup.create_system(status=SystemStatus.manual,
                                                    lab_controller=lc)
-            self.system.reserve_manually(service=u'testdata', user=self.user)
+            self.system.reserve_manually(service='testdata', user=self.user)
 
     def provision(self):
         s = requests.Session()
-        requests_login(s, user=self.user.user_name, password=u'testing')
+        requests_login(s, user=self.user.user_name, password='testing')
         return post_json(get_server_base() +
                          'systems/%s/installations/' % self.system.fqdn,
                          session=s, data={'distro_tree': {'id': self.distro_tree.id},
@@ -64,7 +64,7 @@ class ManualProvisionHTTPTest(DatabaseTestCase):
     def test_provision_with_ssh_key(self):
         with session.begin():
             self.user.sshpubkeys.append(
-                SSHPubKey(u'ssh-rsa', u'AAAAvalidkeyyeah', u'user@host'))
+                SSHPubKey('ssh-rsa', 'AAAAvalidkeyyeah', 'user@host'))
         self.provision().raise_for_status()
         with session.begin():
             session.expire_all()
@@ -75,7 +75,7 @@ class ManualProvisionHTTPTest(DatabaseTestCase):
         with session.begin():
             self.user.root_password = "MothersMaidenName"
             self.user.rootpw_changed = datetime.datetime.utcnow() - datetime.timedelta(days=35)
-            ConfigItem.by_name(u'root_password_validity').set(
+            ConfigItem.by_name('root_password_validity').set(
                 30, user=User.by_user_name(data_setup.ADMIN_USER))
         response = self.provision()
         self.assertEqual(response.status_code, 403)
@@ -86,9 +86,9 @@ class ManualProvisionHTTPTest(DatabaseTestCase):
         with session.begin():
             self.system.provisions[self.distro_tree.arch] = Provision(
                 arch=self.distro_tree.arch,
-                kernel_options=u'key1=value1 key1=value2 key1 key2=value key3')
+                kernel_options='key1=value1 key1=value2 key1 key2=value key3')
         self.provision().raise_for_status()
         with session.begin():
             session.expire_all()
-            self.assertIn(u'key1=value1 key1=value2 key2=value key3',
+            self.assertIn('key1=value1 key1=value2 key2=value key3',
                           self.system.installations[0].kernel_options)

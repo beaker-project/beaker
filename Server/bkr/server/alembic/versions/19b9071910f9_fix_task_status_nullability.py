@@ -20,24 +20,24 @@ import sqlalchemy as sa
 
 def upgrade():
     op.alter_column('job', 'status',
-            existing_type=sa.Enum(u'New', u'Processed', u'Queued',
-                u'Scheduled', u'Waiting', u'Running', u'Completed',
-                u'Cancelled', u'Aborted', u'Reserved'),
+            existing_type=sa.Enum('New', 'Processed', 'Queued',
+                'Scheduled', 'Waiting', 'Running', 'Completed',
+                'Cancelled', 'Aborted', 'Reserved'),
             nullable=False)
     op.alter_column('recipe_set', 'status',
-            existing_type=sa.Enum(u'New', u'Processed', u'Queued',
-                u'Scheduled', u'Waiting', u'Running', u'Completed',
-                u'Cancelled', u'Aborted', u'Reserved'),
+            existing_type=sa.Enum('New', 'Processed', 'Queued',
+                'Scheduled', 'Waiting', 'Running', 'Completed',
+                'Cancelled', 'Aborted', 'Reserved'),
             nullable=False)
     op.alter_column('recipe', 'status',
-            existing_type=sa.Enum(u'New', u'Processed', u'Queued',
-                u'Scheduled', u'Waiting', u'Running', u'Completed',
-                u'Cancelled', u'Aborted', u'Reserved'),
+            existing_type=sa.Enum('New', 'Processed', 'Queued',
+                'Scheduled', 'Waiting', 'Running', 'Completed',
+                'Cancelled', 'Aborted', 'Reserved'),
             nullable=False)
     op.alter_column('recipe_task', 'status',
-            existing_type=sa.Enum(u'New', u'Processed', u'Queued',
-                u'Scheduled', u'Waiting', u'Running', u'Completed',
-                u'Cancelled', u'Aborted', u'Reserved'),
+            existing_type=sa.Enum('New', 'Processed', 'Queued',
+                'Scheduled', 'Waiting', 'Running', 'Completed',
+                'Cancelled', 'Aborted', 'Reserved'),
             nullable=False)
 
 def downgrade():

@@ -59,7 +59,7 @@ class SystemNoteTests(WebDriverTestCase):
                 'not(.//div[@class="system-note-text"]/p[text()="%s"])]' % note)
 
     def test_can_show_deleted_notes(self):
-        note_text = u'deleteme'
+        note_text = 'deleteme'
         with session.begin():
             self.system.notes.append(Note(text=note_text, user=self.owner))
         b = self.browser
@@ -75,7 +75,7 @@ class SystemNoteTests(WebDriverTestCase):
                 '/div[@class="system-note-text"]/p[text()="%s"]' % note_text)
 
     def test_notes_are_hidden_by_default(self):
-        note_text = u'something-deleted'
+        note_text = 'something-deleted'
         with session.begin():
             self.system.notes.append(Note(text=note_text, user=self.owner))
             self.system.notes[0].deleted = datetime.datetime.utcnow()
@@ -110,8 +110,8 @@ class SystemNoteTests(WebDriverTestCase):
 
     def test_notes_as_nobody(self):
         with session.begin():
-            self.system.notes.append(Note(text=u'something', user=self.owner))
-        login(self.browser, user=self.nobody.user_name, password=u'password')
+            self.system.notes.append(Note(text='something', user=self.owner))
+        login(self.browser, user=self.nobody.user_name, password='password')
         self.go_to_notes_tab()
         b = self.browser
         # Test that we cannot add another as unprivileged user
@@ -123,7 +123,7 @@ class SystemNoteTests(WebDriverTestCase):
 
     def test_notes_logged_out(self):
         with session.begin():
-            self.system.notes.append(Note(text=u'something', user=self.owner))
+            self.system.notes.append(Note(text='something', user=self.owner))
         b = self.browser
         self.go_to_notes_tab()
         # Test that we cannot add another note without logging in

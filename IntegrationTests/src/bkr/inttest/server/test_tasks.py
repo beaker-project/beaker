@@ -15,7 +15,7 @@ class TestTasks(DatabaseTestCase):
         session.begin()
         from bkr.server.rpc.jobs import Jobs
         self.controller = Jobs()
-        self.task = data_setup.create_task(name=u'/fake/task/here')
+        self.task = data_setup.create_task(name='/fake/task/here')
         distro_tree = data_setup.create_distro_tree()
         self.user = data_setup.create_user()
         self.xmljob = lxml.etree.fromstring('''

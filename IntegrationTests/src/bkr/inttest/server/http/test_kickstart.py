@@ -27,14 +27,14 @@ class KickstartHTTPTest(DatabaseTestCase):
                 allow_redirects=False)
 
     def test_get_kickstart(self):
-        kickstart = u'# \u010de\u0161tina\nlang en_US.UTF-8\n'
+        kickstart = '# \u010de\u0161tina\nlang en_US.UTF-8\n'
         response = self.get_kickstart(self.create_kickstart(kickstart=kickstart))
         self.assertEqual(response.status_code, 200)
         self.assertTrue(response.headers['Content-Type'].startswith('text/plain'))
         self.assertEqual(response.content.decode('utf8'), kickstart)
 
     def test_redirects_to_custom_kickstart(self):
-        url = u'http://example.invalid/custom.ks'
+        url = 'http://example.invalid/custom.ks'
         response = self.get_kickstart(self.create_kickstart(url=url))
         self.assertEqual(response.status_code, 302)
         self.assertEqual(response.headers['Location'], url)

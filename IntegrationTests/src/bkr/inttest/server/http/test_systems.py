@@ -45,9 +45,9 @@ class IpxeScriptHTTPTest(DatabaseTestCase):
     def test_lab_incompatible_URLs(self):
         with session.begin():
             distro_tree = data_setup.create_distro_tree(
-                arch=u'x86_64', osmajor=u'Fedora20',
+                arch='x86_64', osmajor='Fedora20',
                 lab_controllers=[self.lc],
-                urls=[u'nfs://example.nfs.test:/path/to/os'])
+                urls=['nfs://example.nfs.test:/path/to/os'])
             recipe = data_setup.create_recipe(distro_tree=distro_tree)
             data_setup.create_job_for_recipes([recipe])
             data_setup.mark_recipe_waiting(recipe, virt=True,
@@ -95,10 +95,10 @@ boot
     def test_recipe_provisioned(self):
         with session.begin():
             distro_tree = data_setup.create_distro_tree(
-                    arch=u'x86_64', osmajor=u'Fedora20',
+                    arch='x86_64', osmajor='Fedora20',
                     lab_controllers=[self.lc],
-                    urls=[u'nfs://example.nfs.test:/path/to/os',
-                          u'http://example.com/ipxe-test/F20/x86_64/os/'])
+                    urls=['nfs://example.nfs.test:/path/to/os',
+                          'http://example.com/ipxe-test/F20/x86_64/os/'])
             recipe = data_setup.create_recipe(distro_tree=distro_tree)
             data_setup.create_job_for_recipes([recipe])
             data_setup.mark_recipe_waiting(recipe, virt=True,
@@ -152,7 +152,7 @@ class SystemHTTPTest(DatabaseTestCase):
         response.raise_for_status()
         in_progress_scan = response.json()['in_progress_scan']
         self.assertEqual(in_progress_scan['recipe_id'], recipe.id)
-        self.assertEqual(in_progress_scan['status'], u'Running')
+        self.assertEqual(in_progress_scan['status'], 'Running')
         self.assertEqual(in_progress_scan['job_id'], recipe.recipeset.job.t_id)
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1386074
@@ -170,7 +170,7 @@ class SystemHTTPTest(DatabaseTestCase):
             # The bug is only observable to users with access to view power settings.
             self.assertTrue(system.can_view_power(self.owner))
         s = requests.Session()
-        requests_login(s, user=self.owner.user_name, password=u'theowner')
+        requests_login(s, user=self.owner.user_name, password='theowner')
         response = s.get(get_server_base() + '/systems/%s/' % system.fqdn,
                 headers={'Accept': 'application/json'})
         response.raise_for_status()
@@ -182,7 +182,7 @@ class SystemHTTPTest(DatabaseTestCase):
         with session.begin():
             system = data_setup.create_system(with_power=False, owner=self.owner)
         s = requests.Session()
-        requests_login(s, user=self.owner.user_name, password=u'theowner')
+        requests_login(s, user=self.owner.user_name, password='theowner')
         response = patch_json(get_server_base() + 'systems/%s/' % system.fqdn,
                 session=s, data={'power_type': 'ilo', 'power_address': 'nowhere'})
         response.raise_for_status()
@@ -196,10 +196,10 @@ class SystemHTTPTest(DatabaseTestCase):
             self.system.disks.append(disk)
 
         expected = [{
-            u'phys_sector_size': disk.phys_sector_size,
-            u'sector_size': disk.sector_size,
-            u'size': disk.size,
-            u'model': disk.model,
+            'phys_sector_size': disk.phys_sector_size,
+            'sector_size': disk.sector_size,
+            'size': disk.size,
+            'model': disk.model,
         }]
 
         response = requests.get(
@@ -264,11 +264,11 @@ class SystemHTTPTest(DatabaseTestCase):
         response = requests.get(
             get_server_base() + 'systems/%s' % self.system.fqdn)
         json = response.json()
-        self.assertEqual([u'beer', u'frob'], json['cpu_flags'])
+        self.assertEqual(['beer', 'frob'], json['cpu_flags'])
         self.assertEqual(5, json['cpu_cores'])
         self.assertEqual(6, json['cpu_family'])
         self.assertEqual(7, json['cpu_model'])
-        self.assertEqual(u'Intel', json['cpu_model_name'])
+        self.assertEqual('Intel', json['cpu_model_name'])
         self.assertEqual(True, json['cpu_hyper'])
         self.assertEqual(6, json['cpu_processors'])
         self.assertEqual(2, json['cpu_sockets'])
@@ -361,7 +361,7 @@ class SystemHTTPTest(DatabaseTestCase):
         requests_login(s, user=user.user_name, password='password')
         response = patch_json(get_server_base() +
                               'systems/%s/' % system.fqdn, session=s,
-                              data={'fqdn': u'newfqdn'},
+                              data={'fqdn': 'newfqdn'},
         )
         self.assertEqual(response.status_code, 403)
         self.assertIn('Cannot edit system', response.text)
@@ -444,7 +444,7 @@ class SystemHTTPTest(DatabaseTestCase):
         with session.begin():
             system = data_setup.create_system(lab_controller=self.lab_controller,
                     status=SystemStatus.manual)
-            system.reserve_manually(service=u'testdata', user=data_setup.create_user())
+            system.reserve_manually(service='testdata', user=data_setup.create_user())
         s = requests.Session()
         requests_login(s)
         response = patch_json(get_server_base() + 'systems/%s/' % system.fqdn,
@@ -494,9 +494,9 @@ class SystemHTTPTest(DatabaseTestCase):
                 session=s, data={'owner': {'user_name': user_with_long_username.user_name}})
         self.assertEqual(response.status_code, 200)
         with session.begin():
-            self.assertEqual(system.activity[0].field_name, u'Owner')
-            self.assertEqual(system.activity[0].action, u'Changed')
-            self.assertEqual(system.activity[0].new_value, u'z' * max_new_value_length)
+            self.assertEqual(system.activity[0].field_name, 'Owner')
+            self.assertEqual(system.activity[0].action, 'Changed')
+            self.assertEqual(system.activity[0].new_value, 'z' * max_new_value_length)
 
     def patch_system(self, data):
         s = requests.Session()
@@ -509,51 +509,51 @@ class SystemHTTPTest(DatabaseTestCase):
         with session.begin():
             self.system.status = SystemStatus.manual
             self.system.lab_controller = None
-        response = self.patch_system({'fqdn': u'zx81.example.com'})
+        response = self.patch_system({'fqdn': 'zx81.example.com'})
         response.raise_for_status()
         self.assertEqual(response.headers['Location'],
                 get_server_base() + 'view/zx81.example.com')
         with session.begin():
             session.expire_all()
-            self.assertEqual(self.system.fqdn, u'zx81.example.com')
+            self.assertEqual(self.system.fqdn, 'zx81.example.com')
 
     def test_rename_system_duplicate(self):
         with session.begin():
-            existing = data_setup.create_system(fqdn=u'existingsystem.test-systems')
+            existing = data_setup.create_system(fqdn='existingsystem.test-systems')
         response = self.patch_system({'fqdn': existing.fqdn})
         self.assertEqual(response.status_code, 409)
         self.assertEqual(response.text, 'System %s already exists' % existing.fqdn)
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=683003
     def test_forces_fqdn_to_lowercase(self):
-        self.patch_system({'fqdn': u'LooOOool'}).raise_for_status()
+        self.patch_system({'fqdn': 'LooOOool'}).raise_for_status()
         with session.begin():
             session.expire_all()
-            self.assertEqual(self.system.fqdn, u'looooool')
+            self.assertEqual(self.system.fqdn, 'looooool')
 
     def test_update_system(self):
         orig_date_modified = datetime.datetime(2020, 1, 1)
         with session.begin():
             self.system.date_modified = orig_date_modified
         self.patch_system({
-            'vendor': u'Sinclair',
-            'model': u'ZX80',
-            'serial_number': u'12345',
-            'mac_address': u'aa:bb:cc:dd:ee:ff',
-            'hypervisor': u'KVM',
+            'vendor': 'Sinclair',
+            'model': 'ZX80',
+            'serial_number': '12345',
+            'mac_address': 'aa:bb:cc:dd:ee:ff',
+            'hypervisor': 'KVM',
         }).raise_for_status()
         with session.begin():
             session.expire_all()
-            self.assertEqual(self.system.vendor, u'Sinclair')
-            self.assertEqual(self.system.model, u'ZX80')
-            self.assertEqual(self.system.serial, u'12345')
-            self.assertEqual(self.system.mac_address, u'aa:bb:cc:dd:ee:ff')
-            self.assertEqual(self.system.hypervisor, Hypervisor.by_name(u'KVM'))
+            self.assertEqual(self.system.vendor, 'Sinclair')
+            self.assertEqual(self.system.model, 'ZX80')
+            self.assertEqual(self.system.serial, '12345')
+            self.assertEqual(self.system.mac_address, 'aa:bb:cc:dd:ee:ff')
+            self.assertEqual(self.system.hypervisor, Hypervisor.by_name('KVM'))
             self.assertGreater(self.system.date_modified, orig_date_modified)
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=749441
     def test_mac_address_with_unicode(self):
-        bad_mac_address = u'aяяяяяяяяяяяяяяяяя'
+        bad_mac_address = 'aяяяяяяяяяяяяяяяяя'
         response = self.patch_system({'mac_address': bad_mac_address})
         response.raise_for_status()
         self.assertEqual(response.json()['mac_address'], bad_mac_address)
@@ -566,7 +566,7 @@ class SystemHTTPTest(DatabaseTestCase):
         with session.begin():
             self.system.date_modified = orig_date_modified
             self.system.status_durations[0].start_time = orig_date_modified
-        self.patch_system({'status': u'Broken'}).raise_for_status()
+        self.patch_system({'status': 'Broken'}).raise_for_status()
         with session.begin():
             session.expire_all()
             self.assertEqual(self.system.status, SystemStatus.broken)
@@ -591,14 +591,14 @@ class SystemHTTPTest(DatabaseTestCase):
             self.system.status = SystemStatus.removed
             session.flush()
             self.system.status = SystemStatus.automated
-        self.patch_system({'status': u'Broken'}).raise_for_status()
+        self.patch_system({'status': 'Broken'}).raise_for_status()
         with session.begin():
             session.expire_all()
             self.assertEqual(self.system.status, SystemStatus.broken)
 
     def test_add_and_remove_arch(self):
         orig_date_modified = datetime.datetime(2020, 1, 1)
-        for arches in ([u'i386', u's390'], [u's390']):
+        for arches in (['i386', 's390'], ['s390']):
             with session.begin():
                 self.system.date_modified = orig_date_modified
             self.patch_system({'arches': arches}).raise_for_status()
@@ -616,16 +616,16 @@ class SystemHTTPTest(DatabaseTestCase):
             self.assertEqual(self.system.owner, new_owner)
 
     def test_cannot_set_owner_to_invalid_user(self):
-        response = self.patch_system({'owner': {'user_name': u'$!7676'}})
+        response = self.patch_system({'owner': {'user_name': '$!7676'}})
         self.assertEqual(response.status_code, 400)
         self.assertEqual(response.text, 'No such user $!7676')
 
     def test_unprivileged_user_cannot_see_power_settings(self):
         with session.begin():
-            self.system.power.power_passwd = u'midnight'
-            user = data_setup.create_user(password=u'password')
+            self.system.power.power_passwd = 'midnight'
+            user = data_setup.create_user(password='password')
         s = requests.Session()
-        requests_login(s, user=user.user_name, password=u'password')
+        requests_login(s, user=user.user_name, password='password')
         response = s.get(get_server_base() + 'systems/%s/' % self.system.fqdn,
                 headers={'Accept': 'application/json'})
         response.raise_for_status()
@@ -637,28 +637,28 @@ class SystemHTTPTest(DatabaseTestCase):
             self.system.date_modified = orig_date_modified
             old_address = self.system.power.power_address
         self.patch_system({
-            'power_address': u'nowhere.example.com',
-            'power_user': u'asdf',
-            'power_password': u'meh',
+            'power_address': 'nowhere.example.com',
+            'power_user': 'asdf',
+            'power_password': 'meh',
             'power_quiescent_period': 66,
-            'release_action': u'LeaveOn',
+            'release_action': 'LeaveOn',
         }).raise_for_status()
         with session.begin():
             session.expire_all()
             self.assertGreater(self.system.date_modified, orig_date_modified)
             self.assertEqual(self.system.power.power_quiescent_period, 66)
-            self.assertEqual(self.system.power.power_address, u'nowhere.example.com')
-            self.assertEqual(self.system.power.power_user, u'asdf')
-            self.assertEqual(self.system.power.power_passwd, u'meh')
+            self.assertEqual(self.system.power.power_address, 'nowhere.example.com')
+            self.assertEqual(self.system.power.power_user, 'asdf')
+            self.assertEqual(self.system.power.power_passwd, 'meh')
             self.assertEqual(self.system.release_action, ReleaseAction.leave_on)
             changes = dict((a.field_name, (a.old_value, a.new_value))
                     for a in self.system.activity)
             self.assertEqual(changes, {
-                u'power_address': (old_address, u'nowhere.example.com'),
-                u'power_user': (u'********', u'********'),
-                u'power_passwd': (u'********', u'********'),
-                u'power_quiescent_period': (u'5', u'66'),
-                u'release_action': (u'PowerOff', u'LeaveOn'),
+                'power_address': (old_address, 'nowhere.example.com'),
+                'power_user': ('********', '********'),
+                'power_passwd': ('********', '********'),
+                'power_quiescent_period': ('5', '66'),
+                'release_action': ('PowerOff', 'LeaveOn'),
             })
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1145867
@@ -667,10 +667,10 @@ class SystemHTTPTest(DatabaseTestCase):
             self.system = data_setup.create_system(
                     lab_controller=self.lab_controller, with_power=False)
         self.patch_system({
-            'power_type': u'virsh',
-            'power_address': u'qemu+ssh:10.10.10.10',
-            'power_user': u'root',
-            'power_password': u'',
+            'power_type': 'virsh',
+            'power_address': 'qemu+ssh:10.10.10.10',
+            'power_user': 'root',
+            'power_password': '',
             'power_id': self.system.fqdn,
             'power_quiescent_period': 5,
         }).raise_for_status()
@@ -679,12 +679,12 @@ class SystemHTTPTest(DatabaseTestCase):
             self.assertEqual(len(self.system.activity), 6)
             changes = dict((a.field_name, a.new_value) for a in self.system.activity)
             self.assertEqual(changes, {
-                u'power_type': u'virsh',
-                u'power_address': u'qemu+ssh:10.10.10.10',
-                u'power_user': u'********',
-                u'power_passwd': u'********',
-                u'power_id': self.system.fqdn,
-                u'power_quiescent_period': u'5',
+                'power_type': 'virsh',
+                'power_address': 'qemu+ssh:10.10.10.10',
+                'power_user': '********',
+                'power_passwd': '********',
+                'power_id': self.system.fqdn,
+                'power_quiescent_period': '5',
             })
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1059535
@@ -692,22 +692,22 @@ class SystemHTTPTest(DatabaseTestCase):
         # The bug was that we were recording a change to power_user or
         # power_passwd because it changed from NULL to ''.
         with session.begin():
-            self.system.power.power_type = PowerType.lazy_create(name=u'ilo')
+            self.system.power.power_type = PowerType.lazy_create(name='ilo')
             self.system.power.power_user = None
             self.system.power.power_passwd = None
             self.system.power.power_id = None
-            PowerType.lazy_create(name=u'drac')
+            PowerType.lazy_create(name='drac')
             self.assertEqual(len(self.system.activity), 0)
         # change power type but leave the other fields empty
         self.patch_system({
-            'power_type': u'drac',
-            'power_user': u'',
-            'power_password': u'',
-            'power_id': u'',
+            'power_type': 'drac',
+            'power_user': '',
+            'power_password': '',
+            'power_id': '',
         }).raise_for_status()
         with session.begin():
             session.expire_all()
-            self.assertEqual([a.field_name for a in self.system.activity], [u'power_type'])
+            self.assertEqual([a.field_name for a in self.system.activity], ['power_type'])
 
 
 class ParallelCreateSystemHTTPTest(DatabaseTestCase):
@@ -721,7 +721,7 @@ class ParallelCreateSystemHTTPTest(DatabaseTestCase):
             for _ in range(10):
                 responses.append(post_json(
                     get_server_base() + 'systems/', session=s, allow_redirects=False,
-                    data={'fqdn': data_setup.unique_name(u'parallel%s.example.com')}))
+                    data={'fqdn': data_setup.unique_name('parallel%s.example.com')}))
 
         threads = [threading.Thread(target=add_systems) for _ in range(8)]
         for thread in threads:

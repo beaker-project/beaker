@@ -85,7 +85,7 @@ class ExecutedTasksTest(WebDriverTestCase):
             done = data_setup.create_completed_job(task_name=task.name) \
                 .recipesets[0].recipes[0].tasks[0]
             done.results.append(RecipeTaskResult(
-                path=task.name + u'/second', result=TaskResult.fail, score=42))
+                path=task.name + '/second', result=TaskResult.fail, score=42))
             running = data_setup.create_running_job(task_name=task.name) \
                 .recipesets[0].recipes[0].tasks[0]
         b = self.browser
@@ -119,13 +119,13 @@ class ExecutedTasksTest(WebDriverTestCase):
             task = data_setup.create_task()
             old, new = [data_setup.create_completed_job(
                 task_name=task.name, distro_tree=data_setup.create_distro_tree(osmajor=osmajor))
-                .recipesets[0].recipes[0] for osmajor in (u'BlueShoe9', u'BlueShoe10')]
+                .recipesets[0].recipes[0] for osmajor in ('BlueShoe9', 'BlueShoe10')]
         b = self.browser
         b.get(get_server_base() + 'tasks/executed')
         b.find_element_by_xpath('//h1[text()="Executed Tasks"]')
-        search_systems_grid(b, u'name:%s' % task.name)
+        search_systems_grid(b, 'name:%s' % task.name)
         self.assert_grid_shows(new.tasks[0], old.tasks[0], grid='grid')
-        search_systems_grid(b, u'name:%s osmajor:BlueShoe9' % task.name)
+        search_systems_grid(b, 'name:%s osmajor:BlueShoe9' % task.name)
         self.assert_grid_shows(old.tasks[0], grid='grid')
 
     def test_ids_in_links_are_kept_when_searching(self):
@@ -139,7 +139,7 @@ class ExecutedTasksTest(WebDriverTestCase):
         self.assert_grid_shows(tasks[0], tasks[1], grid='grid')
         self.go_to_executed_tasks(job_id=[jobs[0].id, jobs[1].id])
         self.assert_grid_shows(tasks[0], tasks[1], grid='grid')
-        search_systems_grid(b, u'system:%s' % jobs[1].recipesets[0].recipes[0].resource.fqdn)
+        search_systems_grid(b, 'system:%s' % jobs[1].recipesets[0].recipes[0].resource.fqdn)
         self.assert_grid_shows(tasks[1], grid='grid')
         b.refresh()
         self.assert_grid_shows(tasks[1], grid='grid')
@@ -147,15 +147,15 @@ class ExecutedTasksTest(WebDriverTestCase):
     def test_links_with_search_form_fields_still_work(self):
         with session.begin():
             task = data_setup.create_task()
-            distro_tree = data_setup.create_distro_tree(osmajor=u'BlueShoe9', arch=u'ppc64')
-            whiteboard = data_setup.unique_name(u'breakage lol \'#&^!<%s')
+            distro_tree = data_setup.create_distro_tree(osmajor='BlueShoe9', arch='ppc64')
+            whiteboard = data_setup.unique_name('breakage lol \'#&^!<%s')
             job = data_setup.create_completed_job(task_name=task.name, distro_tree=distro_tree,
                                                   recipe_whiteboard=whiteboard)
             recipe = job.recipesets[0].recipes[0]
-            recipe.tasks[0].version = u'1.0-0'
+            recipe.tasks[0].version = '1.0-0'
             failed = data_setup.create_completed_job(
                 task_name=task.name, result=TaskResult.fail,
-                distro_tree=data_setup.create_distro_tree(osmajor=u'BlueShoe10', arch=u'i386'))
+                distro_tree=data_setup.create_distro_tree(osmajor='BlueShoe10', arch='i386'))
         for name, value in [
                 ('version', recipe.tasks[0].version), ('system', recipe.resource.fqdn[1:-1]),
                 ('distro', distro_tree.distro.name[1:]), ('arch_id', distro_tree.arch.id),
@@ -180,7 +180,7 @@ class ExecutedTasksTest(WebDriverTestCase):
                     system=system)
             data_setup.create_completed_job(task_name=task.name)
         self.go_to_task(task)
-        search_systems_grid(self.browser, u'system:%s' % system.fqdn)
+        search_systems_grid(self.browser, 'system:%s' % system.fqdn)
         self.assert_grid_shows(job.recipesets[0].recipes[0].tasks[0])
 
     def test_executed_tasks_guest_filter(self):
@@ -195,7 +195,7 @@ class ExecutedTasksTest(WebDriverTestCase):
             data_setup.mark_recipe_running(recipe)
             data_setup.mark_recipe_running(guestrecipe, fqdn=fqdn)
         self.go_to_task(task)
-        search_systems_grid(self.browser, u'system:%s' % fqdn)
+        search_systems_grid(self.browser, 'system:%s' % fqdn)
         self.assert_grid_shows(guestrecipe.tasks[0])
 
     def test_task_deleted(self):
@@ -215,12 +215,12 @@ class ExecutedTasksTest(WebDriverTestCase):
             task = data_setup.create_task()
             old_recipe = data_setup.create_recipe(task_list=[task])
             data_setup.create_job_for_recipes([old_recipe])
-            old_recipe.tasks[0].version = u'1.0-0'
+            old_recipe.tasks[0].version = '1.0-0'
             recent_recipe = data_setup.create_recipe(task_list=[task])
             data_setup.create_job_for_recipes([recent_recipe])
-            recent_recipe.tasks[0].version = u'2.3-4'
+            recent_recipe.tasks[0].version = '2.3-4'
         self.go_to_task(task)
-        search_systems_grid(self.browser, u'version:1.0-*')
+        search_systems_grid(self.browser, 'version:1.0-*')
         self.assert_grid_shows(old_recipe.tasks[0])
 
 class Search(WebDriverTestCase):
@@ -228,11 +228,11 @@ class Search(WebDriverTestCase):
     @classmethod
     def setUpClass(cls):
         with session.begin():
-            cls.arch_one = u'i386'
-            cls.osmajor_one = u'testosmajor'
-            cls.task_one = data_setup.create_task(name=u'/a/a/a', exclude_arches=[cls.arch_one])
-            cls.task_two = data_setup.create_task(name=u'/a/a/b', exclude_arches=[cls.arch_one])
-            cls.task_three = data_setup.create_task(name=u'/a/a/c', exclude_osmajors=[cls.osmajor_one])
+            cls.arch_one = 'i386'
+            cls.osmajor_one = 'testosmajor'
+            cls.task_one = data_setup.create_task(name='/a/a/a', exclude_arches=[cls.arch_one])
+            cls.task_two = data_setup.create_task(name='/a/a/b', exclude_arches=[cls.arch_one])
+            cls.task_three = data_setup.create_task(name='/a/a/c', exclude_osmajors=[cls.osmajor_one])
 
     def setUp(self):
         self.browser = self.get_browser()

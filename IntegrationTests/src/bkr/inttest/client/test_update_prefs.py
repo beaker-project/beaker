@@ -13,8 +13,8 @@ class UpdatePrefsTest(ClientTestCase):
 
     @with_transaction
     def setUp(self):
-        self.user1 = data_setup.create_user(password=u'asdf')
-        self.user2 = data_setup.create_user(password=u'qwerty')
+        self.user1 = data_setup.create_user(password='asdf')
+        self.user2 = data_setup.create_user(password='qwerty')
 
         self.client_config1 = create_client_config(username=self.user1.user_name,
                 password='asdf')

@@ -27,7 +27,7 @@ def get_task_xml():
     try:
         task = TaskBase.get_by_t_id(taskid)
     except (BeakerException, ValueError):
-        message = u'Invalid Task: %s' % taskid
+        message = 'Invalid Task: %s' % taskid
         response = redirect(absolute_url('/'))
         response.set_cookie('tg_flash', message)
         return response

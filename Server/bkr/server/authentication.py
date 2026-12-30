@@ -48,18 +48,18 @@ def login_password():
 
     user = User.by_user_name(username)
     if user is None:
-        raise Unauthorised401(u'Invalid username or password')
+        raise Unauthorised401('Invalid username or password')
     if not user.can_log_in():
-        raise Unauthorised401(u'Invalid username or password')
+        raise Unauthorised401('Invalid username or password')
 
     if not user.check_password(password):
-        raise Unauthorised401(u'Invalid username or password')
+        raise Unauthorised401('Invalid username or password')
     if proxy_user:
-        if not user.has_permission(u'proxy_auth'):
-            raise Unauthorised401(u'%s does not have proxy_auth permission' % user.user_name)
+        if not user.has_permission('proxy_auth'):
+            raise Unauthorised401('%s does not have proxy_auth permission' % user.user_name)
         proxied_user = User.by_user_name(proxy_user)
         if proxied_user is None:
-            raise Unauthorised401(u'Proxy user %s does not exist' % proxy_user)
+            raise Unauthorised401('Proxy user %s does not exist' % proxy_user)
         identity.set_authentication(proxied_user, proxied_by=user)
     else:
         identity.set_authentication(user)
@@ -86,18 +86,18 @@ def login_krbv():
     try:
         username = get_kerberos_user_name(payload.get('krb_request'))
     except KerberosLoginError as e:
-        raise Unauthorised401(u'Kerberos login failed: %s' % e)
+        raise Unauthorised401('Kerberos login failed: %s' % e)
     user = User.by_user_name(username)
     if user is None:
-        raise Unauthorised401(u'Invalid username')
+        raise Unauthorised401('Invalid username')
     if not user.can_log_in():
-        raise Unauthorised401(u'Invalid username')
+        raise Unauthorised401('Invalid username')
     if proxy_user:
-        if not user.has_permission(u'proxy_auth'):
-            raise Unauthorised401(u'%s does not have proxy_auth permission' % user.user_name)
+        if not user.has_permission('proxy_auth'):
+            raise Unauthorised401('%s does not have proxy_auth permission' % user.user_name)
         proxied_user = User.by_user_name(proxy_user)
         if proxied_user is None:
-            raise Unauthorised401(u'Proxy user %s does not exist' % proxy_user)
+            raise Unauthorised401('Proxy user %s does not exist' % proxy_user)
         identity.set_authentication(proxied_user, proxied_by=user)
     else:
         identity.set_authentication(user)
@@ -134,26 +134,26 @@ def login_oauth2():
     token_info = token_info_resp.json()
 
     if not token_info['active']:
-        raise Unauthorised401(u'Invalid token')
+        raise Unauthorised401('Invalid token')
 
     if not 'https://beaker-project.org/oidc/scope' in token_info.get('scope', '').split(' '):
-        raise Unauthorised401(u'Token missing required scope')
+        raise Unauthorised401('Token missing required scope')
 
     username = token_info.get('sub')
     if not username:
-        raise Unauthorised401(u'Token missing subject')
+        raise Unauthorised401('Token missing subject')
 
     user = User.by_user_name(username)
     if user is None:
-        raise Unauthorised401(u'Invalid username')
+        raise Unauthorised401('Invalid username')
     if not user.can_log_in():
-        raise Unauthorised401(u'Invalid username')
+        raise Unauthorised401('Invalid username')
     if proxy_user:
-        if not user.has_permission(u'proxy_auth'):
-            raise Unauthorised401(u'%s does not have proxy_auth permission' % user.user_name)
+        if not user.has_permission('proxy_auth'):
+            raise Unauthorised401('%s does not have proxy_auth permission' % user.user_name)
         proxied_user = User.by_user_name(proxy_user)
         if proxied_user is None:
-            raise Unauthorised401(u'Proxy user %s does not exist' % proxy_user)
+            raise Unauthorised401('Proxy user %s does not exist' % proxy_user)
         identity.set_authentication(proxied_user, proxied_by=user)
     else:
         identity.set_authentication(user)

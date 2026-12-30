@@ -12,7 +12,7 @@ from bkr.server.model import session
 class DistroTagsTest(WebDriverTestCase):
 
     def setUp(self):
-        self.tag = data_setup.unique_name(u'GRIDTAG%s')
+        self.tag = data_setup.unique_name('GRIDTAG%s')
         with session.begin():
             self.tagged = data_setup.create_distro(tags=[self.tag])
             data_setup.create_distro_tree(distro=self.tagged)

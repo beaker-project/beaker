@@ -16,45 +16,45 @@ class CreateSystemHTTPTest(DatabaseTestCase):
     """
     def setUp(self):
         with session.begin():
-            self.user = data_setup.create_user(password=u'password')
+            self.user = data_setup.create_user(password='password')
             self.lc = data_setup.create_labcontroller()
             self.distro_tree = data_setup.create_distro_tree()
 
     def test_creating_a_system_with_hardware_essentials(self):
         s = requests.Session()
-        requests_login(s, user=self.user, password=u'password')
-        fqdn = data_setup.unique_name(u'newsystem%s')
+        requests_login(s, user=self.user, password='password')
+        fqdn = data_setup.unique_name('newsystem%s')
         data = {
             'fqdn': fqdn,
             'lab_controller_id': self.lc.id,
-            'arches': [u'i386', u'x86_64'],
-            'location': u'dummylocation',
-            'lender': u'dummylender',
-            'kernel_type': u'highbank'
+            'arches': ['i386', 'x86_64'],
+            'location': 'dummylocation',
+            'lender': 'dummylender',
+            'kernel_type': 'highbank'
         }
         response = post_json(get_server_base() + 'systems/', session=s, data=data)
         with session.begin():
             system = System.by_fqdn(fqdn, self.user)
             self.assertEqual(system.fqdn, fqdn)
             self.assertEqual(system.lab_controller_id, self.lc.id)
-            self.assertTrue(Arch.by_name(u'i386') in system.arch)
-            self.assertTrue(Arch.by_name(u'x86_64') in system.arch)
-            self.assertEqual(system.location, u'dummylocation')
-            self.assertEqual(system.lender, u'dummylender')
-            self.assertEqual(system.kernel_type,  KernelType.by_name(u'highbank'))
+            self.assertTrue(Arch.by_name('i386') in system.arch)
+            self.assertTrue(Arch.by_name('x86_64') in system.arch)
+            self.assertEqual(system.location, 'dummylocation')
+            self.assertEqual(system.lender, 'dummylender')
+            self.assertEqual(system.kernel_type,  KernelType.by_name('highbank'))
 
     def test_creating_a_system_with_hardware_details(self):
         s = requests.Session()
-        requests_login(s, user=self.user, password=u'password')
-        fqdn = data_setup.unique_name(u'newsystem%s')
+        requests_login(s, user=self.user, password='password')
+        fqdn = data_setup.unique_name('newsystem%s')
         data = {
             'fqdn': fqdn,
-            'hypervisor': u'KVM',
-            'vendor': u'dummyvendor',
-            'location': u'dummylocation',
-            'model': u'dummymodel',
-            'serial_number': u'dummynumber',
-            'mac_address': u'dummymacaddress',
+            'hypervisor': 'KVM',
+            'vendor': 'dummyvendor',
+            'location': 'dummylocation',
+            'model': 'dummymodel',
+            'serial_number': 'dummynumber',
+            'mac_address': 'dummymacaddress',
             'memory': 111111,
             'numa_nodes': 5,
         }
@@ -62,54 +62,54 @@ class CreateSystemHTTPTest(DatabaseTestCase):
         with session.begin():
             system = System.by_fqdn(fqdn, self.user)
             self.assertEqual(system.fqdn, fqdn)
-            self.assertEqual(system.hypervisor, Hypervisor.by_name(u'KVM'))
-            self.assertEqual(system.location, u'dummylocation')
-            self.assertEqual(system.serial, u'dummynumber')
-            self.assertEqual(system.mac_address, u'dummymacaddress')
+            self.assertEqual(system.hypervisor, Hypervisor.by_name('KVM'))
+            self.assertEqual(system.location, 'dummylocation')
+            self.assertEqual(system.serial, 'dummynumber')
+            self.assertEqual(system.mac_address, 'dummymacaddress')
             self.assertEqual(system.memory, 111111)
             self.assertEqual(system.numa.nodes, 5)
 
     def test_creating_a_system_with_power_settings(self):
         s = requests.Session()
-        requests_login(s, user=self.user, password=u'password')
-        fqdn = data_setup.unique_name(u'newsystem%s')
+        requests_login(s, user=self.user, password='password')
+        fqdn = data_setup.unique_name('newsystem%s')
         data = {
             'fqdn': fqdn,
             'lab_controller_id': self.lc.id,
-            'power_type': u'apc_snmp_then_etherwake',
-            'power_address': u'dummyaddress',
-            'power_user': u'dummyuser',
-            'power_password': u'dummypassword',
-            'power_id': u'dummyvm',
+            'power_type': 'apc_snmp_then_etherwake',
+            'power_address': 'dummyaddress',
+            'power_user': 'dummyuser',
+            'power_password': 'dummypassword',
+            'power_id': 'dummyvm',
             'power_quiescent_period': 5,
-            'release_action': u'LeaveOn',
+            'release_action': 'LeaveOn',
             'reprovision_distro_tree': {'id': self.distro_tree.id},
         }
         response = post_json(get_server_base() + 'systems/', session=s, data=data)
         with session.begin():
             system = System.by_fqdn(fqdn, self.user)
-            self.assertEqual(system.power.power_type, PowerType.by_name(u'apc_snmp_then_etherwake'))
-            self.assertEqual(system.power.power_address, u'dummyaddress')
-            self.assertEqual(system.power.power_user, u'dummyuser')
-            self.assertEqual(system.power.power_passwd, u'dummypassword')
-            self.assertEqual(system.power.power_id, u'dummyvm')
+            self.assertEqual(system.power.power_type, PowerType.by_name('apc_snmp_then_etherwake'))
+            self.assertEqual(system.power.power_address, 'dummyaddress')
+            self.assertEqual(system.power.power_user, 'dummyuser')
+            self.assertEqual(system.power.power_passwd, 'dummypassword')
+            self.assertEqual(system.power.power_id, 'dummyvm')
             self.assertEqual(system.power.power_quiescent_period, 5)
             self.assertEqual(system.release_action, ReleaseAction.leave_on)
             self.assertEqual(system.reprovision_distro_tree, self.distro_tree)
 
     def test_creating_a_system_with_scheduler_settings(self):
         s = requests.Session()
-        requests_login(s, user=self.user, password=u'password')
-        fqdn = data_setup.unique_name(u'newsystem%s')
+        requests_login(s, user=self.user, password='password')
+        fqdn = data_setup.unique_name('newsystem%s')
         data = {
             'fqdn': fqdn,
-            'status': u'Broken',
-            'status_reason': u'Currently is broken',
-            'type': u'Laptop',
+            'status': 'Broken',
+            'status_reason': 'Currently is broken',
+            'type': 'Laptop',
         }
         response = post_json(get_server_base() + 'systems/', session=s, data=data)
         with session.begin():
             system = System.by_fqdn(fqdn, self.user)
             self.assertEqual(system.status, SystemStatus.broken)
-            self.assertEqual(system.status_reason, u'Currently is broken')
+            self.assertEqual(system.status_reason, 'Currently is broken')
             self.assertEqual(system.type, SystemType.laptop)

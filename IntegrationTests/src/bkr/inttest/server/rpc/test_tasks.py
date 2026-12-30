@@ -23,18 +23,18 @@ class TasksXmlRpcTest(XmlRpcTestCase):
         with session.begin():
             included = data_setup.create_task()
             excluded = data_setup.create_task(
-                exclude_osmajors=[u'MagentaGloveLinux4'])
-        result = self.server.tasks.filter(dict(osmajor=u'MagentaGloveLinux4'))
+                exclude_osmajors=['MagentaGloveLinux4'])
+        result = self.server.tasks.filter(dict(osmajor='MagentaGloveLinux4'))
         task_names = [task['name'] for task in result]
         self.assertIn(included.name, task_names)
         self.assertNotIn(excluded.name, task_names)
 
     def test_filter_by_distro(self):
         with session.begin():
-            distro = data_setup.create_distro(osmajor=u'MagentaGloveLinux5')
+            distro = data_setup.create_distro(osmajor='MagentaGloveLinux5')
             included = data_setup.create_task()
             excluded = data_setup.create_task(
-                exclude_osmajors=[u'MagentaGloveLinux5'])
+                exclude_osmajors=['MagentaGloveLinux5'])
         result = self.server.tasks.filter(dict(distro_name=distro.name))
         task_names = [task['name'] for task in result]
         self.assertIn(included.name, task_names)
@@ -42,8 +42,8 @@ class TasksXmlRpcTest(XmlRpcTestCase):
 
     def test_exclusive_arches(self):
         with session.begin():
-            task = data_setup.create_task(runfor=[u'httpd'],
-                                          exclusive_arches=[u's390', u's390x'])
+            task = data_setup.create_task(runfor=['httpd'],
+                                          exclusive_arches=['s390', 's390x'])
         result = self.server.tasks.filter(dict(packages=['httpd']))
         self.assertEqual(result[0]['name'], task.name)
         # Note that the 'arches' key is actually the *excluded* arches.
@@ -56,13 +56,13 @@ class TaskUploadTest(XmlRpcTestCase):
 
     def setUp(self):
         with session.begin():
-            self.uploader = data_setup.create_user(password=u'upload')
+            self.uploader = data_setup.create_user(password='upload')
             # Make sure the Releases values we are using in the test cases
             # below are already known to Beaker, otherwise they will be ignored.
-            OSMajor.lazy_create(osmajor=u'RedHatEnterpriseLinuxServer5')
-            OSMajor.lazy_create(osmajor=u'RedHatEnterpriseLinuxClient5')
-            OSMajor.lazy_create(osmajor=u'RedHatEnterpriseLinux7')
-            OSMajor.lazy_create(osmajor=u'RedHatEnterpriseLinux6')
+            OSMajor.lazy_create(osmajor='RedHatEnterpriseLinuxServer5')
+            OSMajor.lazy_create(osmajor='RedHatEnterpriseLinuxClient5')
+            OSMajor.lazy_create(osmajor='RedHatEnterpriseLinux7')
+            OSMajor.lazy_create(osmajor='RedHatEnterpriseLinux6')
         self.server = self.get_server()
         self.server.auth.login_password(self.uploader.user_name, 'upload')
 
@@ -75,7 +75,7 @@ class TaskUploadTest(XmlRpcTestCase):
     def test_task_package_names_are_case_sensitive(self):
         # There is a pre-existing TaskPackage in all lowercase...
         with session.begin():
-            TaskPackage.lazy_create(package=u'opencryptoki')
+            TaskPackage.lazy_create(package='opencryptoki')
         # But the task we are uploading has RunFor: openCryptoki,
         # with uppercase C
         self.upload('tmp-distribution-beaker-dummy_for_bz681143-1.0-1.noarch.rpm')
@@ -104,7 +104,7 @@ class TaskUploadTest(XmlRpcTestCase):
     def test_non_ascii_owner_is_accepted(self):
         self.upload('tmp-distribution-beaker-dummy_for_bz1491658-1.0-0.noarch.rpm')
         task = self.server.tasks.to_dict('/distribution/beaker/dummy_for_bz1491658')
-        self.assertEqual(u'Gęśla Jaźń <gj@example.com>', task['owner'])
+        self.assertEqual('Gęśla Jaźń <gj@example.com>', task['owner'])
 
     def test_excluded_releases(self):
         self.upload('tmp-distribution-beaker-excluded-releases-1.0-1.noarch.rpm')

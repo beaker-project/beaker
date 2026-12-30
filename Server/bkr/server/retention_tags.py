@@ -18,7 +18,7 @@ def retention_tags_page():
     can_edit = user is not None and user.is_admin()
     return render_template(
         'backgrid.html',
-        title=u'Retention Tags',
+        title='Retention Tags',
         grid_collection_type='RetentionTags',
         grid_collection_data=list_retention_tags(),
         grid_collection_url=url('/retention-tags'),

@@ -14,7 +14,7 @@ from bkr.inttest.server.requests_utils import login as requests_login
 
 
 class LoginHTTPTest(DatabaseTestCase):
-    password = u'password'
+    password = 'password'
 
     def setUp(self):
         with session.begin():
@@ -39,12 +39,12 @@ class LoginHTTPTest(DatabaseTestCase):
         # database schema was enforcing uniqueness.
         # 'bz1095010_user' is defined in bkr/inttest/ldap-data.ldif
         # with this e-mail address:
-        email = u'bz1095010@example.invalid'
+        email = 'bz1095010@example.invalid'
         with session.begin():
-            data_setup.create_user(user_name=u'bz1095010_other',
+            data_setup.create_user(user_name='bz1095010_other',
                                    email_address=email)
-        requests_login(requests.Session(), u'bz1095010_user', u'password')
+        requests_login(requests.Session(), 'bz1095010_user', 'password')
         with session.begin():
-            newly_created_user = User.by_user_name(u'bz1095010_user')
+            newly_created_user = User.by_user_name('bz1095010_user')
             self.assertTrue(newly_created_user is not None,
                          'bz1095010_user should have been created from LDAP')

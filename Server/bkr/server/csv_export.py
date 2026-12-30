@@ -17,8 +17,8 @@ from bkr.server.util import absolute_url
 def csv_export_page():
     return render_template(
         'csv_export.html',
-        title=u'CSV Export',
-        csv_type=request.args.get('csv_type', u'system'),
+        title='CSV Export',
+        csv_type=request.args.get('csv_type', 'system'),
     )
 
 

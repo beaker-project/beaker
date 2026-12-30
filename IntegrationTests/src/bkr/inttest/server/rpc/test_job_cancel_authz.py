@@ -21,8 +21,8 @@ class UnauthorizedJobCancelViaJobsStopTest(XmlRpcTestCase):
 
     def setUp(self):
         with session.begin():
-            self.victim = data_setup.create_user(password=u'victim')
-            self.attacker = data_setup.create_user(password=u'attacker')
+            self.victim = data_setup.create_user(password='victim')
+            self.attacker = data_setup.create_user(password='attacker')
             self.job = data_setup.create_running_job(owner=self.victim)
             self.job_id = self.job.id
         self.server = self.get_server()
@@ -53,8 +53,8 @@ class UnauthorizedCancelViaRecipeSetsStopTest(XmlRpcTestCase):
 
     def setUp(self):
         with session.begin():
-            self.victim = data_setup.create_user(password=u'victim')
-            self.attacker = data_setup.create_user(password=u'attacker')
+            self.victim = data_setup.create_user(password='victim')
+            self.attacker = data_setup.create_user(password='attacker')
             self.job = data_setup.create_running_job(owner=self.victim)
             self.recipeset_id = self.job.recipesets[0].id
         self.server = self.get_server()
@@ -73,8 +73,8 @@ class UnauthorizedCancelViaRecipesStopTest(XmlRpcTestCase):
 
     def setUp(self):
         with session.begin():
-            self.victim = data_setup.create_user(password=u'victim')
-            self.attacker = data_setup.create_user(password=u'attacker')
+            self.victim = data_setup.create_user(password='victim')
+            self.attacker = data_setup.create_user(password='attacker')
             self.job = data_setup.create_running_job(owner=self.victim)
             self.recipe_id = self.job.recipesets[0].recipes[0].id
         self.server = self.get_server()
@@ -93,8 +93,8 @@ class UnauthorizedCancelViaRecipeTasksStopTest(XmlRpcTestCase):
 
     def setUp(self):
         with session.begin():
-            self.victim = data_setup.create_user(password=u'victim')
-            self.attacker = data_setup.create_user(password=u'attacker')
+            self.victim = data_setup.create_user(password='victim')
+            self.attacker = data_setup.create_user(password='attacker')
             self.job = data_setup.create_running_job(owner=self.victim)
             self.task_id = self.job.recipesets[0].recipes[0].tasks[0].id
         self.server = self.get_server()

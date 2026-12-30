@@ -31,7 +31,7 @@ class WatchdogsTest(WebDriverTestCase):
         b = self.browser
         b.get(get_server_base() + 'watchdogs/')
         self.assertEqual(b.title, 'Watchdogs')
-        search_systems_grid(b, u'recipe_id:%s' % recipe.id)
+        search_systems_grid(b, 'recipe_id:%s' % recipe.id)
         self.check_row(recipe, task=recipe.tasks[0].name)
         b.find_element_by_xpath('//div[@id="grid"]/table/tbody[count(tr)=1]')
 

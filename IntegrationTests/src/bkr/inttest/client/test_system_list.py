@@ -43,9 +43,9 @@ class SystemListTest(ClientTestCase):
         with session.begin():
             lc1 = data_setup.create_labcontroller()
             lc2 = data_setup.create_labcontroller()
-            system1 = data_setup.create_system(fqdn=data_setup.unique_name(u'aaaa%s.testdata'))
+            system1 = data_setup.create_system(fqdn=data_setup.unique_name('aaaa%s.testdata'))
             system1.lab_controller = lc1
-            system2 = data_setup.create_system(fqdn=data_setup.unique_name(u'aaaa%s.testdata'))
+            system2 = data_setup.create_system(fqdn=data_setup.unique_name('aaaa%s.testdata'))
             system2.lab_controller = lc2
 
             # set lc2 to disabled
@@ -69,11 +69,11 @@ class SystemListTest(ClientTestCase):
     # https://bugzilla.redhat.com/show_bug.cgi?id=690063
     def test_xml_filter(self):
         with session.begin():
-            module_key = Key.by_name(u'MODULE')
+            module_key = Key.by_name('MODULE')
             with_module = data_setup.create_system()
             with_module.key_values_string.extend([
-                    Key_Value_String(module_key, u'cciss'),
-                    Key_Value_String(module_key, u'kvm')])
+                    Key_Value_String(module_key, 'cciss'),
+                    Key_Value_String(module_key, 'kvm')])
             without_module = data_setup.create_system()
         out = run_client(['bkr', 'system-list',
                           '--xml-filter', '<key_value key="MODULE" />'])
@@ -94,7 +94,7 @@ class SystemListTest(ClientTestCase):
     def test_predefined_host_filter(self):
         with session.begin():
             matching = data_setup.create_system()
-            matching.cpu = Cpu(vendor=u'GenuineIntel', family=6, model=47, model_name=u'Intel')
+            matching.cpu = Cpu(vendor='GenuineIntel', family=6, model=47, model_name='Intel')
             nonmatching = data_setup.create_system()
         out = run_client(['bkr', 'system-list',
                           '--host-filter', 'INTEL__WESTMERE'])
@@ -104,11 +104,11 @@ class SystemListTest(ClientTestCase):
 
     def test_multiple_xml_filters(self):
         with session.begin():
-            module_key = Key.by_name(u'MODULE')
+            module_key = Key.by_name('MODULE')
             matching = data_setup.create_system()
-            matching.cpu = Cpu(vendor=u'GenuineIntel', family=6, model=47, model_name=u'Intel')
+            matching.cpu = Cpu(vendor='GenuineIntel', family=6, model=47, model_name='Intel')
             matching.key_values_string.append(
-                    Key_Value_String(module_key, u'cciss'))
+                    Key_Value_String(module_key, 'cciss'))
             nonmatching = data_setup.create_system()
         out = run_client(['bkr', 'system-list',
                           '--xml-filter', '<not><lender value="shark"/></not>',
@@ -231,11 +231,11 @@ class SystemListTest(ClientTestCase):
         date_tomorrow = time_tomorrow.date().isoformat()
 
         with session.begin():
-            sys_today1 = data_setup.create_system(arch=u'i386', shared=True,
+            sys_today1 = data_setup.create_system(arch='i386', shared=True,
                                           date_added=time_now)
-            sys_today2 = data_setup.create_system(arch=u'i386', shared=True,
+            sys_today2 = data_setup.create_system(arch='i386', shared=True,
                                           date_added=time_delta1)
-            sys_tomorrow = data_setup.create_system(arch=u'i386', shared=True,
+            sys_tomorrow = data_setup.create_system(arch='i386', shared=True,
                                             date_added=time_tomorrow)
 
         # on a date

@@ -64,7 +64,7 @@ class TestPowerTypeEdit(WebDriverTestCase):
     def test_errors_when_deleting_referenced_power_type(self):
         with session.begin():
             system = data_setup.create_system(with_power=False)
-            data_setup.configure_system_power(system, power_type=u'ilo')
+            data_setup.configure_system_power(system, power_type='ilo')
             power_type_count = PowerType.query.count()
 
         b = self.browser

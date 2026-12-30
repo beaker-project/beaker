@@ -74,8 +74,8 @@ def upgrade():
                "ADD ntasks INT AFTER ttasks,"
                "MODIFY status ENUM('New', 'Processed', 'Queued', 'Scheduled',"
                "'Waiting', 'Running', 'Completed', 'Cancelled', 'Aborted', 'Reserved') NOT NULL")
-    op.alter_column('recipe_task', u'status',
-               type_=sa.Enum(u'New', u'Processed', u'Queued', u'Scheduled', u'Waiting', u'Running', u'Completed', u'Cancelled', u'Aborted', u'Reserved'),
+    op.alter_column('recipe_task', 'status',
+               type_=sa.Enum('New', 'Processed', 'Queued', 'Scheduled', 'Waiting', 'Running', 'Completed', 'Cancelled', 'Aborted', 'Reserved'),
                nullable=False)
 
 def downgrade():
@@ -108,6 +108,6 @@ def downgrade():
                "DROP ntasks,"
                "MODIFY status ENUM('New', 'Processed', 'Queued', 'Scheduled',"
                "'Waiting', 'Running', 'Completed', 'Cancelled', 'Aborted') NOT NULL")
-    op.alter_column('recipe_task', u'status',
-               existing_type=sa.Enum(u'New', u'Processed', u'Queued', u'Scheduled', u'Waiting', u'Running', u'Completed', u'Cancelled', u'Aborted'),
+    op.alter_column('recipe_task', 'status',
+               existing_type=sa.Enum('New', 'Processed', 'Queued', 'Scheduled', 'Waiting', 'Running', 'Completed', 'Cancelled', 'Aborted'),
                nullable=False)

@@ -21,7 +21,7 @@ class GroupHTTPTest(DatabaseTestCase):
     """
     def setUp(self):
         with session.begin():
-            self.user = data_setup.create_user(password=u'password')
+            self.user = data_setup.create_user(password='password')
             self.group = data_setup.create_group(owner=self.user)
             self.inverted_group = data_setup.create_group(
                     owner=self.user,
@@ -38,7 +38,7 @@ class GroupHTTPTest(DatabaseTestCase):
 
     def test_create_new_group(self):
         s = requests.Session()
-        requests_login(s, user=self.user, password=u'password')
+        requests_login(s, user=self.user, password='password')
         response = post_json(get_server_base() + 'groups/', session=s, data={
             'group_name': 'FBZ',
             'display_name': 'Group FBZ',
@@ -47,26 +47,26 @@ class GroupHTTPTest(DatabaseTestCase):
         })
         response.raise_for_status()
         with session.begin():
-            group = Group.by_name(u'FBZ')
-            self.assertEqual(group.display_name, u'Group FBZ')
-            self.assertEqual(group.description, u'Group FBZ description')
+            group = Group.by_name('FBZ')
+            self.assertEqual(group.display_name, 'Group FBZ')
+            self.assertEqual(group.description, 'Group FBZ description')
             self.assertTrue(group.has_owner(self.user))
-            self.assertEqual(group.activity[-1].action, u'Added')
-            self.assertEqual(group.activity[-1].field_name, u'Owner')
+            self.assertEqual(group.activity[-1].action, 'Added')
+            self.assertEqual(group.activity[-1].field_name, 'Owner')
             self.assertEqual(group.activity[-1].new_value, self.user.user_name)
-            self.assertEqual(group.activity[-1].service, u'HTTP')
-            self.assertEqual(group.activity[-2].action, u'Added')
-            self.assertEqual(group.activity[-2].field_name, u'User')
+            self.assertEqual(group.activity[-1].service, 'HTTP')
+            self.assertEqual(group.activity[-2].action, 'Added')
+            self.assertEqual(group.activity[-2].field_name, 'User')
             self.assertEqual(group.activity[-2].new_value, self.user.user_name)
-            self.assertEqual(group.activity[-2].service, u'HTTP')
-            self.assertEqual(group.activity[-3].action, u'Created')
-            self.assertEqual(group.activity[-3].service, u'HTTP')
+            self.assertEqual(group.activity[-2].service, 'HTTP')
+            self.assertEqual(group.activity[-3].action, 'Created')
+            self.assertEqual(group.activity[-3].service, 'HTTP')
             self.assertEqual('blapppy7', group.root_password)
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1469345
     def test_create_group_invalid_group_name_throws_error(self):
         s = requests.Session()
-        requests_login(s, user=self.user, password=u'password')
+        requests_login(s, user=self.user, password='password')
 
         # group name exceeds valid length
         response = post_json(get_server_base() + 'groups/', session=s, data={
@@ -111,9 +111,9 @@ class GroupHTTPTest(DatabaseTestCase):
         })
         response.raise_for_status()
         with session.begin():
-            group = Group.by_name(u'my_ldap_group')
+            group = Group.by_name('my_ldap_group')
             self.assertEqual(group.membership_type, GroupMembershipType.ldap)
-            self.assertEqual(group.users, [User.by_user_name(u'my_ldap_user')])
+            self.assertEqual(group.users, [User.by_user_name('my_ldap_user')])
             # The LDAP group should have no owner.
             self.assertEqual(len(group.owners()), 0)
 
@@ -122,16 +122,16 @@ class GroupHTTPTest(DatabaseTestCase):
         s = requests.Session()
         requests_login(s)
         response = post_json(get_server_base() + 'groups/', session=s, data={
-            'group_name': u'another_my_ldap_group',
-            'display_name': u'Another My LDAP group',
-            'membership_type': u'ldap',
+            'group_name': 'another_my_ldap_group',
+            'display_name': 'Another My LDAP group',
+            'membership_type': 'ldap',
         })
         response.raise_for_status()
         with session.begin():
-            group = Group.by_name(u'another_my_ldap_group')
+            group = Group.by_name('another_my_ldap_group')
             self.assertEqual(group.membership_type, GroupMembershipType.ldap)
             self.assertEqual(group.users,
-                    [User.by_user_name(u'another_my_ldap_user')])
+                    [User.by_user_name('another_my_ldap_user')])
             # The LDAP group should have no owner.
             self.assertEqual(len(group.owners()), 0)
 
@@ -142,43 +142,43 @@ class GroupHTTPTest(DatabaseTestCase):
         response = post_json(get_server_base() + 'groups/', session=s, data={
             'group_name': 'my_inverse_group',
             'display_name': 'My INVERSE group',
-            'membership_type': u'inverted',
+            'membership_type': 'inverted',
         })
         response.raise_for_status()
         with session.begin():
-            group = Group.by_name(u'my_inverse_group')
+            group = Group.by_name('my_inverse_group')
             self.assertEqual(group.membership_type,
                               GroupMembershipType.inverted)
 
     def test_update_group(self):
         s = requests.Session()
-        requests_login(s, user=self.user.user_name, password=u'password')
+        requests_login(s, user=self.user.user_name, password='password')
         response = patch_json(get_server_base() +
                 'groups/%s' % self.group.group_name, session=s,
-                data={'group_name': u'newname',
-                      'display_name': u'newdisplayname',
-                      'root_password': u'$1$NaCl$O34mAzBXtER6obhoIodu8.'})
+                data={'group_name': 'newname',
+                      'display_name': 'newdisplayname',
+                      'root_password': '$1$NaCl$O34mAzBXtER6obhoIodu8.'})
         response.raise_for_status()
         with session.begin():
             session.expire_all()
-            self.assertEqual(self.group.group_name, u'newname')
-            self.assertEqual(self.group.display_name, u'newdisplayname')
-            self.assertEqual(self.group.root_password, u'$1$NaCl$O34mAzBXtER6obhoIodu8.')
+            self.assertEqual(self.group.group_name, 'newname')
+            self.assertEqual(self.group.display_name, 'newdisplayname')
+            self.assertEqual(self.group.root_password, '$1$NaCl$O34mAzBXtER6obhoIodu8.')
 
     def patch_group(self, group, data, user=None):
         s = requests.Session()
-        requests_login(s, user=(user or self.user).user_name, password=u'password')
+        requests_login(s, user=(user or self.user).user_name, password='password')
         return patch_json(get_server_base() + 'groups/%s' % group.group_name,
                 session=s, data=data)
 
     def test_weak_root_password_is_rejected(self):
-        response = self.patch_group(self.group, {'root_password': u's3cr3t'})
+        response = self.patch_group(self.group, {'root_password': 's3cr3t'})
         self.assertEqual(response.status_code, 400)
         # Number of req chars was changed in RPM, however RHEL is using older one
         # RHEL requires 7, Fedora requires 8 at this moment
         self.assertTrue(re.search('The group root password is shorter than . characters',
                 response.text), response.text)
-        response = self.patch_group(self.group, {'root_password': u's3cr3tive'})
+        response = self.patch_group(self.group, {'root_password': 's3cr3tive'})
         self.assertEqual(response.status_code, 400)
         self.assertIn('The group root password fails the dictionary check - '
                 'it is based on a dictionary word', response.text)
@@ -186,29 +186,29 @@ class GroupHTTPTest(DatabaseTestCase):
     def test_set_plaintext_root_password(self):
         # no change should be recorded if the same password is supplied again
         for _ in range(2):
-            response = self.patch_group(self.group, {'root_password': u'gyfrinachol'})
+            response = self.patch_group(self.group, {'root_password': 'gyfrinachol'})
             response.raise_for_status()
             with session.begin():
                 session.expire_all()
-                self.assertEqual(self.group.root_password, u'gyfrinachol')
+                self.assertEqual(self.group.root_password, 'gyfrinachol')
                 activities = [a for a in self.group.activity
-                        if a.field_name == u'Root Password']
+                        if a.field_name == 'Root Password']
                 self.assertEqual(len(activities), 1)
-                self.assertEqual(activities[0].action, u'Changed')
-                self.assertEqual(activities[0].old_value, u'*****')
-                self.assertEqual(activities[0].new_value, u'*****')
-                self.assertEqual(activities[0].service, u'HTTP')
+                self.assertEqual(activities[0].action, 'Changed')
+                self.assertEqual(activities[0].old_value, '*****')
+                self.assertEqual(activities[0].new_value, '*****')
+                self.assertEqual(activities[0].service, 'HTTP')
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1020091
     def test_root_password_visibility(self):
         with session.begin():
-            self.group.root_password = u'gyfrinachol'
-            member = data_setup.create_user(password=u'password')
+            self.group.root_password = 'gyfrinachol'
+            member = data_setup.create_user(password='password')
             self.group.add_member(member)
-            other_user = data_setup.create_user(password=u'password')
+            other_user = data_setup.create_user(password='password')
         for user, visible in [(member, True), (other_user, False)]:
             s = requests.Session()
-            requests_login(s, user=user.user_name, password=u'password')
+            requests_login(s, user=user.user_name, password='password')
             response = s.get(get_server_base() + 'groups/%s' % self.group.group_name,
                     headers={'Accept': 'application/json'})
             response.raise_for_status()
@@ -216,9 +216,9 @@ class GroupHTTPTest(DatabaseTestCase):
 
     def test_cannot_edit_unowned_group(self):
         with session.begin():
-            member = data_setup.create_user(password=u'password')
+            member = data_setup.create_user(password='password')
             self.group.add_member(member)
-        response = self.patch_group(self.group, {'display_name': u'nope'}, user=member)
+        response = self.patch_group(self.group, {'display_name': 'nope'}, user=member)
         self.assertEqual(response.status_code, 403)
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=967799
@@ -231,26 +231,26 @@ class GroupHTTPTest(DatabaseTestCase):
 
     def test_cannot_rename_protected_group(self):
         with session.begin():
-            admin_user = data_setup.create_admin(password=u'password')
-            admin_group = Group.by_name(u'admin')
-        response = self.patch_group(admin_group, {'group_name': u'FBZ-2-new'}, user=admin_user)
+            admin_user = data_setup.create_admin(password='password')
+            admin_group = Group.by_name('admin')
+        response = self.patch_group(admin_group, {'group_name': 'FBZ-2-new'}, user=admin_user)
         self.assertEqual(response.status_code, 400)
         self.assertIn('Cannot rename protected group', response.text)
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=960359
     def test_update_group_description(self):
         s = requests.Session()
-        requests_login(s, user=self.user.user_name, password=u'password')
+        requests_login(s, user=self.user.user_name, password='password')
         response = patch_json(get_server_base() +
                 'groups/%s' % self.group.group_name, session=s,
-                data={'description': u'newdescription'})
+                data={'description': 'newdescription'})
         response.raise_for_status()
         with session.begin():
             session.expire_all()
-            self.assertEqual(self.group.description, u'newdescription')
-            self.assertEqual(self.group.activity[-1].action, u'Changed')
-            self.assertEqual(self.group.activity[-1].field_name, u'Description')
-            self.assertEqual(self.group.activity[-1].new_value, u'newdescription')
+            self.assertEqual(self.group.description, 'newdescription')
+            self.assertEqual(self.group.activity[-1].action, 'Changed')
+            self.assertEqual(self.group.activity[-1].field_name, 'Description')
+            self.assertEqual(self.group.activity[-1].new_value, 'newdescription')
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1220610
     def test_update_a_group_to_LDAP_group_with_old_format(self):
@@ -270,7 +270,7 @@ class GroupHTTPTest(DatabaseTestCase):
         requests_login(s)
         response = patch_json(get_server_base() +
                 'groups/%s' % self.group.group_name, session=s,
-                data={'membership_type': u'ldap'})
+                data={'membership_type': 'ldap'})
         response.raise_for_status()
         with session.begin():
             session.expire_all()
@@ -282,7 +282,7 @@ class GroupHTTPTest(DatabaseTestCase):
         requests_login(s)
         response = patch_json(get_server_base() +
                 'groups/%s' % self.group.group_name, session=s,
-                data={'membership_type': u'inverted'})
+                data={'membership_type': 'inverted'})
         response.raise_for_status()
         with session.begin():
             session.expire_all()
@@ -291,14 +291,14 @@ class GroupHTTPTest(DatabaseTestCase):
 
     def test_cannot_update_group_with_empty_name_or_display_name(self):
         s = requests.Session()
-        requests_login(s, user=self.user.user_name, password=u'password')
+        requests_login(s, user=self.user.user_name, password='password')
         response = patch_json(get_server_base() +
                 'groups/%s' % self.group.group_name, session=s,
                 data={'group_name': ''})
         self.assertEqual(400, response.status_code)
         self.assertEqual('Group name cannot be empty', response.text)
         s = requests.Session()
-        requests_login(s, user=self.user.user_name, password=u'password')
+        requests_login(s, user=self.user.user_name, password='password')
         response = patch_json(get_server_base() +
                 'groups/%s' % self.group.group_name, session=s,
                 data={'display_name': ''})
@@ -307,19 +307,19 @@ class GroupHTTPTest(DatabaseTestCase):
 
     def test_cannot_update_group_with_leading_space_or_trailing_space(self):
         s = requests.Session()
-        requests_login(s, user=self.user.user_name, password=u'password')
+        requests_login(s, user=self.user.user_name, password='password')
         response = patch_json(get_server_base() +
                 'groups/%s' % self.group.group_name, session=s,
-                data={'group_name': u' new name '})
+                data={'group_name': ' new name '})
         self.assertEqual(400, response.status_code)
         self.assertEqual('Group name must not contain leading or trailing whitespace',
                           response.text)
 
         s = requests.Session()
-        requests_login(s, user=self.user.user_name, password=u'password')
+        requests_login(s, user=self.user.user_name, password='password')
         response = patch_json(get_server_base() +
                 'groups/%s' % self.group.group_name, session=s,
-                data={'display_name': u' new display name '})
+                data={'display_name': ' new display name '})
         self.assertEqual(400, response.status_code)
         self.assertEqual('Group display name must not contain leading or trailing whitespace',
                           response.text)
@@ -327,10 +327,10 @@ class GroupHTTPTest(DatabaseTestCase):
     # https://bugzilla.redhat.com/show_bug.cgi?id=1263921
     def test_cannot_update_group_name_with_forward_slash(self):
         s = requests.Session()
-        requests_login(s, user=self.user.user_name, password=u'password')
+        requests_login(s, user=self.user.user_name, password='password')
         response = patch_json(get_server_base() +
                 'groups/%s' % self.group.group_name, session=s,
-                data={'group_name': u'notanother/'})
+                data={'group_name': 'notanother/'})
         self.assertEqual(400, response.status_code)
         self.assertEqual('Group name cannot contain \'/\'', response.text)
 
@@ -347,7 +347,7 @@ class GroupHTTPTest(DatabaseTestCase):
         with session.begin():
             permission = data_setup.create_permission()
         s = requests.Session()
-        requests_login(s, user=self.user.user_name, password=u'password')
+        requests_login(s, user=self.user.user_name, password='password')
         response = post_json(get_server_base() + 'groups/%s/permissions/' % self.group.group_name,
                 session=s, data={'permission_name': permission.permission_name})
         self.assertEqual(response.status_code, 403)
@@ -403,7 +403,7 @@ class GroupHTTPTest(DatabaseTestCase):
             permission = data_setup.create_permission()
             self.group.permissions.append(permission)
         s = requests.Session()
-        requests_login(s, user=self.user.user_name, password=u'password')
+        requests_login(s, user=self.user.user_name, password='password')
         response = s.delete(get_server_base() +
             'groups/%s/permissions?permission_name=%s' % (self.group.group_name,
                                                   permission.permission_name))
@@ -419,9 +419,9 @@ class GroupHTTPTest(DatabaseTestCase):
 
     def test_non_group_owner_cannot_modify_membership(self):
         with session.begin():
-            user = data_setup.create_user(password=u'password')
+            user = data_setup.create_user(password='password')
         s = requests.Session()
-        requests_login(s, user=user.user_name, password=u'password')
+        requests_login(s, user=user.user_name, password='password')
         response = post_json(get_server_base() + 'groups/%s/members/' % self.group.group_name,
                 session=s, data={'user': user.user_name})
         self.assertEqual(response.status_code, 403)
@@ -429,7 +429,7 @@ class GroupHTTPTest(DatabaseTestCase):
 
     def test_cannot_add_member_to_ldap_group(self):
         with session.begin():
-            user = data_setup.create_user(password=u'password')
+            user = data_setup.create_user(password='password')
             ldap_group = data_setup.create_group(membership_type=GroupMembershipType.ldap)
         s = requests.Session()
         requests_login(s, user=data_setup.ADMIN_USER, password=data_setup.ADMIN_PASSWORD)
@@ -454,9 +454,9 @@ class GroupHTTPTest(DatabaseTestCase):
 
     def test_can_add_member(self):
         with session.begin():
-            user = data_setup.create_user(password=u'password')
+            user = data_setup.create_user(password='password')
         s = requests.Session()
-        requests_login(s, user=self.user.user_name, password=u'password')
+        requests_login(s, user=self.user.user_name, password='password')
         response = post_json(get_server_base() + 'groups/%s/members/' % self.group.group_name,
                 session=s, data={'user_name': user.user_name, 'is_owner': True})
         response.raise_for_status()
@@ -478,7 +478,7 @@ class GroupHTTPTest(DatabaseTestCase):
             user = data_setup.create_user()
             self.group.add_member(user)
         s = requests.Session()
-        requests_login(s, user=self.user.user_name, password=u'password')
+        requests_login(s, user=self.user.user_name, password='password')
         response = s.delete(get_server_base() +
             'groups/%s/members/?user_name=%s' % (self.group.group_name, user.user_name))
         response.raise_for_status()
@@ -492,9 +492,9 @@ class GroupHTTPTest(DatabaseTestCase):
 
     def test_cannot_modify_ownership_on_unowned_group(self):
         with session.begin():
-            user = data_setup.create_user(password=u'password')
+            user = data_setup.create_user(password='password')
         s = requests.Session()
-        requests_login(s, user=user.user_name, password=u'password')
+        requests_login(s, user=user.user_name, password='password')
         response = post_json(get_server_base() + 'groups/%s/owners/' % self.group.group_name,
                 session=s, data={'user_name': user.user_name})
         self.assertEqual(response.status_code, 403)
@@ -503,7 +503,7 @@ class GroupHTTPTest(DatabaseTestCase):
     # https://bugzilla.redhat.com/show_bug.cgi?id=1220610
     def test_cannot_modify_ownership_of_a_LDAP_group(self):
         with session.begin():
-            user = data_setup.create_user(password=u'password')
+            user = data_setup.create_user(password='password')
             ldap_group = data_setup.create_group(membership_type=GroupMembershipType.ldap)
         s = requests.Session()
         requests_login(s, user=data_setup.ADMIN_USER, password=data_setup.ADMIN_PASSWORD)
@@ -514,10 +514,10 @@ class GroupHTTPTest(DatabaseTestCase):
 
     def test_can_grant_ownership_to_group_member(self):
         with session.begin():
-            user = data_setup.create_user(password=u'password')
+            user = data_setup.create_user(password='password')
             self.group.add_member(user)
         s = requests.Session()
-        requests_login(s, user=self.user.user_name, password=u'password')
+        requests_login(s, user=self.user.user_name, password='password')
         response = post_json(get_server_base() + 'groups/%s/owners/' % self.group.group_name,
                 session=s, data={'user_name': user.user_name})
         response.raise_for_status()
@@ -532,12 +532,12 @@ class GroupHTTPTest(DatabaseTestCase):
     # https://bugzilla.redhat.com/show_bug.cgi?id=1308625
     def test_can_grant_ownership_to_additional_users_on_inverted_groups(self):
         with session.begin():
-            user = data_setup.create_user(password=u'password')
+            user = data_setup.create_user(password='password')
             group = data_setup.create_group(owner=user,
                 membership_type=GroupMembershipType.inverted)
             user2 = data_setup.create_user()
         s = requests.Session()
-        requests_login(s, user=user.user_name, password=u'password')
+        requests_login(s, user=user.user_name, password='password')
         # add user2 to the group owners list
         response = post_json(get_server_base() + 'groups/%s/owners/' % group.group_name,
                 session=s, data={'user_name': user2.user_name})
@@ -550,7 +550,7 @@ class GroupHTTPTest(DatabaseTestCase):
         with session.begin():
             user = data_setup.create_user()
         s = requests.Session()
-        requests_login(s, user=self.user.user_name, password=u'password')
+        requests_login(s, user=self.user.user_name, password='password')
         response = post_json(get_server_base() + 'groups/%s/owners/' % self.group.group_name,
                 session=s, data={'user_name': user.user_name})
         response.raise_for_status()
@@ -572,7 +572,7 @@ class GroupHTTPTest(DatabaseTestCase):
             user = data_setup.create_user()
             self.group.add_member(user, is_owner=True)
         s = requests.Session()
-        requests_login(s, user=self.user.user_name, password=u'password')
+        requests_login(s, user=self.user.user_name, password='password')
         response = s.delete(get_server_base() +
             'groups/%s/owners/?user_name=%s' % (self.group.group_name, user.user_name))
         response.raise_for_status()
@@ -590,10 +590,10 @@ class GroupHTTPTest(DatabaseTestCase):
         User without admin permission cannot remove the only owner of a group.
         """
         with session.begin():
-            user = data_setup.create_user(password=u'password')
+            user = data_setup.create_user(password='password')
             group = data_setup.create_group(owner=user)
         s = requests.Session()
-        requests_login(s, user=user.user_name, password=u'password')
+        requests_login(s, user=user.user_name, password='password')
         response = s.delete(get_server_base() +
             'groups/%s/owners/?user_name=%s' % (group.group_name, user.user_name))
         self.assertEqual(response.status_code, 403)
@@ -601,7 +601,7 @@ class GroupHTTPTest(DatabaseTestCase):
 
     def test_can_remove_the_only_owner_by_admin(self):
         with session.begin():
-            user = data_setup.create_user(password=u'password')
+            user = data_setup.create_user(password='password')
             group = data_setup.create_group(owner=user)
         s = requests.Session()
         requests_login(s, user=data_setup.ADMIN_USER, password=data_setup.ADMIN_PASSWORD)
@@ -614,24 +614,24 @@ class GroupHTTPTest(DatabaseTestCase):
 
     def test_delete_group(self):
         s = requests.Session()
-        requests_login(s, user=self.user.user_name, password=u'password')
+        requests_login(s, user=self.user.user_name, password='password')
         response = s.delete(get_server_base() + 'groups/%s' % self.group.group_name)
         response.raise_for_status()
         with session.begin():
             self.assertEqual(0,
                 Group.query.filter_by(group_id=self.group.group_id).count())
             self.assertEqual(1, Activity.query
-                .filter(Activity.field_name == u'Group')
-                .filter(Activity.action == u'Removed')
+                .filter(Activity.field_name == 'Group')
+                .filter(Activity.action == 'Removed')
                 .filter(Activity.old_value == self.group.display_name).count(),
                 'Expected to find activity record for group removal')
 
     def test_regular_member_cannot_delete_group(self):
         with session.begin():
-            member = data_setup.create_user(password=u'unprivileged')
+            member = data_setup.create_user(password='unprivileged')
             self.group.add_member(member)
         s = requests.Session()
-        requests_login(s, user=member.user_name, password=u'unprivileged')
+        requests_login(s, user=member.user_name, password='unprivileged')
         response = s.delete(get_server_base() + 'groups/%s' % self.group.group_name)
         self.assertEqual(response.status_code, 403)
 
@@ -649,7 +649,7 @@ class GroupHTTPTest(DatabaseTestCase):
         with session.begin():
             job = data_setup.create_job(owner=self.user, group=self.group)
         s = requests.Session()
-        requests_login(s, user=self.user.user_name, password=u'password')
+        requests_login(s, user=self.user.user_name, password='password')
         response = s.delete(get_server_base() + 'groups/%s' % self.group.group_name)
         self.assertEqual(response.status_code, 400)
         self.assertEqual(response.text,
@@ -663,7 +663,7 @@ class GroupHTTPTest(DatabaseTestCase):
         policy, the access policy rules should be removed.
         """
         with session.begin():
-            group = data_setup.create_group(group_name=u'LNP')
+            group = data_setup.create_group(group_name='LNP')
             system = data_setup.create_system(shared=False)
             system.custom_access_policy.add_rule(group=group,
                     permission=SystemPermission.edit_system)
@@ -676,10 +676,10 @@ class GroupHTTPTest(DatabaseTestCase):
         with session.begin():
             session.expire_all()
             self.assertEqual(len(system.custom_access_policy.rules), 1)
-            self.assertEqual(system.activity[0].field_name, u'Access Policy Rule')
-            self.assertEqual(system.activity[0].action, u'Removed')
+            self.assertEqual(system.activity[0].field_name, 'Access Policy Rule')
+            self.assertEqual(system.activity[0].action, 'Removed')
             self.assertEqual(system.activity[0].old_value,
-                    u'Group:LNP:edit_system')
+                    'Group:LNP:edit_system')
 
     #https://bugzilla.redhat.com/show_bug.cgi?id=1199368
     def test_deleting_group_with_pool(self):
@@ -699,15 +699,15 @@ class GroupHTTPTest(DatabaseTestCase):
             session.refresh(pool)
             self.assertIsNone(pool.owning_group)
             self.assertEqual(pool.owning_user.user_name, data_setup.ADMIN_USER)
-            self.assertEqual(pool.activity[-1].action, u'Changed')
-            self.assertEqual(pool.activity[-1].field_name, u'Owner')
+            self.assertEqual(pool.activity[-1].action, 'Changed')
+            self.assertEqual(pool.activity[-1].field_name, 'Owner')
             self.assertEqual(pool.activity[-1].old_value, group.group_name)
             self.assertEqual(pool.activity[-1].new_value, data_setup.ADMIN_USER)
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1220610
     def test_cannnot_exclude_user_from_a_normal_group(self):
         s = requests.Session()
-        requests_login(s, user=self.user.user_name, password=u'password')
+        requests_login(s, user=self.user.user_name, password='password')
         response = post_json(get_server_base() + 'groups/%s/excluded-users/' %
                 self.group.group_name, session=s,
                 data={'user_name': self.user.user_name})
@@ -716,7 +716,7 @@ class GroupHTTPTest(DatabaseTestCase):
     # https://bugzilla.redhat.com/show_bug.cgi?id=1220610
     def test_cannnot_exclude_user_who_is_the_only_owner(self):
         s = requests.Session()
-        requests_login(s, user=self.user.user_name, password=u'password')
+        requests_login(s, user=self.user.user_name, password='password')
         response = post_json(get_server_base() + 'groups/%s/excluded-users/' %
                 self.inverted_group.group_name, session=s,
                 data={'user_name': self.user.user_name})
@@ -726,10 +726,10 @@ class GroupHTTPTest(DatabaseTestCase):
     # https://bugzilla.redhat.com/show_bug.cgi?id=1220610
     def test_can_exclude_user(self):
         with session.begin():
-            user = data_setup.create_user(password=u'password')
+            user = data_setup.create_user(password='password')
             self.assertIn(user, self.inverted_group.users)
         s = requests.Session()
-        requests_login(s, user=self.user.user_name, password=u'password')
+        requests_login(s, user=self.user.user_name, password='password')
         response = post_json(get_server_base() + 'groups/%s/excluded-users/' %
                 self.inverted_group.group_name, session=s,
                 data={'user_name': user.user_name})
@@ -738,20 +738,20 @@ class GroupHTTPTest(DatabaseTestCase):
             session.expire_all()
             self.assertNotIn(user, self.inverted_group.users)
             self.assertEqual(self.inverted_group.activity[-1].user, self.user)
-            self.assertEqual(self.inverted_group.activity[-1].field_name, u'User')
-            self.assertEqual(self.inverted_group.activity[-1].action, u'Excluded')
+            self.assertEqual(self.inverted_group.activity[-1].field_name, 'User')
+            self.assertEqual(self.inverted_group.activity[-1].action, 'Excluded')
             self.assertEqual(self.inverted_group.activity[-1].new_value, str(user))
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1220610
     def test_can_readd_user(self):
         with session.begin():
-            user = data_setup.create_user(password=u'password')
+            user = data_setup.create_user(password='password')
             self.inverted_group.exclude_user(user)
         with session.begin():
             session.expire_all()
             self.assertNotIn(user, self.inverted_group.users)
         s = requests.Session()
-        requests_login(s, user=self.user.user_name, password=u'password')
+        requests_login(s, user=self.user.user_name, password='password')
         response = s.delete(get_server_base() +
             'groups/%s/excluded-users/?user_name=%s' %
                     (self.inverted_group.group_name, user.user_name))
@@ -775,7 +775,7 @@ class GroupRedirectHTTPTest(DatabaseTestCase):
 
     def setUp(self):
         with session.begin():
-            self.user = data_setup.create_user(password=u'password')
+            self.user = data_setup.create_user(password='password')
             self.group = data_setup.create_group(owner=self.user)
 
     def check_redirect(self, path, expected, **kwargs):

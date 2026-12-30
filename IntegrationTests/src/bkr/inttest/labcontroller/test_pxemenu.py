@@ -39,12 +39,12 @@ class PxemenuTest(LabControllerTestCase):
     def test_distro_tree_with_bad_url_throws_relevant_error(self):
         with session.begin():
             lc = self.get_lc()
-            tag = u'test_bad_url'
+            tag = 'test_bad_url'
             distro_tree = data_setup.create_distro_tree(
-                    osmajor=u'SuperBadWindows10', osminor=u'1',
+                    osmajor='SuperBadWindows10', osminor='1',
                     distro_tags=[tag],
-                    arch=u'x86_64', lab_controllers=[lc],
-                    urls=[u'barf://localhost:19998/error/404'])
+                    arch='x86_64', lab_controllers=[lc],
+                    urls=['barf://localhost:19998/error/404'])
         with self.assertRaises(ValueError) as exc:
             write_menus(self.tftp_dir, tags=[tag], xml_filter=None)
         self.assertIn('Unrecognised URL scheme found in distro tree URL(s)', str(exc.exception))
@@ -52,12 +52,12 @@ class PxemenuTest(LabControllerTestCase):
     def test_skip_distro_tree_for_which_image_cannot_be_fetched(self):
         with session.begin():
             lc = self.get_lc()
-            tag = u'test_image_not_found'
+            tag = 'test_image_not_found'
             distro_tree = data_setup.create_distro_tree(
-                    osmajor=u'SuperBadWindows10', osminor=u'1',
+                    osmajor='SuperBadWindows10', osminor='1',
                     distro_tags=[tag],
-                    arch=u'x86_64', lab_controllers=[lc],
-                    urls=[u'http://localhost:19998/error/404'])
+                    arch='x86_64', lab_controllers=[lc],
+                    urls=['http://localhost:19998/error/404'])
         write_menus(self.tftp_dir, tags=[tag], xml_filter=None)
         menu = open(os.path.join(self.tftp_dir, 'pxelinux.cfg', 'beaker_menu')).read()
         self.assertNotIn('menu title SuperBadWindows10', menu)
@@ -67,12 +67,12 @@ class PxemenuTest(LabControllerTestCase):
     def test_pxelinux_menu(self):
         with session.begin():
             lc = self.get_lc()
-            tag = u'test_pxelinux_menu'
+            tag = 'test_pxelinux_menu'
             distro_tree = data_setup.create_distro_tree(
-                    osmajor=u'PinkUshankaLinux8', osminor=u'1',
-                    distro_name=u'PinkUshankaLinux8.1-20140620.0', distro_tags=[tag],
-                    arch=u'x86_64', lab_controllers=[lc],
-                    urls=[u'http://localhost:19998/'])
+                    osmajor='PinkUshankaLinux8', osminor='1',
+                    distro_name='PinkUshankaLinux8.1-20140620.0', distro_tags=[tag],
+                    arch='x86_64', lab_controllers=[lc],
+                    urls=['http://localhost:19998/'])
         write_menus(self.tftp_dir, tags=[tag], xml_filter=None)
         menu = open(os.path.join(self.tftp_dir, 'pxelinux.cfg', 'beaker_menu')).read()
         self.assertEqual(menu, '''\
@@ -105,11 +105,11 @@ menu end
     def test_ipxe_menu(self):
         with session.begin():
             lc = self.get_lc()
-            tag = u'test_ipxe_menu'
+            tag = 'test_ipxe_menu'
             distro_tree = data_setup.create_distro_tree(
-                    osmajor=u'PinkUshankaLinux8', osminor=u'1',
-                    distro_name=u'PinkUshankaLinux8.1-20140620.42', distro_tags=[tag],
-                    arch=u'x86_64', lab_controllers=[lc],
+                    osmajor='PinkUshankaLinux8', osminor='1',
+                    distro_name='PinkUshankaLinux8.1-20140620.42', distro_tags=[tag],
+                    arch='x86_64', lab_controllers=[lc],
                     urls=['http://localhost:19998/'])
         write_menus(self.tftp_dir, tags=[tag], xml_filter=None)
         menu = open(os.path.join(self.tftp_dir, 'ipxe', 'beaker_menu')).read()
@@ -158,19 +158,19 @@ boot || goto PinkUshankaLinux8.1
     def test_efigrub_menu(self):
         with session.begin():
             lc = self.get_lc()
-            tag = u'test_efigrub_menu'
+            tag = 'test_efigrub_menu'
             distro_tree = data_setup.create_distro_tree(
-                    osmajor=u'PinkUshankaLinux8', osminor=u'1',
-                    distro_name=u'PinkUshankaLinux8.1-20140620.1', distro_tags=[tag],
-                    arch=u'x86_64', lab_controllers=[lc],
-                    urls=[u'http://localhost:19998/'])
+                    osmajor='PinkUshankaLinux8', osminor='1',
+                    distro_name='PinkUshankaLinux8.1-20140620.1', distro_tags=[tag],
+                    arch='x86_64', lab_controllers=[lc],
+                    urls=['http://localhost:19998/'])
             # https://bugzilla.redhat.com/show_bug.cgi?id=1420471
             # i386 and RHEL3-5 should be filtered out
             ignored_combos = [
-                (u'PinkUshankaLinux8', u'1', u'i386'),
-                (u'RedHatEnterpriseLinux3', u'9', u'x86_64'),
-                (u'RedHatEnterpriseLinux4', u'9', u'x86_64'),
-                (u'RedHatEnterpriseLinuxServer5', u'10', u'x86_64'),
+                ('PinkUshankaLinux8', '1', 'i386'),
+                ('RedHatEnterpriseLinux3', '9', 'x86_64'),
+                ('RedHatEnterpriseLinux4', '9', 'x86_64'),
+                ('RedHatEnterpriseLinuxServer5', '10', 'x86_64'),
             ]
             for osmajor, osminor, arch in ignored_combos:
                 data_setup.create_distro_tree(osmajor=osmajor, osminor=osminor,
@@ -189,12 +189,12 @@ title PinkUshankaLinux8.1-20140620.1 Server x86_64
     def test_aarch64_menu(self):
         with session.begin():
             lc = self.get_lc()
-            tag = u'test_aarch64_menu'
+            tag = 'test_aarch64_menu'
             distro_tree = data_setup.create_distro_tree(
-                    osmajor=u'PinkUshankaLinux8', osminor=u'1',
-                    distro_name=u'PinkUshankaLinux8.1-20140620.2', distro_tags=[tag],
-                    arch=u'aarch64', lab_controllers=[lc],
-                    urls=[u'http://localhost:19998/'])
+                    osmajor='PinkUshankaLinux8', osminor='1',
+                    distro_name='PinkUshankaLinux8.1-20140620.2', distro_tags=[tag],
+                    arch='aarch64', lab_controllers=[lc],
+                    urls=['http://localhost:19998/'])
         write_menus(self.tftp_dir, tags=[tag], xml_filter=None)
         menu = open(os.path.join(self.tftp_dir, 'aarch64', 'beaker_menu.cfg')).read()
         self.assertEqual(menu, '''\
@@ -222,12 +222,12 @@ menuentry "PinkUshankaLinux8.1-20140620.2 Server aarch64" {
     def test_grub2_menu_for_efi(self):
         with session.begin():
             lc = self.get_lc()
-            tag = u'test_grub2_menu_for_efi'
+            tag = 'test_grub2_menu_for_efi'
             distro_tree = data_setup.create_distro_tree(
-                    osmajor=u'PinkUshankaLinux8', osminor=u'1',
-                    distro_name=u'PinkUshankaLinux8.1-20140620.3', distro_tags=[tag],
-                    arch=u'x86_64', lab_controllers=[lc],
-                    urls=[u'http://localhost:19998/'])
+                    osmajor='PinkUshankaLinux8', osminor='1',
+                    distro_name='PinkUshankaLinux8.1-20140620.3', distro_tags=[tag],
+                    arch='x86_64', lab_controllers=[lc],
+                    urls=['http://localhost:19998/'])
         write_menus(self.tftp_dir, tags=[tag], xml_filter=None)
         menu = open(os.path.join(self.tftp_dir, 'boot', 'grub2',
             'beaker_menu_x86.cfg')).read()
@@ -257,12 +257,12 @@ menuentry "PinkUshankaLinux8.1-20140620.3 Server x86_64" {
     def test_x86_menus_for_latest_distros(self):
         with session.begin():
             lc = self.get_lc()
-            tag = u'test_grub2_menu_for_efi_and_latest_distros'
+            tag = 'test_grub2_menu_for_efi_and_latest_distros'
             distro_tree = data_setup.create_distro_tree(
-                    osmajor=u'RedHatEnterpriseLinux9', osminor=u'0',
-                    distro_name=u'RHEL-9.0.0-20211201.1', distro_tags=[tag],
-                    arch=u'x86_64', lab_controllers=[lc],
-                    urls=[u'http://localhost:19998/'])
+                    osmajor='RedHatEnterpriseLinux9', osminor='0',
+                    distro_name='RHEL-9.0.0-20211201.1', distro_tags=[tag],
+                    arch='x86_64', lab_controllers=[lc],
+                    urls=['http://localhost:19998/'])
         write_menus(self.tftp_dir, tags=[tag], xml_filter=None)
         # Menu 1 of 3
         menu = open(os.path.join(self.tftp_dir, 'boot', 'grub2',
@@ -365,12 +365,12 @@ menu end
     def test_aarch64_menu_and_latest_distros(self):
         with session.begin():
             lc = self.get_lc()
-            tag = u'test_aarch64_menu_and_latest_distros'
+            tag = 'test_aarch64_menu_and_latest_distros'
             distro_tree = data_setup.create_distro_tree(
-                    osmajor=u'RedHatEnterpriseLinux9', osminor=u'0',
-                    distro_name=u'RHEL-9.0.0-20211201.1-Server-aarch64', distro_tags=[tag],
-                    arch=u'aarch64', lab_controllers=[lc],
-                    urls=[u'http://localhost:19998/'])
+                    osmajor='RedHatEnterpriseLinux9', osminor='0',
+                    distro_name='RHEL-9.0.0-20211201.1-Server-aarch64', distro_tags=[tag],
+                    arch='aarch64', lab_controllers=[lc],
+                    urls=['http://localhost:19998/'])
         write_menus(self.tftp_dir, tags=[tag], xml_filter=None)
         menu = open(os.path.join(self.tftp_dir, 'aarch64', 'beaker_menu.cfg')).read()
         self.assertEqual(menu, '''\
@@ -397,12 +397,12 @@ menuentry "RHEL-9.0.0-20211201.1-Server-aarch64 Server aarch64" {
     def test_ppc64le_menu_and_latest_distros(self):
         with session.begin():
             lc = self.get_lc()
-            tag = u'test_ppc64le_menu_and_latest_distros'
+            tag = 'test_ppc64le_menu_and_latest_distros'
             distro_tree = data_setup.create_distro_tree(
-                    osmajor=u'RedHatEnterpriseLinux9', osminor=u'0',
-                    distro_name=u'RHEL-9.0.0-20211201.1-Server-ppc64le', distro_tags=[tag],
-                    arch=u'ppc64le', lab_controllers=[lc],
-                    urls=[u'http://localhost:19998/'])
+                    osmajor='RedHatEnterpriseLinux9', osminor='0',
+                    distro_name='RHEL-9.0.0-20211201.1-Server-ppc64le', distro_tags=[tag],
+                    arch='ppc64le', lab_controllers=[lc],
+                    urls=['http://localhost:19998/'])
         write_menus(self.tftp_dir, tags=[tag], xml_filter=None)
         menu = open(os.path.join(self.tftp_dir, 'boot', 'grub2',
                     'beaker_menu_ppc64le.cfg')).read()
@@ -430,12 +430,12 @@ menuentry "RHEL-9.0.0-20211201.1-Server-ppc64le Server ppc64le" {
     def test_ppc64_menu_and_latest_distros(self):
         with session.begin():
             lc = self.get_lc()
-            tag = u'test_ppc64_menu_and_latest_distros'
+            tag = 'test_ppc64_menu_and_latest_distros'
             distro_tree = data_setup.create_distro_tree(
-                    osmajor=u'RedHatEnterpriseLinux9', osminor=u'0',
-                    distro_name=u'RHEL-9.0.0-20211201.1-Server-ppc64', distro_tags=[tag],
-                    arch=u'ppc64', lab_controllers=[lc],
-                    urls=[u'http://localhost:19998/'])
+                    osmajor='RedHatEnterpriseLinux9', osminor='0',
+                    distro_name='RHEL-9.0.0-20211201.1-Server-ppc64', distro_tags=[tag],
+                    arch='ppc64', lab_controllers=[lc],
+                    urls=['http://localhost:19998/'])
         write_menus(self.tftp_dir, tags=[tag], xml_filter=None)
         menu = open(os.path.join(self.tftp_dir, 'boot', 'grub2',
                     'beaker_menu_ppc64.cfg')).read()

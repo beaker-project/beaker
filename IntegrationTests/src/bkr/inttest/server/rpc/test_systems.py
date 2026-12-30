@@ -36,8 +36,8 @@ class ReserveSystemXmlRpcTest(XmlRpcTestCase):
 
     def test_cannot_reserve_automated_system(self):
         with session.begin():
-            user = data_setup.create_user(password=u'password')
-            system = data_setup.create_system(owner=user, status=u'Automated', shared=True)
+            user = data_setup.create_user(password='password')
+            system = data_setup.create_system(owner=user, status='Automated', shared=True)
         server = self.get_server()
         server.auth.login_password(user.user_name, 'password')
         try:
@@ -48,7 +48,7 @@ class ReserveSystemXmlRpcTest(XmlRpcTestCase):
 
     def test_cannot_reserve_system_in_use(self):
         with session.begin():
-            user = data_setup.create_user(password=u'password')
+            user = data_setup.create_user(password='password')
             system = data_setup.create_system(owner=user, status=SystemStatus.manual, shared=True)
             system.user = User.by_user_name(data_setup.ADMIN_USER)
         server = self.get_server()
@@ -61,7 +61,7 @@ class ReserveSystemXmlRpcTest(XmlRpcTestCase):
 
     def test_reserve_system(self):
         with session.begin():
-            user = data_setup.create_user(password=u'password')
+            user = data_setup.create_user(password='password')
             system = data_setup.create_system(
                     owner=User.by_user_name(data_setup.ADMIN_USER),
                     status=SystemStatus.manual, shared=True)
@@ -72,7 +72,7 @@ class ReserveSystemXmlRpcTest(XmlRpcTestCase):
         with session.begin():
             session.refresh(system)
             self.assertEqual(system.user, user)
-            self.assertEqual(system.reservations[0].type, u'manual')
+            self.assertEqual(system.reservations[0].type, 'manual')
             self.assertEqual(system.reservations[0].user, user)
             self.assertTrue(system.reservations[0].finish_time is None)
             assert_durations_not_overlapping(system.reservations)
@@ -85,7 +85,7 @@ class ReserveSystemXmlRpcTest(XmlRpcTestCase):
 
     def test_double_reserve(self):
         with session.begin():
-            user = data_setup.create_user(password=u'password')
+            user = data_setup.create_user(password='password')
             system = data_setup.create_system(
                     owner=User.by_user_name(data_setup.ADMIN_USER),
                     status=SystemStatus.manual, shared=True)
@@ -101,10 +101,10 @@ class ReserveSystemXmlRpcTest(XmlRpcTestCase):
 
     def test_reserve_via_external_service(self):
         with session.begin():
-            service_group = data_setup.create_group(permissions=[u'proxy_auth'])
-            service_user = data_setup.create_user(password=u'password')
+            service_group = data_setup.create_group(permissions=['proxy_auth'])
+            service_user = data_setup.create_user(password='password')
             service_group.add_member(service_user)
-            user = data_setup.create_user(password=u'notused')
+            user = data_setup.create_user(password='notused')
             system = data_setup.create_system(
                     owner=User.by_user_name(data_setup.ADMIN_USER),
                     status=SystemStatus.manual, shared=True)
@@ -116,7 +116,7 @@ class ReserveSystemXmlRpcTest(XmlRpcTestCase):
         with session.begin():
             session.refresh(system)
             self.assertEqual(system.user, user)
-            self.assertEqual(system.reservations[0].type, u'manual')
+            self.assertEqual(system.reservations[0].type, 'manual')
             self.assertEqual(system.reservations[0].user, user)
             self.assertTrue(system.reservations[0].finish_time is None)
             assert_durations_not_overlapping(system.reservations)
@@ -145,9 +145,9 @@ class ReleaseSystemXmlRpcTest(XmlRpcTestCase):
             system = data_setup.create_system(
                     owner=User.by_user_name(data_setup.ADMIN_USER),
                     status=SystemStatus.manual, shared=True)
-            user = data_setup.create_user(password=u'password')
+            user = data_setup.create_user(password='password')
             other_user = data_setup.create_user()
-            system.reserve_manually(service=u'testdata', user=other_user)
+            system.reserve_manually(service='testdata', user=other_user)
         server = self.get_server()
         server.auth.login_password(user.user_name, 'password')
         try:
@@ -161,8 +161,8 @@ class ReleaseSystemXmlRpcTest(XmlRpcTestCase):
             system = data_setup.create_system(
                     owner=User.by_user_name(data_setup.ADMIN_USER),
                     status=SystemStatus.manual, shared=True)
-            user = data_setup.create_user(password=u'password')
-            system.reserve_manually(service=u'testdata', user=user)
+            user = data_setup.create_user(password='password')
+            system.reserve_manually(service='testdata', user=user)
         server = self.get_server()
         server.auth.login_password(user.user_name, 'password')
         server.systems.release(system.fqdn)
@@ -188,8 +188,8 @@ class ReleaseSystemXmlRpcTest(XmlRpcTestCase):
             system = data_setup.create_system(
                     owner=User.by_user_name(data_setup.ADMIN_USER),
                     status=SystemStatus.manual, shared=True)
-            user = data_setup.create_user(password=u'password')
-            system.reserve_manually(service=u'testdata', user=user)
+            user = data_setup.create_user(password='password')
+            system.reserve_manually(service='testdata', user=user)
         server = self.get_server()
         server.auth.login_password(user.user_name, 'password')
         server.systems.release(system.fqdn)
@@ -205,8 +205,8 @@ class ReleaseSystemXmlRpcTest(XmlRpcTestCase):
             system = data_setup.create_system(status=SystemStatus.manual,
                     shared=True, lab_controller=self.lab_controller)
             system.release_action = ReleaseAction.leave_on
-            user = data_setup.create_user(password=u'password')
-            system.reserve_manually(service=u'testdata', user=user)
+            user = data_setup.create_user(password='password')
+            system.reserve_manually(service='testdata', user=user)
         server = self.get_server()
         server.auth.login_password(user.user_name, 'password')
         server.systems.release(system.fqdn)
@@ -222,9 +222,9 @@ class ReleaseSystemXmlRpcTest(XmlRpcTestCase):
                     shared=True, lab_controller=self.lab_controller)
             system.release_action = ReleaseAction.reprovision
             system.reprovision_distro_tree = data_setup.create_distro_tree(
-                    osmajor=u'Fedora20')
-            user = data_setup.create_user(password=u'password')
-            system.reserve_manually(service=u'testdata', user=user)
+                    osmajor='Fedora20')
+            user = data_setup.create_user(password='password')
+            system.reserve_manually(service='testdata', user=user)
         server = self.get_server()
         server.auth.login_password(user.user_name, 'password')
         server.systems.release(system.fqdn)
@@ -243,11 +243,11 @@ class ReleaseSystemXmlRpcTest(XmlRpcTestCase):
                     shared=True, lab_controller=self.lab_controller)
             system.release_action = ReleaseAction.reprovision
             system.reprovision_distro_tree = data_setup.create_distro_tree(
-                    osmajor=u'BrokenDistro')
+                    osmajor='BrokenDistro')
             # tree has no URLs so cannot actually be provisioned
             system.reprovision_distro_tree.lab_controller_assocs[:] = []
-            user = data_setup.create_user(password=u'password')
-            system.reserve_manually(service=u'testdata', user=user)
+            user = data_setup.create_user(password='password')
+            system.reserve_manually(service='testdata', user=user)
         server = self.get_server()
         server.auth.login_password(user.user_name, 'password')
         server.systems.release(system.fqdn)
@@ -273,7 +273,7 @@ class SystemPowerXmlRpcTest(XmlRpcTestCase):
 
     def test_cannot_power_without_permission(self):
         with session.begin():
-            user = data_setup.create_user(password=u'password')
+            user = data_setup.create_user(password='password')
             system = data_setup.create_system(shared=False)
         self.server.auth.login_password(user.user_name, 'password')
         try:
@@ -284,7 +284,7 @@ class SystemPowerXmlRpcTest(XmlRpcTestCase):
 
     def test_cannot_power_system_in_use(self):
         with session.begin():
-            owner = data_setup.create_user(password=u'password')
+            owner = data_setup.create_user(password='password')
             user = data_setup.create_user()
             system = data_setup.create_system(owner=owner)
             system.user = user
@@ -299,7 +299,7 @@ class SystemPowerXmlRpcTest(XmlRpcTestCase):
 
     def check_power_action(self, action, command_actions):
         with session.begin():
-            user = data_setup.create_user(password=u'password')
+            user = data_setup.create_user(password='password')
             system = data_setup.create_system()
             data_setup.configure_system_power(system)
             system.lab_controller = self.lab_controller
@@ -311,17 +311,17 @@ class SystemPowerXmlRpcTest(XmlRpcTestCase):
                 self.assertEqual(system.command_queue[i].action, a)
 
     def test_power_on(self):
-        self.check_power_action('on', [u'on'])
+        self.check_power_action('on', ['on'])
 
     def test_power_off(self):
-        self.check_power_action('off', [u'off'])
+        self.check_power_action('off', ['off'])
 
     def test_reboot(self):
-        self.check_power_action('reboot', [u'on', u'off'])
+        self.check_power_action('reboot', ['on', 'off'])
 
     def test_can_force_powering_system_in_use(self):
         with session.begin():
-            owner = data_setup.create_user(password=u'password')
+            owner = data_setup.create_user(password='password')
             user = data_setup.create_user()
             system = data_setup.create_system(owner=owner)
             data_setup.configure_system_power(system)
@@ -334,7 +334,7 @@ class SystemPowerXmlRpcTest(XmlRpcTestCase):
 
     def test_clear_netboot(self):
         with session.begin():
-            owner = data_setup.create_user(password=u'password')
+            owner = data_setup.create_user(password='password')
             system = data_setup.create_system(owner=owner)
             data_setup.configure_system_power(system)
             system.lab_controller = self.lab_controller
@@ -351,16 +351,16 @@ class SystemProvisionXmlRpcTest(XmlRpcTestCase):
     @with_transaction
     def setUp(self):
         self.lab_controller = data_setup.create_labcontroller()
-        self.distro_tree = data_setup.create_distro_tree(osmajor=u'Fedora20',
-                arch=u'i386', lab_controllers=[self.lab_controller])
-        self.usable_system = data_setup.create_system(arch=u'i386',
+        self.distro_tree = data_setup.create_distro_tree(osmajor='Fedora20',
+                arch='i386', lab_controllers=[self.lab_controller])
+        self.usable_system = data_setup.create_system(arch='i386',
                 owner=User.by_user_name(data_setup.ADMIN_USER),
                 status=SystemStatus.manual, shared=True)
-        data_setup.configure_system_power(self.usable_system, power_type=u'drac',
-                address=u'nowhere.example.com', user=u'teh_powz0r',
-                password=u'onoffonoff', power_id=u'asdf')
+        data_setup.configure_system_power(self.usable_system, power_type='drac',
+                address='nowhere.example.com', user='teh_powz0r',
+                password='onoffonoff', power_id='asdf')
         self.usable_system.lab_controller = self.lab_controller
-        self.usable_system.user = data_setup.create_user(password=u'password')
+        self.usable_system.user = data_setup.create_user(password='password')
         self.usable_system.provisions[self.distro_tree.arch] = Provision(
                 arch=self.distro_tree.arch,
                 kernel_options='ksdevice=eth0 console=ttyS0')
@@ -377,8 +377,8 @@ class SystemProvisionXmlRpcTest(XmlRpcTestCase):
         with session.begin():
             system = data_setup.create_system(
                     owner=User.by_user_name(data_setup.ADMIN_USER),
-                    status=u'Automated', shared=True)
-            user = data_setup.create_user(password=u'password')
+                    status='Automated', shared=True)
+            user = data_setup.create_user(password='password')
         self.server.auth.login_password(user.user_name, 'password')
         try:
             self.server.systems.provision(system.fqdn, 'distro')
@@ -392,7 +392,7 @@ class SystemProvisionXmlRpcTest(XmlRpcTestCase):
             system = data_setup.create_system(
                     owner=User.by_user_name(data_setup.ADMIN_USER),
                     status=SystemStatus.manual, shared=True)
-            user = data_setup.create_user(password=u'password')
+            user = data_setup.create_user(password='password')
             other_user = data_setup.create_user()
             system.user = other_user
         self.server.auth.login_password(user.user_name, 'password')
@@ -442,7 +442,7 @@ class SystemProvisionXmlRpcTest(XmlRpcTestCase):
 
     def test_refuses_to_provision_distro_with_mismatched_arch(self):
         with session.begin():
-            distro_tree = data_setup.create_distro_tree(arch=u'x86_64')
+            distro_tree = data_setup.create_distro_tree(arch='x86_64')
         self.server.auth.login_password(self.usable_system.user.user_name,
                 'password')
         try:
@@ -516,29 +516,29 @@ class LegacyPushXmlRpcTest(XmlRpcTestCase):
         with session.begin():
             system = data_setup.create_system()
             system.key_values_string.extend([
-                Key_Value_String(Key.by_name(u'PCIID'), '1022:2000'),
-                Key_Value_String(Key.by_name(u'PCIID'), '80ee:beef'),
+                Key_Value_String(Key.by_name('PCIID'), '1022:2000'),
+                Key_Value_String(Key.by_name('PCIID'), '80ee:beef'),
             ])
         self.server.legacypush(system.fqdn,
                 {'PCIID': ['80ee:cafe', '80ee:beef']})
         with session.begin():
             session.refresh(system)
-            self.assertEqual(system.activity[0].field_name, u'Key/Value')
-            self.assertEqual(system.activity[0].service, u'XMLRPC')
-            self.assertEqual(system.activity[0].action, u'Added')
+            self.assertEqual(system.activity[0].field_name, 'Key/Value')
+            self.assertEqual(system.activity[0].service, 'XMLRPC')
+            self.assertEqual(system.activity[0].action, 'Added')
             self.assertEqual(system.activity[0].old_value, None)
-            self.assertEqual(system.activity[0].new_value, u'PCIID/80ee:cafe')
-            self.assertEqual(system.activity[1].field_name, u'Key/Value')
-            self.assertEqual(system.activity[1].service, u'XMLRPC')
-            self.assertEqual(system.activity[1].action, u'Removed')
-            self.assertEqual(system.activity[1].old_value, u'PCIID/1022:2000')
+            self.assertEqual(system.activity[0].new_value, 'PCIID/80ee:cafe')
+            self.assertEqual(system.activity[1].field_name, 'Key/Value')
+            self.assertEqual(system.activity[1].service, 'XMLRPC')
+            self.assertEqual(system.activity[1].action, 'Removed')
+            self.assertEqual(system.activity[1].old_value, 'PCIID/1022:2000')
             self.assertEqual(system.activity[1].new_value, None)
 
     def test_bools_are_coerced_to_ints(self):
         with session.begin():
             system = data_setup.create_system()
             system.key_values_string.append(
-                    Key_Value_String(Key.by_name(u'HVM'), '0'))
+                    Key_Value_String(Key.by_name('HVM'), '0'))
 
         self.server.legacypush(system.fqdn, {'HVM': False})
         with session.begin():
@@ -548,30 +548,30 @@ class LegacyPushXmlRpcTest(XmlRpcTestCase):
         self.server.legacypush(system.fqdn, {'HVM': True})
         with session.begin():
             session.refresh(system)
-            self.assertEqual(system.activity[0].field_name, u'Key/Value')
-            self.assertEqual(system.activity[0].service, u'XMLRPC')
-            self.assertEqual(system.activity[0].action, u'Added')
+            self.assertEqual(system.activity[0].field_name, 'Key/Value')
+            self.assertEqual(system.activity[0].service, 'XMLRPC')
+            self.assertEqual(system.activity[0].action, 'Added')
             self.assertEqual(system.activity[0].old_value, None)
-            self.assertEqual(system.activity[0].new_value, u'HVM/1')
+            self.assertEqual(system.activity[0].new_value, 'HVM/1')
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=665441
     def test_existing_keys_are_untouched(self):
         with session.begin():
             system = data_setup.create_system()
             system.key_values_string.extend([
-                Key_Value_String(Key.by_name(u'PCIID'), '1022:2000'), # this one gets deleted
-                Key_Value_String(Key.by_name(u'HVM'), '0'), # this one gets updated
-                Key_Value_String(Key.by_name(u'VENDOR'), 'Bob'), # this one should not be touched
+                Key_Value_String(Key.by_name('PCIID'), '1022:2000'), # this one gets deleted
+                Key_Value_String(Key.by_name('HVM'), '0'), # this one gets updated
+                Key_Value_String(Key.by_name('VENDOR'), 'Bob'), # this one should not be touched
             ])
 
         self.server.legacypush(system.fqdn, {'PCIID': [], 'HVM': True})
         with session.begin():
             session.refresh(system)
             self.assertEqual(len(system.key_values_string), 2, system.key_values_string)
-            self.assertEqual(system.key_values_string[0].key.key_name, u'VENDOR')
-            self.assertEqual(system.key_values_string[0].key_value, u'Bob')
-            self.assertEqual(system.key_values_string[1].key.key_name, u'HVM')
-            self.assertEqual(system.key_values_string[1].key_value, u'1')
+            self.assertEqual(system.key_values_string[0].key.key_name, 'VENDOR')
+            self.assertEqual(system.key_values_string[0].key_value, 'Bob')
+            self.assertEqual(system.key_values_string[1].key.key_name, 'HVM')
+            self.assertEqual(system.key_values_string[1].key_value, '1')
 
 class PushXmlRpcTest(XmlRpcTestCase):
 
@@ -593,46 +593,46 @@ class PushXmlRpcTest(XmlRpcTestCase):
             # no way to know in which order the changes will be recorded :-(
             changes = system.activity[:4]
             for change in changes:
-                self.assertEqual(change.service, u'XMLRPC')
-                self.assertEqual(change.action, u'Changed')
+                self.assertEqual(change.service, 'XMLRPC')
+                self.assertEqual(change.action, 'Changed')
             changed_fields = set(change.field_name for change in changes)
             self.assertEqual(changed_fields,
                     set(['checksum', 'vendor', 'model', 'memory']))
 
     def test_system_activity_shows_changes_for_arches(self):
         with session.begin():
-            system = data_setup.create_system(arch=u'ppc')
+            system = data_setup.create_system(arch='ppc')
         self.server.push(system.fqdn, {'Arch': ['ppc64']})
         with session.begin():
             session.refresh(system)
-            self.assertEqual(system.activity[0].service, u'XMLRPC')
-            self.assertEqual(system.activity[0].action, u'Added')
-            self.assertEqual(system.activity[0].field_name, u'Arch')
+            self.assertEqual(system.activity[0].service, 'XMLRPC')
+            self.assertEqual(system.activity[0].action, 'Added')
+            self.assertEqual(system.activity[0].field_name, 'Arch')
             self.assertEqual(system.activity[0].old_value, None)
-            self.assertEqual(system.activity[0].new_value, u'ppc64')
-            self.assertEqual(system.activity[1].service, u'XMLRPC')
-            self.assertEqual(system.activity[1].action, u'Changed')
-            self.assertEqual(system.activity[1].field_name, u'checksum')
+            self.assertEqual(system.activity[0].new_value, 'ppc64')
+            self.assertEqual(system.activity[1].service, 'XMLRPC')
+            self.assertEqual(system.activity[1].action, 'Changed')
+            self.assertEqual(system.activity[1].field_name, 'checksum')
 
     def test_system_activity_shows_changes_for_devices(self):
         with session.begin():
             system = data_setup.create_system()
         self.server.push(system.fqdn, {'Devices': [{
-            'type': 'IDE', 'bus': u'pci', 'driver': u'PIIX_IDE',
+            'type': 'IDE', 'bus': 'pci', 'driver': 'PIIX_IDE',
             'vendorID': '8086', 'deviceID': '7111',
-            'description': u'82371AB/EB/MB PIIX4 IDE',
+            'description': '82371AB/EB/MB PIIX4 IDE',
             'subsysVendorID': '0000', 'subsysDeviceID': '0000', 'fw_version': None
         }]})
         with session.begin():
             session.refresh(system)
-            self.assertEqual(system.activity[0].service, u'XMLRPC')
-            self.assertEqual(system.activity[0].action, u'Added')
-            self.assertEqual(system.activity[0].field_name, u'Device')
+            self.assertEqual(system.activity[0].service, 'XMLRPC')
+            self.assertEqual(system.activity[0].action, 'Added')
+            self.assertEqual(system.activity[0].field_name, 'Device')
             self.assertEqual(system.activity[0].old_value, None)
             # the new value will just be some random device id
-            self.assertEqual(system.activity[1].service, u'XMLRPC')
-            self.assertEqual(system.activity[1].action, u'Changed')
-            self.assertEqual(system.activity[1].field_name, u'checksum')
+            self.assertEqual(system.activity[1].service, 'XMLRPC')
+            self.assertEqual(system.activity[1].action, 'Changed')
+            self.assertEqual(system.activity[1].field_name, 'checksum')
 
     def test_system_activity_shows_changes_for_cpu(self):
         with session.begin():
@@ -645,12 +645,12 @@ class PushXmlRpcTest(XmlRpcTestCase):
         }})
         with session.begin():
             session.refresh(system)
-            self.assertEqual(system.activity[0].service, u'XMLRPC')
-            self.assertEqual(system.activity[0].action, u'Changed')
-            self.assertEqual(system.activity[0].field_name, u'CPU')
-            self.assertEqual(system.activity[1].service, u'XMLRPC')
-            self.assertEqual(system.activity[1].action, u'Changed')
-            self.assertEqual(system.activity[1].field_name, u'checksum')
+            self.assertEqual(system.activity[0].service, 'XMLRPC')
+            self.assertEqual(system.activity[0].action, 'Changed')
+            self.assertEqual(system.activity[0].field_name, 'CPU')
+            self.assertEqual(system.activity[1].service, 'XMLRPC')
+            self.assertEqual(system.activity[1].action, 'Changed')
+            self.assertEqual(system.activity[1].field_name, 'checksum')
 
     def test_system_activity_shows_changes_for_numa(self):
         with session.begin():
@@ -658,12 +658,12 @@ class PushXmlRpcTest(XmlRpcTestCase):
         self.server.push(system.fqdn, {'Numa': {'nodes': 321}})
         with session.begin():
             session.refresh(system)
-            self.assertEqual(system.activity[0].service, u'XMLRPC')
-            self.assertEqual(system.activity[0].action, u'Changed')
-            self.assertEqual(system.activity[0].field_name, u'NUMA')
-            self.assertEqual(system.activity[1].service, u'XMLRPC')
-            self.assertEqual(system.activity[1].action, u'Changed')
-            self.assertEqual(system.activity[1].field_name, u'checksum')
+            self.assertEqual(system.activity[0].service, 'XMLRPC')
+            self.assertEqual(system.activity[0].action, 'Changed')
+            self.assertEqual(system.activity[0].field_name, 'NUMA')
+            self.assertEqual(system.activity[1].service, 'XMLRPC')
+            self.assertEqual(system.activity[1].action, 'Changed')
+            self.assertEqual(system.activity[1].field_name, 'checksum')
 
     def test_system_activity_shows_changes_for_disk(self):
         with session.begin():
@@ -674,22 +674,22 @@ class PushXmlRpcTest(XmlRpcTestCase):
                                                            'size': str(8589934592)}]}})
         with session.begin():
             session.refresh(system)
-            self.assertEqual(system.activity[0].service, u'XMLRPC')
-            self.assertEqual(system.activity[0].action, u'Added')
-            self.assertEqual(system.activity[0].field_name, u'Disk:model')
-            self.assertEqual(system.activity[0].new_value, u'Virtio Block Device')
-            self.assertEqual(system.activity[1].service, u'XMLRPC')
-            self.assertEqual(system.activity[1].action, u'Added')
-            self.assertEqual(system.activity[1].field_name, u'Disk:phys_sector_size')
-            self.assertEqual(system.activity[1].new_value, u'512')
-            self.assertEqual(system.activity[2].service, u'XMLRPC')
-            self.assertEqual(system.activity[2].action, u'Added')
-            self.assertEqual(system.activity[2].field_name, u'Disk:sector_size')
-            self.assertEqual(system.activity[2].new_value, u'512')
-            self.assertEqual(system.activity[3].service, u'XMLRPC')
-            self.assertEqual(system.activity[3].action, u'Added')
-            self.assertEqual(system.activity[3].field_name, u'Disk:size')
-            self.assertEqual(system.activity[3].new_value, u'8589934592')
+            self.assertEqual(system.activity[0].service, 'XMLRPC')
+            self.assertEqual(system.activity[0].action, 'Added')
+            self.assertEqual(system.activity[0].field_name, 'Disk:model')
+            self.assertEqual(system.activity[0].new_value, 'Virtio Block Device')
+            self.assertEqual(system.activity[1].service, 'XMLRPC')
+            self.assertEqual(system.activity[1].action, 'Added')
+            self.assertEqual(system.activity[1].field_name, 'Disk:phys_sector_size')
+            self.assertEqual(system.activity[1].new_value, '512')
+            self.assertEqual(system.activity[2].service, 'XMLRPC')
+            self.assertEqual(system.activity[2].action, 'Added')
+            self.assertEqual(system.activity[2].field_name, 'Disk:sector_size')
+            self.assertEqual(system.activity[2].new_value, '512')
+            self.assertEqual(system.activity[3].service, 'XMLRPC')
+            self.assertEqual(system.activity[3].action, 'Added')
+            self.assertEqual(system.activity[3].field_name, 'Disk:size')
+            self.assertEqual(system.activity[3].new_value, '8589934592')
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=708172
     def test_memory_is_updated(self):
@@ -716,11 +716,11 @@ class PushXmlRpcTest(XmlRpcTestCase):
         with session.begin():
             session.refresh(system)
             self.assertEqual(len(system.disks), 2)
-            self.assertEqual(system.disks[0].model, u'foo')
+            self.assertEqual(system.disks[0].model, 'foo')
             self.assertEqual(system.disks[0].size, 500107837440)
             self.assertEqual(system.disks[0].sector_size, 4096)
             self.assertEqual(system.disks[0].phys_sector_size, 4096)
-            self.assertEqual(system.disks[1].model, u'foo')
+            self.assertEqual(system.disks[1].model, 'foo')
             self.assertEqual(system.disks[1].size, 500107837440)
             self.assertEqual(system.disks[1].sector_size, 4096)
             self.assertEqual(system.disks[1].phys_sector_size, 4096)
@@ -731,11 +731,11 @@ class PushXmlRpcTest(XmlRpcTestCase):
         with session.begin():
             session.refresh(system)
             self.assertEqual(len(system.disks), 2)
-            self.assertEqual(system.disks[0].model, u'newer')
+            self.assertEqual(system.disks[0].model, 'newer')
             self.assertEqual(system.disks[0].size, 500107837440)
             self.assertEqual(system.disks[0].sector_size, 4096)
             self.assertEqual(system.disks[0].phys_sector_size, 4096)
-            self.assertEqual(system.disks[1].model, u'newer')
+            self.assertEqual(system.disks[1].model, 'newer')
             self.assertEqual(system.disks[1].size, 500107837440)
             self.assertEqual(system.disks[1].sector_size, 4096)
             self.assertEqual(system.disks[1].phys_sector_size, 4096)
@@ -743,28 +743,28 @@ class PushXmlRpcTest(XmlRpcTestCase):
     def test_hypervisor_none(self):
         with session.begin():
             system = data_setup.create_system()
-            system.hypervisor = Hypervisor.by_name(u'KVM')
+            system.hypervisor = Hypervisor.by_name('KVM')
         self.server.push(system.fqdn, {'Hypervisor': None})
         with session.begin():
             session.refresh(system)
             self.assertEqual(system.hypervisor, None)
-            self.assertEqual(system.activity[0].service, u'XMLRPC')
-            self.assertEqual(system.activity[0].action, u'Changed')
-            self.assertEqual(system.activity[0].field_name, u'Hypervisor')
-            self.assertEqual(system.activity[0].old_value, u'KVM')
+            self.assertEqual(system.activity[0].service, 'XMLRPC')
+            self.assertEqual(system.activity[0].action, 'Changed')
+            self.assertEqual(system.activity[0].field_name, 'Hypervisor')
+            self.assertEqual(system.activity[0].old_value, 'KVM')
             self.assertEqual(system.activity[0].new_value, None)
-            self.assertEqual(system.activity[1].service, u'XMLRPC')
-            self.assertEqual(system.activity[1].action, u'Changed')
-            self.assertEqual(system.activity[1].field_name, u'checksum')
+            self.assertEqual(system.activity[1].service, 'XMLRPC')
+            self.assertEqual(system.activity[1].action, 'Changed')
+            self.assertEqual(system.activity[1].field_name, 'checksum')
 
     def test_hypervisor_kvm(self):
         with session.begin():
             system = data_setup.create_system()
             system.hypervisor = None
-        self.server.push(system.fqdn, {'Hypervisor': u'KVM'})
+        self.server.push(system.fqdn, {'Hypervisor': 'KVM'})
         with session.begin():
             session.refresh(system)
-            self.assertEqual(system.hypervisor.hypervisor, u'KVM')
+            self.assertEqual(system.hypervisor.hypervisor, 'KVM')
 
     # just check we don't raise an exception
     def test_set_bogus_property(self):
@@ -778,8 +778,8 @@ class PushXmlRpcTest(XmlRpcTestCase):
             system1 = data_setup.create_system()
             system2 = data_setup.create_system()
         device_data = {'Devices': [{
-            'type': None, 'bus': u'pci', 'driver': u'noclass',
-            'description': u'Oh so very tacky',
+            'type': None, 'bus': 'pci', 'driver': 'noclass',
+            'description': 'Oh so very tacky',
             'vendorID': None, 'deviceID': None,
             'subsysVendorID': None, 'subsysDeviceID': None, 'fw_version': None
         }]}
@@ -793,8 +793,8 @@ class PushXmlRpcTest(XmlRpcTestCase):
         with session.begin():
             system = data_setup.create_system()
         self.server.push(system.fqdn, {'Devices': [{
-            'type': None, 'bus': u'pci', 'driver': u'noclass',
-            'description': u'Oh so very tacky',
+            'type': None, 'bus': 'pci', 'driver': 'noclass',
+            'description': 'Oh so very tacky',
             'vendorID': None, 'deviceID': None,
             'subsysVendorID': None, 'subsysDeviceID': None
         }]})
@@ -807,17 +807,17 @@ class PushXmlRpcTest(XmlRpcTestCase):
         with session.begin():
             system = data_setup.create_system()
         self.server.push(system.fqdn, {'Devices': [{
-            'type': None, 'bus': u'pci', 'driver': u'noclass',
-            'description': u'Oh so very tacky',
+            'type': None, 'bus': 'pci', 'driver': 'noclass',
+            'description': 'Oh so very tacky',
             'vendorID': '1234', 'deviceID': '5678',
             'subsysVendorID': '6543', 'subsysDeviceID': '1478',
             'fw_version': 'ABCD'
         }]})
         with session.begin():
             session.refresh(system)
-            self.assertEqual(system.devices[0].bus, u'pci' )
-            self.assertEqual(system.devices[0].driver, u'noclass')
-            self.assertEqual(system.devices[0].description, u'Oh so very tacky')
+            self.assertEqual(system.devices[0].bus, 'pci' )
+            self.assertEqual(system.devices[0].driver, 'noclass')
+            self.assertEqual(system.devices[0].description, 'Oh so very tacky')
             self.assertEqual(system.devices[0].vendor_id, '1234')
             self.assertEqual(system.devices[0].device_id, '5678')
             self.assertEqual(system.devices[0].subsys_vendor_id, '6543')
@@ -841,11 +841,11 @@ class PushXmlRpcTest(XmlRpcTestCase):
     # https://bugzilla.redhat.com/show_bug.cgi?id=1253111
     def test_unrecognised_arches_are_not_automatically_created(self):
         with session.begin():
-            system = data_setup.create_system(arch=u'x86_64')
+            system = data_setup.create_system(arch='x86_64')
         with self.assertRaisesRegex(xmlrpc.client.Fault, 'No such arch'):
             self.server.push(system.fqdn, {'Arch': ['x86-64']})
         with session.begin():
-            self.assertEqual(Arch.query.filter_by(arch=u'x86-64').count(), 0)
+            self.assertEqual(Arch.query.filter_by(arch='x86-64').count(), 0)
 
 class SystemHistoryXmlRpcTest(XmlRpcTestCase):
 
@@ -856,19 +856,19 @@ class SystemHistoryXmlRpcTest(XmlRpcTestCase):
         with session.begin():
             owner = data_setup.create_user()
             system = data_setup.create_system(owner=owner)
-            system.activity.append(SystemActivity(user=owner, service=u'WEBUI',
-                    action=u'Changed', field_name=u'fqdn',
-                    old_value=u'oldname.example.com', new_value=system.fqdn))
+            system.activity.append(SystemActivity(user=owner, service='WEBUI',
+                    action='Changed', field_name='fqdn',
+                    old_value='oldname.example.com', new_value=system.fqdn))
         result = self.server.systems.history(system.fqdn)
         self.assertEqual(len(result), 1)
         assert_datetime_within(result[0]['created'],
                 datetime.timedelta(seconds=5),
                 reference=datetime.datetime.utcnow())
         self.assertEqual(result[0]['user'], owner.user_name)
-        self.assertEqual(result[0]['service'], u'WEBUI')
-        self.assertEqual(result[0]['action'], u'Changed')
-        self.assertEqual(result[0]['field_name'], u'fqdn')
-        self.assertEqual(result[0]['old_value'], u'oldname.example.com')
+        self.assertEqual(result[0]['service'], 'WEBUI')
+        self.assertEqual(result[0]['action'], 'Changed')
+        self.assertEqual(result[0]['field_name'], 'fqdn')
+        self.assertEqual(result[0]['old_value'], 'oldname.example.com')
         self.assertEqual(result[0]['new_value'], system.fqdn)
 
     def test_fetches_history_since_timestamp(self):
@@ -876,16 +876,16 @@ class SystemHistoryXmlRpcTest(XmlRpcTestCase):
             owner = data_setup.create_user()
             system = data_setup.create_system(owner=owner)
             # a recent one, which will be fetched
-            system.activity.append(SystemActivity(user=owner, service=u'WEBUI',
-                    action=u'Changed', field_name=u'fqdn',
-                    old_value=u'oldname.example.com', new_value=system.fqdn))
+            system.activity.append(SystemActivity(user=owner, service='WEBUI',
+                    action='Changed', field_name='fqdn',
+                    old_value='oldname.example.com', new_value=system.fqdn))
             # an old one, which will not be fetched
             system.activity.append(SystemActivity(user=owner,
-                    service=u'WEBUI', action=u'Changed', field_name=u'fqdn',
-                    old_value=u'evenoldername.example.com',
-                    new_value=u'oldname.example.com'))
+                    service='WEBUI', action='Changed', field_name='fqdn',
+                    old_value='evenoldername.example.com',
+                    new_value='oldname.example.com'))
             system.activity[-1].created = datetime.datetime(2005, 8, 16, 12, 23, 34)
         result = self.server.systems.history(system.fqdn,
                 xmlrpc.client.DateTime('20060101T00:00:00'))
         self.assertEqual(len(result), 1)
-        self.assertEqual(result[0]['old_value'], u'oldname.example.com')
+        self.assertEqual(result[0]['old_value'], 'oldname.example.com')

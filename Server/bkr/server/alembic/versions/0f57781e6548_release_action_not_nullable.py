@@ -21,10 +21,10 @@ import sqlalchemy as sa
 def upgrade():
     op.execute("UPDATE system SET release_action = 'PowerOff' WHERE release_action IS NULL")
     op.alter_column('system', 'release_action',
-            existing_type=sa.Enum(u'PowerOff', u'LeaveOn', u'ReProvision'),
+            existing_type=sa.Enum('PowerOff', 'LeaveOn', 'ReProvision'),
             nullable=False)
 
 def downgrade():
     op.alter_column('system', 'release_action',
-            existing_type=sa.Enum(u'PowerOff', u'LeaveOn', u'ReProvision'),
+            existing_type=sa.Enum('PowerOff', 'LeaveOn', 'ReProvision'),
             nullable=True)

@@ -21,16 +21,16 @@ class Preferences(object):
     # XMLRPC interface
     @expose
     @identity.require(identity.not_anonymous())
-    def remove_submission_delegate_by_name(self, delegate_name, service=u'XMLRPC'):
+    def remove_submission_delegate_by_name(self, delegate_name, service='XMLRPC'):
         user = identity.current.user
         try:
             submission_delegate = User.by_user_name(delegate_name)
         except NoResultFound:
-            raise BX(u'%s is not a valid user name' % delegate_name)
+            raise BX('%s is not a valid user name' % delegate_name)
         try:
             user.remove_submission_delegate(submission_delegate, service=service)
         except ValueError:
-            raise BX(u'%s is not a submission delegate of %s' % \
+            raise BX('%s is not a submission delegate of %s' % \
                 (delegate_name, user))
         return delegate_name
 
@@ -38,11 +38,11 @@ class Preferences(object):
     @expose
     @identity.require(identity.not_anonymous())
     def add_submission_delegate_by_name(self, new_delegate_name,
-        service=u'XMLRPC'):
+        service='XMLRPC'):
         user = identity.current.user
         new_delegate = User.by_user_name(new_delegate_name)
         if not new_delegate:
-            raise BX(u'%s is not a valid user' % new_delegate_name)
+            raise BX('%s is not a valid user' % new_delegate_name)
         user.add_submission_delegate(new_delegate, service)
         return new_delegate_name
 

@@ -169,7 +169,7 @@ class Jobs(object):
             except NoResultFound:
                 raise BX('No such group %r' % group)
         if whiteboard:
-            jobs = jobs.filter(Job.whiteboard.like(u'%%%s%%' % whiteboard))
+            jobs = jobs.filter(Job.whiteboard.like('%%%s%%' % whiteboard))
         # is_finished is a tri-state value, True limit finished job, False limit unfinished job, None don't limit
         if is_finished:
             jobs = jobs.filter(and_(Job.is_finished(), not_(Job.is_dirty)))
@@ -278,23 +278,23 @@ class Jobs(object):
                 old_tag = job.retention_tag if job.retention_tag else None
                 result = Utility.update_retention_tag_and_product(job,
                                                                   retention_tag, product)
-                job.record_activity(user=identity.current.user, service=u'XMLRPC',
-                                    field=u'Retention Tag', action='Changed',
+                job.record_activity(user=identity.current.user, service='XMLRPC',
+                                    field='Retention Tag', action='Changed',
                                     old=old_tag.tag, new=retention_tag.tag)
             elif retention_tag_name and product_name == '':
                 retention_tag = RetentionTag.by_name(retention_tag_name)
                 old_tag = job.retention_tag if job.retention_tag else None
                 result = Utility.update_retention_tag_and_product(job,
                                                                   retention_tag, None)
-                job.record_activity(user=identity.current.user, service=u'XMLRPC',
-                                    field=u'Retention Tag', action='Changed',
+                job.record_activity(user=identity.current.user, service='XMLRPC',
+                                    field='Retention Tag', action='Changed',
                                     old=old_tag.tag, new=retention_tag.tag)
             elif retention_tag_name:
                 retention_tag = RetentionTag.by_name(retention_tag_name)
                 old_tag = job.retention_tag if job.retention_tag else None
                 result = Utility.update_retention_tag(job, retention_tag)
-                job.record_activity(user=identity.current.user, service=u'XMLRPC',
-                                    field=u'Retention Tag', action='Changed',
+                job.record_activity(user=identity.current.user, service='XMLRPC',
+                                    field='Retention Tag', action='Changed',
                                     old=old_tag.tag, new=retention_tag.tag)
             elif product_name:
                 product = Product.by_name(product_name)
@@ -438,7 +438,7 @@ class Jobs(object):
             except NoResultFound as e:
                 raise ValueError('%s is not a valid group' % group_name)
             if group not in owner.groups:
-                raise BX(u'User %s is not a member of group %s' % (owner.user_name, group.group_name))
+                raise BX('User %s is not a member of group %s' % (owner.user_name, group.group_name))
         job_retention = xmljob.get('retention_tag')
         job_product = xmljob.get('product')
         tag, product = self._process_job_tag_product(retention_tag=job_retention, product=job_product)
@@ -450,7 +450,7 @@ class Jobs(object):
                   )
         extra_xml = xmljob.xpath('*[namespace-uri()]')
         if extra_xml is not None:
-            job.extra_xml = u''.join([lxml.etree.tostring(x, encoding=str).strip() for x in extra_xml])
+            job.extra_xml = ''.join([lxml.etree.tostring(x, encoding=str).strip() for x in extra_xml])
         job.product = product
         job.retention_tag = tag
         email_validator = validators.Email(not_empty=True)
@@ -517,7 +517,7 @@ class Jobs(object):
                 recipe.autopick_random = False
         watchdog = xmlrecipe.find('watchdog')
         if watchdog is not None:
-            recipe.panic = watchdog.get('panic', u'None')
+            recipe.panic = watchdog.get('panic', 'None')
         recipe.ks_meta = xmlrecipe.get('ks_meta')
         recipe.kernel_options = xmlrecipe.get('kernel_options')
         recipe.kernel_options_post = xmlrecipe.get('kernel_options_post')
@@ -527,7 +527,7 @@ class Jobs(object):
                                         recipe.kernel_options, recipe.kernel_options_post)
         except Exception as e:
             raise BX('Error parsing ks_meta: %s' % e)
-        recipe.role = xmlrecipe.get('role', u'None')
+        recipe.role = xmlrecipe.get('role', 'None')
 
         reservesys = xmlrecipe.find('reservesys')
         if reservesys is not None:
@@ -540,7 +540,7 @@ class Jobs(object):
 
         custom_packages = set()
         for xmlpackage in xmlrecipe.xpath('packages/package'):
-            package = TaskPackage.lazy_create(package='%s' % xmlpackage.get('name', u'None'))
+            package = TaskPackage.lazy_create(package='%s' % xmlpackage.get('name', 'None'))
             custom_packages.add(package)
         for installPackage in xmlrecipe.iter('installPackage'):
             package = TaskPackage.lazy_create(package='%s' % installPackage.text)
@@ -548,7 +548,7 @@ class Jobs(object):
         recipe.custom_packages = list(custom_packages)
         for xmlrepo in xmlrecipe.xpath('repos/repo'):
             recipe.repos.append(
-                RecipeRepo(name=xmlrepo.get('name', u'None'), url=xmlrepo.get('url', u'None'))
+                RecipeRepo(name=xmlrepo.get('name', 'None'), url=xmlrepo.get('url', 'None'))
             )
 
         for xmlksappend in xmlrecipe.xpath('ks_appends/ks_append'):
@@ -569,13 +569,13 @@ class Jobs(object):
             fetch = xmltask.find('fetch')
             if fetch is not None:
                 recipetask = RecipeTask.from_fetch_url(
-                    fetch.get('url'), subdir=fetch.get('subdir', u''), name=xmltask.get('name'))
+                    fetch.get('url'), subdir=fetch.get('subdir', ''), name=xmltask.get('name'))
             else:
                 recipetask = RecipeTask.from_task(Task.by_name(xmltask.get('name')))
-            recipetask.role = xmltask.get('role', u'None')
+            recipetask.role = xmltask.get('role', 'None')
             for xmlparam in xmltask.xpath('params/param'):
-                param = RecipeTaskParam(name=xmlparam.get('name', u'None'),
-                                        value=xmlparam.get('value', u'None'))
+                param = RecipeTaskParam(name=xmlparam.get('name', 'None'),
+                                        value=xmlparam.get('value', 'None'))
                 recipetask.params.append(param)
             recipe.tasks.append(recipetask)
         if not recipe.tasks:

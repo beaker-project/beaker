@@ -5,8 +5,8 @@ with_server = os.environ.get('BKR_SERVER') == '1'
 if with_server:
     extensions += ['sphinxcontrib.httpdomain', 'sphinxcontrib.autohttp.flask']
 master_doc = 'index'
-project = u'Beaker'
-copyright = u'2013-2019 Red Hat, Inc.'
+project = 'Beaker'
+copyright = '2013-2019 Red Hat, Inc.'
 
 try:
     import bkr.common
@@ -26,40 +26,40 @@ html_domain_indices = False
 # subcommands are automatically generated, see extension below
 man_pages = [
     ('man/bkr', 'bkr', 'Beaker client',
-        [u'The Beaker team <beaker-devel@lists.fedorahosted.org>'], 1),
+        ['The Beaker team <beaker-devel@lists.fedorahosted.org>'], 1),
     ('man/bkr-workflow-xslt', 'bkr-workflow-xslt', 'XSLT-based Beaker job generator',
-        [u'David Sommerseth <davids@redhat.com>'], 1),
+        ['David Sommerseth <davids@redhat.com>'], 1),
     ('man/beaker-wizard', 'beaker-wizard', 'Tool to ease the creation of a new Beaker task',
-        [u'Petr Splichal <psplicha@redhat.com>'], 1),
+        ['Petr Splichal <psplicha@redhat.com>'], 1),
     ('admin-guide/man/beaker-import', 'beaker-import', 'Import distros',
-     [u'The Beaker team <beaker-devel@lists.fedorahosted.org>'], 8),
+     ['The Beaker team <beaker-devel@lists.fedorahosted.org>'], 8),
 ]
 man_server_pages = [
     ('admin-guide/man/beaker-create-kickstart',
      'beaker-create-kickstart', 'Generate Anaconda kickstarts',
-     [u'The Beaker team <beaker-devel@lists.fedorahosted.org>'], 8),
+     ['The Beaker team <beaker-devel@lists.fedorahosted.org>'], 8),
     ('admin-guide/man/beaker-create-ipxe-image', 'beaker-create-ipxe-image',
      'Generate and upload iPXE boot image to Glance',
-     [u'The Beaker team <beaker-devel@lists.fedorahosted.org>'], 8),
+     ['The Beaker team <beaker-devel@lists.fedorahosted.org>'], 8),
     ('admin-guide/man/beaker-init', 'beaker-init',
      'Initialize and populate the Beaker database',
-     [u'The Beaker team <beaker-devel@lists.fedorahosted.org>'], 8),
+     ['The Beaker team <beaker-devel@lists.fedorahosted.org>'], 8),
     ('admin-guide/man/beaker-repo-update', 'beaker-repo-update',
      'Update cached harness packages',
-     [u'The Beaker team <beaker-devel@lists.fedorahosted.org>'], 8),
+     ['The Beaker team <beaker-devel@lists.fedorahosted.org>'], 8),
     ('admin-guide/man/beaker-usage-reminder', 'beaker-usage-reminder',
      'Send Beaker usage reminder',
-     [u'The Beaker team <beaker-devel@lists.fedorahosted.org>'], 8),
+     ['The Beaker team <beaker-devel@lists.fedorahosted.org>'], 8),
 ]
 if with_server:
     man_pages += man_server_pages
 man_show_urls = True
 
 latex_documents = [
-  ('admin-guide/index', 'admin-guide.tex', u'Beaker Administration Guide',
-   u'Red Hat, Inc.', 'manual'),
-  ('user-guide/index', 'user-guide.tex', u'Beaker User Guide',
-   u'Red Hat, Inc.', 'manual'),
+  ('admin-guide/index', 'admin-guide.tex', 'Beaker Administration Guide',
+   'Red Hat, Inc.', 'manual'),
+  ('user-guide/index', 'user-guide.tex', 'Beaker User Guide',
+   'Red Hat, Inc.', 'manual'),
 ]
 
 intersphinx_mapping = {'python': ('http://docs.python.org/', None),
@@ -178,7 +178,7 @@ def generate_client_subcommand_doc(app, name, module):
         open(outpath, 'w').write(doc)
     description = doctitle.split(':', 1)[1].strip()
     app.config.man_pages.append(('man/%s' % docname, docname, description,
-            [u'The Beaker team <beaker-devel@lists.fedorahosted.org>'], 1))
+            ['The Beaker team <beaker-devel@lists.fedorahosted.org>'], 1))
 
 def setup(app):
     app.setup_extension('sphinx.ext.autodoc')

@@ -87,16 +87,16 @@ def populate_db(user_name=None, password=None, user_display_name=None,
     session.begin()
 
     try:
-        admin = Group.by_name(u'admin')
+        admin = Group.by_name('admin')
     except InvalidRequestError:
-        admin = Group(group_name=u'admin', display_name=u'Admin')
+        admin = Group(group_name='admin', display_name='Admin')
         session.add(admin)
 
     try:
-        lab_controller = Group.by_name(u'lab_controller')
+        lab_controller = Group.by_name('lab_controller')
     except InvalidRequestError:
-        lab_controller = Group(group_name=u'lab_controller',
-                               display_name=u'Lab Controller')
+        lab_controller = Group(group_name='lab_controller',
+                               display_name='Lab Controller')
         session.add(lab_controller)
 
     # Setup User account
@@ -117,126 +117,126 @@ def populate_db(user_name=None, password=None, user_display_name=None,
 
     # Create distro_expire perm if not present
     try:
-        _ = Permission.by_name(u'distro_expire')
+        _ = Permission.by_name('distro_expire')
     except NoResultFound:
-        distro_expire_perm = Permission(u'distro_expire')
+        distro_expire_perm = Permission('distro_expire')
         session.add(distro_expire_perm)
 
     # Create proxy_auth perm if not present
     try:
-        _ = Permission.by_name(u'proxy_auth')
+        _ = Permission.by_name('proxy_auth')
     except NoResultFound:
-        proxy_auth_perm = Permission(u'proxy_auth')
+        proxy_auth_perm = Permission('proxy_auth')
         session.add(proxy_auth_perm)
 
     # Create tag_distro perm if not present
     try:
-        _ = Permission.by_name(u'tag_distro')
+        _ = Permission.by_name('tag_distro')
     except NoResultFound:
-        tag_distro_perm = Permission(u'tag_distro')
+        tag_distro_perm = Permission('tag_distro')
         admin.permissions.append(tag_distro_perm)
 
     # Create stop_task perm if not present
     try:
-        _ = Permission.by_name(u'stop_task')
+        _ = Permission.by_name('stop_task')
     except NoResultFound:
-        stop_task_perm = Permission(u'stop_task')
+        stop_task_perm = Permission('stop_task')
         lab_controller.permissions.append(stop_task_perm)
         admin.permissions.append(stop_task_perm)
 
     # Create secret_visible perm if not present
     try:
-        _ = Permission.by_name(u'secret_visible')
+        _ = Permission.by_name('secret_visible')
     except NoResultFound:
-        secret_visible_perm = Permission(u'secret_visible')
+        secret_visible_perm = Permission('secret_visible')
         lab_controller.permissions.append(secret_visible_perm)
         admin.permissions.append(secret_visible_perm)
 
     # Create change_prio perm if not present
     try:
-        _ = Permission.by_name(u'change_prio')
+        _ = Permission.by_name('change_prio')
     except NoResultFound:
-        change_prio_perm = Permission(u'change_prio')
+        change_prio_perm = Permission('change_prio')
         session.add(change_prio_perm)
 
     # Setup Hypervisors Table
     if Hypervisor.query.count() == 0:
-        for h in [u'KVM', u'Xen', u'HyperV', u'VMWare']:
+        for h in ['KVM', 'Xen', 'HyperV', 'VMWare']:
             session.add(Hypervisor(hypervisor=h))
 
     # Setup kernel_type Table
     if KernelType.query.count() == 0:
-        for type in [u'default', u'highbank', u'imx', u'omap', u'tegra']:
+        for type in ['default', 'highbank', 'imx', 'omap', 'tegra']:
             session.add(KernelType(kernel_type=type, uboot=False))
-        for type in [u'mvebu']:
+        for type in ['mvebu']:
             session.add(KernelType(kernel_type=type, uboot=True))
 
     # Setup base Architectures
     if Arch.query.count() == 0:
-        for arch in [u'i386', u'x86_64', u'ia64', u'ppc', u'ppc64', u'ppc64le',
-                     u's390', u's390x', u'armhfp', u'aarch64', u'arm']:
+        for arch in ['i386', 'x86_64', 'ia64', 'ppc', 'ppc64', 'ppc64le',
+                     's390', 's390x', 'armhfp', 'aarch64', 'arm']:
             session.add(Arch(arch))
 
     # Setup base power types
     if PowerType.query.count() == 0:
-        for power_type in [u'apc_snmp', u'apc_snmp_then_etherwake',
-                           u'bladecenter', u'bladepap', u'drac', u'ether_wake', u'hyper-v',
-                           u'ilo', u'integrity', u'ipmilan', u'ipmitool', u'lpar', u'rsa',
-                           u'virsh', u'wti']:
+        for power_type in ['apc_snmp', 'apc_snmp_then_etherwake',
+                           'bladecenter', 'bladepap', 'drac', 'ether_wake', 'hyper-v',
+                           'ilo', 'integrity', 'ipmilan', 'ipmitool', 'lpar', 'rsa',
+                           'virsh', 'wti']:
             session.add(PowerType(power_type))
 
     # Setup key types
     if Key.query.count() == 0:
-        session.add(Key(u'DISKSPACE', True))
-        session.add(Key(u'COMMENT'))
-        session.add(Key(u'CPUFAMILY', True))
-        session.add(Key(u'CPUFLAGS'))
-        session.add(Key(u'CPUMODEL'))
-        session.add(Key(u'CPUMODELNUMBER', True))
-        session.add(Key(u'CPUSPEED', True))
-        session.add(Key(u'CPUVENDOR'))
-        session.add(Key(u'DISK', True))
-        session.add(Key(u'FORMFACTOR'))
-        session.add(Key(u'HVM'))
-        session.add(Key(u'MEMORY', True))
-        session.add(Key(u'MODEL'))
-        session.add(Key(u'MODULE'))
-        session.add(Key(u'NETWORK'))
-        session.add(Key(u'NR_DISKS', True))
-        session.add(Key(u'NR_ETH', True))
-        session.add(Key(u'NR_IB', True))
-        session.add(Key(u'PCIID'))
-        session.add(Key(u'PROCESSORS', True))
-        session.add(Key(u'RTCERT'))
-        session.add(Key(u'SCRATCH'))
-        session.add(Key(u'STORAGE'))
-        session.add(Key(u'USBID'))
-        session.add(Key(u'VENDOR'))
-        session.add(Key(u'XENCERT'))
-        session.add(Key(u'NETBOOT_METHOD'))
+        session.add(Key('DISKSPACE', True))
+        session.add(Key('COMMENT'))
+        session.add(Key('CPUFAMILY', True))
+        session.add(Key('CPUFLAGS'))
+        session.add(Key('CPUMODEL'))
+        session.add(Key('CPUMODELNUMBER', True))
+        session.add(Key('CPUSPEED', True))
+        session.add(Key('CPUVENDOR'))
+        session.add(Key('DISK', True))
+        session.add(Key('FORMFACTOR'))
+        session.add(Key('HVM'))
+        session.add(Key('MEMORY', True))
+        session.add(Key('MODEL'))
+        session.add(Key('MODULE'))
+        session.add(Key('NETWORK'))
+        session.add(Key('NR_DISKS', True))
+        session.add(Key('NR_ETH', True))
+        session.add(Key('NR_IB', True))
+        session.add(Key('PCIID'))
+        session.add(Key('PROCESSORS', True))
+        session.add(Key('RTCERT'))
+        session.add(Key('SCRATCH'))
+        session.add(Key('STORAGE'))
+        session.add(Key('USBID'))
+        session.add(Key('VENDOR'))
+        session.add(Key('XENCERT'))
+        session.add(Key('NETBOOT_METHOD'))
 
     if RetentionTag.query.count() == 0:
-        session.add(RetentionTag(tag=u'scratch', is_default=1, expire_in_days=30))
-        session.add(RetentionTag(tag=u'60days', needs_product=False, expire_in_days=60))
-        session.add(RetentionTag(tag=u'120days', needs_product=False, expire_in_days=120))
-        session.add(RetentionTag(tag=u'active', needs_product=True))
-        session.add(RetentionTag(tag=u'audit', needs_product=True))
+        session.add(RetentionTag(tag='scratch', is_default=1, expire_in_days=30))
+        session.add(RetentionTag(tag='60days', needs_product=False, expire_in_days=60))
+        session.add(RetentionTag(tag='120days', needs_product=False, expire_in_days=120))
+        session.add(RetentionTag(tag='active', needs_product=True))
+        session.add(RetentionTag(tag='audit', needs_product=True))
 
     config_items = [
         # name, description, numeric
-        (u'root_password', u'Plaintext root password for provisioned systems', False),
-        (u'root_password_validity', u"Maximum number of days a user's root password is valid for",
+        ('root_password', 'Plaintext root password for provisioned systems', False),
+        ('root_password_validity', "Maximum number of days a user's root password is valid for",
          True),
-        (u'guest_name_prefix', u'Prefix for names of dynamic guests in OpenStack', False),
-        (u'guest_private_network', u'Network address in CIDR format for private networks'
+        ('guest_name_prefix', 'Prefix for names of dynamic guests in OpenStack', False),
+        ('guest_private_network', 'Network address in CIDR format for private networks'
                                    ' of dynamic guests in OpenStack.', False),
     ]
     for name, description, numeric in config_items:
         ConfigItem.lazy_create(name=name, description=description, numeric=numeric)
-    if ConfigItem.by_name(u'root_password').current_value() is None:
-        ConfigItem.by_name(u'root_password').set(u'beaker', user=admin.users[0])
-    if ConfigItem.by_name(u'guest_private_network').current_value() is None:
-        ConfigItem.by_name(u'guest_private_network').set(u'192.168.10.0/24',
+    if ConfigItem.by_name('root_password').current_value() is None:
+        ConfigItem.by_name('root_password').set('beaker', user=admin.users[0])
+    if ConfigItem.by_name('guest_private_network').current_value() is None:
+        ConfigItem.by_name('guest_private_network').set('192.168.10.0/24',
                                                          user=admin.users[0])
 
     session.commit()

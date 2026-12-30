@@ -28,7 +28,7 @@ class SystemPoolHTTPTest(DatabaseTestCase):
 
     def test_create_system_pool(self):
         s = requests.Session()
-        send_login(s, user=self.owner.user_name, password=u'theowner')
+        send_login(s, user=self.owner.user_name, password='theowner')
         data = {
             'name': 'newtest',
             'description': 'newtestdesciprtion',
@@ -69,7 +69,7 @@ class SystemPoolHTTPTest(DatabaseTestCase):
 
     def test_update_system_pool(self):
         s = requests.Session()
-        send_login(s, user=self.owner.user_name, password=u'theowner')
+        send_login(s, user=self.owner.user_name, password='theowner')
         response = patch_json(get_server_base() +
                 'pools/%s/' % self.pool.name, session=s,
                 data={'name': 'newname',
@@ -83,7 +83,7 @@ class SystemPoolHTTPTest(DatabaseTestCase):
             self.assertEqual(self.pool.owner.user_name, self.user.user_name)
 
         s = requests.Session()
-        send_login(s, user=self.user.user_name, password=u'password')
+        send_login(s, user=self.user.user_name, password='password')
         response = patch_json(get_server_base() +
                               'pools/%s/' % self.pool.name, session=s,
                               data={'name': 'newname',
@@ -100,7 +100,7 @@ class SystemPoolHTTPTest(DatabaseTestCase):
         self.assertTrue(self.pool.name, "Cannot run test with empty pool name in fixture")
 
         s = requests.Session()
-        send_login(s, user=self.owner.user_name, password=u'theowner')
+        send_login(s, user=self.owner.user_name, password='theowner')
         response = patch_json(get_server_base() + 'pools/%s/' % self.pool.name,
                               session=s,
                               data={'name': ''})
@@ -115,7 +115,7 @@ class SystemPoolHTTPTest(DatabaseTestCase):
         with session.begin():
             self.user.removed = datetime.datetime.utcnow()
         s = requests.Session()
-        send_login(s, user=self.owner.user_name, password=u'theowner')
+        send_login(s, user=self.owner.user_name, password='theowner')
         response = patch_json(get_server_base() + 'pools/%s/' % self.pool.name,
                 session=s, data={'owner': {'user_name': self.user.user_name}})
         self.assertEqual(response.status_code, 400)
@@ -126,7 +126,7 @@ class SystemPoolHTTPTest(DatabaseTestCase):
         with session.begin():
             other_system = data_setup.create_system(owner=self.owner)
         s = requests.Session()
-        send_login(s, user=self.owner.user_name, password=u'theowner')
+        send_login(s, user=self.owner.user_name, password='theowner')
         response = post_json(get_server_base() + 'pools/%s/systems/' % self.pool.name,
                 session=s, data={'fqdn': other_system.fqdn})
         response.raise_for_status()
@@ -160,7 +160,7 @@ class SystemPoolHTTPTest(DatabaseTestCase):
             system = data_setup.create_system(owner=self.owner)
             system.date_modified = orig_date_modified
         s = requests.Session()
-        send_login(s, user=self.owner.user_name, password=u'theowner')
+        send_login(s, user=self.owner.user_name, password='theowner')
         response = post_json(get_server_base() + 'pools/%s/systems/' % self.pool.name,
                 session=s, data={'fqdn': system.fqdn})
         response.raise_for_status()
@@ -193,7 +193,7 @@ class SystemPoolHTTPTest(DatabaseTestCase):
         s = requests.Session()
 
         # A system owner or a pool owner can remove a system from a pool
-        send_login(s, user=self.owner.user_name, password=u'theowner')
+        send_login(s, user=self.owner.user_name, password='theowner')
         response = s.delete(get_server_base() + 'pools/%s/systems?fqdn=%s' % (pool.name, system.fqdn))
         response.raise_for_status()
 
@@ -233,13 +233,13 @@ class SystemPoolHTTPTest(DatabaseTestCase):
                         (self.user, SystemPermission.edit_system))
         # first as a random user
         s = requests.Session()
-        send_login(s, user=random_user.user_name, password=u'password')
+        send_login(s, user=random_user.user_name, password='password')
         response = s.delete(get_server_base() + 'pools/%s/' % pool_name)
         self.assertEqual(response.status_code, 403)
 
         # now as the pool owner
         s = requests.Session()
-        send_login(s, user=pool_owner.user_name, password=u'password')
+        send_login(s, user=pool_owner.user_name, password='password')
         response = s.delete(get_server_base() + 'pools/%s/' % pool_name)
         response.raise_for_status()
         with session.begin():
@@ -260,8 +260,8 @@ class SystemPoolHTTPTest(DatabaseTestCase):
             self.assertEqual(system.activity[-2].new_value, 'Custom access policy')
 
             self.assertEqual(1, Activity.query
-                              .filter(Activity.field_name == u'Pool')
-                              .filter(Activity.action == u'Deleted')
+                              .filter(Activity.field_name == 'Pool')
+                              .filter(Activity.action == 'Deleted')
                               .filter(Activity.old_value == pool_name).count(),
                               'Expected to find activity record for pool deletion')
 
@@ -301,7 +301,7 @@ class SystemPoolAccessPolicyHTTPTest(DatabaseTestCase):
 
     def test_save_access_policy(self):
         s = requests.Session()
-        send_login(s, user=self.owner.user_name, password=u'theowner')
+        send_login(s, user=self.owner.user_name, password='theowner')
         response = put_json(get_server_base() +
                 'pools/%s/access-policy/' % self.pool.name, session=s,
                 data={'rules': [
@@ -337,7 +337,7 @@ class SystemPoolAccessPolicyHTTPTest(DatabaseTestCase):
             user = data_setup.create_user(password='password')
         # attempt to add
         s = requests.Session()
-        send_login(s, user=user.user_name, password=u'password')
+        send_login(s, user=user.user_name, password='password')
         response = post_json(get_server_base() +
                              'pools/%s/access-policy/rules/' % self.pool.name,
                              session=s,
@@ -350,7 +350,7 @@ class SystemPoolAccessPolicyHTTPTest(DatabaseTestCase):
 
     def test_add_policy_rule(self):
         s = requests.Session()
-        send_login(s, user=self.owner.user_name, password=u'theowner')
+        send_login(s, user=self.owner.user_name, password='theowner')
         response = post_json(get_server_base() +
                              'pools/%s/access-policy/rules/' % self.pool.name, session=s,
                              data={'permission': 'control_system',
@@ -373,7 +373,7 @@ class SystemPoolAccessPolicyHTTPTest(DatabaseTestCase):
         self.assertTrue(self.pool.access_policy.grants
                         (user, SystemPermission.edit_system))
         s = requests.Session()
-        send_login(s, user=self.owner.user_name, password=u'theowner')
+        send_login(s, user=self.owner.user_name, password='theowner')
         response = s.delete(get_server_base() +
                             'pools/%s/access-policy/rules/'
                             '?user=%s'
@@ -391,7 +391,7 @@ class SystemPoolAccessPolicyHTTPTest(DatabaseTestCase):
             deleted_user.removed = datetime.datetime.utcnow()
             bad_rule = {'user': deleted_user.user_name, 'permission': 'edit'}
         s = requests.Session()
-        send_login(s, user=self.owner.user_name, password=u'theowner')
+        send_login(s, user=self.owner.user_name, password='theowner')
         # Two different APIs for manipulating access policy rules
         response = put_json(get_server_base() +
                 'pools/%s/access-policy/' % self.pool.name, session=s,

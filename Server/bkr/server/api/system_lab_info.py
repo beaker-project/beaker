@@ -72,8 +72,8 @@ def update_system_lab_info(fqdn):
         if not system.labinfo:
             system.labinfo = LabInfo()
         setattr(system.labinfo, field, new)
-        system.record_activity(user=identity.current.user, service=u'HTTP',
-                               action=u'Changed', field=str(field),
+        system.record_activity(user=identity.current.user, service='HTTP',
+                               action='Changed', field=str(field),
                                old=str(old) if old is not None else None,
                                new=str(new) if new is not None else None)
         system.date_modified = datetime.utcnow()

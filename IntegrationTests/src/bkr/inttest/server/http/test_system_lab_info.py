@@ -19,15 +19,15 @@ class SystemLabInfoHTTPTest(DatabaseTestCase):
 
     def setUp(self):
         with session.begin():
-            self.owner = data_setup.create_user(password=u'owner')
+            self.owner = data_setup.create_user(password='owner')
             self.system = data_setup.create_system(owner=self.owner)
             self.system.date_modified = datetime(2020, 1, 1)
-            self.system.labinfo = LabInfo(orig_cost=Decimal('1000.50'), dimensions=u'1U', weight=7)
+            self.system.labinfo = LabInfo(orig_cost=Decimal('1000.50'), dimensions='1U', weight=7)
         self.url = get_server_base() + 'systems/%s/lab-info' % self.system.fqdn
         self.s = requests.Session()
 
     def login(self):
-        requests_login(self.s, user=self.owner.user_name, password=u'owner')
+        requests_login(self.s, user=self.owner.user_name, password='owner')
 
     def update(self, **data):
         return patch_json(self.url, session=self.s, data=data)
@@ -40,7 +40,7 @@ class SystemLabInfoHTTPTest(DatabaseTestCase):
 
     def test_updates_and_records_only_changes(self):
         self.login()
-        response = self.update(orig_cost=1000.5, curr_cost=19.99, dimensions=u'2U',
+        response = self.update(orig_cost=1000.5, curr_cost=19.99, dimensions='2U',
                                weight=7, wattage=None)
         self.assertEqual(200, response.status_code)
         self.assertEqual({
@@ -51,8 +51,8 @@ class SystemLabInfoHTTPTest(DatabaseTestCase):
         with session.begin():
             session.refresh(self.system)
             self.assertEqual(
-                {(u'HTTP', u'Changed', u'curr_cost', None, u'19.99'),
-                 (u'HTTP', u'Changed', u'dimensions', u'1U', u'2U')},
+                {('HTTP', 'Changed', 'curr_cost', None, '19.99'),
+                 ('HTTP', 'Changed', 'dimensions', '1U', '2U')},
                 {(entry.service, entry.action, entry.field_name, entry.old_value, entry.new_value)
                  for entry in self.system.activity})
             self.assertGreater(self.system.date_modified, datetime(2020, 1, 1))
@@ -73,9 +73,9 @@ class SystemLabInfoHTTPTest(DatabaseTestCase):
     def test_rejects_bad_values(self):
         self.login()
         for name, value in (
-                ('orig_cost', u'100'), ('orig_cost', True), ('curr_cost', 10 ** 14),
-                ('curr_cost', float('nan')), ('dimensions', 1), ('dimensions', u'x' * 256),
-                ('weight', 1.5), ('wattage', u'x'), ('cooling', 10 ** 10)):
+                ('orig_cost', '100'), ('orig_cost', True), ('curr_cost', 10 ** 14),
+                ('curr_cost', float('nan')), ('dimensions', 1), ('dimensions', 'x' * 256),
+                ('weight', 1.5), ('wattage', 'x'), ('cooling', 10 ** 10)):
             response = self.update(**{'wattage': 1, name: value})
             self.assertEqual(400, response.status_code, (name, value))
         self.assertIsNone(self.s.get(self.url).json()['wattage'])
@@ -83,7 +83,7 @@ class SystemLabInfoHTTPTest(DatabaseTestCase):
     def test_only_editors_can_change(self):
         self.assertEqual(401, self.update(weight=1).status_code)
         with session.begin():
-            user = data_setup.create_user(password=u'password')
-        requests_login(self.s, user, u'password')
+            user = data_setup.create_user(password='password')
+        requests_login(self.s, user, 'password')
         self.assertEqual(403, self.update(weight=1).status_code)
         self.assertEqual(7, self.s.get(self.url).json()['weight'])

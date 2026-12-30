@@ -27,13 +27,13 @@ class TestUsageReminder(DatabaseTestCase):
     def test_expiring_reservation(self):
         with session.begin():
             # recipe running /distribution/reservesys expiring soon
-            expiring_soon = data_setup.create_recipe_reservation(self.user, u'/distribution/reservesys',
+            expiring_soon = data_setup.create_recipe_reservation(self.user, '/distribution/reservesys',
                                                           (self.reservation_expiry - 1) * 3600)
             # recipe running /distribution/reservesys expiring after the cut-off
-            expiring_later = data_setup.create_recipe_reservation(self.user, u'/distribution/reservesys',
+            expiring_later = data_setup.create_recipe_reservation(self.user, '/distribution/reservesys',
                                                           (self.reservation_expiry * 2) * 3600)
             # recipe expiring soon but running a real task
-            not_reserved = data_setup.create_recipe_reservation(self.user, u'/something/else',
+            not_reserved = data_setup.create_recipe_reservation(self.user, '/something/else',
                                                          (self.reservation_expiry - 1) * 3600)
         beaker_usage = BeakerUsage(self.user, self.reservation_expiry, self.reservation_length,
                                    self.waiting_recipe_age, self.delayed_job_age)

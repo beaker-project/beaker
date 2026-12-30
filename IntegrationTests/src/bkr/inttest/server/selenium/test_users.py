@@ -19,7 +19,7 @@ class UsersGridTest(WebDriverTestCase):
     def test_search_by_username(self):
         with session.begin():
             user = data_setup.create_user()
-            other_user = data_setup.create_user(user_name=u'aaardvark123')
+            other_user = data_setup.create_user(user_name='aaardvark123')
         b = self.browser
         login(b)
         b.get(get_server_base() + 'users/')
@@ -29,7 +29,7 @@ class UsersGridTest(WebDriverTestCase):
 
     def test_add_duplicate_user(self):
         with session.begin():
-            existing_user = data_setup.create_user(user_name=u'existing')
+            existing_user = data_setup.create_user(user_name='existing')
         b = self.browser
         login(b)
         b.get(get_server_base() + 'users/')
@@ -62,14 +62,14 @@ class UserTest(WebDriverTestCase):
 
     def setUp(self):
         with session.begin():
-            self.user = data_setup.create_user(password=u'theuser')
+            self.user = data_setup.create_user(password='theuser')
         self.browser = self.get_browser()
 
     def test_unprivileged_view(self):
         # A regular unprivileged user will have access to see the info on
         # another user's page, but not to change anything.
         with session.begin():
-            unprivileged = data_setup.create_user(password=u'unprivileged')
+            unprivileged = data_setup.create_user(password='unprivileged')
         b = self.browser
         login(b, user=unprivileged.user_name, password='unprivileged')
         b.get(get_server_base() + 'users/%s' % self.user.user_name)
@@ -88,7 +88,7 @@ class UserTest(WebDriverTestCase):
         b.find_element_by_xpath('//h4[text()="Password has been reset"]')
         with session.begin():
             session.expire_all()
-            self.assertTrue(self.user.check_password(u'newpass'))
+            self.assertTrue(self.user.check_password('newpass'))
 
     def test_user_can_edit_their_own_details(self):
         b = self.browser
@@ -106,8 +106,8 @@ class UserTest(WebDriverTestCase):
                                 '"Bernie Sanders <bernie@whitehouse.gov>"]')
         with session.begin():
             session.expire_all()
-            self.assertEqual(self.user.display_name, u'Bernie Sanders')
-            self.assertEqual(self.user.email_address, u'bernie@whitehouse.gov')
+            self.assertEqual(self.user.display_name, 'Bernie Sanders')
+            self.assertEqual(self.user.email_address, 'bernie@whitehouse.gov')
 
     def test_rename_user(self):
         b = self.browser
@@ -116,13 +116,13 @@ class UserTest(WebDriverTestCase):
         b.find_element_by_xpath('//h1//button[contains(text(), "Edit")]').click()
         modal = b.find_element_by_class_name('modal')
         modal.find_element_by_name('user_name').clear()
-        modal.find_element_by_name('user_name').send_keys(u'hclinton')
+        modal.find_element_by_name('user_name').send_keys('hclinton')
         modal.find_element_by_tag_name('form').submit()
         b.find_element_by_xpath('//body[not(.//div[contains(@class, "modal")])]')
         b.find_element_by_xpath('//title[text()="hclinton"]')
         with session.begin():
             session.expire_all()
-            self.assertEqual(self.user.user_name, u'hclinton')
+            self.assertEqual(self.user.user_name, 'hclinton')
 
     def test_renaming_user_to_existing_username(self):
         with session.begin():

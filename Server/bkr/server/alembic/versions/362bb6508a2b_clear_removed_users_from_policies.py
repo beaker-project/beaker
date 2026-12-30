@@ -53,9 +53,9 @@ def upgrade():
         """)
     for rule_id, permission, user_name, system_id in rows:
         log.debug('Clearing user %s from system %s access policy', user_name, system_id)
-        old_value = u'<grant %s to %s>' % (permission, user_name)
+        old_value = '<grant %s to %s>' % (permission, user_name)
         result = connection.execute(activity_insert,
-                activity_type=u'system_activity', old_value=old_value)
+                activity_type='system_activity', old_value=old_value)
         activity_id = result.lastrowid
         connection.execute(system_activity_insert,
                 activity_id=activity_id, system_id=system_id)
@@ -70,9 +70,9 @@ def upgrade():
         """)
     for rule_id, permission, user_name, pool_id in rows:
         log.debug('Clearing user %s from pool %s access policy', user_name, pool_id)
-        old_value = u'<grant %s to %s>' % (permission, user_name)
+        old_value = '<grant %s to %s>' % (permission, user_name)
         result = connection.execute(activity_insert,
-                activity_type=u'system_pool_activity', old_value=old_value)
+                activity_type='system_pool_activity', old_value=old_value)
         activity_id = result.lastrowid
         connection.execute(system_pool_activity_insert,
                 activity_id=activity_id, pool_id=pool_id)

@@ -62,10 +62,10 @@ class TaskListTest(ClientTestCase):
     # https://bugzilla.redhat.com/show_bug.cgi?id=1073280
     def test_by_distro(self):
         with session.begin():
-            distro = data_setup.create_distro(osmajor=u'RedHatEnterpriseLinux6')
+            distro = data_setup.create_distro(osmajor='RedHatEnterpriseLinux6')
             included = data_setup.create_task()
             excluded = data_setup.create_task(
-                    exclude_osmajors=[u'RedHatEnterpriseLinux6'])
+                    exclude_osmajors=['RedHatEnterpriseLinux6'])
         out = run_client(['bkr', 'task-list', '--distro', distro.name])
         task_names = out.splitlines()
         self.assertIn(included.name, task_names)
@@ -81,7 +81,7 @@ class TaskListTest(ClientTestCase):
 
     def test_task_list_by_type(self):
         with session.begin():
-            task1 = data_setup.create_task(type=[u'Regression'])
+            task1 = data_setup.create_task(type=['Regression'])
             task2 = data_setup.create_task()
         out = run_client(['bkr', 'task-list', "--type=Regression"])
         self.assertIn(task1.name, out)

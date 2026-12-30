@@ -18,15 +18,15 @@ from alembic import op
 from bkr.server.alembic.migration_utils import add_enum_value, drop_enum_value
 
 def upgrade():
-    add_enum_value('job', 'result', u'Skip', nullable=False)
-    add_enum_value('recipe_set', 'result', u'Skip', nullable=False)
-    add_enum_value('recipe', 'result', u'Skip', nullable=False)
-    add_enum_value('recipe_task', 'result', u'Skip', nullable=False)
-    add_enum_value('recipe_task_result', 'result', u'Skip', nullable=False)
+    add_enum_value('job', 'result', 'Skip', nullable=False)
+    add_enum_value('recipe_set', 'result', 'Skip', nullable=False)
+    add_enum_value('recipe', 'result', 'Skip', nullable=False)
+    add_enum_value('recipe_task', 'result', 'Skip', nullable=False)
+    add_enum_value('recipe_task_result', 'result', 'Skip', nullable=False)
 
 def downgrade():
-    drop_enum_value('job', 'result', u'Skip', nullable=False)
-    drop_enum_value('recipe_set', 'result', u'Skip', nullable=False)
-    drop_enum_value('recipe', 'result', u'Skip', nullable=False)
-    drop_enum_value('recipe_task', 'result', u'Skip', nullable=False)
-    drop_enum_value('recipe_task_result', 'result', u'Skip', nullable=False)
+    drop_enum_value('job', 'result', 'Skip', nullable=False)
+    drop_enum_value('recipe_set', 'result', 'Skip', nullable=False)
+    drop_enum_value('recipe', 'result', 'Skip', nullable=False)
+    drop_enum_value('recipe_task', 'result', 'Skip', nullable=False)
+    drop_enum_value('recipe_task_result', 'result', 'Skip', nullable=False)

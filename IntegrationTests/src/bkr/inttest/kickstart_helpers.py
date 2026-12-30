@@ -18,57 +18,57 @@ from bkr.server.model import session, Distro, DistroTree, Arch, DistroTreeRepo
 # This is the name of the system that is used when testing
 # for an expected rendered kickstart. If you are using this
 # system, be aware that other tests may also use it.
-kickstart_system_fqdn = u'test01.test-kickstart.invalid'
+kickstart_system_fqdn = 'test01.test-kickstart.invalid'
 
 def create_user():
-    user = data_setup.create_user(password=u'password')
+    user = data_setup.create_user(password='password')
     user.root_password = '$1$beaker$yMeLK4p1IVkFa80RyTkpE.'
     return user
 
 def create_lab_controller():
     return data_setup.create_labcontroller(
-        fqdn=u'lab.test-kickstart.invalid')
+        fqdn='lab.test-kickstart.invalid')
 
 def create_x86_64_automated(lab_controller):
-    return data_setup.create_system(arch=u'x86_64',
-        fqdn=kickstart_system_fqdn, status=u'Automated',
+    return data_setup.create_system(arch='x86_64',
+        fqdn=kickstart_system_fqdn, status='Automated',
         lab_controller=lab_controller, return_existing=True)
 
 def create_rhel62():
     try:
-        return Distro.by_name(u'RHEL-6.2')
+        return Distro.by_name('RHEL-6.2')
     except DatabaseLookupError:
-        rhel62 = data_setup.create_distro(name=u'RHEL-6.2',
-                osmajor=u'RedHatEnterpriseLinux6', osminor=u'2')
+        rhel62 = data_setup.create_distro(name='RHEL-6.2',
+                osmajor='RedHatEnterpriseLinux6', osminor='2')
         return rhel62
 
 def create_rhel62_server_x86_64(lab_controller):
     rhel62 = create_rhel62()
-    x86_64 = Arch.by_name(u'x86_64')
+    x86_64 = Arch.by_name('x86_64')
     try:
-        return DistroTree.query.filter_by(distro=rhel62, variant=u'Server', arch=x86_64).one()
+        return DistroTree.query.filter_by(distro=rhel62, variant='Server', arch=x86_64).one()
     except NoResultFound:
         rhel62_server_x86_64 = data_setup.create_distro_tree(
-                distro=rhel62, variant=u'Server', arch=u'x86_64',
+                distro=rhel62, variant='Server', arch='x86_64',
                 lab_controllers=[lab_controller],
-                urls=[u'http://lab.test-kickstart.invalid/distros/RHEL-6.2/Server/x86_64/os/',
-                      u'nfs://lab.test-kickstart.invalid:/distros/RHEL-6.2/Server/x86_64/os/'])
+                urls=['http://lab.test-kickstart.invalid/distros/RHEL-6.2/Server/x86_64/os/',
+                      'nfs://lab.test-kickstart.invalid:/distros/RHEL-6.2/Server/x86_64/os/'])
         rhel62_server_x86_64.repos[:] = [
-            DistroTreeRepo(repo_id=u'HighAvailability', repo_type=u'addon',
-                    path=u'HighAvailability'),
-            DistroTreeRepo(repo_id=u'LoadBalancer', repo_type=u'addon',
-                    path=u'LoadBalancer'),
-            DistroTreeRepo(repo_id=u'ResilientStorage', repo_type=u'addon',
-                    path=u'ResilientStorage'),
-            DistroTreeRepo(repo_id=u'ScalableFileSystem', repo_type=u'addon',
-                    path=u'ScalableFileSystem'),
-            DistroTreeRepo(repo_id=u'Server', repo_type=u'os', path=u'Server'),
-            DistroTreeRepo(repo_id=u'optional-x86_64-os', repo_type=u'addon',
-                    path=u'../../optional/x86_64/os'),
-            DistroTreeRepo(repo_id=u'debug', repo_type=u'debug',
-                    path=u'../debug'),
-            DistroTreeRepo(repo_id=u'optional-x86_64-debug', repo_type=u'debug',
-                    path=u'../../optional/x86_64/debug'),
+            DistroTreeRepo(repo_id='HighAvailability', repo_type='addon',
+                    path='HighAvailability'),
+            DistroTreeRepo(repo_id='LoadBalancer', repo_type='addon',
+                    path='LoadBalancer'),
+            DistroTreeRepo(repo_id='ResilientStorage', repo_type='addon',
+                    path='ResilientStorage'),
+            DistroTreeRepo(repo_id='ScalableFileSystem', repo_type='addon',
+                    path='ScalableFileSystem'),
+            DistroTreeRepo(repo_id='Server', repo_type='os', path='Server'),
+            DistroTreeRepo(repo_id='optional-x86_64-os', repo_type='addon',
+                    path='../../optional/x86_64/os'),
+            DistroTreeRepo(repo_id='debug', repo_type='debug',
+                    path='../debug'),
+            DistroTreeRepo(repo_id='optional-x86_64-debug', repo_type='debug',
+                    path='../../optional/x86_64/debug'),
         ]
         return rhel62_server_x86_64
 

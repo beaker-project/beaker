@@ -125,27 +125,27 @@ def _systems_feed(title, query, args):
 
 @app.route('/', methods=['GET'])
 def all_systems():
-    return _systems_response(u'Systems', 'all')
+    return _systems_response('Systems', 'all')
 
 
 @app.route('/available/', methods=['GET'], strict_slashes=False)
 @auth_required
 def available_systems():
-    return _systems_response(u'Available Systems', 'available')
+    return _systems_response('Available Systems', 'available')
 
 
 @app.route('/free/', methods=['GET'], strict_slashes=False)
 @auth_required
 def free_systems():
-    return _systems_response(u'Free Systems', 'free')
+    return _systems_response('Free Systems', 'free')
 
 
 @app.route('/removed/', methods=['GET'], strict_slashes=False)
 def removed_systems():
-    return _systems_response(u'Removed Systems', 'removed')
+    return _systems_response('Removed Systems', 'removed')
 
 
 @app.route('/mine/', methods=['GET'], strict_slashes=False)
 @auth_required
 def my_systems():
-    return _systems_response(u'My Systems', 'mine')
+    return _systems_response('My Systems', 'mine')

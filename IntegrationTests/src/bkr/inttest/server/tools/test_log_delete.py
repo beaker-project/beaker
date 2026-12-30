@@ -38,7 +38,7 @@ class LogDelete(DatabaseTestCase):
 
     @with_transaction
     def setUp(self):
-        self.password = u'p'
+        self.password = 'p'
         self.user = data_setup.create_user(password=self.password)
         self.job_to_delete = data_setup.create_completed_job()  # default tag, scratch
         self.job_to_delete.owner = self.user
@@ -81,7 +81,7 @@ class LogDelete(DatabaseTestCase):
                 for i in range(limit + 1):
                     job_to_purge = data_setup.create_completed_job()
                     job_to_purge.recipesets[0].recipes[0].logs.append(
-                        LogRecipe(filename=u'test.log'))
+                        LogRecipe(filename='test.log'))
                     job_to_purge.deleted = datetime.datetime.utcnow()
 
         # Test with limit
@@ -102,7 +102,7 @@ class LogDelete(DatabaseTestCase):
             job_not_delete = data_setup.create_completed_job(
                 start_time=datetime.datetime.utcnow() - datetime.timedelta(days=60),
                 finish_time=datetime.datetime.utcnow() - datetime.timedelta(days=29))
-        job_not_delete.recipesets[0].recipes[0].logs.append(LogRecipe(filename=u'test.log'))
+        job_not_delete.recipesets[0].recipes[0].logs.append(LogRecipe(filename='test.log'))
         r_not_delete = job_not_delete.recipesets[0].recipes[0]
         dir_not_delete = os.path.join(r_not_delete.logspath, r_not_delete.filepath)
         self.make_dir(dir_not_delete)
@@ -123,7 +123,7 @@ class LogDelete(DatabaseTestCase):
                 start_time=datetime.datetime.utcnow() - datetime.timedelta(days=60),
                 finish_time=datetime.datetime.utcnow() - datetime.timedelta(days=31))
             self.job_to_delete.owner = self.user
-            job_to_delete.recipesets[0].recipes[0].logs.append(LogRecipe(filename=u'test.log'))
+            job_to_delete.recipesets[0].recipes[0].logs.append(LogRecipe(filename='test.log'))
             r_delete = job_to_delete.recipesets[0].recipes[0]
             dir_delete = os.path.join(r_delete.logspath, r_delete.filepath)
 
@@ -137,7 +137,7 @@ class LogDelete(DatabaseTestCase):
     def test_purge_deleted(self):
         with session.begin():
             self.job_to_delete.deleted = datetime.datetime.utcnow()
-            self.job_to_delete.recipesets[0].recipes[0].logs.append(LogRecipe(filename=u'test.log'))
+            self.job_to_delete.recipesets[0].recipes[0].logs.append(LogRecipe(filename='test.log'))
         r_ = self.job_to_delete.recipesets[0].recipes[0]
         dir = os.path.join(r_.logspath, r_.filepath)
         self.make_dir(dir)
@@ -151,7 +151,7 @@ class LogDelete(DatabaseTestCase):
         with session.begin():
             self.job_to_delete.deleted = datetime.datetime.utcnow()
             recipe = self.job_to_delete.recipesets[0].recipes[0]
-            ks = RenderedKickstart(kickstart=u'This is not a real kickstart.')
+            ks = RenderedKickstart(kickstart='This is not a real kickstart.')
             recipe.installation.rendered_kickstart = ks
             session.flush()
             ks_id = ks.id
@@ -262,24 +262,24 @@ class RemoteLogDeletionTest(DatabaseTestCase):
 
     def test_purge(self):
         open(os.path.join(self.recipe_logs_dir, 'dummy.txt'), 'w').write('dummy')
-        self.create_deleted_job_with_log(u'recipe/', u'dummy.txt')
+        self.create_deleted_job_with_log('recipe/', 'dummy.txt')
         run_command('log_delete.py', 'beaker-log-delete')
         self.assertTrue(not os.path.exists(os.path.join(self.logs_dir, 'recipe')))
 
     def test_301_redirect(self):
         open(os.path.join(self.recipe_logs_dir, 'dummy.txt'), 'w').write('dummy')
-        self.create_deleted_job_with_log(u'redirect/301/recipe/', u'dummy.txt')
+        self.create_deleted_job_with_log('redirect/301/recipe/', 'dummy.txt')
         run_command('log_delete.py', 'beaker-log-delete')
         self.assertTrue(not os.path.exists(os.path.join(self.logs_dir, 'recipe')))
 
     def test_302_redirect(self):
         open(os.path.join(self.recipe_logs_dir, 'dummy.txt'), 'w').write('dummy')
-        self.create_deleted_job_with_log(u'redirect/302/recipe/', u'dummy.txt')
+        self.create_deleted_job_with_log('redirect/302/recipe/', 'dummy.txt')
         run_command('log_delete.py', 'beaker-log-delete')
         self.assertTrue(not os.path.exists(os.path.join(self.logs_dir, 'recipe')))
 
     def test_404(self):
-        self.create_deleted_job_with_log(u'notexist/', u'dummy.txt')
+        self.create_deleted_job_with_log('notexist/', 'dummy.txt')
         run_command('log_delete.py', 'beaker-log-delete')
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1293011
@@ -298,12 +298,12 @@ class RemoteLogDeletionTest(DatabaseTestCase):
 
             server = self.log_server_url + '/recipe/'
             open(os.path.join(self.recipe_logs_dir, 'recipe.log'), 'w').write('dummy')
-            recipe.logs[:] = [LogRecipe(server=server, filename=u'recipe.log')]
+            recipe.logs[:] = [LogRecipe(server=server, filename='recipe.log')]
             open(os.path.join(self.recipe_logs_dir, 'task.log'), 'w').write('dummy')
-            recipe.tasks[0].logs[:] = [LogRecipeTask(server=server, filename=u'task.log')]
+            recipe.tasks[0].logs[:] = [LogRecipeTask(server=server, filename='task.log')]
             open(os.path.join(self.recipe_logs_dir, 'result.log'), 'w').write('dummy')
             recipe.tasks[0].results[0].logs[:] = \
-                [LogRecipeTaskResult(server=server, filename=u'result.log')]
+                [LogRecipeTaskResult(server=server, filename='result.log')]
 
         # RecipeTasks/RecipeTaskResults are already loaded from the data_setup
         # calls above, expunge the session so that log_delete starts from

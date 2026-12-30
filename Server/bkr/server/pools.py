@@ -59,7 +59,7 @@ def get_pools():
         return jsonify(json_result)
     return render_template(
         'backgrid.html',
-        title=u'Pools',
+        title='Pools',
         grid_collection_type='SystemPools',
         grid_collection_data=json_result,
         grid_collection_url=request.path,
@@ -176,8 +176,8 @@ def create_pool():
         # new systems pool are visible to everybody by default
         pool.access_policy = SystemAccessPolicy()
         pool.access_policy.add_rule(SystemPermission.view, everybody=True)
-        pool.record_activity(user=u, service=u'HTTP',
-                     action=u'Created', field=u'Pool',
+        pool.record_activity(user=u, service='HTTP',
+                     action='Created', field='Pool',
                      new=str(pool))
     response = jsonify(pool.__json__())
     response.status_code = 201
@@ -204,8 +204,8 @@ def update_pool(pool_name):
         raise Forbidden403('Cannot edit system pool')
     data = read_json_request(request)
     # helper for recording activity below
-    def record_activity(field, old, new, action=u'Changed'):
-        pool.record_activity(user=identity.current.user, service=u'HTTP',
+    def record_activity(field, old, new, action='Changed'):
+        pool.record_activity(user=identity.current.user, service='HTTP',
                 action=action, field=field, old=old, new=new)
     with convert_internal_errors():
         renamed = False
@@ -214,13 +214,13 @@ def update_pool(pool_name):
             if new_name != pool.name:
                 if SystemPool.query.filter(SystemPool.name == new_name).count():
                     raise Conflict409('System pool %s already exists' % new_name)
-                record_activity(u'Name', pool.name, new_name)
+                record_activity('Name', pool.name, new_name)
                 pool.name = new_name
                 renamed = True
         if 'description' in data:
             new_description = data['description']
             if new_description != pool.description:
-                record_activity(u'Description', pool.description, new_description)
+                record_activity('Description', pool.description, new_description)
                 pool.description = new_description
         if 'owner' in data:
             new_owner, owner_type = _get_owner(data['owner'])
@@ -260,14 +260,14 @@ def add_system_to_pool(pool_name):
         raise BadRequest400("System '%s' does not exist" % data['fqdn'])
     if not pool in system.pools:
         if pool.can_edit(u) and system.can_edit(u):
-            system.record_activity(user=u, service=u'HTTP',
-                                   action=u'Added', field=u'Pool',
+            system.record_activity(user=u, service='HTTP',
+                                   action='Added', field='Pool',
                                    old=None,
                                    new=str(pool))
             system.pools.append(pool)
             system.date_modified = datetime.datetime.utcnow()
-            pool.record_activity(user=u, service=u'HTTP',
-                                 action=u'Added', field=u'System', old=None,
+            pool.record_activity(user=u, service='HTTP',
+                                 action='Added', field='System', old=None,
                                  new=str(system))
         else:
             if not pool.can_edit(u):
@@ -299,17 +299,17 @@ def remove_system_from_pool(pool_name):
         if pool.can_edit(u) or system.can_edit(u):
             if system.active_access_policy == pool.access_policy:
                 system.active_access_policy = system.custom_access_policy
-                system.record_activity(user=u, service=u'HTTP',
-                                       field=u'Active Access Policy',
-                                       action=u'Changed',
+                system.record_activity(user=u, service='HTTP',
+                                       field='Active Access Policy',
+                                       action='Changed',
                                        old = pool.access_policy,
                                        new = system.custom_access_policy)
             system.pools.remove(pool)
-            system.record_activity(user=u, service=u'HTTP',
-                                   action=u'Removed', field=u'Pool', old=str(pool), new=None)
+            system.record_activity(user=u, service='HTTP',
+                                   action='Removed', field='Pool', old=str(pool), new=None)
             system.date_modified = datetime.datetime.utcnow()
-            pool.record_activity(user=u, service=u'HTTP',
-                       action=u'Removed', field=u'System', old=str(system), new=None)
+            pool.record_activity(user=u, service='HTTP',
+                       action='Removed', field='System', old=str(system), new=None)
         else:
             raise Forbidden403('You do not have permission to modify system %s'
                                'or remove systems from pool %s' % (system.fqdn, pool.name))
@@ -400,8 +400,8 @@ def add_access_policy_rule(pool_name):
     new_rule = policy.add_rule(user=user, group=group,
                                everybody=rule['everybody'],
                                permission=permission)
-    pool.record_activity(user=identity.current.user, service=u'HTTP',
-                         field=u'Access Policy Rule', action=u'Added',
+    pool.record_activity(user=identity.current.user, service='HTTP',
+                         field='Access Policy Rule', action='Added',
                          new=repr(new_rule))
     return '', 204
 
@@ -439,7 +439,7 @@ def delete_access_policy_rules(pool_name):
     else:
         raise MethodNotAllowed405
     for rule in query:
-        rule.record_deletion(service=u'HTTP')
+        rule.record_deletion(service='HTTP')
         session.delete(rule)
     return '', 204
 
@@ -460,8 +460,8 @@ def delete_pool(pool_name):
 
     systems = System.query.filter(System.pools.contains(pool))
     System.record_bulk_activity(systems, user=identity.current.user,
-                                service=u'HTTP', action=u'Removed',
-                                field=u'Pool',
+                                service='HTTP', action='Removed',
+                                field='Pool',
                                 old=str(pool),
                                 new=None)
     # Since we are deleting the pool, we will have to change the active
@@ -471,11 +471,11 @@ def delete_pool(pool_name):
     for system in systems:
         system.active_access_policy = system.custom_access_policy
     System.record_bulk_activity(systems, user=identity.current.user,
-                                service=u'HTTP',
-                                field=u'Active Access Policy', action=u'Changed',
+                                service='HTTP',
+                                field='Active Access Policy', action='Changed',
                                 old = 'Pool policy: %s' % pool_name,
                                 new = 'Custom access policy')
     session.delete(pool)
-    activity = Activity(u, u'HTTP', u'Deleted', u'Pool', pool_name)
+    activity = Activity(u, 'HTTP', 'Deleted', 'Pool', pool_name)
     session.add(activity)
     return '', 204

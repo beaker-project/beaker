@@ -17,7 +17,7 @@ class SystemLoanTest(WebDriverTestCase):
     @with_transaction
     def setUp(self):
         self.browser = self.get_browser()
-        self.owner = data_setup.create_user(password=u'password')
+        self.owner = data_setup.create_user(password='password')
         self.system = data_setup.create_system(owner=self.owner, shared=False)
 
     def go_to_loan_page(self):
@@ -87,15 +87,15 @@ class SystemLoanTest(WebDriverTestCase):
 
         # Login as admin, loan to self and add comment
         login(b)
-        comment = u'As I pee, sir, I see Pisa!'
+        comment = 'As I pee, sir, I see Pisa!'
         self.go_to_loan_page()
-        self.change_loan(u'admin', comment)
-        self.verify_loan_update(u'admin')
+        self.change_loan('admin', comment)
+        self.verify_loan_update('admin')
         sys = self.system
         # Test going from '' -> comment in SystemActivity
         sys_activity_comment = sys.dyn_activity.filter(SystemActivity.field_name == \
-            u'Loan Comment').first()
-        self.assertEqual(sys_activity_comment.old_value, u'')
+            'Loan Comment').first()
+        self.assertEqual(sys_activity_comment.old_value, '')
         self.assertEqual(sys_activity_comment.new_value, comment)
         # Let's return the loan
         self.return_loan()
@@ -103,14 +103,14 @@ class SystemLoanTest(WebDriverTestCase):
         # Test going from 'admin' -> '' in SystemActivity
         sys = System.by_fqdn(self.system.fqdn, user)
         sys_activity_name = sys.dyn_activity.filter(SystemActivity.field_name == \
-            u'Loaned To').first()
-        self.assertEqual(sys_activity_name.old_value, u'admin')
-        self.assertEqual(sys_activity_name.new_value, u'')
+            'Loaned To').first()
+        self.assertEqual(sys_activity_name.old_value, 'admin')
+        self.assertEqual(sys_activity_name.new_value, '')
         # Test going from comment -> '' in SystemActivity
         sys_activity_comment2 = sys.dyn_activity.filter(SystemActivity.field_name == \
-            u'Loan Comment').first()
+            'Loan Comment').first()
         self.assertEqual(sys_activity_comment2.old_value, comment)
-        self.assertEqual(sys_activity_comment2.new_value, u'')
+        self.assertEqual(sys_activity_comment2.new_value, '')
 
     def test_can_not_change_loan_when_system_has_loanee_and_not_admin(self):
         p_word = 'password'
@@ -176,6 +176,6 @@ class SystemLoanTest(WebDriverTestCase):
         login(b, user=self.owner.user_name, password='password')
         self.go_to_loan_page()
         # jgillard is defined in ldap-data.ldif
-        self.change_loan(u' jgillard', expect_success=False)
+        self.change_loan(' jgillard', expect_success=False)
         error = 'user name jgillard is invalid'
         self.verify_loan_error(error)

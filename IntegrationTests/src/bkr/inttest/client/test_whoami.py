@@ -20,7 +20,7 @@ class WhoAmITest(ClientTestCase):
     def test_whoami_proxy_user(self):
         with session.begin():
             group = data_setup.create_group()
-            proxy_perm = Permission.by_name(u'proxy_auth')
+            proxy_perm = Permission.by_name('proxy_auth')
             group.permissions.append(proxy_perm)
             proxied_user = data_setup.create_user()
             proxying_user = data_setup.create_user(password='password')
@@ -72,7 +72,7 @@ class WhoAmITest(ClientTestCase):
         if required_setting not in open('/etc/beaker/client.conf').read().splitlines():
             raise SkipTest('System-wide client config is not pointing at the expected server')
         with session.begin():
-            user = data_setup.create_user(password=u'password')
+            user = data_setup.create_user(password='password')
         config = tempfile.NamedTemporaryFile(prefix='bkr-inttest-client-conf-')
         config.write('\n'.join([
             # omit HUB_URL

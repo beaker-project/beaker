@@ -12,7 +12,7 @@ from bkr.inttest.client import run_client, ClientTestCase, ClientError
 class LabcontrollerCreateTest(ClientTestCase):
 
     def test_lab_controller_create(self):
-        fqdn = data_setup.unique_name(u'mylab%s')
+        fqdn = data_setup.unique_name('mylab%s')
         run_client(['bkr', 'labcontroller-create',
                           '--fqdn', fqdn,
                           '--user', 'host/%s' % fqdn,
@@ -21,7 +21,7 @@ class LabcontrollerCreateTest(ClientTestCase):
             lc = LabController.by_name(fqdn)
             self.assertEqual(lc.user.user_name, 'host/%s' % fqdn)
             self.assertEqual(lc.user.email_address, 'lab1@%s.com' % fqdn)
-            self.assertIn(Group.by_name(u'lab_controller'), lc.user.groups)
+            self.assertIn(Group.by_name('lab_controller'), lc.user.groups)
         # can't create duplicate lab controller
         try:
             run_client(['bkr', 'labcontroller-create',

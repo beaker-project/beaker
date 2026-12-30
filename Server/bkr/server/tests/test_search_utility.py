@@ -32,231 +32,231 @@ class LuceneQueryTest(unittest.TestCase):
                        expected_compiled, expected_compiled.params))
 
     def test_single_term(self):
-        clause = lucene_to_sqlalchemy(u'user_name:rmancy',
+        clause = lucene_to_sqlalchemy('user_name:rmancy',
                 {'user_name': User.user_name},
                 [User.user_name])
-        self.assert_clause_equals(clause, User.user_name == u'rmancy')
+        self.assert_clause_equals(clause, User.user_name == 'rmancy')
 
     def test_multiple_terms(self):
         clause = lucene_to_sqlalchemy(
-                u'user_name:rmancy email_address:rmancy@redhat.com',
+                'user_name:rmancy email_address:rmancy@redhat.com',
                 {'user_name': User.user_name, 'email_address': User.email_address},
                 [User.user_name, User.email_address])
         self.assert_clause_equals(clause,
-                and_(User.user_name == u'rmancy',
-                     User.email_address == u'rmancy@redhat.com'))
+                and_(User.user_name == 'rmancy',
+                     User.email_address == 'rmancy@redhat.com'))
 
     def test_quoted_term(self):
-        clause = lucene_to_sqlalchemy(u'display_name:"Raymond Mancy"',
+        clause = lucene_to_sqlalchemy('display_name:"Raymond Mancy"',
                 {'display_name': User.display_name},
                 [User.display_name])
-        self.assert_clause_equals(clause, User.display_name == u'Raymond Mancy')
+        self.assert_clause_equals(clause, User.display_name == 'Raymond Mancy')
 
     def test_wildcards(self):
         clause = lucene_to_sqlalchemy(
-                u'email_address:*rmancy*',
+                'email_address:*rmancy*',
                 {'user_name': User.user_name, 'email_address': User.email_address},
                 [User.user_name, User.email_address])
         self.assert_clause_equals(clause, User.email_address.like('%rmancy%'))
 
     def test_default_field(self):
-        clause = lucene_to_sqlalchemy(u'rmancy*',
+        clause = lucene_to_sqlalchemy('rmancy*',
                 {'user_name': User.user_name, 'email_address': User.email_address},
                 [User.user_name, User.email_address])
         self.assert_clause_equals(clause,
-                or_(User.user_name.like(u'rmancy%'),
-                    User.email_address.like(u'rmancy%')))
+                or_(User.user_name.like('rmancy%'),
+                    User.email_address.like('rmancy%')))
 
     def test_negation(self):
-        clause = lucene_to_sqlalchemy(u'-user_name:rmancy',
+        clause = lucene_to_sqlalchemy('-user_name:rmancy',
                 {'user_name': User.user_name},
                 [User.user_name])
         self.assert_clause_equals(clause,
-                or_(User.user_name != u'rmancy', User.user_name == None))
-        clause = lucene_to_sqlalchemy(u'-rmancy',
+                or_(User.user_name != 'rmancy', User.user_name == None))
+        clause = lucene_to_sqlalchemy('-rmancy',
                 {'user_name': User.user_name, 'display_name': User.display_name},
                 [User.user_name, User.display_name])
         self.assert_clause_equals(clause,
-                and_(or_(User.user_name != u'rmancy', User.user_name == None),
-                     or_(User.display_name != u'rmancy', User.display_name == None)))
-        clause = lucene_to_sqlalchemy(u'-device.driver:e1000',
+                and_(or_(User.user_name != 'rmancy', User.user_name == None),
+                     or_(User.display_name != 'rmancy', User.display_name == None)))
+        clause = lucene_to_sqlalchemy('-device.driver:e1000',
                 {'device.driver': (System.devices, Device.driver)}, [])
         self.assert_clause_equals(clause,
-                not_(System.devices.any(Device.driver == u'e1000')))
+                not_(System.devices.any(Device.driver == 'e1000')))
 
     def test_integer_column(self):
-        clause = lucene_to_sqlalchemy(u'memory:1024',
+        clause = lucene_to_sqlalchemy('memory:1024',
                 {'memory': System.memory}, [System.memory])
         self.assert_clause_equals(clause, System.memory == 1024)
         # searching invalid numbers against a numeric column is just False
-        clause = lucene_to_sqlalchemy(u'memory:much',
+        clause = lucene_to_sqlalchemy('memory:much',
                 {'memory': System.memory}, [System.memory])
         self.assert_clause_equals(clause, and_(false()))
 
     def test_numeric_column(self):
-        clause = lucene_to_sqlalchemy(u'weight:1.2',
+        clause = lucene_to_sqlalchemy('weight:1.2',
                 {'weight': LabInfo.weight},
                 [LabInfo.weight])
         self.assert_clause_equals(clause, LabInfo.weight == Decimal('1.2'))
         # searching invalid numbers against a numeric column is just False
-        clause = lucene_to_sqlalchemy(u'weight:heavy',
+        clause = lucene_to_sqlalchemy('weight:heavy',
                 {'weight': LabInfo.weight},
                 [LabInfo.weight])
         self.assert_clause_equals(clause, and_(false()))
 
     def test_datetime_column(self):
-        clause = lucene_to_sqlalchemy(u'date_added:2014-09-08',
+        clause = lucene_to_sqlalchemy('date_added:2014-09-08',
                 {'date_added': System.date_added}, [System.date_added])
         self.assert_clause_equals(clause,
                 and_(System.date_added >= datetime.datetime(2014, 9, 8, 0, 0),
                      System.date_added <= datetime.datetime(2014, 9, 8, 23, 59, 59)))
         # searching invalid dates against a datetime column is just False
-        clause = lucene_to_sqlalchemy(u'date_added:fnord',
+        clause = lucene_to_sqlalchemy('date_added:fnord',
                 {'date_added': System.date_added}, [System.date_added])
         self.assert_clause_equals(clause, and_(false()))
 
     def test_integer_range(self):
-        clause = lucene_to_sqlalchemy(u'memory:[1024 TO 2048]',
+        clause = lucene_to_sqlalchemy('memory:[1024 TO 2048]',
                 {'memory': System.memory}, [System.memory])
         self.assert_clause_equals(clause,
                 and_(System.memory >= 1024, System.memory <= 2048))
-        clause = lucene_to_sqlalchemy(u'memory:[1024 TO *]',
+        clause = lucene_to_sqlalchemy('memory:[1024 TO *]',
                 {'memory': System.memory}, [System.memory])
         self.assert_clause_equals(clause,
                 and_(System.memory >= 1024, true()))
-        clause = lucene_to_sqlalchemy(u'memory:[* TO 2048]',
+        clause = lucene_to_sqlalchemy('memory:[* TO 2048]',
                 {'memory': System.memory}, [System.memory])
         self.assert_clause_equals(clause,
                 and_(true(), System.memory <= 2048))
-        clause = lucene_to_sqlalchemy(u'memory:[* TO *]',
+        clause = lucene_to_sqlalchemy('memory:[* TO *]',
                 {'memory': System.memory}, [System.memory])
         self.assert_clause_equals(clause, and_(true(), true()))
-        clause = lucene_to_sqlalchemy(u'memory:[fnord TO blorch]',
+        clause = lucene_to_sqlalchemy('memory:[fnord TO blorch]',
                 {'memory': System.memory}, [System.memory])
         self.assert_clause_equals(clause, and_(false(), false()))
 
     def test_integer_exclusive_range(self):
-        clause = lucene_to_sqlalchemy(u'memory:{1024 TO 2048]',
+        clause = lucene_to_sqlalchemy('memory:{1024 TO 2048]',
                 {'memory': System.memory}, [System.memory])
         self.assert_clause_equals(clause,
                 and_(System.memory > 1024, System.memory <= 2048))
-        clause = lucene_to_sqlalchemy(u'memory:[1024 TO 2048}',
+        clause = lucene_to_sqlalchemy('memory:[1024 TO 2048}',
                 {'memory': System.memory}, [System.memory])
         self.assert_clause_equals(clause,
                 and_(System.memory >= 1024, System.memory < 2048))
 
     def test_datetime_range(self):
-        clause = lucene_to_sqlalchemy(u'date_added:[2014-08-01 TO 2014-08-31]',
+        clause = lucene_to_sqlalchemy('date_added:[2014-08-01 TO 2014-08-31]',
                 {'date_added': System.date_added}, [System.date_added])
         self.assert_clause_equals(clause,
                 and_(System.date_added >= datetime.datetime(2014, 8, 1, 0, 0),
                      System.date_added <= datetime.datetime(2014, 8, 31, 23, 59, 59)))
-        clause = lucene_to_sqlalchemy(u'date_added:[2014-08-01 TO *]',
+        clause = lucene_to_sqlalchemy('date_added:[2014-08-01 TO *]',
                 {'date_added': System.date_added}, [System.date_added])
         self.assert_clause_equals(clause,
                 and_(System.date_added >= datetime.datetime(2014, 8, 1, 0, 0),
                      true()))
-        clause = lucene_to_sqlalchemy(u'date_added:[* TO 2014-08-31]',
+        clause = lucene_to_sqlalchemy('date_added:[* TO 2014-08-31]',
                 {'date_added': System.date_added}, [System.date_added])
         self.assert_clause_equals(clause,
                 and_(true(),
                      System.date_added <= datetime.datetime(2014, 8, 31, 23, 59, 59)))
-        clause = lucene_to_sqlalchemy(u'date_added:[* TO *]',
+        clause = lucene_to_sqlalchemy('date_added:[* TO *]',
                 {'date_added': System.date_added}, [System.date_added])
         self.assert_clause_equals(clause, and_(true(), true()))
-        clause = lucene_to_sqlalchemy(u'date_added:[fnord TO blorch]',
+        clause = lucene_to_sqlalchemy('date_added:[fnord TO blorch]',
                 {'date_added': System.date_added}, [System.date_added])
         self.assert_clause_equals(clause, and_(false(), false()))
 
     def test_datetime_exclusive_range(self):
-        clause = lucene_to_sqlalchemy(u'date_added:{2014-08-01 TO 2014-08-31]',
+        clause = lucene_to_sqlalchemy('date_added:{2014-08-01 TO 2014-08-31]',
                 {'date_added': System.date_added}, [System.date_added])
         self.assert_clause_equals(clause,
                 and_(System.date_added > datetime.datetime(2014, 8, 1, 0, 0),
                      System.date_added <= datetime.datetime(2014, 8, 31, 23, 59, 59)))
-        clause = lucene_to_sqlalchemy(u'date_added:[2014-08-01 TO 2014-08-31}',
+        clause = lucene_to_sqlalchemy('date_added:[2014-08-01 TO 2014-08-31}',
                 {'date_added': System.date_added}, [System.date_added])
         self.assert_clause_equals(clause,
                 and_(System.date_added >= datetime.datetime(2014, 8, 1, 0, 0),
                      System.date_added < datetime.datetime(2014, 8, 31, 23, 59, 59)))
 
     def test_string_range(self):
-        clause = lucene_to_sqlalchemy(u'fqdn:[aaa TO zzz]',
+        clause = lucene_to_sqlalchemy('fqdn:[aaa TO zzz]',
                 {'fqdn': System.fqdn}, [System.fqdn])
         self.assert_clause_equals(clause,
-                and_(System.fqdn >= u'aaa', System.fqdn <= u'zzz'))
-        clause = lucene_to_sqlalchemy(u'fqdn:[aaa TO *]',
+                and_(System.fqdn >= 'aaa', System.fqdn <= 'zzz'))
+        clause = lucene_to_sqlalchemy('fqdn:[aaa TO *]',
                 {'fqdn': System.fqdn}, [System.fqdn])
-        self.assert_clause_equals(clause, and_(System.fqdn >= u'aaa', true()))
-        clause = lucene_to_sqlalchemy(u'fqdn:[* TO zzz]',
+        self.assert_clause_equals(clause, and_(System.fqdn >= 'aaa', true()))
+        clause = lucene_to_sqlalchemy('fqdn:[* TO zzz]',
                 {'fqdn': System.fqdn}, [System.fqdn])
-        self.assert_clause_equals(clause, and_(true(), System.fqdn <= u'zzz'))
-        clause = lucene_to_sqlalchemy(u'fqdn:[* TO *]',
+        self.assert_clause_equals(clause, and_(true(), System.fqdn <= 'zzz'))
+        clause = lucene_to_sqlalchemy('fqdn:[* TO *]',
                 {'fqdn': System.fqdn}, [System.fqdn])
         self.assert_clause_equals(clause, and_(true(), true()))
 
     def test_string_exclusive_range(self):
-        clause = lucene_to_sqlalchemy(u'fqdn:{aaa TO zzz]',
+        clause = lucene_to_sqlalchemy('fqdn:{aaa TO zzz]',
                 {'fqdn': System.fqdn}, [System.fqdn])
         self.assert_clause_equals(clause,
-                and_(System.fqdn > u'aaa', System.fqdn <= u'zzz'))
-        clause = lucene_to_sqlalchemy(u'fqdn:[aaa TO zzz}',
+                and_(System.fqdn > 'aaa', System.fqdn <= 'zzz'))
+        clause = lucene_to_sqlalchemy('fqdn:[aaa TO zzz}',
                 {'fqdn': System.fqdn}, [System.fqdn])
         self.assert_clause_equals(clause,
-                and_(System.fqdn >= u'aaa', System.fqdn < u'zzz'))
+                and_(System.fqdn >= 'aaa', System.fqdn < 'zzz'))
 
     def test_nonexistent_field(self):
-        clause = lucene_to_sqlalchemy(u'favourite_color:green',
+        clause = lucene_to_sqlalchemy('favourite_color:green',
                 {'user_name': User.user_name, 'email_address': User.email_address},
                 [User.user_name, User.email_address])
         self.assert_clause_equals(clause, and_(false()))
 
     def test_unterminated_range(self):
-        clause = lucene_to_sqlalchemy(u'[what?',
+        clause = lucene_to_sqlalchemy('[what?',
                 {'user_name': User.user_name}, [User.user_name])
-        self.assert_clause_equals(clause, User.user_name == u'[what?')
-        clause = lucene_to_sqlalchemy(u'user_name:[what?',
+        self.assert_clause_equals(clause, User.user_name == '[what?')
+        clause = lucene_to_sqlalchemy('user_name:[what?',
                 {'user_name': User.user_name}, [User.user_name])
-        self.assert_clause_equals(clause, User.user_name == u'[what?')
+        self.assert_clause_equals(clause, User.user_name == '[what?')
 
     def test_malformed_range(self):
         # missing the "TO" separator
-        clause = lucene_to_sqlalchemy(u'[what]',
+        clause = lucene_to_sqlalchemy('[what]',
                 {'fqdn': System.fqdn, 'memory': System.memory},
                 [System.fqdn, System.memory])
         self.assert_clause_equals(clause,
-                or_(System.fqdn == u'[what]', false()))
-        clause = lucene_to_sqlalchemy(u'memory:[1024, 2048]',
+                or_(System.fqdn == '[what]', false()))
+        clause = lucene_to_sqlalchemy('memory:[1024, 2048]',
                 {'fqdn': System.fqdn, 'memory': System.memory},
                 [System.fqdn, System.memory])
         self.assert_clause_equals(clause, and_(false()))
 
     def test_unterminated_quote(self):
-        clause = lucene_to_sqlalchemy(u'"what?',
+        clause = lucene_to_sqlalchemy('"what?',
                 {'user_name': User.user_name}, [User.user_name])
-        self.assert_clause_equals(clause, User.user_name == u'"what?')
-        clause = lucene_to_sqlalchemy(u'user_name:"what?',
+        self.assert_clause_equals(clause, User.user_name == '"what?')
+        clause = lucene_to_sqlalchemy('user_name:"what?',
                 {'user_name': User.user_name}, [User.user_name])
-        self.assert_clause_equals(clause, User.user_name == u'"what?')
+        self.assert_clause_equals(clause, User.user_name == '"what?')
 
     def test_empty_term(self):
-        clause = lucene_to_sqlalchemy(u'fqdn:""',
+        clause = lucene_to_sqlalchemy('fqdn:""',
                 {'fqdn': System.fqdn}, [System.fqdn])
-        self.assert_clause_equals(clause, System.fqdn == u'')
+        self.assert_clause_equals(clause, System.fqdn == '')
 
     def test_any_value(self):
-        clause = lucene_to_sqlalchemy(u'user:*',
+        clause = lucene_to_sqlalchemy('user:*',
                 {'user': User.user_name}, [User.user_name])
         self.assert_clause_equals(clause, User.user_name != None)
-        clause = lucene_to_sqlalchemy(u'-user:*',
+        clause = lucene_to_sqlalchemy('-user:*',
                 {'user': User.user_name}, [User.user_name])
         self.assert_clause_equals(clause,
                 or_(User.user_name == None, User.user_name == None))
 
     def test_collection_relationship(self):
-        clause = lucene_to_sqlalchemy(u'device.driver:e1000',
+        clause = lucene_to_sqlalchemy('device.driver:e1000',
                 {'fqdn': System.fqdn,
                  'device.driver': (System.devices, Device.driver)},
                 [System.fqdn])
         self.assert_clause_equals(clause,
-                System.devices.any(Device.driver == u'e1000'))
+                System.devices.any(Device.driver == 'e1000'))

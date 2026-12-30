@@ -43,7 +43,7 @@ class CommonOptionsTest(ClientTestCase):
 
         # use AUTH_METHOD=none because we can't authenticate to the fake server
         config = create_client_config(hub_url='http://localhost:19998',
-                auth_method=u'none')
+                auth_method='none')
         try:
             run_client(['bkr', 'system-status', 'asdf.example.com'], config=config)
             self.fail('should raise')

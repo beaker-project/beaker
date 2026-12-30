@@ -24,7 +24,7 @@ class JsonifyTest(unittest.TestCase):
             _sa_class_manager = object()
             def __init__(self):
                 self._sa_instance_state = object()
-                self.name = u'foo'
+                self.name = 'foo'
                 self.count = 3
         self.assertEqual(simplejson.loads(encode(FakeSA())),
                          {'name': 'foo', 'count': 3})

@@ -31,17 +31,17 @@ class RefreshLdapTest(DatabaseTestCase):
         missing the 'mail' attribute.
         """
         with session.begin():
-            group = Group(group_name=u'alp',
-                    display_name=u'Australian Labor Party',
+            group = Group(group_name='alp',
+                    display_name='Australian Labor Party',
                     membership_type=GroupMembershipType.ldap)
-            old_member = data_setup.create_user(user_name=u'krudd')
+            old_member = data_setup.create_user(user_name='krudd')
             group.add_member(old_member)
         run_command('refresh_ldap.py', 'beaker-refresh-ldap')
         with session.begin():
             session.expire_all()
-            self.assertEqual(group.users, [User.by_user_name(u'jgillard')])
+            self.assertEqual(group.users, [User.by_user_name('jgillard')])
         # second time is a no-op
         run_command('refresh_ldap.py', 'beaker-refresh-ldap')
         with session.begin():
             session.expire_all()
-            self.assertEqual(group.users, [User.by_user_name(u'jgillard')])
+            self.assertEqual(group.users, [User.by_user_name('jgillard')])

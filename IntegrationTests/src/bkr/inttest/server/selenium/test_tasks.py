@@ -20,9 +20,9 @@ class TestSubmitTask(WebDriverTestCase):
 
     def setUp(self):
         with session.begin():
-            self.uploader = data_setup.create_user(password=u'upload')
+            self.uploader = data_setup.create_user(password='upload')
         self.browser = self.get_browser()
-        login(self.browser, user=self.uploader.user_name, password=u'upload')
+        login(self.browser, user=self.uploader.user_name, password='upload')
 
     def assert_task_upload_task_header(self, name):
         expected = 'Task %s' % name
@@ -171,7 +171,7 @@ class TaskDisable(WebDriverTestCase):
     def setUp(self):
         with session.begin():
             self.my_task = data_setup.create_task()
-            self.normal_user = data_setup.create_user(password=u'secret')
+            self.normal_user = data_setup.create_user(password='secret')
         self.browser = self.get_browser()
 
     def test_task_disable_successful(self):
@@ -185,7 +185,7 @@ class TaskDisable(WebDriverTestCase):
         b.find_element_by_xpath('//button[contains(text(), "Disable") and @disabled]')
 
     def test_task_disable_not_available_normal_user(self):
-        login(self.browser, user=self.normal_user.user_name, password=u'secret')
+        login(self.browser, user=self.normal_user.user_name, password='secret')
         b = self.browser
         b.get(get_server_base() + 'tasks/%s' % self.my_task.id)
         b.find_element_by_xpath('//button[not(contains(text(), "Disable"))]')

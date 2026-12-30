@@ -13,7 +13,7 @@ from bkr.server.tests.data_setup import unique_name
 class DistroTagsHTTPTest(DatabaseTestCase):
 
     def setUp(self):
-        self.tag_name = unique_name(u'tag%s')
+        self.tag_name = unique_name('tag%s')
         with session.begin():
             session.add(DistroTag(tag=self.tag_name))
         self.s = requests.Session()
@@ -45,7 +45,7 @@ class DistroTagsHTTPTest(DatabaseTestCase):
     def test_without_accept_header_the_collection_is_paged(self):
         with session.begin():
             for _ in range(25):
-                session.add(DistroTag(tag=unique_name(u'paged%s')))
+                session.add(DistroTag(tag=unique_name('paged%s')))
         unpaged = self.s.get(get_server_base() + 'tags',
                              headers={'Accept': 'application/json'})
         paged = self.s.get(get_server_base() + 'tags')

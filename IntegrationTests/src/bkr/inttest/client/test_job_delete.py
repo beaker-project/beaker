@@ -13,7 +13,7 @@ class JobDeleteTest(ClientTestCase):
 
     @with_transaction
     def setUp(self):
-        self.user = data_setup.create_user(password=u'asdf')
+        self.user = data_setup.create_user(password='asdf')
         self.job = data_setup.create_completed_job(owner=self.user)
         self.client_config = create_client_config(username=self.user.user_name,
                 password='asdf')
@@ -42,7 +42,7 @@ class JobDeleteTest(ClientTestCase):
 
     def test_delete_others_job(self):
         with session.begin():
-            other_user = data_setup.create_user(password=u'asdf')
+            other_user = data_setup.create_user(password='asdf')
             other_job = data_setup.create_completed_job(owner=other_user)
         try:
             out = run_client(['bkr', 'job-delete', other_job.t_id],
@@ -57,7 +57,7 @@ class JobDeleteTest(ClientTestCase):
         # delete it.
         with session.begin():
             group = data_setup.create_group()
-            mate = data_setup.create_user(password=u'asdf')
+            mate = data_setup.create_user(password='asdf')
             test_job = data_setup.create_completed_job(owner=mate)
             group.add_member(self.user)
             group.add_member(mate)
@@ -72,8 +72,8 @@ class JobDeleteTest(ClientTestCase):
 
     def test_delete_job_with_admin(self):
         with session.begin():
-            other_user = data_setup.create_user(password=u'asdf')
-            tag = data_setup.create_retention_tag(name=u'myblahtag')
+            other_user = data_setup.create_user(password='asdf')
+            tag = data_setup.create_retention_tag(name='myblahtag')
             job1 = data_setup.create_completed_job(owner=other_user)
             job2 = data_setup.create_completed_job(owner=other_user,
                                                    retention_tag=tag.tag)

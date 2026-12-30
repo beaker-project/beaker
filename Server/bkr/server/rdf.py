@@ -62,7 +62,7 @@ def describe_arch(arch, graph):
 def describe_device(device, graph):
     concept = BNode()
     graph.add((concept, RDF.type, INV.Device))
-    if device.driver and device.driver != u'Unknown':
+    if device.driver and device.driver != 'Unknown':
         graph.add((concept, INV.usingDriver, Literal(device.driver)))
     if device.device_class:
         graph.add((concept, INV.ofDeviceClass,
@@ -70,7 +70,7 @@ def describe_device(device, graph):
     if device.bus:
         graph.add((concept, INV.attachedToBus,
                 describe_bus_type(device.bus, graph)))
-    if device.bus == u'pci':
+    if device.bus == 'pci':
         graph.add((concept, INV.pciVendorId, Literal(device.vendor_id)))
         graph.add((concept, INV.pciDeviceId, Literal(device.device_id)))
         graph.add((concept, INV.pciSubsysVendorId, Literal(device.subsys_vendor_id)))

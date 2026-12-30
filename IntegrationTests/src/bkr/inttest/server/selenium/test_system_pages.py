@@ -71,7 +71,7 @@ class SystemPagesTest(WebDriverTestCase):
 
     def test_login_is_required(self):
         with session.begin():
-            user = data_setup.create_user(password=u'password')
+            user = data_setup.create_user(password='password')
         b = self.browser
         for path, title in [('available', 'Available Systems'), ('free/', 'Free Systems'),
                             ('mine', 'My Systems')]:

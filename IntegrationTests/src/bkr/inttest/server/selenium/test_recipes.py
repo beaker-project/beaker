@@ -32,9 +32,9 @@ class TestRecipesDataGrid(WebDriverTestCase):
         # create a bunch of jobs
         with session.begin():
             cls.user = user = data_setup.create_user(password='password')
-            arches = [u'i386', u'x86_64', u'ia64']
+            arches = ['i386', 'x86_64', 'ia64']
             distros = [data_setup.create_distro(name=name) for name in
-                    [u'DAN5-Server-U5', u'DAN5-Client-U5', u'DAN6-U1', u'DAN6-RC3']]
+                    ['DAN5-Server-U5', 'DAN5-Client-U5', 'DAN6-U1', 'DAN6-RC3']]
             for arch in arches:
                 for distro in distros:
                     distro_tree = data_setup.create_distro_tree(distro=distro, arch=arch)
@@ -104,15 +104,15 @@ class TestRecipeView(WebDriverTestCase):
 
     def setUp(self):
         with session.begin():
-            self.user = user = data_setup.create_user(display_name=u'Bob Brown',
+            self.user = user = data_setup.create_user(display_name='Bob Brown',
                     password='password')
             self.lab_controller = data_setup.create_labcontroller()
             self.system_owner = data_setup.create_user()
-            self.system = data_setup.create_system(owner=self.system_owner, arch=u'x86_64',
+            self.system = data_setup.create_system(owner=self.system_owner, arch='x86_64',
                     lab_controller=self.lab_controller)
-            self.distro_tree = data_setup.create_distro_tree(arch=u'x86_64',
-                    osmajor=u'PurpleUmbrellaLinux5', osminor=u'11',
-                    variant=u'Server')
+            self.distro_tree = data_setup.create_distro_tree(arch='x86_64',
+                    osmajor='PurpleUmbrellaLinux5', osminor='11',
+                    variant='Server')
             self.job = data_setup.create_completed_job(owner=user,
                     distro_tree=self.distro_tree, server_log=True)
             self.recipe = self.job.recipesets[0].recipes[0]
@@ -151,8 +151,8 @@ class TestRecipeView(WebDriverTestCase):
             recipe = job.recipesets[0].recipes[0]
             start_time = datetime.datetime.utcnow()
             finish_time = start_time + datetime.timedelta(seconds=1)
-            system = data_setup.create_system(arch=u'x86_64',
-                    fqdn=u'snoopy.example.com',
+            system = data_setup.create_system(arch='x86_64',
+                    fqdn='snoopy.example.com',
                     lab_controller=self.lab_controller)
             data_setup.mark_recipe_complete(recipe, system=system,
                     result=TaskResult.pass_,
@@ -164,7 +164,7 @@ class TestRecipeView(WebDriverTestCase):
         b.find_element_by_xpath('//button[@aria-label="System actions"]').click()
 
         b.find_element_by_xpath('//a[@class="report-problem"]').click()
-        b.find_element_by_name('message').send_keys(u'a' + u'\u044f' * 100)
+        b.find_element_by_name('message').send_keys('a' + '\u044f' * 100)
         mail_capture_thread.start_capturing()
         b.find_element_by_xpath('//button[text()="Report"]').click()
         b.find_element_by_xpath('//div[contains(@class, "alert-success")]'
@@ -179,9 +179,9 @@ class TestRecipeView(WebDriverTestCase):
     # https://bugzilla.redhat.com/show_bug.cgi?id=1335343
     def test_page_updates_itself_while_recipe_is_running(self):
         with session.begin():
-            distro_tree = data_setup.create_distro_tree(arch=u'x86_64',
-                    distro_name=u'PurpleUmbrellaLinux5.11-20160428.0',
-                    variant=u'Server')
+            distro_tree = data_setup.create_distro_tree(arch='x86_64',
+                    distro_name='PurpleUmbrellaLinux5.11-20160428.0',
+                    variant='Server')
             job = data_setup.create_job(owner=self.user, distro_tree=distro_tree)
             recipe = job.recipesets[0].recipes[0]
         b = self.browser
@@ -193,8 +193,8 @@ class TestRecipeView(WebDriverTestCase):
         with session.begin():
             start_time = datetime.datetime.utcnow()
             finish_time = start_time + datetime.timedelta(seconds=1)
-            system = data_setup.create_system(arch=u'x86_64',
-                    fqdn=u'pewlett-hackard-x004.example.com',
+            system = data_setup.create_system(arch='x86_64',
+                    fqdn='pewlett-hackard-x004.example.com',
                     lab_controller=self.lab_controller)
             data_setup.mark_recipe_complete(recipe, system=system,
                     result=TaskResult.pass_,
@@ -279,13 +279,13 @@ class TestRecipeView(WebDriverTestCase):
     # https://bugzilla.redhat.com/show_bug.cgi?id=1364288
     def test_view_virt_recipe(self):
         with session.begin():
-            distro_tree = data_setup.create_distro_tree(arch=u'x86_64',
-                    distro_name=u'PurpleUmbrellaLinux5.11-20160428.1',
-                    variant=u'Server')
+            distro_tree = data_setup.create_distro_tree(arch='x86_64',
+                    distro_name='PurpleUmbrellaLinux5.11-20160428.1',
+                    variant='Server')
             recipe = data_setup.create_recipe(distro_tree=distro_tree)
             data_setup.create_job_for_recipes([recipe])
             data_setup.mark_recipe_installing(recipe, virt=True)
-            recipe.resource.fqdn = u'example.openstacklocal.invalid'
+            recipe.resource.fqdn = 'example.openstacklocal.invalid'
         b = self.browser
         go_to_recipe_view(b, recipe)
         self.assertEqual('Using PurpleUmbrellaLinux5.11-20160428.1 Server x86_64\n'
@@ -299,9 +299,9 @@ class TestRecipeView(WebDriverTestCase):
     # https://bugzilla.redhat.com/show_bug.cgi?id=1390409
     def test_view_virt_recipe_when_the_hostname_is_not_known_yet(self):
         with session.begin():
-            distro_tree = data_setup.create_distro_tree(arch=u'x86_64',
-                    distro_name=u'PurpleUmbrellaLinux5.11-20160428.2',
-                    variant=u'Server')
+            distro_tree = data_setup.create_distro_tree(arch='x86_64',
+                    distro_name='PurpleUmbrellaLinux5.11-20160428.2',
+                    variant='Server')
             recipe = data_setup.create_recipe(distro_tree=distro_tree)
             data_setup.create_job_for_recipes([recipe])
             data_setup.mark_recipe_installing(recipe, virt=True)
@@ -336,8 +336,8 @@ class TestRecipeView(WebDriverTestCase):
         with session.begin():
             job = data_setup.create_job(num_recipes=1, num_guestrecipes=1)
             guest = job.recipesets[0].recipes[0].guests[0]
-            guest.guestname = u'guest1'
-            guest.guestargs = u'--kvm --ram 1024'
+            guest.guestname = 'guest1'
+            guest.guestargs = '--kvm --ram 1024'
         b = self.browser
         go_to_recipe_view(b, guest, tab='Installation')
         summary = b.find_element_by_xpath('//div[@class="recipe-summary"]/p[2]').text
@@ -355,7 +355,7 @@ class TestRecipeView(WebDriverTestCase):
     # https://bugzilla.redhat.com/show_bug.cgi?id=1326562
     def test_recipe_view_shows_external_task_results(self):
         with session.begin():
-            recipe = data_setup.create_recipe(task_name=u'/distribution/check-install')
+            recipe = data_setup.create_recipe(task_name='/distribution/check-install')
             external_task = RecipeTask.from_fetch_url(
                 url='git://example.com/externaltasks/example#master',
                 subdir='examples')
@@ -449,7 +449,7 @@ class TestRecipeView(WebDriverTestCase):
             recipe = data_setup.create_recipe()
             job = data_setup.create_job_for_recipes([recipe])
             recipetask = recipe.tasks[0]
-            recipetask.version = u'1.10-23'
+            recipetask.version = '1.10-23'
         b = self.browser
         go_to_recipe_view(b, recipe, tab='Tasks')
         self.assertIn('1.10-23', b.find_element_by_xpath('//div[@id="task%s"]'
@@ -459,9 +459,9 @@ class TestRecipeView(WebDriverTestCase):
     def test_task_progress_bar_chunks(self):
         with session.begin():
             recipe = data_setup.create_recipe(task_list=[
-                data_setup.create_task(name=u'/chunk/one'),
-                data_setup.create_task(name=u'/chunk/two'),
-                data_setup.create_task(name=u'/chunk/three'),
+                data_setup.create_task(name='/chunk/one'),
+                data_setup.create_task(name='/chunk/two'),
+                data_setup.create_task(name='/chunk/three'),
             ])
             data_setup.create_job_for_recipes([recipe])
             data_setup.mark_recipe_complete(recipe)
@@ -540,8 +540,8 @@ class TestRecipeView(WebDriverTestCase):
     def test_first_failed_task_should_expand_when_first_loading(self):
         with session.begin():
             recipe = data_setup.create_recipe(task_list=[
-                Task.by_name(u'/distribution/check-install'),
-                Task.by_name(u'/distribution/reservesys')
+                Task.by_name('/distribution/check-install'),
+                Task.by_name('/distribution/reservesys')
             ])
             job = data_setup.create_job_for_recipes([recipe])
             data_setup.mark_recipe_tasks_finished(recipe, result=TaskResult.fail)
@@ -557,8 +557,8 @@ class TestRecipeView(WebDriverTestCase):
     def test_task_without_failed_results_should_not_expand(self):
         with session.begin():
             recipe = data_setup.create_recipe(task_list=[
-                Task.by_name(u'/distribution/check-install'),
-                Task.by_name(u'/distribution/reservesys')
+                Task.by_name('/distribution/check-install'),
+                Task.by_name('/distribution/reservesys')
             ])
             job = data_setup.create_job_for_recipes([recipe])
             data_setup.mark_recipe_tasks_finished(recipe, result=TaskResult.pass_)
@@ -670,7 +670,7 @@ class TestRecipeView(WebDriverTestCase):
             recipetask = recipe.tasks[0]
             # comment on first recipe task, no comments on second task
             recipetask.comments.append(RecipeTaskComment(
-                    comment=u'something', user=data_setup.create_user()))
+                    comment='something', user=data_setup.create_user()))
         b = self.browser
         go_to_recipe_view(b, recipe, tab='Tasks')
         # first task row should have comments link
@@ -690,8 +690,8 @@ class TestRecipeView(WebDriverTestCase):
             job = data_setup.create_job_for_recipes([recipe])
             recipetask = recipe.tasks[0]
             # no special permissions required to comment
-            user = data_setup.create_user(password=u'otheruser')
-        comment_text = u'comments are fun'
+            user = data_setup.create_user(password='otheruser')
+        comment_text = 'comments are fun'
         b = self.browser
         login(b, user=user.user_name, password='otheruser')
         go_to_recipe_view(b, recipe, tab='Tasks')
@@ -765,8 +765,8 @@ class TestRecipeViewInstallationTab(WebDriverTestCase):
         # Running instead so it didn't actually work this way...
         with session.begin():
             recipe = data_setup.create_recipe(
-                    distro_name=u'PurpleUmbrellaLinux5.11-20160428',
-                    variant=u'Server', arch=u'x86_64')
+                    distro_name='PurpleUmbrellaLinux5.11-20160428',
+                    variant='Server', arch='x86_64')
             data_setup.create_job_for_recipes([recipe])
             data_setup.mark_recipe_installing(recipe)
         b = self.browser
@@ -802,7 +802,7 @@ class TestRecipeViewInstallationTab(WebDriverTestCase):
                     lab_controller=data_setup.create_labcontroller())
             recipe.provision()
             configure_netboot_cmd = recipe.installation.commands[1]
-            self.assertEqual(configure_netboot_cmd.action, u'configure_netboot')
+            self.assertEqual(configure_netboot_cmd.action, 'configure_netboot')
             self.assertEqual(configure_netboot_cmd.status, CommandStatus.queued)
         b = self.browser
         go_to_recipe_view(b, recipe, tab='Installation')
@@ -822,7 +822,7 @@ class TestRecipeViewInstallationTab(WebDriverTestCase):
             data_setup.mark_recipe_installing(recipe,
                     start_time=datetime.datetime(2016, 9, 7, 15, 5, 59))
             configure_netboot_cmd = recipe.installation.commands[1]
-            self.assertEqual(configure_netboot_cmd.action, u'configure_netboot')
+            self.assertEqual(configure_netboot_cmd.action, 'configure_netboot')
             configure_netboot_cmd.finish_time = datetime.datetime(2016, 9, 7, 15, 5, 0)
         b = self.browser
         go_to_recipe_view(b, recipe, tab='Installation')
@@ -908,11 +908,11 @@ class TestRecipeViewReservationTab(WebDriverTestCase):
         modal.find_element_by_xpath('.//button[text()="Yes"]').click()
         modal.find_element_by_xpath('.//button[text()="Hours"]').click()
         self.assertEqual(
-            u'99', b.find_element_by_css_selector('input:invalid').get_attribute('max'))
+            '99', b.find_element_by_css_selector('input:invalid').get_attribute('max'))
 
         modal.find_element_by_xpath('.//button[text()="Minutes"]').click()
         self.assertEqual(
-            u'5940', b.find_element_by_css_selector('input:invalid').get_attribute('max'))
+            '5940', b.find_element_by_css_selector('input:invalid').get_attribute('max'))
 
     def test_authenticated_user_can_request_reservation(self):
         with session.begin():
@@ -1053,13 +1053,13 @@ class TestRecipeViewReservationTab(WebDriverTestCase):
         tab.find_element_by_xpath('.//button[contains(text(), "Return the reservation")]')\
                 .click()
         # Button goes to "Returning..." and confirmation modal appears
-        tab.find_element_by_xpath(u'.//button[normalize-space(string(.))="Returning\u2026"]')
+        tab.find_element_by_xpath('.//button[normalize-space(string(.))="Returning\u2026"]')
         modal = b.find_element_by_class_name('modal')
         modal.find_element_by_xpath('.//button[text()="OK"]').click()
         # Modal disappears, but the request is still going...
         b.find_element_by_xpath('//body[not(.//div[contains(@class, "modal")])]')
         # The "Returning..." button disappears when the request is complete
-        tab.find_element_by_xpath(u'//body[not(.//button[normalize-space(string(.))='
+        tab.find_element_by_xpath('//body[not(.//button[normalize-space(string(.))='
                 '"Returning\u2026"])]')
         with session.begin():
             session.expire_all()

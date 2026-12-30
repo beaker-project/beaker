@@ -42,7 +42,7 @@ class KeyTypesTest(WebDriverTestCase):
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1012404
     def test_add_key_type(self):
-        new_key_name = u'AARDVARK'
+        new_key_name = 'AARDVARK'
         b = self.browser
         login(b)
         self.open_page()
@@ -54,7 +54,7 @@ class KeyTypesTest(WebDriverTestCase):
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=970921
     def test_add_numeric_key_type(self):
-        new_key_name = data_setup.unique_name(u'FROB%s')
+        new_key_name = data_setup.unique_name('FROB%s')
         b = self.browser
         login(b)
         self.open_page(search=new_key_name)
@@ -72,7 +72,7 @@ class KeyTypesTest(WebDriverTestCase):
     # https://bugzilla.redhat.com/show_bug.cgi?id=647563
     def test_uncheck_numeric_keytype(self):
         with session.begin():
-            key = Key(data_setup.unique_name(u'FOOBAR%s'), numeric=1)
+            key = Key(data_setup.unique_name('FOOBAR%s'), numeric=1)
             session.add(key)
 
         b = self.browser
@@ -89,8 +89,8 @@ class KeyTypesTest(WebDriverTestCase):
             self.assertEqual(key.numeric, False)
 
     def test_rename_key_type(self):
-        old_name = data_setup.unique_name(u'OLDNAME%s')
-        new_name = data_setup.unique_name(u'AAANEWNAME%s')
+        old_name = data_setup.unique_name('OLDNAME%s')
+        new_name = data_setup.unique_name('AAANEWNAME%s')
         with session.begin():
             key = Key(old_name)
             session.add(key)
@@ -111,7 +111,7 @@ class KeyTypesTest(WebDriverTestCase):
 
     def test_can_edit_existing_key_type_with_unsafe_name(self):
         with session.begin():
-            key = Key(data_setup.unique_name(u'!OLD KEY%s'))
+            key = Key(data_setup.unique_name('!OLD KEY%s'))
             session.add(key)
 
         b = self.browser
@@ -128,7 +128,7 @@ class KeyTypesTest(WebDriverTestCase):
 
     def test_remove_key_type(self):
         with session.begin():
-            key_name = data_setup.unique_name(u'REMOVEME%s')
+            key_name = data_setup.unique_name('REMOVEME%s')
             session.add(Key(key_name))
 
         b = self.browser
@@ -147,7 +147,7 @@ class KeyTypesTest(WebDriverTestCase):
     # https://bugzilla.redhat.com/show_bug.cgi?id=979270
     def test_no_error_with_duplicate_key_type(self):
         with session.begin():
-            key_name = data_setup.unique_name(u'DUPLICATE%s')
+            key_name = data_setup.unique_name('DUPLICATE%s')
             session.add(Key(key_name))
 
         b = self.browser

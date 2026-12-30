@@ -21,8 +21,8 @@ class GridTest(WebDriverTestCase):
             self.lc = data_setup.create_labcontroller()
             other_lc = data_setup.create_labcontroller()
             for _ in range(self.page_size + 5):
-                other_lc.record_activity(service=u'testdata',
-                        field=u'nothing', action=u'nothing')
+                other_lc.record_activity(service='testdata',
+                        field='nothing', action='nothing')
         self.browser = self.get_browser()
 
     def _get_paginators(self):
@@ -36,17 +36,17 @@ class GridTest(WebDriverTestCase):
         with session.begin():
             user = User.query.first()
             for i in range(self.page_size * number_of_pages):
-                self.lc.record_activity(user=user, service=u'testdata',
-                        field=u'nonsense', action=u'poke')
+                self.lc.record_activity(user=user, service='testdata',
+                        field='nonsense', action='poke')
 
     def check_page_text_is_shown(self, page_text, current=False):
         b = self.browser
         if current:
-            page_xpath = u"span[normalize-space(text())='%s']" % page_text
+            page_xpath = "span[normalize-space(text())='%s']" % page_text
         else:
-            page_xpath = u"a[normalize-space(text())='%s']" % page_text
+            page_xpath = "a[normalize-space(text())='%s']" % page_text
         try:
-            b.find_element_by_xpath(u'//div[contains(@class, "pagination")]/ul/li/'
+            b.find_element_by_xpath('//div[contains(@class, "pagination")]/ul/li/'
                     + page_xpath)
         except NoSuchElementException:
             raise AssertionError('Expected to find page element with %r\n'
@@ -55,7 +55,7 @@ class GridTest(WebDriverTestCase):
 
     def click_page_number(self, page_text):
         b = self.browser
-        b.find_element_by_xpath(u'//div[@class="pagination'
+        b.find_element_by_xpath('//div[@class="pagination'
             ' pagination-right"]/ul/li/a[text()="%s"]' % page_text).click()
         # let the grid finish loading
         b.find_element_by_xpath('//table[contains(@class, "backgrid")]'
@@ -107,12 +107,12 @@ class GridTest(WebDriverTestCase):
         self.create_activity_pages(8)
         self.go_to_activity_grid()
         # We will be on page 1...
-        self.check_page_text_is_shown(u'…8')
+        self.check_page_text_is_shown('…8')
 
         self.click_page_number('4')
-        self.check_page_text_is_shown(u'…8')
+        self.check_page_text_is_shown('…8')
         self.check_page_text_is_shown('1')
 
         self.click_page_number('5')
-        self.check_page_text_is_shown(u'1…')
+        self.check_page_text_is_shown('1…')
         self.check_page_text_is_shown('8')

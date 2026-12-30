@@ -30,7 +30,7 @@ class Activity(DeclarativeMappedObject):
     action = Column(Unicode(40), nullable=False, index=True)
     old_value = Column(Unicode(60))
     new_value = Column(Unicode(60))
-    __mapper_args__ = {'polymorphic_on': type, 'polymorphic_identity': u'activity'}
+    __mapper_args__ = {'polymorphic_on': type, 'polymorphic_identity': 'activity'}
 
     def __init__(self, user=None, service=None, action=None,
                  field_name=None, old_value=None, new_value=None, **kw):
@@ -125,7 +125,7 @@ class ActivityMixin(object):
         # keyword arguments without needing to do our own argument parsing
         return self._record_activity_inner(**kwds)
 
-    def _record_activity_inner(self, service, field, action=u'Changed',
+    def _record_activity_inner(self, service, field, action='Changed',
                                old=None, new=None, user=None):
         entry = self.activity_type(user, service, action=action,
                                    field_name=field,
@@ -146,7 +146,7 @@ class ActivityMixin(object):
 
     @classmethod
     def _record_bulk_activity_inner(cls, query, service, field,
-            action=u'Changed', old=None, new=None, user=None):
+            action='Changed', old=None, new=None, user=None):
         for object_id, in query.values(cls.id):
             entry = cls.activity_type(user, service, action=action,
                     field_name=field, old_value=old, new_value=new,

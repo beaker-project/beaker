@@ -53,8 +53,8 @@ def _remove(user, method, **kw):
     # Return all loaned systems in use by this user
     for system in System.query.filter(System.loaned == user):
         system.record_activity(user=identity.current.user, service=method,
-                               action=u'Changed', field=u'Loaned To',
-                               old=u'%s' % system.loaned, new=None)
+                               action='Changed', field='Loaned To',
+                               old='%s' % system.loaned, new=None)
         system.loaned = None
     # Remove the user from all system access policies
     for rule in SystemAccessPolicyRule.query.filter_by(user=user):
@@ -65,8 +65,8 @@ def _remove(user, method, **kw):
     for system in System.query.filter(System.owner == user):
         system.owner = newowner
         system.record_activity(user=identity.current.user, service=method,
-                               action=u'Changed', field=u'Owner',
-                               old=u'%s' % user, new=u'%s' % newowner)
+                               action='Changed', field='Owner',
+                               old='%s' % user, new='%s' % newowner)
     for pool in SystemPool.query.filter(SystemPool.owning_user == user):
         pool.change_owner(user=newowner, service=method)
     # Remove the user from all groups
@@ -121,7 +121,7 @@ def get_users():
         return jsonify(json_result)
     return render_template(
         'backgrid.html',
-        title=u'Users',
+        title='Users',
         grid_collection_type='Users',
         grid_collection_data=json_result,
         grid_collection_url=request.path,
@@ -319,12 +319,12 @@ def update_user(username):
             if 'disabled' in data:
                 user.disabled = data['disabled']
                 if user.disabled:
-                    _disable(user, method=u'HTTP')
+                    _disable(user, method='HTTP')
             if 'removed' in data:
                 if data['removed'] is None:
                     _unremove(user)
                 elif data['removed'] == 'now':
-                    _remove(user, method=u'HTTP')
+                    _remove(user, method='HTTP')
                 else:
                     raise ValueError('"removed" value must be "now" or null')
     session.flush()
@@ -430,7 +430,7 @@ def add_submission_delegate(username):
     if submission_delegate is None:
         raise BadRequest400('Submission delegate %s does not exist' % data['user_name'])
     try:
-        user.add_submission_delegate(submission_delegate, service=u'HTTP')
+        user.add_submission_delegate(submission_delegate, service='HTTP')
     except NoChangeException as e:
         raise Conflict409(str(e))
     return 'Added', 201
@@ -531,10 +531,10 @@ def _create_keystone_trust(user):
             trustor_project_domain_name=data.get('openstack_project_domain_name'))
     except ValueError as err:
         raise BadRequest400(
-            u'Could not authenticate with OpenStack using your credentials: %s' % str(err))
+            'Could not authenticate with OpenStack using your credentials: %s' % str(err))
     user.openstack_trust_id = trust_id
-    user.record_activity(user=identity.current.user, service=u'HTTP',
-                         field=u'OpenStack Trust ID', action=u'Changed')
+    user.record_activity(user=identity.current.user, service='HTTP',
+                         field='OpenStack Trust ID', action='Changed')
     return jsonify({'openstack_trust_id': trust_id})
 
 
@@ -564,7 +564,7 @@ def delete_keystone_trust(username):
         log.debug(str(e))
     old_trust_id = user.openstack_trust_id
     user.openstack_trust_id = None
-    user.record_activity(user=identity.current.user, service=u'HTTP',
-                         field=u'OpenStack Trust ID', action=u'Deleted',
+    user.record_activity(user=identity.current.user, service='HTTP',
+                         field='OpenStack Trust ID', action='Deleted',
                          old=old_trust_id)
     return '', 204

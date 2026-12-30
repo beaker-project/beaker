@@ -32,7 +32,7 @@ def reserve_workflow_page():
     distro_trees = list_distro_trees(distro=selection.get('distro'))
     return render_template(
         'reserve_workflow.html',
-        title=u'Reserve Workflow',
+        title='Reserve Workflow',
         selection=selection,
         options={
             'tag': [tag.tag for tag in DistroTag.used()],

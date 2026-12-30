@@ -62,7 +62,7 @@ class SystemAvailabilityHTTPTest(SystemSearchTestCase):
         with session.begin():
             session.expire_all()
             self.assertEqual(system.user, self.user)
-            self.assertEqual(system.open_reservation.type, u'manual')
+            self.assertEqual(system.open_reservation.type, 'manual')
 
     def check_cannot_take(self, system):
         self.assertFalse(self.can_take(system))

@@ -39,7 +39,7 @@ def _render_page(system):
         install_options=list_install_options(system),
         families=[
             {'osmajor': osmajor.osmajor,
-             'osminors': [osversion.osminor or u'' for osversion in osmajor.osversions]}
+             'osminors': [osversion.osminor or '' for osversion in osmajor.osversions]}
             for osmajor in OSMajor.ordered_by_osmajor(
                 OSMajor.query.options(subqueryload(OSMajor.osversions)))],
         distro_picker_options={
@@ -54,7 +54,7 @@ def render_system_page(fqdn):
     try:
         system = System.by_fqdn(fqdn, identity.current.user)
     except DatabaseLookupError:
-        return _redirect_to_systems(u'Unable to find %s' % fqdn)
+        return _redirect_to_systems('Unable to find %s' % fqdn)
     return _render_page(system)
 
 
@@ -64,9 +64,9 @@ def system_page_by_id():
         return render_system_page(request.args['fqdn'])
     system_id = request.args.get('id')
     if not system_id:
-        return _redirect_to_systems(u'No given system to view')
+        return _redirect_to_systems('No given system to view')
     try:
         system = System.by_id(system_id, identity.current.user)
     except InvalidRequestError:
-        return _redirect_to_systems(u'Unable to find system with id of %s' % system_id)
+        return _redirect_to_systems('Unable to find system with id of %s' % system_id)
     return _render_page(system)

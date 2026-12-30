@@ -16,7 +16,7 @@ class ReservationsHTTPTest(DatabaseTestCase):
 
     def setUp(self):
         with session.begin():
-            self.user = data_setup.create_user(password=u'reserver')
+            self.user = data_setup.create_user(password='reserver')
             self.system = data_setup.create_system()
             self.reserve(self.system, datetime(2012, 10, 31, 23, 0, 0))
         self.s = requests.Session()
@@ -75,15 +75,15 @@ class ReservationsHTTPTest(DatabaseTestCase):
 
     def test_hides_systems_the_user_cannot_view(self):
         with session.begin():
-            other = data_setup.create_user(password=u'other')
+            other = data_setup.create_user(password='other')
             hidden = data_setup.create_system(private=True)
             self.reserve(hidden, datetime(2012, 1, 1))
         q = 'fqdn:%s' % hidden.fqdn
         self.assertEqual([], self.get_fqdns(q))
-        login(self.s, user=other.user_name, password=u'other')
+        login(self.s, user=other.user_name, password='other')
         self.assertEqual([], self.get_fqdns(q))
         self.s.cookies.clear()
-        login(self.s, user=self.user.user_name, password=u'reserver')
+        login(self.s, user=self.user.user_name, password='reserver')
         self.assertEqual([hidden.fqdn], self.get_fqdns(q))
 
     def test_oldest_reservation_is_first(self):

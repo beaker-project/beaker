@@ -19,9 +19,9 @@ class SystemSearchTestCase(DatabaseTestCase):
 
     def setUp(self):
         with session.begin():
-            self.user = data_setup.create_user(password=u'password')
+            self.user = data_setup.create_user(password='password')
         self.s = requests.Session()
-        login(self.s, user=self.user.user_name, password=u'password')
+        login(self.s, user=self.user.user_name, password='password')
 
     def search(self, criteria, path=''):
         params = {'tg_format': 'atom', 'list_tgp_limit': '0'}
@@ -62,8 +62,8 @@ class SystemSearchHTTPTest(SystemSearchTestCase):
 
     def test_multiple_cpu_flags(self):
         with session.begin():
-            self.system.cpu = Cpu(flags=[u'flag1', u'flag2'])
-            self.another_system.cpu = Cpu(flags=[u'flag3'])
+            self.system.cpu = Cpu(flags=['flag1', 'flag2'])
+            self.another_system.cpu = Cpu(flags=['flag3'])
         self.assert_search([('CPU/Flags', 'is', 'flag1'),
                             ('CPU/Flags', 'is', 'flag2')],
                            present=[self.system], absent=[self.another_system])
@@ -71,11 +71,11 @@ class SystemSearchHTTPTest(SystemSearchTestCase):
     def test_by_device(self):
         with session.begin():
             self.system.devices.append(data_setup.create_device(
-                device_class=u'testclass',
-                subsys_vendor_id=u'1111', subsys_device_id=u'1112'))
+                device_class='testclass',
+                subsys_vendor_id='1111', subsys_device_id='1112'))
             self.another_system.devices.append(data_setup.create_device(
-                device_class=u'testclass',
-                subsys_vendor_id=u'2223', subsys_device_id=u'2224'))
+                device_class='testclass',
+                subsys_vendor_id='2223', subsys_device_id='2224'))
         self.assert_search([('Devices/Subsys_device_id', 'is', '1112')],
                            present=[self.system], absent=[self.another_system])
         self.assert_search([('Devices/Subsys_vendor_id', 'is not', '1111'),
@@ -135,8 +135,8 @@ class SystemSearchHTTPTest(SystemSearchTestCase):
     def test_by_notes(self):
         with session.begin():
             owner = data_setup.create_user()
-            self.system.add_note(u'Note1', owner)
-            self.another_system.add_note(u'Note2', owner)
+            self.system.add_note('Note1', owner)
+            self.another_system.add_note('Note2', owner)
         self.assert_search([('System/Notes', 'contains', 'nOTe1')],
                            present=[self.system], absent=[self.another_system])
         self.assert_search([('System/Notes', 'is', 'Note2')],
@@ -150,7 +150,7 @@ class SystemSearchHTTPTest(SystemSearchTestCase):
     def test_by_key_value_is(self):
         with session.begin():
             self.system.key_values_string.append(Key_Value_String(
-                Key.by_name(u'CPUMODEL'), u'foocodename'))
+                Key.by_name('CPUMODEL'), 'foocodename'))
         self.assert_search([('Key/Value', 'CPUMODEL', 'is', 'foocodename')],
                            present=[self.system], absent=[self.another_system])
 
@@ -158,7 +158,7 @@ class SystemSearchHTTPTest(SystemSearchTestCase):
         with session.begin():
             removed_system = data_setup.create_system(status=SystemStatus.removed)
             removed_system.key_values_string.append(Key_Value_String(
-                Key.by_name(u'CPUMODEL'), u'foocodename'))
+                Key.by_name('CPUMODEL'), 'foocodename'))
         self.assert_search([('Key/Value', 'CPUMODEL', 'is', 'foocodename')],
                            path='removed',
                            present=[removed_system], absent=[self.system])
@@ -166,7 +166,7 @@ class SystemSearchHTTPTest(SystemSearchTestCase):
     def test_by_key_value_is_not(self):
         with session.begin():
             self.another_system.key_values_string.append(Key_Value_String(
-                Key.by_name(u'CPUMODEL'), u'foocodename'))
+                Key.by_name('CPUMODEL'), 'foocodename'))
         self.assert_search([('Key/Value', 'CPUMODEL', 'is not', 'foocodename')],
                            path='mine',
                            present=[self.system], absent=[self.another_system])
@@ -174,11 +174,11 @@ class SystemSearchHTTPTest(SystemSearchTestCase):
     def test_by_multiple_key_values(self):
         with session.begin():
             self.system.key_values_string.append(Key_Value_String(
-                Key.by_name(u'CPUMODEL'), u'foocodename'))
+                Key.by_name('CPUMODEL'), 'foocodename'))
             self.system.key_values_string.append(Key_Value_String(
-                Key.by_name(u'HVM'), u'1'))
+                Key.by_name('HVM'), '1'))
             self.system.key_values_int.append(Key_Value_Int(
-                Key.by_name(u'DISKSPACE'), 1024))
+                Key.by_name('DISKSPACE'), 1024))
         self.assert_search([('Key/Value', 'HVM', 'is', '1'),
                             ('Key/Value', 'CPUMODEL', 'is', 'foocodename'),
                             ('Key/Value', 'DISKSPACE', 'greater than', '1000')],
@@ -251,8 +251,8 @@ class HypervisorSearchHTTPTest(SystemSearchTestCase):
     def setUp(self):
         super(HypervisorSearchHTTPTest, self).setUp()
         with session.begin():
-            self.kvm = data_setup.create_system(loaned=self.user, hypervisor=u'KVM')
-            self.xen = data_setup.create_system(loaned=self.user, hypervisor=u'Xen')
+            self.kvm = data_setup.create_system(loaned=self.user, hypervisor='KVM')
+            self.xen = data_setup.create_system(loaned=self.user, hypervisor='Xen')
             self.phys = data_setup.create_system(loaned=self.user, hypervisor=None)
 
     def test_search_hypervisor_is(self):

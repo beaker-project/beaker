@@ -38,8 +38,8 @@ class ModifySystemTest(ClientTestCase):
             systems = [system1, system2]
             for system in systems:
                 self.assertEqual(system.owner.user_name, new_owner.user_name)
-                self.assertEqual(system.activity[-1].field_name, u'Owner')
-                self.assertEqual(system.activity[-1].action, u'Changed')
+                self.assertEqual(system.activity[-1].field_name, 'Owner')
+                self.assertEqual(system.activity[-1].action, 'Changed')
                 self.assertEqual(system.activity[-1].new_value,
                                   new_owner.user_name)
 
@@ -73,8 +73,8 @@ class ModifySystemTest(ClientTestCase):
         with session.begin():
             session.expire_all()
             self.assertEqual(system.status, SystemStatus.manual)
-            self.assertEqual(system.activity[0].field_name, u'Status')
-            self.assertEqual(system.activity[0].new_value, u'Manual')
+            self.assertEqual(system.activity[0].field_name, 'Status')
+            self.assertEqual(system.activity[0].new_value, 'Manual')
 
     def test_invalid_condition(self):
         with session.begin():
@@ -94,7 +94,7 @@ class ModifySystemTest(ClientTestCase):
         run_client(['bkr', 'system-modify', '--host-hypervisor=KVM', system.fqdn])
         with session.begin():
             session.refresh(system)
-            self.assertEqual(system.hypervisor, Hypervisor.by_name(u'KVM'))
+            self.assertEqual(system.hypervisor, Hypervisor.by_name('KVM'))
         # set back to none (bare metal)
         run_client(['bkr', 'system-modify', '--host-hypervisor=', system.fqdn])
         with session.begin():
@@ -123,8 +123,8 @@ class ModifySystemTest(ClientTestCase):
             for s in [system1, system2]:
                 self.assertFalse(s.active_access_policy.grants(user1, perm))
                 self.assertTrue(s.active_access_policy.grants(user2, perm))
-                self.assertEqual(s.activity[-1].field_name, u'Active Access Policy')
-                self.assertEqual(s.activity[-1].action, u'Changed')
+                self.assertEqual(s.activity[-1].field_name, 'Active Access Policy')
+                self.assertEqual(s.activity[-1].action, 'Changed')
                 self.assertEqual(s.activity[-1].old_value, 'Custom access policy' )
                 self.assertEqual(s.activity[-1].new_value,'Pool policy: %s' % pool.name)
 
@@ -150,7 +150,7 @@ class ModifySystemTest(ClientTestCase):
 
     def test_cannot_change_active_policy_without_permission(self):
         with session.begin():
-            user = data_setup.create_user(password=u'password')
+            user = data_setup.create_user(password='password')
             system = data_setup.create_system()
             system.custom_access_policy.add_rule(
                 permission=SystemPermission.edit_system, user=user)
@@ -209,12 +209,12 @@ class ModifySystemTest(ClientTestCase):
         with session.begin():
             session.refresh(system)
             self.assertEqual(system.power.power_type,
-                              PowerType.by_name(u'apc_snmp_then_etherwake'))
+                              PowerType.by_name('apc_snmp_then_etherwake'))
         # set back to ilo
         run_client(['bkr', 'system-modify', '--power-type=ilo', system.fqdn])
         with session.begin():
             session.refresh(system)
-            self.assertEqual(system.power.power_type, PowerType.by_name(u'ilo'))
+            self.assertEqual(system.power.power_type, PowerType.by_name('ilo'))
 
     def test_change_power_address(self):
         with session.begin():
@@ -224,9 +224,9 @@ class ModifySystemTest(ClientTestCase):
                     system.fqdn])
         with session.begin():
             session.refresh(system)
-            self.assertEqual(system.power.power_address, u'dummyaddress')
+            self.assertEqual(system.power.power_address, 'dummyaddress')
         # set back to default value
-        address = u'%s_power_address' % system.fqdn
+        address = '%s_power_address' % system.fqdn
         run_client(['bkr', 'system-modify', '--power-address=%s' % address,
                     system.fqdn])
         with session.begin():
@@ -240,9 +240,9 @@ class ModifySystemTest(ClientTestCase):
         run_client(['bkr', 'system-modify', '--power-user=dummyuser', system.fqdn])
         with session.begin():
             session.refresh(system)
-            self.assertEqual(system.power.power_user, u'dummyuser')
+            self.assertEqual(system.power.power_user, 'dummyuser')
         # set back to default value
-        user = u'%s_power_user' % system.fqdn
+        user = '%s_power_user' % system.fqdn
         run_client(['bkr', 'system-modify', '--power-user=%s' % user, system.fqdn])
         with session.begin():
             session.refresh(system)
@@ -256,9 +256,9 @@ class ModifySystemTest(ClientTestCase):
                     system.fqdn])
         with session.begin():
             session.refresh(system)
-            self.assertEqual(system.power.power_passwd, u'dummypassword')
+            self.assertEqual(system.power.power_passwd, 'dummypassword')
         # set back to default value
-        password = u'%s_power_password' % system.fqdn
+        password = '%s_power_password' % system.fqdn
         run_client(['bkr', 'system-modify', '--power-password=%s' % password,
                     system.fqdn])
         with session.begin():
@@ -272,12 +272,12 @@ class ModifySystemTest(ClientTestCase):
         run_client(['bkr', 'system-modify', '--power-id=dummyvm', system.fqdn])
         with session.begin():
             session.refresh(system)
-            self.assertEqual(system.power.power_id, u'dummyvm')
+            self.assertEqual(system.power.power_id, 'dummyvm')
         # set to 'vm-dummy'
         run_client(['bkr', 'system-modify', '--power-id=vm-dummy', system.fqdn])
         with session.begin():
             session.refresh(system)
-            self.assertEqual(system.power.power_id, u'vm-dummy')
+            self.assertEqual(system.power.power_id, 'vm-dummy')
 
     def test_change_power_quiescent(self):
         with session.begin():

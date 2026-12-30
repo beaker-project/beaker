@@ -22,7 +22,7 @@ from bkr.server.model import (
 
 
 def _serialize(options, arch, osmajor=None, osversion=None):
-    entry = {name: getattr(options, name) or u'' for name in INSTALL_OPTIONS}
+    entry = {name: getattr(options, name) or '' for name in INSTALL_OPTIONS}
     entry['arch'] = arch.arch
     entry['osmajor'] = osmajor.osmajor if osmajor else None
     entry['osminor'] = osversion.osminor if osversion else None
@@ -30,8 +30,8 @@ def _serialize(options, arch, osmajor=None, osversion=None):
 
 
 def _osminor_sort_key(osversion):
-    osminor = osversion.osminor or u''
-    return (0, int(osminor), u'') if osminor.isdigit() else (1, 0, osminor)
+    osminor = osversion.osminor or ''
+    return (0, int(osminor), '') if osminor.isdigit() else (1, 0, osminor)
 
 
 def list_install_options(system):
@@ -84,10 +84,10 @@ def _find_options(system, level):
 
 def _record_changes(system, action, level, old, new):
     arch, osmajor, osversion = level
-    target = u'%s' % arch if osmajor is None else u'%s/%s' % (arch, osversion or osmajor)
+    target = '%s' % arch if osmajor is None else '%s/%s' % (arch, osversion or osmajor)
     for name in INSTALL_OPTIONS:
-        system.record_activity(user=identity.current.user, service=u'HTTP', action=action,
-                               field=u'InstallOption:%s:%s' % (name, target),
+        system.record_activity(user=identity.current.user, service='HTTP', action=action,
+                               field='InstallOption:%s:%s' % (name, target),
                                old=old[name], new=new[name])
     system.date_modified = datetime.utcnow()
 
@@ -122,7 +122,7 @@ def update_system_install_options(fqdn, arch, osmajor=None, osminor=None):
     old = {name: getattr(options, name) for name in INSTALL_OPTIONS}
     for name in INSTALL_OPTIONS:
         setattr(options, name, new[name])
-    _record_changes(system, u'Changed' if exists else u'Added', level, old, new)
+    _record_changes(system, 'Changed' if exists else 'Added', level, old, new)
     return jsonify(_serialize(options, *level))
 
 
@@ -137,7 +137,7 @@ def delete_system_install_options(fqdn, arch, osmajor=None, osminor=None):
     options = _find_options(system, level)
     if options is None:
         raise NotFound404('System %s has no such install options' % system.fqdn)
-    _record_changes(system, u'Removed', level,
+    _record_changes(system, 'Removed', level,
                     old={name: getattr(options, name) for name in INSTALL_OPTIONS},
                     new=dict.fromkeys(INSTALL_OPTIONS))
     if osmajor is None:

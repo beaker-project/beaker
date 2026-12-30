@@ -84,18 +84,18 @@ def _get_distro(distro_id):
     try:
         return Distro.by_id(distro_id)
     except NoResultFound:
-        raise NotFound404(u'No such distro %s' % distro_id)
+        raise NotFound404('No such distro %s' % distro_id)
 
 
 def _get_distro_to_tag(distro_id):
     if not can_tag_distros():
-        raise Forbidden403(u'You do not have permission to tag distros')
+        raise Forbidden403('You do not have permission to tag distros')
     return _get_distro(distro_id)
 
 
 def can_tag_distros():
     user = identity.current.user
-    return user is not None and user.has_permission(u'tag_distro')
+    return user is not None and user.has_permission('tag_distro')
 
 
 def describe_distro(distro):
@@ -119,12 +119,12 @@ def add_distro_tag(distro_id):
     distro = _get_distro_to_tag(distro_id)
     tag = read_json_request(request).get('tag')
     if not isinstance(tag, str) or not tag.strip():
-        raise BadRequest400(u'Missing tag')
+        raise BadRequest400('Missing tag')
     distro_tag = DistroTag.lazy_create(tag=tag.strip())
     if distro_tag not in distro._tags:
         distro._tags.append(distro_tag)
-        distro.record_activity(user=identity.current.user, service=u'HTTP',
-                               action=u'Added', field=u'Tag', new=distro_tag.tag)
+        distro.record_activity(user=identity.current.user, service='HTTP',
+                               action='Added', field='Tag', new=distro_tag.tag)
     return '', 204
 
 
@@ -133,10 +133,10 @@ def add_distro_tag(distro_id):
 def remove_distro_tag(distro_id, tag):
     distro = _get_distro_to_tag(distro_id)
     if tag not in distro.tags:
-        raise NotFound404(u'Distro %s has no tag %s' % (distro.name, tag))
+        raise NotFound404('Distro %s has no tag %s' % (distro.name, tag))
     distro.tags.remove(tag)
-    distro.record_activity(user=identity.current.user, service=u'HTTP',
-                           action=u'Removed', field=u'Tag', old=tag)
+    distro.record_activity(user=identity.current.user, service='HTTP',
+                           action='Removed', field='Tag', old=tag)
     return '', 204
 
 

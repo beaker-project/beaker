@@ -11,7 +11,7 @@ from bkr.inttest import data_setup, DatabaseTestCase
 class TestLabController(DatabaseTestCase):
 
     def setUp(self):
-        self.lc_fqdn = u'lab.domain.com'
+        self.lc_fqdn = 'lab.domain.com'
         with session.begin():
             lc = data_setup.create_labcontroller(fqdn=self.lc_fqdn)
 

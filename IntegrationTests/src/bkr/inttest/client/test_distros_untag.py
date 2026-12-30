@@ -12,8 +12,8 @@ class DistrosUntagTest(ClientTestCase):
 
     def test_untag_distro(self):
         with session.begin():
-            self.distro = data_setup.create_distro(tags=[u'RELEASED', u'STABLE'])
+            self.distro = data_setup.create_distro(tags=['RELEASED', 'STABLE'])
         run_client(['bkr', 'distros-untag', '--name', self.distro.name, 'RELEASED'])
         with session.begin():
             session.refresh(self.distro)
-            self.assertEqual(self.distro.tags, [u'STABLE'])
+            self.assertEqual(self.distro.tags, ['STABLE'])

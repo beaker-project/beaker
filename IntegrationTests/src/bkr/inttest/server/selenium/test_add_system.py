@@ -16,7 +16,7 @@ class AddSystem(WebDriverTestCase):
         login(self.browser)
 
     def test_add_system(self):
-        fqdn = u'test-system-1'
+        fqdn = 'test-system-1'
         b = self.browser
         b.get(get_server_base())
         b.find_element_by_css_selector('.grid-add button').click()
@@ -27,7 +27,7 @@ class AddSystem(WebDriverTestCase):
 
     def test_cannot_add_existing_system(self):
         with session.begin():
-            data_setup.create_system(fqdn=u'preexisting-system')
+            data_setup.create_system(fqdn='preexisting-system')
         b = self.browser
         b.get(get_server_base())
         b.find_element_by_css_selector('.grid-add button').click()
@@ -35,7 +35,7 @@ class AddSystem(WebDriverTestCase):
         b.find_element_by_css_selector('.modal button[type=submit]').click()
         # this is not ideal...
         b.find_element_by_xpath('//*[text()="System with fqdn %r already exists"]'
-                                % u'preexisting-system')
+                                % 'preexisting-system')
 
     #https://bugzilla.redhat.com/show_bug.cgi?id=1021737
     def test_empty_fqdn(self):
@@ -50,7 +50,7 @@ class AddSystem(WebDriverTestCase):
         b.find_element_by_css_selector('input[name=fqdn]:required')
 
     def test_grants_view_permission_to_everybody_by_default(self):
-        fqdn = data_setup.unique_name(u'test-add-system%s.example.invalid')
+        fqdn = data_setup.unique_name('test-add-system%s.example.invalid')
         b = self.browser
         b.get(get_server_base())
         b.find_element_by_css_selector('.grid-add button').click()

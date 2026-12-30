@@ -97,7 +97,7 @@ class VirtManager(object):
                 trust_id=self.user.openstack_trust_id)
         else:
             auth = keystoneclient.auth.identity.v3.Password(
-                user_domain_id=u'default',
+                user_domain_id='default',
                 username=self.beaker_os_username,
                 password=self.beaker_os_password,
                 auth_url=self.auth_url,
@@ -428,7 +428,7 @@ class VirtNetwork(object):
 
     def _create_subnet(self, network_id):
         cidr = ConfigItem.by_name(
-            u'guest_private_network').current_value('192.168.10.0/24')
+            'guest_private_network').current_value('192.168.10.0/24')
         subnet_info = {'name': self.name, 'network_id': network_id, 'cidr': cidr,
                        'ip_version': 4}
         subnet = self.neutron.create_subnet({'subnet': subnet_info})

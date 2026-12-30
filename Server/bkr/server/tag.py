@@ -15,7 +15,7 @@ from bkr.server.util import url
 def distro_tags_page():
     return render_template(
         'backgrid.html',
-        title=u'Tags',
+        title='Tags',
         grid_collection_type='DistroTags',
         grid_collection_data=list_tags(),
         grid_collection_url=url('/tags'),

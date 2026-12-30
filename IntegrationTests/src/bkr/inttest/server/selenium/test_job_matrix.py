@@ -22,8 +22,8 @@ class TestJobMatrixWebDriver(WebDriverTestCase):
 
     @with_transaction
     def setUp(self):
-        self.job_whiteboard = data_setup.unique_name(u'foobarhi %s')
-        self.recipe_whiteboard = data_setup.unique_name(u'sdfjkljk%s')
+        self.job_whiteboard = data_setup.unique_name('foobarhi %s')
+        self.recipe_whiteboard = data_setup.unique_name('sdfjkljk%s')
         self.passed_job = data_setup.create_completed_job(
                 whiteboard=self.job_whiteboard, result=TaskResult.pass_,
                 recipe_whiteboard=self.recipe_whiteboard)
@@ -33,7 +33,7 @@ class TestJobMatrixWebDriver(WebDriverTestCase):
     def test_max_whiteboard(self):
         max = Job.max_by_whiteboard
         c = 0
-        whiteboard =u'whiteboard'
+        whiteboard ='whiteboard'
         with session.begin():
             while c <= max:
                 data_setup.create_completed_job(whiteboard=whiteboard)
@@ -45,7 +45,7 @@ class TestJobMatrixWebDriver(WebDriverTestCase):
         self.assertTrue(is_text_present(b, "Your whiteboard contains %d jobs, only %s will be used" % (c, Job.max_by_whiteboard)))
 
     def test_whiteboard_filtering(self):
-        whiteboard = u'Colonel Tear Won'
+        whiteboard = 'Colonel Tear Won'
         with session.begin():
             data_setup.create_completed_job(whiteboard=whiteboard)
         b = self.browser
@@ -64,7 +64,7 @@ class TestJobMatrixWebDriver(WebDriverTestCase):
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1302857
     def test_whiteboard_filtering_handles_whiteboards_with_embedded_newlines(self):
-        whiteboard = u' Colonel Tear\n\tWon'
+        whiteboard = ' Colonel Tear\n\tWon'
         with session.begin():
             data_setup.create_completed_job(whiteboard=whiteboard)
         b = self.browser
@@ -77,7 +77,7 @@ class TestJobMatrixWebDriver(WebDriverTestCase):
         b = self.browser
         with session.begin():
             owner = data_setup.create_user(password='password')
-            whiteboard = u'To be deleted %d' % int(time.time() * 1000)
+            whiteboard = 'To be deleted %d' % int(time.time() * 1000)
             self.passed_job.owner = owner
             self.passed_job.whiteboard = whiteboard
         login(b, user=owner.user_name, password='password')
@@ -161,7 +161,7 @@ class TestJobMatrixWebDriver(WebDriverTestCase):
             unique_whiteboard = data_setup.unique_name('whiteboard%s')
             non_unique_whiteboard = data_setup.unique_name('whiteboard%s')
             non_unique_rwhiteboard = data_setup.unique_name('rwhiteboard%s')
-            distro_tree = data_setup.create_distro_tree(arch=u'i386')
+            distro_tree = data_setup.create_distro_tree(arch='i386')
             for i in range(0,9):
                 data_setup.create_completed_job(
                         whiteboard=non_unique_whiteboard, result=TaskResult.pass_,
@@ -206,21 +206,21 @@ class TestJobMatrix(WebDriverTestCase):
 
     @with_transaction
     def setUp(self):
-        self.job_whiteboard = u'DanC says hi %d' % int(time.time() * 1000)
-        self.recipe_whiteboard = u'breakage lol \'#&^!<'
-        self.job_whiteboard_2 = u'rmancy says bye %d' % int(time.time() * 1000)
+        self.job_whiteboard = 'DanC says hi %d' % int(time.time() * 1000)
+        self.recipe_whiteboard = 'breakage lol \'#&^!<'
+        self.job_whiteboard_2 = 'rmancy says bye %d' % int(time.time() * 1000)
         self.passed_job = data_setup.create_completed_job(
                 whiteboard=self.job_whiteboard, result=TaskResult.pass_,
                 recipe_whiteboard=self.recipe_whiteboard,
-                distro_tree=data_setup.create_distro_tree(arch=u'i386'))
+                distro_tree=data_setup.create_distro_tree(arch='i386'))
         self.warned_job = data_setup.create_completed_job(
                 whiteboard=self.job_whiteboard, result=TaskResult.warn,
                 recipe_whiteboard=self.recipe_whiteboard,
-                distro_tree=data_setup.create_distro_tree(arch=u'ia64'))
+                distro_tree=data_setup.create_distro_tree(arch='ia64'))
         self.failed_job = data_setup.create_completed_job(
                 whiteboard=self.job_whiteboard, result=TaskResult.fail,
                 recipe_whiteboard=self.recipe_whiteboard,
-                distro_tree=data_setup.create_distro_tree(arch=u'x86_64'))
+                distro_tree=data_setup.create_distro_tree(arch='x86_64'))
         self.browser = self.get_browser()
 
     def test_generate_by_whiteboard(self):

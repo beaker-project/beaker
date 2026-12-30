@@ -31,6 +31,6 @@ class SysLogHandlerTest(unittest.TestCase):
         ])
 
     def test_non_ascii(self):
-        self.emit(u'\u010de\u0161tina')
+        self.emit('\u010de\u0161tina')
         self.assertEqual(self.messages,
-                [(syslog.LOG_WARNING, ensure_str(u'\u010de\u0161tina'))])
+                [(syslog.LOG_WARNING, ensure_str('\u010de\u0161tina'))])

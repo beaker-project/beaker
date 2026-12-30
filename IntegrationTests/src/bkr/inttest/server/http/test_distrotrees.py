@@ -25,11 +25,11 @@ class YumConfigHTTPTest(DatabaseTestCase):
             self.other_lc = data_setup.create_labcontroller()
             self.distro_tree = data_setup.create_distro_tree(
                 lab_controllers=[self.lc],
-                urls=[u'nfs://lab.example.invalid:/tree/',
-                      u'http://lab.example.invalid/tree/'])
+                urls=['nfs://lab.example.invalid:/tree/',
+                      'http://lab.example.invalid/tree/'])
             self.distro_tree.repos[:] = [
-                DistroTreeRepo(repo_id=u'Server', repo_type=u'variant',
-                               path=u'Server')]
+                DistroTreeRepo(repo_id='Server', repo_type='variant',
+                               path='Server')]
 
     def get_yum_config(self, path, **params):
         return requests.get(
@@ -57,7 +57,7 @@ class YumConfigHTTPTest(DatabaseTestCase):
     def test_multiple_repos(self):
         with session.begin():
             self.distro_tree.repos.append(DistroTreeRepo(
-                repo_id=u'debug', repo_type=u'debug', path=u'../debug'))
+                repo_id='debug', repo_type='debug', path='../debug'))
         response = self.get_yum_config(self.distro_tree.id)
         self.assertEqual(response.status_code, 200, response.text)
         self.assertIn('[Server]\n', response.text)
@@ -97,15 +97,15 @@ class YumConfigHTTPTest(DatabaseTestCase):
 class DistroTreesHTTPTest(DatabaseTestCase):
 
     def setUp(self):
-        self.prefix = data_setup.unique_name(u'httptree%s')
+        self.prefix = data_setup.unique_name('httptree%s')
         with session.begin():
             data_setup.create_labcontroller()
             self.old = self.create_distro_tree(
-                u'A', u'AOldLinux1', u'1', datetime(2020, 1, 15), variant=u'Client',
-                arch=u'i386', tags=[u'STABLE', u'RELEASED'])
+                'A', 'AOldLinux1', '1', datetime(2020, 1, 15), variant='Client',
+                arch='i386', tags=['STABLE', 'RELEASED'])
             self.new = self.create_distro_tree(
-                u'B', u'BNewLinux2', u'2', datetime(2021, 1, 15), variant=u'Server',
-                arch=u'x86_64', tags=[u'STABLE'])
+                'B', 'BNewLinux2', '2', datetime(2021, 1, 15), variant='Server',
+                arch='x86_64', tags=['STABLE'])
 
     def create_distro_tree(self, suffix, osmajor, osminor, date_created, variant, arch, tags):
         distro = data_setup.create_distro(name=self.prefix + suffix, osmajor=osmajor,
@@ -113,14 +113,14 @@ class DistroTreesHTTPTest(DatabaseTestCase):
         return data_setup.create_distro_tree(distro=distro, variant=variant, arch=arch,
                                              date_created=date_created)
 
-    def get(self, q=u'', **params):
-        params['q'] = (u'distro:%s* %s' % (self.prefix, q)).strip()
+    def get(self, q='', **params):
+        params['q'] = ('distro:%s* %s' % (self.prefix, q)).strip()
         response = requests.get(get_server_base() + 'distrotrees', params=params,
                                 headers={'Accept': 'application/json'})
         response.raise_for_status()
         return response.json()
 
-    def get_ids(self, q=u'', **params):
+    def get_ids(self, q='', **params):
         return [entry['id'] for entry in self.get(q, **params)['entries']]
 
     def test_describes_distro_trees_newest_first(self):
@@ -144,17 +144,17 @@ class DistroTreesHTTPTest(DatabaseTestCase):
         self.assertEqual([self.old.id], self.get_ids())
 
     def test_filters_by_every_field(self):
-        for q in (u'id:%s' % self.old.id, u'distro:%s' % self.old.distro.name,
-                  u'variant:Client', u'arch:i386', u'osmajor:AOldLinux1', u'osminor:1',
-                  u'created_at:2020-01-15', u'created_at:[* TO 2020-12-31]',
-                  u'tags:RELEASED', u'RELEASED'):
+        for q in ('id:%s' % self.old.id, 'distro:%s' % self.old.distro.name,
+                  'variant:Client', 'arch:i386', 'osmajor:AOldLinux1', 'osminor:1',
+                  'created_at:2020-01-15', 'created_at:[* TO 2020-12-31]',
+                  'tags:RELEASED', 'RELEASED'):
             self.assertEqual([self.old.id], self.get_ids(q), q)
-        self.assertEqual([self.new.id], self.get_ids(u'-tags:RELEASED'))
+        self.assertEqual([self.new.id], self.get_ids('-tags:RELEASED'))
 
     def test_negative_search_includes_trees_without_a_value(self):
         with session.begin():
             self.new.variant = None
-        self.assertEqual([self.new.id], self.get_ids(u'-variant:Client'))
+        self.assertEqual([self.new.id], self.get_ids('-variant:Client'))
 
     def test_sorts_by_every_field(self):
         ids = [self.old.id, self.new.id]
@@ -174,15 +174,15 @@ class DistroTreeHTTPTest(DatabaseTestCase):
         with session.begin():
             self.lc = data_setup.create_labcontroller()
             self.other_lc = data_setup.create_labcontroller()
-            self.distro = data_setup.create_distro(osmajor=u'TreeDetailLinux', osminor=u'3',
-                                                   tags=[u'STABLE'])
+            self.distro = data_setup.create_distro(osmajor='TreeDetailLinux', osminor='3',
+                                                   tags=['STABLE'])
             self.tree = data_setup.create_distro_tree(
-                distro=self.distro, variant=u'Client', arch=u'x86_64',
+                distro=self.distro, variant='Client', arch='x86_64',
                 date_created=datetime(2020, 1, 15), lab_controllers=[self.lc],
-                urls=[u'http://lab.example.invalid/tree/', u'nfs://lab.example.invalid:/tree/'])
-            self.tree.ks_meta = u'no_debug_repos'
+                urls=['http://lab.example.invalid/tree/', 'nfs://lab.example.invalid:/tree/'])
+            self.tree.ks_meta = 'no_debug_repos'
             self.tree.repos[:] = [
-                DistroTreeRepo(repo_id=u'Server', repo_type=u'variant', path=u'Server')]
+                DistroTreeRepo(repo_id='Server', repo_type='variant', path='Server')]
         self.url = get_server_base() + 'distrotrees/%s' % self.tree.id
         self.s = requests.Session()
         self.s.headers['Accept'] = 'application/json'
@@ -254,9 +254,9 @@ class DistroTreeHTTPTest(DatabaseTestCase):
         self.assertEqual('no_addon_repos', response.json()['ks_meta'])
         self.assertEqual('repo=qwerty', response.json()['kernel_options'])
         self.assertEqual({
-            (u'HTTP', u'Changed', u'InstallOption:ks_meta', u'no_debug_repos',
-             u'no_addon_repos'),
-            (u'HTTP', u'Changed', u'InstallOption:kernel_options', None, u'repo=qwerty'),
+            ('HTTP', 'Changed', 'InstallOption:ks_meta', 'no_debug_repos',
+             'no_addon_repos'),
+            ('HTTP', 'Changed', 'InstallOption:kernel_options', None, 'repo=qwerty'),
         }, set(self.get_activity()))
 
     def test_rejects_invalid_install_options(self):
@@ -270,8 +270,8 @@ class DistroTreeHTTPTest(DatabaseTestCase):
                                                 self.other_lc))
         self.assertIn((self.other_lc.fqdn, 'http://new.example.invalid/tree/'),
                       self.get_locations())
-        self.assertEqual([(u'HTTP', u'Added', u'lab_controller_assocs', None,
-                           u'%s http://new.example.invalid/tree/' % self.other_lc.fqdn)],
+        self.assertEqual([('HTTP', 'Added', 'lab_controller_assocs', None,
+                           '%s http://new.example.invalid/tree/' % self.other_lc.fqdn)],
                          self.get_activity())
 
     def test_replaces_the_location_with_the_same_scheme(self):
@@ -296,8 +296,8 @@ class DistroTreeHTTPTest(DatabaseTestCase):
         self.assertEqual(204, self.s.delete(url).status_code)
         self.assertEqual([(self.lc.fqdn, 'nfs://lab.example.invalid:/tree/')],
                          self.get_locations())
-        self.assertEqual([(u'HTTP', u'Removed', u'lab_controller_assocs',
-                           u'%s http://lab.example.invalid/tree/' % self.lc.fqdn, None)],
+        self.assertEqual([('HTTP', 'Removed', 'lab_controller_assocs',
+                           '%s http://lab.example.invalid/tree/' % self.lc.fqdn, None)],
                          self.get_activity())
         self.assertEqual(404, self.s.delete(url).status_code)
 
@@ -309,14 +309,14 @@ class DistroTreeHTTPTest(DatabaseTestCase):
                                   % self.tree.lab_controller_assocs[0].id).status_code]
         self.assertEqual([401] * 3, statuses())
         with session.begin():
-            user = data_setup.create_user(password=u'password')
-        requests_login(self.s, user, u'password')
+            user = data_setup.create_user(password='password')
+        requests_login(self.s, user, 'password')
         self.assertEqual([403] * 3, statuses())
         self.assertEqual([], self.get_activity())
 
     def test_lists_executed_tasks(self):
         with session.begin():
-            other_tree = data_setup.create_distro_tree(distro=self.distro, variant=u'Server')
+            other_tree = data_setup.create_distro_tree(distro=self.distro, variant='Server')
             recipes = [data_setup.create_recipe(distro_tree=tree)
                        for tree in (self.tree, other_tree)]
             for recipe in recipes:

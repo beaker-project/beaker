@@ -16,8 +16,8 @@ class DistroExpireXmlRpcTest(XmlRpcTestCase):
     def setUp(self):
         self.group = data_setup.create_group()
         # grant the group distro_expire permission
-        self.group.permissions.append(Permission.by_name(u'distro_expire'))
-        self.user = data_setup.create_user(password=u'password')
+        self.group.permissions.append(Permission.by_name('distro_expire'))
+        self.user = data_setup.create_user(password='password')
         self.group.add_member(self.user)
         self.lc = data_setup.create_labcontroller(user=self.user)
         self.distro = data_setup.create_distro()
@@ -27,12 +27,12 @@ class DistroExpireXmlRpcTest(XmlRpcTestCase):
 
 
     def test_activity_created_with_expire(self):
-        self.server.auth.login_password(self.user.user_name, u'password')
-        self.server.distros.expire(self.distro.name, u'CUSTOMSERVICE')
+        self.server.auth.login_password(self.user.user_name, 'password')
+        self.server.distros.expire(self.distro.name, 'CUSTOMSERVICE')
         session.expire_all()
         with session.begin():
             activity = self.distro_tree.activity[0]
-            self.assertEqual(activity.service, u'CUSTOMSERVICE')
+            self.assertEqual(activity.service, 'CUSTOMSERVICE')
 
 
 class DistroEditVersionXmlRpcTest(XmlRpcTestCase):
@@ -58,8 +58,8 @@ class DistroTaggingXmlRpcTest(XmlRpcTestCase):
     @with_transaction
     def setUp(self):
         self.distro = data_setup.create_distro()
-        self.distro.tags.append(u'SAD')
-        self.user = data_setup.create_user(password=u'distro')
+        self.distro.tags.append('SAD')
+        self.user = data_setup.create_user(password='distro')
         self.server = self.get_server()
 
     def test_can_add_tag_to_distro(self):
@@ -68,7 +68,7 @@ class DistroTaggingXmlRpcTest(XmlRpcTestCase):
         self.server.distros.tag(self.distro.name, 'HAPPY')
         with session.begin():
             session.refresh(self.distro)
-            self.assertTrue(u'HAPPY' in self.distro.tags)
+            self.assertTrue('HAPPY' in self.distro.tags)
 
     def test_can_remove_tag_from_distro(self):
         self.server.auth.login_password(
@@ -76,7 +76,7 @@ class DistroTaggingXmlRpcTest(XmlRpcTestCase):
         self.server.distros.untag(self.distro.name, 'SAD')
         with session.begin():
             session.refresh(self.distro)
-            self.assertTrue(u'SAD' not in self.distro.tags)
+            self.assertTrue('SAD' not in self.distro.tags)
 
     def test_non_admin_user_cannot_add_tag(self):
         self.server.auth.login_password(self.user.user_name, 'distro')
@@ -101,11 +101,11 @@ class DistroTaggingXmlRpcTest(XmlRpcTestCase):
         with session.begin():
             session.refresh(self.distro)
             activity = self.distro.activity[0]
-            self.assertEqual(activity.field_name, u'Tag')
-            self.assertEqual(activity.service, u'XMLRPC')
-            self.assertEqual(activity.action, u'Added')
+            self.assertEqual(activity.field_name, 'Tag')
+            self.assertEqual(activity.service, 'XMLRPC')
+            self.assertEqual(activity.action, 'Added')
             self.assertEqual(activity.old_value, None)
-            self.assertEqual(activity.new_value, u'HAPPY')
+            self.assertEqual(activity.new_value, 'HAPPY')
 
     def test_removing_tag_is_recorded_in_distro_activity(self):
         self.server.auth.login_password(
@@ -114,8 +114,8 @@ class DistroTaggingXmlRpcTest(XmlRpcTestCase):
         with session.begin():
             session.refresh(self.distro)
             activity = self.distro.activity[0]
-            self.assertEqual(activity.field_name, u'Tag')
-            self.assertEqual(activity.service, u'XMLRPC')
-            self.assertEqual(activity.action, u'Removed')
-            self.assertEqual(activity.old_value, u'SAD')
+            self.assertEqual(activity.field_name, 'Tag')
+            self.assertEqual(activity.service, 'XMLRPC')
+            self.assertEqual(activity.action, 'Removed')
+            self.assertEqual(activity.old_value, 'SAD')
             self.assertEqual(activity.new_value, None)

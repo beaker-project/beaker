@@ -20,7 +20,7 @@ class CommentBase(DeclarativeMappedObject):
     # Defined on subclasses
     id = 0
     user = None
-    comment = u''
+    comment = ''
     created = datetime.utcnow()
 
     def __json__(self):

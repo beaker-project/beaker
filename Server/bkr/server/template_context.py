@@ -17,7 +17,7 @@ from bkr.server.util import url
 
 
 def none_to_empty(value):
-    return u'' if value is None else value
+    return '' if value is None else value
 
 
 app.jinja_env.finalize = none_to_empty

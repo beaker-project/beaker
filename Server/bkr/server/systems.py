@@ -52,8 +52,8 @@ def _update_system(system, data=None):
     power_added = False
 
     # helper for recording activity below
-    def record_activity(field, old, new, action=u'Changed'):
-        system.record_activity(user=identity.current.user, service=u'HTTP',
+    def record_activity(field, old, new, action='Changed'):
+        system.record_activity(user=identity.current.user, service='HTTP',
                                action=action, field=field, old=old, new=new)
 
     with convert_internal_errors():
@@ -79,7 +79,7 @@ def _update_system(system, data=None):
             old_policy = system.active_access_policy
             if old_policy != new_policy:
                 system.active_access_policy = new_policy
-                record_activity(u'Active Access Policy', old_policy, new_policy)
+                record_activity('Active Access Policy', old_policy, new_policy)
                 changed = True
         if data and not system.can_edit(identity.current.user):
             raise Forbidden403('Cannot edit system')
@@ -92,7 +92,7 @@ def _update_system(system, data=None):
             if new_owner.removed:
                 raise BadRequest400('Cannot change owner to deleted user %s'
                                     % new_owner.user_name)
-            record_activity(u'Owner', system.owner, new_owner)
+            record_activity('Owner', system.owner, new_owner)
             system.owner = new_owner
             changed = True
         if 'lab_controller_id' in data or 'lab_controller' in data:
@@ -107,29 +107,29 @@ def _update_system(system, data=None):
                 if system.open_reservation is not None:
                     raise Conflict409('Unable to change lab controller while system '
                                       'is in use (return the system first)')
-                record_activity(u'Lab Controller', system.lab_controller, new_lc)
+                record_activity('Lab Controller', system.lab_controller, new_lc)
                 system.lab_controller = new_lc
                 changed = True
         if 'status' in data:
             new_status = SystemStatus.from_string(data['status'])
             if new_status != system.status:
-                record_activity(u'Status', system.status, new_status)
+                record_activity('Status', system.status, new_status)
                 system.status = new_status
                 if not new_status.bad and system.status_reason:
                     # clear the status reason for "good" statuses
-                    record_activity(u'Status Reason', system.status_reason, None)
+                    record_activity('Status Reason', system.status_reason, None)
                     system.status_reason = None
                 changed = True
         if 'status_reason' in data:
             new_reason = data['status_reason'] or None
             if new_reason != system.status_reason:
-                record_activity(u'Status Reason', system.status_reason, new_reason)
+                record_activity('Status Reason', system.status_reason, new_reason)
                 system.status_reason = new_reason
                 changed = True
         if 'type' in data:
             new_type = SystemType.from_string(data['type'])
             if new_type != system.type:
-                record_activity(u'Type', system.type, new_type)
+                record_activity('Type', system.type, new_type)
                 system.type = new_type
                 changed = True
         if 'arches' in data:
@@ -138,9 +138,9 @@ def _update_system(system, data=None):
             removed_arches = set(system.arch).difference(new_arches)
             if added_arches or removed_arches:
                 for added_arch in added_arches:
-                    record_activity(u'Arch', None, added_arch, u'Added')
+                    record_activity('Arch', None, added_arch, 'Added')
                 for removed_arch in removed_arches:
-                    record_activity(u'Arch', removed_arch, None, u'Removed')
+                    record_activity('Arch', removed_arch, None, 'Removed')
                 system.arch[:] = new_arches
                 changed = True
         # If we're given any power-related keys, need to ensure system.power exists
@@ -159,45 +159,45 @@ def _update_system(system, data=None):
                     old_power_type = ''
                 else:
                     old_power_type = system.power.power_type.name
-                record_activity(u'power_type', old_power_type, new_power_type.name)
+                record_activity('power_type', old_power_type, new_power_type.name)
                 system.power.power_type = new_power_type
                 changed = True
         if 'power_address' in data:
             new_power_address = data['power_address']
             if new_power_address != system.power.power_address or power_added:
-                record_activity(u'power_address', system.power.power_address,
+                record_activity('power_address', system.power.power_address,
                                 data['power_address'])
                 system.power.power_address = new_power_address
                 changed = True
         if 'power_user' in data:
-            new_power_user = data['power_user'] or u''
-            if new_power_user != (system.power.power_user or u'') or power_added:
-                record_activity(u'power_user', u'********', u'********')
+            new_power_user = data['power_user'] or ''
+            if new_power_user != (system.power.power_user or '') or power_added:
+                record_activity('power_user', '********', '********')
                 system.power.power_user = new_power_user
                 changed = True
         if 'power_password' in data:
-            new_power_password = data['power_password'] or u''
-            if new_power_password != (system.power.power_passwd or u'') or power_added:
-                record_activity(u'power_passwd', u'********', u'********')
+            new_power_password = data['power_password'] or ''
+            if new_power_password != (system.power.power_passwd or '') or power_added:
+                record_activity('power_passwd', '********', '********')
                 system.power.power_passwd = new_power_password
                 changed = True
         if 'power_id' in data:
-            new_power_id = data['power_id'] or u''
-            if new_power_id != (system.power.power_id or u'') or power_added:
-                record_activity(u'power_id', system.power.power_id, new_power_id)
+            new_power_id = data['power_id'] or ''
+            if new_power_id != (system.power.power_id or '') or power_added:
+                record_activity('power_id', system.power.power_id, new_power_id)
                 system.power.power_id = new_power_id
                 changed = True
         if 'power_quiescent_period' in data:
             new_qp = int(data['power_quiescent_period'])
             if new_qp != system.power.power_quiescent_period or power_added:
-                record_activity(u'power_quiescent_period',
+                record_activity('power_quiescent_period',
                                 system.power.power_quiescent_period, new_qp)
                 system.power.power_quiescent_period = new_qp
                 changed = True
         if 'release_action' in data:
             new_release_action = ReleaseAction.from_string(data['release_action'])
             if new_release_action != (system.release_action or ReleaseAction.power_off):
-                record_activity(u'release_action',
+                record_activity('release_action',
                                 (system.release_action or ReleaseAction.power_off),
                                 new_release_action)
                 system.release_action = new_release_action
@@ -209,7 +209,7 @@ def _update_system(system, data=None):
             else:
                 new_rpdt = DistroTree.by_id(data['reprovision_distro_tree']['id'])
             if new_rpdt != system.reprovision_distro_tree:
-                record_activity(u'reprovision_distro_tree',
+                record_activity('reprovision_distro_tree',
                                 str(system.reprovision_distro_tree),
                                 str(new_rpdt))
                 system.reprovision_distro_tree = new_rpdt
@@ -217,19 +217,19 @@ def _update_system(system, data=None):
         if 'location' in data:
             new_location = data['location'] or None
             if new_location != system.location:
-                record_activity(u'Location', system.location, new_location)
+                record_activity('Location', system.location, new_location)
                 system.location = new_location
                 changed = True
         if 'lender' in data:
             new_lender = data['lender'] or None
             if new_lender != system.lender:
-                record_activity(u'Lender', system.lender, new_lender)
+                record_activity('Lender', system.lender, new_lender)
                 system.lender = new_lender
                 changed = True
         if 'kernel_type' in data:
             new_kernel_type = KernelType.by_name(data['kernel_type'])
             if new_kernel_type != system.kernel_type:
-                record_activity(u'Kernel Type', system.kernel_type, new_kernel_type)
+                record_activity('Kernel Type', system.kernel_type, new_kernel_type)
                 system.kernel_type = new_kernel_type
                 changed = True
         if 'hypervisor' in data:
@@ -238,37 +238,37 @@ def _update_system(system, data=None):
             else:
                 new_hypervisor = None
             if new_hypervisor != system.hypervisor:
-                record_activity(u'Hypervisor', system.hypervisor, new_hypervisor)
+                record_activity('Hypervisor', system.hypervisor, new_hypervisor)
                 system.hypervisor = new_hypervisor
                 changed = True
         if 'vendor' in data:
             new_vendor = data['vendor'] or None
             if new_vendor != system.vendor:
-                record_activity(u'Vendor', system.vendor, new_vendor)
+                record_activity('Vendor', system.vendor, new_vendor)
                 system.vendor = new_vendor
                 changed = True
         if 'model' in data:
             new_model = data['model'] or None
             if new_model != system.model:
-                record_activity(u'Model', system.model, new_model)
+                record_activity('Model', system.model, new_model)
                 system.model = new_model
                 changed = True
         if 'serial_number' in data:
             new_serial_number = data['serial_number'] or None
             if new_serial_number != system.serial:
-                record_activity(u'Serial Number', system.serial, new_serial_number)
+                record_activity('Serial Number', system.serial, new_serial_number)
                 system.serial = new_serial_number
                 changed = True
         if 'mac_address' in data:
             new_mac_address = data['mac_address'] or None
             if new_mac_address != system.mac_address:
-                record_activity(u'MAC Address', system.mac_address, new_mac_address)
+                record_activity('MAC Address', system.mac_address, new_mac_address)
                 system.mac_address = new_mac_address
                 changed = True
         if 'memory' in data:
             new_memory = int(data['memory']) if data['memory'] else None
             if new_memory != system.memory:
-                record_activity(u'Memory', system.memory, new_memory)
+                record_activity('Memory', system.memory, new_memory)
                 system.memory = new_memory
                 changed = True
         if 'numa_nodes' in data:
@@ -276,7 +276,7 @@ def _update_system(system, data=None):
             if not system.numa:
                 system.numa = Numa()
             if new_numa_nodes != system.numa.nodes:
-                record_activity(u'NUMA/Nodes', system.numa.nodes, new_numa_nodes)
+                record_activity('NUMA/Nodes', system.numa.nodes, new_numa_nodes)
                 system.numa.nodes = new_numa_nodes
                 changed = True
     return changed
@@ -417,7 +417,7 @@ def update_system(fqdn):
                 if System.query.filter(System.fqdn == new_fqdn).count():
                     raise Conflict409('System %s already exists' % new_fqdn)
                 system.record_activity(user=identity.current.user,
-                                       service=u'HTTP', action=u'Changed', field=u'FQDN',
+                                       service='HTTP', action='Changed', field='FQDN',
                                        old=system.fqdn, new=new_fqdn)
                 system.fqdn = new_fqdn
                 changed = True
@@ -446,8 +446,8 @@ def add_cc(fqdn, email):
         raise Forbidden403('Cannot change notify cc')
     if email not in system.cc:
         system.cc.append(email)
-        system.record_activity(user=identity.current.user, service=u'HTTP',
-                               action=u'Added', field=u'Cc', old=None, new=email)
+        system.record_activity(user=identity.current.user, service='HTTP',
+                               action='Added', field='Cc', old=None, new=email)
         system.date_modified = datetime.datetime.utcnow()
     return jsonify({'notify_cc': list(system.cc)})
 
@@ -460,8 +460,8 @@ def remove_cc(fqdn, email):
         raise Forbidden403('Cannot change notify cc')
     if email in system.cc:
         system.cc.remove(email)
-        system.record_activity(user=identity.current.user, service=u'HTTP',
-                               action=u'Removed', field=u'Cc', old=email, new=None)
+        system.record_activity(user=identity.current.user, service='HTTP',
+                               action='Removed', field='Cc', old=email, new=None)
         system.date_modified = datetime.datetime.utcnow()
     return jsonify({'notify_cc': list(system.cc)})
 
@@ -482,7 +482,7 @@ def report_problem(fqdn):
     """
     system = _get_system_by_FQDN(fqdn)
     data = read_json_request(request)
-    message = (data.get('message') or u'').strip()
+    message = (data.get('message') or '').strip()
     recipe_id = data.get('recipe_id')
     recipe = None
     if recipe_id is not None:
@@ -494,8 +494,8 @@ def report_problem(fqdn):
             raise BadRequest400('Recipe not found')
     requester = identity.current.user
     mail.system_problem_report(system, message, recipe=recipe, reporter=requester)
-    system.record_activity(user=requester, service=u'HTTP',
-                           action=u'Reported problem', field=u'Status', new=message)
+    system.record_activity(user=requester, service='HTTP',
+                           action='Reported problem', field='Status', new=message)
     # if we tracked problem reports we could return the details here
     return 'Reported', 201
 
@@ -510,7 +510,7 @@ def reserve(fqdn):
     """
     system = _get_system_by_FQDN(fqdn)
     with convert_internal_errors():
-        reservation = system.reserve_manually(service=u'HTTP',
+        reservation = system.reserve_manually(service='HTTP',
                                               user=identity.current.user)
     return jsonify(reservation.__json__())
 
@@ -543,7 +543,7 @@ def update_reservation(fqdn):
                     raise BadRequest400('Cannot return system with running R:%s' % recipe.id)
                 recipe.return_reservation()
             else:
-                system.unreserve(service=u'HTTP', reservation=open_reservation,
+                system.unreserve(service='HTTP', reservation=open_reservation,
                                  user=identity.current.user)
         else:
             raise ValueError('Reservation durations are not configurable')
@@ -570,7 +570,7 @@ def request_loan(fqdn):
     """
     system = _get_system_by_FQDN(fqdn)
     data = read_json_request(request)
-    message = (data.get('message') or u'').strip()
+    message = (data.get('message') or '').strip()
     requester = identity.current.user
     to = system.owner.email_address
     mail.system_loan_request(system, message, requester, to)
@@ -604,7 +604,7 @@ def grant_loan(fqdn):
         user_name = recipient.get('user_name')
     comment = data.get("comment")
     with convert_internal_errors():
-        system.grant_loan(user_name, comment, service=u'HTTP')
+        system.grant_loan(user_name, comment, service='HTTP')
     return jsonify(system.get_loan_details())
 
 
@@ -625,7 +625,7 @@ def update_loan(fqdn):
     finish = data.get("finish")
     with convert_internal_errors():
         if finish == "now":
-            system.return_loan(service=u'HTTP')
+            system.return_loan(service='HTTP')
         else:
             raise ValueError("Loan durations are not yet configurable")
     return jsonify(system.get_loan_details())
@@ -705,7 +705,7 @@ def _edit_access_policy_rules(object, policy, rules=None):
         if old_rule.id not in kept_rule_ids:
             removed.append(old_rule)
     for old_rule in removed:
-        old_rule.record_deletion(service=u'HTTP')
+        old_rule.record_deletion(service='HTTP')
         policy.rules.remove(old_rule)
     for rule in rules:
         if 'id' not in rule:
@@ -725,7 +725,7 @@ def _edit_access_policy_rules(object, policy, rules=None):
             permission = SystemPermission.from_string(rule['permission'])
             new_rule = policy.add_rule(user=user, group=group,
                                        everybody=rule['everybody'], permission=permission)
-            new_rule.record_creation(service=u'HTTP')
+            new_rule.record_creation(service='HTTP')
 
 
 @app.route('/systems/<fqdn>/access-policy', methods=['POST', 'PUT'])
@@ -804,7 +804,7 @@ def add_system_access_policy_rule(fqdn):
         raise BadRequest400
     new_rule = policy.add_rule(user=user, group=group,
                                everybody=rule['everybody'], permission=permission)
-    new_rule.record_creation(service=u'HTTP')
+    new_rule.record_creation(service='HTTP')
     return '', 204
 
 
@@ -873,7 +873,7 @@ def delete_system_access_policy_rules(fqdn):
     else:
         raise MethodNotAllowed405
     for rule in query:
-        rule.record_deletion(service=u'HTTP')
+        rule.record_deletion(service='HTTP')
         session.delete(rule)
     return '', 204
 
@@ -946,18 +946,18 @@ def provision_system(fqdn):
             else ImageType.kernel
         by_initrd = ImageType.uinitrd if system.kernel_type and system.kernel_type.uboot \
             else ImageType.initrd
-        kernel_type = system.kernel_type if system.kernel_type else KernelType.by_name(u'default')
+        kernel_type = system.kernel_type if system.kernel_type else KernelType.by_name('default')
         installation.kernel_path = distro_tree.image_by_type(by_kernel, kernel_type).path
         installation.initrd_path = distro_tree.image_by_type(by_initrd, kernel_type).path
         installation.kernel_options = install_options.kernel_options_str
         installation.rendered_kickstart = kickstart
-        system.configure_netboot(installation=installation, service=u'HTTP')
-        system.record_activity(user=identity.current.user, service=u'HTTP',
-                               action=u'Provision', field=u'Distro Tree',
+        system.configure_netboot(installation=installation, service='HTTP')
+        system.record_activity(user=identity.current.user, service='HTTP',
+                               action='Provision', field='Distro Tree',
                                new=str(distro_tree))
         if data.get('reboot'):
-            system.action_power(action=u'reboot', installation=installation,
-                                service=u'HTTP')
+            system.action_power(action='reboot', installation=installation,
+                                service='HTTP')
     session.flush()  # to get an id
     return jsonify(installation.__json__())
 
@@ -1064,9 +1064,9 @@ def system_command(fqdn):
     elif action in ['on', 'off', 'interrupt']:
         if not system.power:
             raise BadRequest400('System is not configured for power support')
-        command = system.action_power(service=u'HTTP', action=action)
+        command = system.action_power(service='HTTP', action=action)
     elif action == 'clear_netboot':
-        command = system.clear_netboot(service=u'HTTP')
+        command = system.clear_netboot(service='HTTP')
     else:
         raise BadRequest400('Unknown action %r' % action)
     session.flush()  # for created attribute
@@ -1094,7 +1094,7 @@ def add_system_note(fqdn):
         raise UnsupportedMediaType415
     with convert_internal_errors():
         note = system.add_note(text=request.json['text'], user=identity.current.user,
-                               service=u'HTTP')
+                               service='HTTP')
         session.flush()  # to populate note.id
         return jsonify(note.__json__())
 

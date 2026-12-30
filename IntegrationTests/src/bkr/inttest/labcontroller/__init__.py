@@ -90,7 +90,7 @@ class LabControllerTestCase(DatabaseTestCase):
 
     def cleanup_job(self, job):
         with session.begin():
-            job.cancel(msg=u'Cancelled by cleanup_job in tests')
+            job.cancel(msg='Cancelled by cleanup_job in tests')
             job.update_status()
             session.flush()
             for recipe in job.all_recipes:
@@ -106,7 +106,7 @@ def setup_package():
         # Need to start the lab controller daemons ourselves
         with session.begin():
             user = data_setup.create_user(user_name=ensure_text(conf.get('USERNAME')), password=conf.get('PASSWORD'))
-            lc = data_setup.create_labcontroller(fqdn=u'localhost', user=user)
+            lc = data_setup.create_labcontroller(fqdn='localhost', user=user)
         processes.extend([
             Process('beaker-proxy',
                     args=[sys.executable, '../LabController/src/bkr/labcontroller/main.py',
@@ -122,7 +122,7 @@ def setup_package():
                           '-c', config_file, '-f'],
                     stop_signal=signal.SIGTERM),
         ])
-        lc_fqdn = u'localhost'
+        lc_fqdn = 'localhost'
     else:
         _daemons_running_externally = True
         # We have been passed a space seperated list of LCs

@@ -16,7 +16,7 @@ class SystemAction(WebDriverTestCase):
     @classmethod
     def setUpClass(cls):
         with session.begin():
-            cls.owner_email_address = data_setup.unique_name(u'picard%s@starfleet.gov')
+            cls.owner_email_address = data_setup.unique_name('picard%s@starfleet.gov')
             cls.system_owner = data_setup.create_user(
                 email_address=cls.owner_email_address)
             cls.system_fqdn = data_setup.unique_name('ncc1701d%s')
@@ -24,14 +24,14 @@ class SystemAction(WebDriverTestCase):
                 owner=cls.system_owner)
             lc = data_setup.create_labcontroller()
             cls.system.lab_controller = lc
-            lender = u'amd'
-            location = u'bne'
-            vendor = u'intel'
+            lender = 'amd'
+            location = 'bne'
+            vendor = 'intel'
             cls.system.lender = lender
             cls.system.location = location
             cls.system.vendor = vendor
-            cls.reporter_email_address = data_setup.unique_name(u'crusher%s@starfleet.gov')
-            cls.problem_reporter = data_setup.create_user(password=u'password',
+            cls.reporter_email_address = data_setup.unique_name('crusher%s@starfleet.gov')
+            cls.problem_reporter = data_setup.create_user(password='password',
                 display_name=data_setup.unique_name('Crusher Lady%s'),
                 email_address=cls.reporter_email_address)
 

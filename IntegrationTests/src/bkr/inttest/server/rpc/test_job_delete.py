@@ -18,14 +18,14 @@ class TestJobDelete(XmlRpcTestCase):
         with session.begin():
             cls.product_one = data_setup.create_product()
             cls.product_two = data_setup.create_product()
-            cls.distro_tree = data_setup.create_distro_tree(osmajor=u'customosmajor')
-            cls.password = u'password'
+            cls.distro_tree = data_setup.create_distro_tree(osmajor='customosmajor')
+            cls.password = 'password'
             cls.user = data_setup.create_user(password=cls.password)
             cls.scratch_job = data_setup.create_completed_job(
-                    retention_tag=u'scratch', owner=cls.user,
+                    retention_tag='scratch', owner=cls.user,
                     product=cls.product_one, distro_tree=cls.distro_tree)
             cls.sixty_days_job = data_setup.create_completed_job(
-                    retention_tag=u'60Days', product=cls.product_two,
+                    retention_tag='60Days', product=cls.product_two,
                     owner=cls.user)
         cls.server = cls.get_server()
         cls.server.auth.login_password(cls.user.user_name, cls.password)
@@ -45,7 +45,7 @@ class TestJobDelete(XmlRpcTestCase):
             self.fail("Did not find %s when deleting by '%s'" % (self.scratch_job.t_id, self.product_one.name))
 
     def test_by_family(self):
-        output = self.server.jobs.delete_jobs([],None,None,u'customosmajor',True,None)
+        output = self.server.jobs.delete_jobs([],None,None,'customosmajor',True,None)
         if self.sixty_days_job.t_id in output:
             self.fail("Found %s when deleting by family" % self.sixty_days_job.t_id)
         if self.scratch_job.t_id not in output:

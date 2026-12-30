@@ -23,7 +23,7 @@ class Watchdogs(object):
         '''Allow admins to push watchdog times out after an outage'''
 
         watchdogs = []
-        for w in Watchdog.by_status(status=u'active'):
+        for w in Watchdog.by_status(status='active'):
             n_kill_time = w.kill_time + timedelta(seconds=time)
             watchdogs.append("R:%s watchdog moved from %s to %s" % (
                               w.recipe_id, w.kill_time, n_kill_time))
