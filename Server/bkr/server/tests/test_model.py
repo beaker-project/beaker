@@ -21,12 +21,12 @@ from sqlalchemy.schema import Column, MetaData, Table
 from sqlalchemy.types import Integer, Unicode
 
 from bkr.server.config import update
-from bkr.server.model.sql import ConditionalInsert
+from bkr.server.model.sql import conditional_insert
 from bkr.server.model.tasklibrary import Task, TaskLibrary
 
 
 class ConditionalInsertTest(unittest.TestCase):
-    # We want ConditionalInsert to work with both MySQL (for real code) and
+    # We want conditional_insert to work with both MySQL (for real code) and
     # SQLite (for unit tests) so each test case needs to check both versions of
     # the compiled statement.
 
@@ -38,7 +38,7 @@ class ConditionalInsertTest(unittest.TestCase):
             Column("id", Integer, primary_key=True),
             Column("name", Unicode(16), nullable=False, unique=True),
         )
-        clause = ConditionalInsert(table, {table.c.name: "asdf"})
+        clause = conditional_insert(table, {table.c.name: "asdf"})
 
         # there is a bug in upstream in pylint so we have to disable it for
         # SQLAlchemy 0.9.
@@ -47,28 +47,25 @@ class ConditionalInsertTest(unittest.TestCase):
         compiled = clause.compile(dialect=MySQLDialect())
         self.assertEqual(
             str(compiled),
-            "INSERT INTO `table` (name)\n"
-            "SELECT %s\n"
-            "FROM DUAL\n"
+            "INSERT INTO `table` (name) SELECT %s AS anon_1 FROM DUAL \n"
             "WHERE NOT (EXISTS (SELECT 1 \n"
             "FROM `table` \n"
             "WHERE `table`.name = %s FOR UPDATE))",
         )
-        self.assertEqual(compiled.positiontup, ["name", "name_1"])
-        self.assertEqual(compiled.params, {"name": "asdf", "name_1": "asdf"})
+        self.assertEqual(compiled.positiontup, ["param_1", "name_1"])
+        self.assertEqual(compiled.params, {"param_1": "asdf", "name_1": "asdf"})
 
         # pylint: disable=E1120
         compiled = clause.compile(dialect=SQLiteDialect())
         self.assertEqual(
             str(compiled),
-            'INSERT INTO "table" (name)\n'
-            "SELECT ?\n"
+            'INSERT INTO "table" (name) SELECT ? AS anon_1 \n'
             "WHERE NOT (EXISTS (SELECT 1 \n"
             'FROM "table" \n'
             'WHERE "table".name = ?))',
         )
-        self.assertEqual(compiled.positiontup, ["name", "name_1"])
-        self.assertEqual(compiled.params, {"name": "asdf", "name_1": "asdf"})
+        self.assertEqual(compiled.positiontup, ["param_1", "name_1"])
+        self.assertEqual(compiled.params, {"param_1": "asdf", "name_1": "asdf"})
 
     def test_with_extra_params(self):
         metadata = MetaData()
@@ -79,34 +76,35 @@ class ConditionalInsertTest(unittest.TestCase):
             Column("name", Unicode(16), nullable=False, unique=True),
             Column("extra", Unicode(16), nullable=False),
         )
-        clause = ConditionalInsert(table, {table.c.name: "asdf"}, {table.c.extra: "something"})
+        clause = conditional_insert(table, {table.c.name: "asdf"}, {table.c.extra: "something"})
 
         # pylint: disable=E1120
         compiled = clause.compile(dialect=MySQLDialect())
         self.assertEqual(
             str(compiled),
-            "INSERT INTO `table` (name, extra)\n"
-            "SELECT %s, %s\n"
-            "FROM DUAL\n"
+            "INSERT INTO `table` (name, extra) SELECT %s AS anon_1, %s AS anon_2 FROM DUAL \n"
             "WHERE NOT (EXISTS (SELECT 1 \n"
             "FROM `table` \n"
             "WHERE `table`.name = %s FOR UPDATE))",
         )
-        self.assertEqual(compiled.positiontup, ["name", "extra", "name_1"])
-        self.assertEqual(compiled.params, {"name": "asdf", "extra": "something", "name_1": "asdf"})
+        self.assertEqual(compiled.positiontup, ["param_1", "param_2", "name_1"])
+        self.assertEqual(
+            compiled.params, {"param_1": "asdf", "param_2": "something", "name_1": "asdf"}
+        )
 
         # pylint: disable=E1120
         compiled = clause.compile(dialect=SQLiteDialect())
         self.assertEqual(
             str(compiled),
-            'INSERT INTO "table" (name, extra)\n'
-            "SELECT ?, ?\n"
+            'INSERT INTO "table" (name, extra) SELECT ? AS anon_1, ? AS anon_2 \n'
             "WHERE NOT (EXISTS (SELECT 1 \n"
             'FROM "table" \n'
             'WHERE "table".name = ?))',
         )
-        self.assertEqual(compiled.positiontup, ["name", "extra", "name_1"])
-        self.assertEqual(compiled.params, {"name": "asdf", "extra": "something", "name_1": "asdf"})
+        self.assertEqual(compiled.positiontup, ["param_1", "param_2", "name_1"])
+        self.assertEqual(
+            compiled.params, {"param_1": "asdf", "param_2": "something", "name_1": "asdf"}
+        )
 
 
 class TaskLibraryTest(unittest.TestCase):

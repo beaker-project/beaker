@@ -36,7 +36,7 @@ from bkr.server.util import convert_db_lookup_error
 from .activity import Activity, ActivityMixin
 from .base import DeclarativeMappedObject
 from .lab import LabController
-from .sql import ConditionalInsert
+from .sql import conditional_insert
 from .types import ImageType
 
 
@@ -587,7 +587,7 @@ class OSVersion(DeclarativeMappedObject):
         Adds the given arch to this OSVersion if it's not already present.
         """
         session.connection().execute(
-            ConditionalInsert(
+            conditional_insert(
                 osversion_arch_map,
                 {osversion_arch_map.c.osversion_id: self.id, osversion_arch_map.c.arch_id: arch.id},
             )
@@ -681,7 +681,7 @@ class Distro(DeclarativeMappedObject, ActivityMixin):
         """
         tagobj = DistroTag.lazy_create(tag=tag)
         session.connection().execute(
-            ConditionalInsert(
+            conditional_insert(
                 distro_tag_map,
                 {distro_tag_map.c.distro_id: self.id, distro_tag_map.c.distro_tag_id: tagobj.id},
             )

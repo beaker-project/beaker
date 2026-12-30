@@ -15,7 +15,7 @@ from sqlalchemy.sql import and_
 
 from bkr.server.database import metadata, query_with_lockmode, session
 
-from .sql import ConditionalInsert
+from .sql import conditional_insert
 
 log = logging.getLogger(__name__)
 
@@ -65,7 +65,7 @@ class MappedObject:
                 log.debug("Backing off %0.3f seconds for insertion into table %s" % (delay, table))
                 time.sleep(delay)
             try:
-                session.connection().execute(ConditionalInsert(table, unique_params, extra_params))
+                session.connection().execute(conditional_insert(table, unique_params, extra_params))
                 succeeded = True
                 break
             except OperationalError as e:
