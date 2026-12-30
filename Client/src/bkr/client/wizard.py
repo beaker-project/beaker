@@ -3,17 +3,6 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-# FYI, many issues encounter using Python 2 version can be fixed by setting
-# several environmental variables:
-#
-# LANG='en_US.UTF-8'
-# LC_ALL='en_US.UTF-8'
-# PYTHONIOENCODING='UTF8'
-#
-# Most modern Linux systems do this by default though
-# but some users still can have different LANG
-
-
 import math
 
 DESCRIPTION = """Beaker Wizard is a tool which can transform that
@@ -1507,9 +1496,7 @@ class Inquisitor:
         # keep asking until we get sane answer
         while self.confirm or not self.valid():
             sys.stdout.write("[%s] " % self.suggestion())
-            # Python 3 had a complete IO overhaul and doesn't flush automatically
-            # like Python 2 did. So to not wait until readline() flushes, we flush before
-            # prompting user for data
+            # stdout is not flushed automatically, so flush before prompting user for data
             sys.stdout.flush()
             self.read()
             self.confirm = False
