@@ -53,7 +53,7 @@ from bkr.server.bexceptions import (
     StaleSystemUserException,
 )
 from bkr.server.config import get
-from bkr.server.database import query_with_lockmode, session, session_connection
+from bkr.server.database import query_with_lockmode, session
 from bkr.server.installopts import InstallOptions
 from bkr.server.util import convert_db_lookup_error, is_valid_fqdn, url
 
@@ -194,7 +194,7 @@ class Command(DeclarativeMappedObject):
     def change_status(self, new_status):
         current_status = self.status
         if (
-            session_connection(Command)
+            session.connection()
             .execute(
                 Command.__table__.update(
                     and_(Command.__table__.c.id == self.id, Command.status == current_status)
@@ -2064,7 +2064,7 @@ class System(DeclarativeMappedObject, ActivityMixin):
         # Atomic operation to reserve the system
         session.flush()
         if (
-            session_connection(System)
+            session.connection()
             .execute(
                 System.__table__.update(and_(System.id == self.id, System.user_id == None)),
                 user_id=user.user_id,
@@ -2104,7 +2104,7 @@ class System(DeclarativeMappedObject, ActivityMixin):
         session.flush()
         my_reservation_id = reservation.id
         if (
-            session_connection(System)
+            session.connection()
             .execute(
                 Reservation.__table__.update(
                     and_(Reservation.id == my_reservation_id, Reservation.finish_time == None)

@@ -29,7 +29,7 @@ from sqlalchemy.sql import exists, or_, select
 
 from bkr.common.helpers import ensure_str
 from bkr.server import identity
-from bkr.server.database import session_connection
+from bkr.server.database import session
 from bkr.server.installopts import InstallOptions, global_install_options
 from bkr.server.util import convert_db_lookup_error
 
@@ -586,7 +586,7 @@ class OSVersion(DeclarativeMappedObject):
         """
         Adds the given arch to this OSVersion if it's not already present.
         """
-        session_connection(self.__class__).execute(
+        session.connection().execute(
             ConditionalInsert(
                 osversion_arch_map,
                 {osversion_arch_map.c.osversion_id: self.id, osversion_arch_map.c.arch_id: arch.id},
@@ -680,7 +680,7 @@ class Distro(DeclarativeMappedObject, ActivityMixin):
         Adds the given tag to this distro if it's not already present.
         """
         tagobj = DistroTag.lazy_create(tag=tag)
-        session_connection(self.__class__).execute(
+        session.connection().execute(
             ConditionalInsert(
                 distro_tag_map,
                 {distro_tag_map.c.distro_id: self.id, distro_tag_map.c.distro_tag_id: tagobj.id},

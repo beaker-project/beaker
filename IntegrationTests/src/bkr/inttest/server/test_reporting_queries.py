@@ -11,12 +11,11 @@ from sqlalchemy.sql import text
 
 from bkr.common.helpers import ensure_str
 from bkr.inttest import DatabaseTestCase, data_setup
-from bkr.server.database import session, session_connection
+from bkr.server.database import session
 from bkr.server.model import (
     Cpu,
     GuestResource,
     RecipeSetActivity,
-    System,
     SystemActivity,
     SystemStatus,
     TaskPriority,
@@ -47,7 +46,7 @@ class ReportingQueryTest(DatabaseTestCase):
         sql = ensure_str(
             pkg_resources.resource_string("bkr.server", "reporting-queries/%s.sql" % name)
         )
-        return session_connection(System).execute(text(sql))
+        return session.connection().execute(text(sql))
 
     def test_wait_duration_by_resource(self):
         system_recipe = data_setup.create_recipe()

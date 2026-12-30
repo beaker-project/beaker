@@ -13,7 +13,7 @@ from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import ColumnProperty, class_mapper, object_mapper
 from sqlalchemy.sql import and_
 
-from bkr.server.database import metadata, query_with_lockmode, session, session_connection
+from bkr.server.database import metadata, query_with_lockmode, session
 
 from .sql import ConditionalInsert
 
@@ -65,9 +65,7 @@ class MappedObject:
                 log.debug("Backing off %0.3f seconds for insertion into table %s" % (delay, table))
                 time.sleep(delay)
             try:
-                session_connection(cls).execute(
-                    ConditionalInsert(table, unique_params, extra_params)
-                )
+                session.connection().execute(ConditionalInsert(table, unique_params, extra_params))
                 succeeded = True
                 break
             except OperationalError as e:
@@ -82,7 +80,7 @@ class MappedObject:
             raise error
 
         if extra_params:
-            session_connection(cls).execute(
+            session.connection().execute(
                 table.update()
                 .values(extra_params)
                 .where(and_(*[col == value for col, value in unique_params.items()]))

@@ -57,7 +57,7 @@ from bkr.common.helpers import ensure_str, makedirs_ignore
 from bkr.server import identity, mail, metrics
 from bkr.server.bexceptions import BX, BeakerException, StaleTaskStatusException
 from bkr.server.config import get
-from bkr.server.database import session, session_connection
+from bkr.server.database import session
 from bkr.server.installopts import InstallOptions
 from bkr.server.messaging import send_scheduler_update
 from bkr.server.util import absolute_url, url
@@ -1889,7 +1889,7 @@ class RecipeSet(TaskBase, ActivityMixin):
         )
         return [
             MachineRecipe.query.filter_by(id=row[0]).first()
-            for row in session_connection(RecipeSet).execute(query).fetchall()
+            for row in session.connection().execute(query).fetchall()
         ]
 
     def task_info(self):
@@ -2131,7 +2131,7 @@ class Recipe(TaskBase, ActivityMixin):
             query = delete(RecipeTaskResult.__table__).where(
                 RecipeTaskResult.recipe_task_id.in_(task_ids)
             )
-            session_connection(RecipeTaskResult).execute(query)
+            session.connection().execute(query)
 
     def task_repo(self):
         return (
@@ -2790,7 +2790,7 @@ class Recipe(TaskBase, ActivityMixin):
         # but that triggers a SELECT of all the rows
         # and then a DELETE of each one indvidually. This is faster.
         query = delete(system_recipe_map).where(system_recipe_map.c.recipe_id == self.id)
-        session_connection(self.__class__).execute(query)
+        session.connection().execute(query)
         session.expire(self, ["systems"])
 
     def task_info(self):
