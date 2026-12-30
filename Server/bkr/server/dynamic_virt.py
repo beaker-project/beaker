@@ -211,7 +211,7 @@ class VirtManager:
         except:
             try:
                 instance.delete()
-            except Exception:  # pylint: disable=broad-except
+            except Exception:
                 log.exception("Failed to clean up %r during create_vm, leaked!", instance)
             # suppress instance.delete exception so the original one is not masked
             raise
@@ -344,7 +344,7 @@ def create_keystone_trust(
         raise ValueError(exc.message)
 
 
-class FixedNetwork:  # pylint: disable=too-few-public-methods
+class FixedNetwork:
     """
     This is a class which defines a VM's network (neutron) when the
     VM uses a predefined OpenStack virtual network.

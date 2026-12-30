@@ -327,7 +327,7 @@ class TaskLibrary:
         )
         taskinfo["hdr"] = self.get_rpm_info(fd)
         taskinfo_file = None
-        for file in taskinfo["hdr"]["files"]:  # pylint: disable=invalid-sequence-index
+        for file in taskinfo["hdr"]["files"]:
             if file.endswith("testinfo.desc"):
                 taskinfo_file = file
         if taskinfo_file:
@@ -468,7 +468,7 @@ class Task(DeclarativeMappedObject):
             raise BX("Task name should be <= 255 characters")
         if tinfo.test_name.endswith("/"):
             raise BX("Task name must not end with slash")
-        if "//" in tinfo.test_name:  # pylint:disable=unsupported-membership-test
+        if "//" in tinfo.test_name:
             raise BX("Task name must not contain redundant slashes")
 
         existing_task = Task.query.filter(Task.name == tinfo.test_name).first()

@@ -40,10 +40,6 @@ class ConditionalInsertTest(unittest.TestCase):
         )
         clause = conditional_insert(table, {table.c.name: "asdf"})
 
-        # there is a bug in upstream in pylint so we have to disable it for
-        # SQLAlchemy 0.9.
-        # https://bitbucket.org/logilab/astroid/issue/39/support-for-sqlalchemy
-        # pylint: disable=E1120
         compiled = clause.compile(dialect=MySQLDialect())
         self.assertEqual(
             str(compiled),
@@ -55,7 +51,6 @@ class ConditionalInsertTest(unittest.TestCase):
         self.assertEqual(compiled.positiontup, ["param_1", "name_1"])
         self.assertEqual(compiled.params, {"param_1": "asdf", "name_1": "asdf"})
 
-        # pylint: disable=E1120
         compiled = clause.compile(dialect=SQLiteDialect())
         self.assertEqual(
             str(compiled),
@@ -78,7 +73,6 @@ class ConditionalInsertTest(unittest.TestCase):
         )
         clause = conditional_insert(table, {table.c.name: "asdf"}, {table.c.extra: "something"})
 
-        # pylint: disable=E1120
         compiled = clause.compile(dialect=MySQLDialect())
         self.assertEqual(
             str(compiled),
@@ -92,7 +86,6 @@ class ConditionalInsertTest(unittest.TestCase):
             compiled.params, {"param_1": "asdf", "param_2": "something", "name_1": "asdf"}
         )
 
-        # pylint: disable=E1120
         compiled = clause.compile(dialect=SQLiteDialect())
         self.assertEqual(
             str(compiled),

@@ -189,7 +189,7 @@ class Command(DeclarativeMappedObject):
         return self.status.finished
 
     @finished.expression
-    def finished(cls):  # pylint: disable=E0213
+    def finished(cls):
         return cls.status.in_([s for s in CommandStatus if s.finished])
 
     def change_status(self, new_status):
@@ -792,7 +792,7 @@ class System(DeclarativeMappedObject, ActivityMixin):
         )
 
     @visible_to_user.expression
-    def visible_to_user(cls, user):  # pylint: disable=E0213
+    def visible_to_user(cls, user):
         if user.is_admin() or user.has_permission("secret_visible"):
             return true()
         return or_(
@@ -807,7 +807,7 @@ class System(DeclarativeMappedObject, ActivityMixin):
         return sum(disk.size for disk in self.disks)
 
     @diskspace.expression
-    def diskspace(cls):  # pylint: disable=E0213
+    def diskspace(cls):
         return select(func.sum(Disk.size)).where(Disk.system_id == cls.id).label("diskspace")
 
     @hybrid_property
@@ -815,7 +815,7 @@ class System(DeclarativeMappedObject, ActivityMixin):
         return len(self.disks)
 
     @diskcount.expression
-    def diskcount(cls):  # pylint: disable=E0213
+    def diskcount(cls):
         return select(func.count(Disk.id)).where(Disk.system_id == cls.id).label("diskcount")
 
     @hybrid_property
@@ -825,7 +825,7 @@ class System(DeclarativeMappedObject, ActivityMixin):
         )
 
     @visible_to_anonymous.expression
-    def visible_to_anonymous(cls):  # pylint: disable=E0213
+    def visible_to_anonymous(cls):
         return SystemAccessPolicy.grants_everybody(SystemPermission.view)
 
     @hybrid_property
@@ -865,7 +865,7 @@ class System(DeclarativeMappedObject, ActivityMixin):
         return True
 
     @compatible_with_distro_tree.expression
-    def compatible_with_distro_tree(cls, arch, osmajor, osminor):  # pylint: disable=E0213
+    def compatible_with_distro_tree(cls, arch, osmajor, osminor):
         clauses = []
         clauses.append(cls.arch.contains(arch))
         clauses.append(
@@ -1054,7 +1054,7 @@ class System(DeclarativeMappedObject, ActivityMixin):
         )
 
     @is_free.expression
-    def is_free(cls, user):  # pylint: disable=E0213
+    def is_free(cls, user):
         cls._ensure_user_is_authenticated(user)
         return and_(
             cls.user == None,
@@ -1109,7 +1109,7 @@ class System(DeclarativeMappedObject, ActivityMixin):
         return False
 
     @can_edit.expression
-    def can_edit(cls, user):  # pylint: disable=E0213
+    def can_edit(cls, user):
         cls._ensure_user_is_authenticated(user)
         if user.is_admin():
             return true()
@@ -1134,7 +1134,7 @@ class System(DeclarativeMappedObject, ActivityMixin):
         return False
 
     @can_view_power.expression
-    def can_view_power(cls, user):  # pylint: disable=E0213
+    def can_view_power(cls, user):
         cls._ensure_user_is_authenticated(user)
         if user.is_admin():
             return true()
@@ -1218,7 +1218,7 @@ class System(DeclarativeMappedObject, ActivityMixin):
         return False
 
     @can_reserve.expression
-    def can_reserve(cls, user):  # pylint: disable=E0213
+    def can_reserve(cls, user):
         cls._ensure_user_is_authenticated(user)
         return or_(
             SystemAccessPolicy.grants(user, SystemPermission.reserve),
@@ -2571,7 +2571,7 @@ class SystemAccessPolicy(DeclarativeMappedObject):
         )
 
     @grants.expression
-    def grants(cls, user, permission):  # pylint: disable=E0213
+    def grants(cls, user, permission):
         # need to avoid passing an empty list to in_
         clauses = [SystemAccessPolicyRule.user == user, SystemAccessPolicyRule.everybody]
         if user.groups:
@@ -2586,7 +2586,7 @@ class SystemAccessPolicy(DeclarativeMappedObject):
         return any(rule.permission == permission and rule.everybody for rule in self.rules)
 
     @grants_everybody.expression
-    def grants_everybody(cls, permission):  # pylint: disable=E0213
+    def grants_everybody(cls, permission):
         return cls.rules.any(
             and_(SystemAccessPolicyRule.permission == permission, SystemAccessPolicyRule.everybody)
         )

@@ -566,7 +566,7 @@ class TaskBase(DeclarativeMappedObject):
         _change_status will update the status if needed
         Returns True when status is changed
         """
-        current_status = self.status  # pylint: disable=E0203
+        current_status = self.status
         if current_status != new_status:
             # Sanity check to make sure the status never goes backwards.
             if isinstance(self, (Recipe, RecipeTask)) and (
@@ -603,7 +603,7 @@ class TaskBase(DeclarativeMappedObject):
         return self.status.finished
 
     @is_finished.expression
-    def is_finished(cls):  # pylint: disable=E0213
+    def is_finished(cls):
         return cls.status.in_([status for status in TaskStatus if status.finished])
 
     def is_queued(self):
@@ -620,7 +620,7 @@ class TaskBase(DeclarativeMappedObject):
         return self.result in [TaskResult.warn, TaskResult.fail, TaskResult.panic]
 
     @is_failed.expression
-    def is_failed(cls):  # pylint: disable=E0213
+    def is_failed(cls):
         """
         Return SQL expression that is true if the task has failed
         """
@@ -633,7 +633,7 @@ class TaskBase(DeclarativeMappedObject):
         return all([task.status == TaskStatus.aborted for task in self.tasks])
 
     @is_suspiciously_aborted.expression
-    def is_suspiciously_aborted(cls):  # pylint: disable=E0213
+    def is_suspiciously_aborted(cls):
         """Returns an SQL expression evaluating to TRUE if the recipe abort was
         suspicious. Note: There is no 'ALL' operator in SQL to get rid of the
         double negation."""
@@ -792,7 +792,7 @@ class Job(TaskBase, ActivityMixin):
         return True
 
     @completed_n_days_ago.expression
-    def completed_n_days_ago(cls, n):  # pylint: disable=E0213
+    def completed_n_days_ago(cls, n):
         # We let cutoff be computed on the SQL side, in case n is also a SQL
         # expression and not a constant.
         cutoff = func.adddate(func.utc_timestamp(), -n)
@@ -823,7 +823,7 @@ class Job(TaskBase, ActivityMixin):
         return False
 
     @is_expired.expression
-    def is_expired(cls):  # pylint: disable=E0213
+    def is_expired(cls):
         # We *could* rely on the caller to join Job.retention_tag and then use
         # RetentionTag.expire_in_days directly here, instead of a having this
         # correlated subquery. We have used that approach elsewhere in other
@@ -1178,7 +1178,7 @@ class Job(TaskBase, ActivityMixin):
         return False
 
     @is_deleted.expression
-    def is_deleted(cls):  # pylint: disable=E0213
+    def is_deleted(cls):
         return cls.deleted != None
 
     def _create_job_elem(self, clone=False):
