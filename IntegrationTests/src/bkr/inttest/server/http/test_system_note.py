@@ -4,12 +4,15 @@
 # (at your option) any later version.
 
 import datetime
+
 import requests
-from bkr.inttest.server.requests_utils import login as requests_login, patch_json, post_json
+
+from bkr.inttest import DatabaseTestCase, data_setup, get_server_base
 from bkr.inttest.assertions import assert_datetime_within
-from bkr.inttest import data_setup, get_server_base, DatabaseTestCase
-from bkr.server.model import SystemPermission, Note
+from bkr.inttest.server.requests_utils import login as requests_login
+from bkr.inttest.server.requests_utils import patch_json, post_json
 from bkr.server.database import session
+from bkr.server.model import Note, SystemPermission
 
 
 class SystemNoteHTTPTest(DatabaseTestCase):

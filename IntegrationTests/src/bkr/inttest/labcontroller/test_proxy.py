@@ -3,42 +3,45 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-import os, os.path
-import re
-import posixpath
-import datetime
-import tempfile
 import copy
-from base64 import b64encode
-import lxml.etree, lxml.html
-import requests
+import datetime
+import os
+import os.path
+import posixpath
+import re
+import tempfile
 import time
+import xmlrpc.client
+from base64 import b64encode
+from functools import reduce
 from unittest import SkipTest
+from urllib.parse import urljoin
+
+import lxml.etree
+import lxml.html
+import requests
+
 from bkr.common.helpers import ensure_binary
+from bkr.inttest import data_setup
+from bkr.inttest.assertions import assert_datetime_within
+from bkr.inttest.labcontroller import (
+    LabControllerTestCase,
+    config_file,
+    daemons_running_externally,
+    processes,
+)
+from bkr.labcontroller.config import get_conf
+from bkr.labcontroller.proxy import ProxyHelper
 from bkr.server.model import (
-    session,
-    TaskResult,
-    TaskStatus,
     LogRecipe,
     LogRecipeTask,
     LogRecipeTaskResult,
     RecipeTask,
     RecipeTaskResult,
+    TaskResult,
+    TaskStatus,
+    session,
 )
-from bkr.labcontroller.proxy import ProxyHelper
-from bkr.labcontroller.config import get_conf
-from bkr.inttest import data_setup
-from bkr.inttest.assertions import assert_datetime_within
-from bkr.inttest.labcontroller import (
-    LabControllerTestCase,
-    processes,
-    config_file,
-    daemons_running_externally,
-)
-
-from functools import reduce
-import xmlrpc.client
-from urllib.parse import urljoin
 
 
 class GetRecipeGuestXML(LabControllerTestCase):

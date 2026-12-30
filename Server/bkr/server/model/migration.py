@@ -3,16 +3,19 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-import sys
-import os.path
 import datetime
 import logging
+import os.path
+import sys
+
 import pkg_resources
-from sqlalchemy import Column, Integer, Unicode, DateTime
-from sqlalchemy.orm.exc import NoResultFound
+from sqlalchemy import Column, DateTime, Integer, Unicode
 from sqlalchemy.inspection import inspect
+from sqlalchemy.orm.exc import NoResultFound
+
 from bkr.common.helpers import load_source
-from bkr.server.database import session, get_engine
+from bkr.server.database import get_engine, session
+
 from .base import DeclarativeMappedObject
 
 logger = logging.getLogger(__name__)

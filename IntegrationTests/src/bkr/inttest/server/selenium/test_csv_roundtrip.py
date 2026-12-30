@@ -3,16 +3,18 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-from bkr.inttest.server.selenium import WebDriverTestCase
-from bkr.inttest.server.webdriver_utils import login, is_text_present
-from bkr.inttest import data_setup, get_server_base, with_transaction
-from bkr.inttest.assertions import assert_has_key_with_value
-from bkr.server.model import Arch, System, OSMajor
-from bkr.server.database import session
-import pkg_resources
 import unittest
 from tempfile import NamedTemporaryFile
+
+import pkg_resources
 import requests
+
+from bkr.inttest import data_setup, get_server_base, with_transaction
+from bkr.inttest.assertions import assert_has_key_with_value
+from bkr.inttest.server.selenium import WebDriverTestCase
+from bkr.inttest.server.webdriver_utils import is_text_present, login
+from bkr.server.database import session
+from bkr.server.model import Arch, OSMajor, System
 
 
 class CSVRoundtripTest(WebDriverTestCase):

@@ -7,16 +7,18 @@ import crypt
 import datetime
 import re
 from unittest import SkipTest
+
 import requests
-from bkr.server.model import session, SystemPermission, TaskStatus, User, SSHPubKey, SystemStatus
-from bkr.inttest import data_setup, DatabaseTestCase, get_server_base
+
+from bkr.inttest import DatabaseTestCase, data_setup, get_server_base
+from bkr.inttest.server.requests_utils import login as requests_login
 from bkr.inttest.server.requests_utils import (
-    login as requests_login,
     patch_json,
     post_json,
     put_json,
 )
 from bkr.server import config
+from bkr.server.model import SSHPubKey, SystemPermission, SystemStatus, TaskStatus, User, session
 
 
 class UserHTTPTest(DatabaseTestCase):

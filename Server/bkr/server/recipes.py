@@ -4,38 +4,38 @@
 # (at your option) any later version.
 
 import lxml.etree
-
-from sqlalchemy.orm.exc import NoResultFound
+from flask import jsonify, make_response, render_template, request
+from flask import redirect as flask_redirect
 from formencode.variabledecode import variable_decode
-from bkr.server.api.recipes import list_possible_systems, list_recipes
-from bkr.server.database import session
+from sqlalchemy.orm.exc import NoResultFound
+
 from bkr.server import identity
-from bkr.server.api.reserve_workflow import MAX_SECONDS_PROVISION, MAX_HOURS_PROVISION
-from bkr.server.junitxml import recipe_to_junit_xml
-from bkr.server.model import (
-    Recipe,
-    TaskStatus,
-    RecipeResource,
-    TaskBase,
-    RecipeReservationRequest,
-    RecipeReservationCondition,
-)
+from bkr.server.api.recipes import list_possible_systems, list_recipes
+from bkr.server.api.reserve_workflow import MAX_HOURS_PROVISION, MAX_SECONDS_PROVISION
 from bkr.server.app import app
-from bkr.server.search_redirects import redirect_to_search, search_term
-from bkr.server.util import absolute_url, url
+from bkr.server.bexceptions import BeakerException
+from bkr.server.database import session
 from bkr.server.flask_util import (
     BadRequest400,
-    NotFound404,
     Forbidden403,
+    NotFound404,
     auth_required,
-    read_json_request,
     convert_internal_errors,
+    read_json_request,
     request_wants_json,
     stringbool,
 )
-from flask import request, jsonify, redirect as flask_redirect, make_response, render_template
-from bkr.server.bexceptions import BeakerException
-
+from bkr.server.junitxml import recipe_to_junit_xml
+from bkr.server.model import (
+    Recipe,
+    RecipeReservationCondition,
+    RecipeReservationRequest,
+    RecipeResource,
+    TaskBase,
+    TaskStatus,
+)
+from bkr.server.search_redirects import redirect_to_search, search_term
+from bkr.server.util import absolute_url, url
 
 _SEARCH_FORM_FIELDS = {
     "Arch": "arch",

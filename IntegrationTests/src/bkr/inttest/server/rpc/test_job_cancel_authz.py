@@ -10,9 +10,10 @@ endpoints.
 """
 
 import xmlrpc.client
-from bkr.server.database import session
-from bkr.inttest.server.rpc import XmlRpcTestCase
+
 from bkr.inttest import data_setup
+from bkr.inttest.server.rpc import XmlRpcTestCase
+from bkr.server.database import session
 from bkr.server.model import TaskStatus
 
 

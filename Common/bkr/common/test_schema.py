@@ -4,6 +4,7 @@
 # (at your option) any later version.
 
 import unittest
+
 import lxml.etree
 
 from bkr.common.resources import resource_stream

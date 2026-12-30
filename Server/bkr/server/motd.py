@@ -4,10 +4,12 @@
 # (at your option) any later version.
 
 import errno
+import logging
+
+from lxml import etree
+
 from bkr.common.helpers import ensure_str
 from bkr.server import config
-from lxml import etree
-import logging
 
 log = logging.getLogger(__name__)
 

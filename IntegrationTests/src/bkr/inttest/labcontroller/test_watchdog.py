@@ -3,27 +3,29 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-import os, os.path
+import os
+import os.path
 import time
 import unittest
 from unittest.mock import patch
+
 import pkg_resources
-from bkr.common.helpers import ensure_binary
-from bkr.server.database import session
-from bkr.common.helpers import makedirs_ignore
+
+from bkr.common.helpers import ensure_binary, makedirs_ignore
+from bkr.inttest import data_setup
+from bkr.inttest.assertions import wait_for_condition
+from bkr.inttest.labcontroller import LabControllerTestCase
 from bkr.labcontroller.config import get_conf
 from bkr.labcontroller.proxy import (
     ConsoleWatchFile,
     InstallFailureDetector,
+    Monitor,
     PanicDetector,
     ProxyHelper,
-    Monitor,
 )
 from bkr.labcontroller.watchdog import Watchdog
+from bkr.server.database import session
 from bkr.server.model import LogRecipe, TaskResult, TaskStatus
-from bkr.inttest import data_setup
-from bkr.inttest.assertions import wait_for_condition
-from bkr.inttest.labcontroller import LabControllerTestCase
 
 
 class TestHelper(LabControllerTestCase):

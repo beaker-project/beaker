@@ -4,11 +4,12 @@
 # (at your option) any later version.
 
 import requests
-from bkr.server.database import session
+
+from bkr.inttest import data_setup, get_server_base, with_transaction
 from bkr.inttest.server.selenium import WebDriverTestCase
 from bkr.inttest.server.webdriver_utils import login, search_systems_grid
+from bkr.server.database import session
 from bkr.server.model import Permission
-from bkr.inttest import data_setup, with_transaction, get_server_base
 
 
 def go_to_distro_view(browser, distro):

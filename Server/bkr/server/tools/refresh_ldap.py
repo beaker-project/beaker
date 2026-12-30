@@ -5,16 +5,17 @@
 
 __description__ = "Refreshes group membership from LDAP"
 
-import sys
-
 import logging
 import optparse
+import sys
+
 import ldap
-from bkr.server import config
+
 from bkr.common import __version__
 from bkr.log import log_to_stream
+from bkr.server import config
+from bkr.server.model import Group, GroupMembershipType, session
 from bkr.server.util import load_config_or_exit
-from bkr.server.model import session, Group, GroupMembershipType
 
 
 def refresh_ldap():

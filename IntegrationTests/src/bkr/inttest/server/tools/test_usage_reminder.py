@@ -4,12 +4,13 @@
 # (at your option) any later version.
 
 from datetime import datetime, timedelta
-from bkr.server.database import session
+
 from bkr.common import __version__
-from bkr.inttest import data_setup, DatabaseTestCase
+from bkr.inttest import DatabaseTestCase, data_setup
+from bkr.inttest.server.tools import run_command
+from bkr.server.database import session
 from bkr.server.tools.usage_reminder import BeakerUsage
 from bkr.server.util import absolute_url
-from bkr.inttest.server.tools import run_command
 
 
 class TestUsageReminder(DatabaseTestCase):

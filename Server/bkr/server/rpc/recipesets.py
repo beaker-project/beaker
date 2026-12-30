@@ -4,6 +4,7 @@
 # (at your option) any later version.
 
 from sqlalchemy.exc import InvalidRequestError
+
 from bkr.common.bexceptions import BX
 from bkr.server import identity
 from bkr.server.model import RecipeSet

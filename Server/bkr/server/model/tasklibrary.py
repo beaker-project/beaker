@@ -3,27 +3,30 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-import os.path
-from datetime import datetime
-import subprocess
-import shutil
 import logging
-import rpm
+import os.path
+import shutil
+import subprocess
+from datetime import datetime
+
 import lxml.etree
-from sqlalchemy import Table, Column, ForeignKey, Integer, Unicode, Boolean, DateTime
-from sqlalchemy.sql.expression import and_, or_, not_, true
-from sqlalchemy.orm.exc import NoResultFound
+import rpm
+from sqlalchemy import Boolean, Column, DateTime, ForeignKey, Integer, Table, Unicode
 from sqlalchemy.orm import relationship
-from bkr.server.config import get
-from bkr.server.database import session
+from sqlalchemy.orm.exc import NoResultFound
+from sqlalchemy.sql.expression import and_, not_, or_, true
+
 from bkr.common.helpers import AtomicFileReplacement, Flock, makedirs_ignore, unlink_ignore
 from bkr.server import identity, testinfo
 from bkr.server.bexceptions import BX
+from bkr.server.config import get
+from bkr.server.database import session
 from bkr.server.hybrid import hybrid_method
-from bkr.server.util import absolute_url, run_createrepo, convert_db_lookup_error, ensure_text
+from bkr.server.util import absolute_url, convert_db_lookup_error, ensure_text, run_createrepo
+
 from .base import DeclarativeMappedObject
-from .identity import User
 from .distrolibrary import Arch, OSMajor
+from .identity import User
 
 log = logging.getLogger(__name__)
 

@@ -3,18 +3,20 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-import os
-import sys
-import signal
 import logging
-import time
+import os
+import signal
 import socket
+import sys
+import time
+from optparse import OptionParser
+
 import daemon
 from daemon import pidfile
-from optparse import OptionParser
-from bkr.labcontroller.proxy import LogArchiver
+
 from bkr.labcontroller.config import get_conf, load_conf
 from bkr.labcontroller.exceptions import ShutdownException
+from bkr.labcontroller.proxy import LogArchiver
 from bkr.log import log_to_stream, log_to_syslog
 
 try:

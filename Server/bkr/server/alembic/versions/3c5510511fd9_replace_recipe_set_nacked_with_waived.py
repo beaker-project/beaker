@@ -16,7 +16,7 @@ revision = "3c5510511fd9"
 down_revision = "35118bee62f2"
 
 from alembic import op
-from sqlalchemy import Column, Boolean
+from sqlalchemy import Boolean, Column
 
 
 def upgrade():

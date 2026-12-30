@@ -5,17 +5,17 @@
 
 import os
 import os.path
-import tempfile
-
-import pkg_resources
 import shutil
 import sys
+import tempfile
 import time
+
+import pkg_resources
 
 from bkr.common import __version__
 from bkr.inttest import DatabaseTestCase, Process
 from bkr.inttest.server.tools import run_command
-from bkr.server.model import session, OSMajor
+from bkr.server.model import OSMajor, session
 from bkr.server.tests import data_setup
 from bkr.server.util import run_createrepo
 

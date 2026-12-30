@@ -8,8 +8,10 @@ Database type definitions.
 """
 
 import uuid
+
 import netaddr
-from sqlalchemy.types import TypeDecorator, BINARY, BigInteger
+from sqlalchemy.types import BINARY, BigInteger, TypeDecorator
+
 from bkr.server.enum import DeclEnum
 
 

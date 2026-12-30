@@ -16,8 +16,9 @@ have their own *different* XML formats.
 
 import lxml.etree
 from lxml.builder import E
+
+from bkr.server.model import TaskResult, TaskStatus
 from bkr.server.util import absolute_url
-from bkr.server.model import TaskStatus, TaskResult
 
 
 def _systemout_for_task(task):

@@ -3,9 +3,10 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-import unittest
 import re
-from bkr.client import BeakerWorkflow, BeakerRecipe
+import unittest
+
+from bkr.client import BeakerRecipe, BeakerWorkflow
 
 
 class WorkflowTest(unittest.TestCase):

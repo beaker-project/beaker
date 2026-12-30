@@ -15,8 +15,9 @@ Create Date: 2015-12-07 11:12:23.363705
 revision = "54395adc8646"
 down_revision = "362bb6508a2b"
 
-from alembic import op
 import sqlalchemy as sa
+from alembic import op
+
 from bkr.server.alembic.migration_utils import drop_fk
 
 

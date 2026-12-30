@@ -4,7 +4,7 @@
 # (at your option) any later version.
 
 from sqlalchemy import MetaData, create_engine
-from sqlalchemy.orm import scoped_session, create_session
+from sqlalchemy.orm import create_session, scoped_session
 
 metadata = MetaData()
 

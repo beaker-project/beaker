@@ -3,15 +3,17 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-import re
 import datetime
+import re
+
 import requests
 from sqlalchemy.orm.exc import NoResultFound
 
+from bkr.inttest import DatabaseTestCase, data_setup, get_server_base
+from bkr.inttest.server.requests_utils import login as web_login
+from bkr.inttest.server.requests_utils import patch_json, post_json
 from bkr.server.database import session
-from bkr.server.model import LabController, Group
-from bkr.inttest import data_setup, get_server_base, DatabaseTestCase
-from bkr.inttest.server.requests_utils import login as web_login, post_json, patch_json
+from bkr.server.model import Group, LabController
 
 
 class LabControllerHTTPTest(DatabaseTestCase):

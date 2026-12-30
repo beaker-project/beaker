@@ -15,8 +15,8 @@ Create Date: 2014-10-09 14:48:13.114158
 revision = "23c1263e8988"
 down_revision = "38c273108088"
 
-from alembic import op
 import sqlalchemy as sa
+from alembic import op
 
 
 def upgrade():

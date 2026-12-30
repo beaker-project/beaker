@@ -4,9 +4,10 @@
 # (at your option) any later version.
 
 import xmlrpc.client
-from bkr.server.database import session
-from bkr.inttest.server.rpc import XmlRpcTestCase
+
 from bkr.inttest import data_setup, with_transaction
+from bkr.inttest.server.rpc import XmlRpcTestCase
+from bkr.server.database import session
 from bkr.server.model import Permission
 
 

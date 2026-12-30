@@ -4,12 +4,14 @@
 # (at your option) any later version.
 
 import unittest
+
 from selenium.webdriver.support.ui import WebDriverWait
-from bkr.server.model import SystemActivity, System, SystemPermission
+
+from bkr.inttest import data_setup, get_server_base, with_transaction
 from bkr.inttest.server.selenium import WebDriverTestCase
 from bkr.inttest.server.webdriver_utils import login, logout
-from bkr.inttest import data_setup, with_transaction, get_server_base
 from bkr.server.database import session
+from bkr.server.model import System, SystemActivity, SystemPermission
 
 
 class SystemLoanTest(WebDriverTestCase):

@@ -5,10 +5,11 @@
 
 import datetime
 import json
+
+from bkr.inttest import DatabaseTestCase, data_setup, with_transaction
+from bkr.inttest.client import ClientError, run_client
 from bkr.server.database import session
-from bkr.inttest import data_setup, with_transaction, DatabaseTestCase
-from bkr.inttest.client import run_client, ClientError
-from bkr.server.model import LabControllerDistroTree, DistroTree
+from bkr.server.model import DistroTree, LabControllerDistroTree
 
 
 class DistroTreesListTest(DatabaseTestCase):

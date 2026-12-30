@@ -3,19 +3,19 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-import sys
-
 import cgi
+import json
+import sys
+from optparse import OptionParser
+
+import lxml.etree
+import requests
+
 from bkr.common import __version__
 from bkr.log import log_to_stream
-from bkr.server.model import Product
-from bkr.server.util import load_config_or_exit, ensure_text
-import lxml.etree
-import json
-import requests
-from optparse import OptionParser
 from bkr.server.database import session
-
+from bkr.server.model import Product
+from bkr.server.util import ensure_text, load_config_or_exit
 
 __description__ = "Update CPE identifiers for products in Beaker"
 

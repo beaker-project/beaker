@@ -3,25 +3,26 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-from sqlalchemy.sql import func
+import urllib.parse
+
 from sqlalchemy.exc import InvalidRequestError
 from sqlalchemy.orm.exc import NoResultFound
+from sqlalchemy.sql import func
+
 from bkr.common.bexceptions import BX
 from bkr.server import config, identity
 from bkr.server.model import (
-    session,
-    RecipeTask,
-    RecipeTaskResult,
+    LabController,
     LogRecipeTask,
     LogRecipeTaskResult,
-    LabController,
-    Watchdog,
-    ResourceType,
     Recipe,
+    RecipeTask,
+    RecipeTaskResult,
+    ResourceType,
+    Watchdog,
+    session,
 )
 from bkr.server.rpc import expose, register
-
-import urllib.parse
 
 
 @register("recipes.tasks")

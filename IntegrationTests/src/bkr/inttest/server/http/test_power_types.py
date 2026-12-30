@@ -6,10 +6,10 @@
 import requests
 from sqlalchemy.orm.exc import NoResultFound
 
-from bkr.server.model import session, PowerType, Activity
-from bkr.server.tests.data_setup import unique_name
-from bkr.inttest import data_setup, get_server_base, DatabaseTestCase
+from bkr.inttest import DatabaseTestCase, data_setup, get_server_base
 from bkr.inttest.server.requests_utils import login, post_json
+from bkr.server.model import Activity, PowerType, session
+from bkr.server.tests.data_setup import unique_name
 
 
 class PowerTypeEditHTTPTest(DatabaseTestCase):

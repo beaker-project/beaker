@@ -4,17 +4,18 @@
 # (at your option) any later version.
 
 import logging
-from sqlalchemy import Column, ForeignKey, Integer, Unicode, Boolean, DateTime, event
-from sqlalchemy.orm import relationship, synonym, validates
-from sqlalchemy.orm.exc import NoResultFound
-from bkr.server.util import is_valid_fqdn
-from .base import DeclarativeMappedObject
-from .types import SystemSchedulerStatus
-from .activity import Activity, ActivityMixin
-from .identity import User
-
 import urllib.parse
 
+from sqlalchemy import Boolean, Column, DateTime, ForeignKey, Integer, Unicode, event
+from sqlalchemy.orm import relationship, synonym, validates
+from sqlalchemy.orm.exc import NoResultFound
+
+from bkr.server.util import is_valid_fqdn
+
+from .activity import Activity, ActivityMixin
+from .base import DeclarativeMappedObject
+from .identity import User
+from .types import SystemSchedulerStatus
 
 log = logging.getLogger(__name__)
 

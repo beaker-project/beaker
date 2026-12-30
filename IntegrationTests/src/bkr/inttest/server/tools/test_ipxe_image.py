@@ -3,10 +3,11 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
+import os
+
 from bkr.common import __version__
 from bkr.inttest import DatabaseTestCase
 from bkr.inttest.server.tools import run_command
-import os
 
 
 class IpxeImageTest(DatabaseTestCase):

@@ -4,10 +4,11 @@
 # (at your option) any later version.
 
 from selenium.webdriver.support.ui import Select
-from bkr.server.model import session, System, SystemPermission
+
+from bkr.inttest import data_setup, get_server_base
 from bkr.inttest.server.selenium import WebDriverTestCase
 from bkr.inttest.server.webdriver_utils import login
-from bkr.inttest import data_setup, get_server_base
+from bkr.server.model import System, SystemPermission, session
 
 
 class AddSystem(WebDriverTestCase):

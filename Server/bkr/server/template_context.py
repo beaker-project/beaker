@@ -3,8 +3,9 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-from flask import after_this_request, request
 import urllib.parse
+
+from flask import after_this_request, request
 
 import bkr.common
 from bkr.common.helpers import ensure_str, ensure_text

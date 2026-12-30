@@ -11,8 +11,8 @@ import tempfile
 import textwrap
 import unittest
 
-from bkr.server.util import ensure_str, ensure_text
 from bkr.inttest.client import run_wizard
+from bkr.server.util import ensure_str, ensure_text
 
 
 class BaseWizardTestCase(unittest.TestCase):

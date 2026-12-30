@@ -6,7 +6,7 @@
 import unittest
 
 from bkr.labcontroller.config import _conf
-from bkr.labcontroller.proxy import PanicDetector, ConsoleLogHelper, InstallFailureDetector
+from bkr.labcontroller.proxy import ConsoleLogHelper, InstallFailureDetector, PanicDetector
 
 
 class TestPanicDetector(unittest.TestCase):

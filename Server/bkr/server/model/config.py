@@ -4,12 +4,15 @@
 # (at your option) any later version.
 
 from datetime import datetime
-from sqlalchemy import Column, ForeignKey, Integer, Unicode, Boolean, DateTime, TEXT
-from sqlalchemy.sql import and_
+
+from sqlalchemy import TEXT, Boolean, Column, DateTime, ForeignKey, Integer, Unicode
 from sqlalchemy.orm import relationship
-from bkr.server.database import session
+from sqlalchemy.sql import and_
+
 from bkr.server import identity
 from bkr.server.bexceptions import BX
+from bkr.server.database import session
+
 from .base import DeclarativeMappedObject
 
 

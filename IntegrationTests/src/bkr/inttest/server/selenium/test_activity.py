@@ -3,11 +3,11 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-from bkr.server.database import session
-from bkr.inttest.server.selenium import WebDriverTestCase
-from bkr.inttest.server.webdriver_utils import login, check_activity_search_results
 from bkr.inttest import data_setup, get_server_base, with_transaction
-from bkr.server.model import User, DistroActivity, SystemActivity, GroupActivity, DistroTreeActivity
+from bkr.inttest.server.selenium import WebDriverTestCase
+from bkr.inttest.server.webdriver_utils import check_activity_search_results, login
+from bkr.server.database import session
+from bkr.server.model import DistroActivity, DistroTreeActivity, GroupActivity, SystemActivity, User
 
 
 class ActivityTestWD(WebDriverTestCase):

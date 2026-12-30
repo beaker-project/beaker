@@ -4,9 +4,9 @@
 # (at your option) any later version.
 
 import json
+import xmlrpc.client
 
 import requests
-import xmlrpc.client
 
 from bkr.inttest import data_setup, get_server_base
 

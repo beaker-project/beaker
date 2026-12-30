@@ -3,24 +3,26 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-import pkg_resources
 import datetime
 from decimal import Decimal
-from bkr.server.database import session, session_connection
+
+import pkg_resources
 from sqlalchemy.sql import text
-from bkr.server.model import (
-    System,
-    RecipeTask,
-    Cpu,
-    SystemStatus,
-    SystemActivity,
-    TaskPriority,
-    RecipeSetActivity,
-    VirtResource,
-    GuestResource,
-)
+
 from bkr.common.helpers import ensure_str
-from bkr.inttest import data_setup, DatabaseTestCase
+from bkr.inttest import DatabaseTestCase, data_setup
+from bkr.server.database import session, session_connection
+from bkr.server.model import (
+    Cpu,
+    GuestResource,
+    RecipeSetActivity,
+    RecipeTask,
+    System,
+    SystemActivity,
+    SystemStatus,
+    TaskPriority,
+    VirtResource,
+)
 
 
 class ReportingQueryTest(DatabaseTestCase):

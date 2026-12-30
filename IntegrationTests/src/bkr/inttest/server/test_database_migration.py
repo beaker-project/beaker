@@ -6,41 +6,43 @@
 import collections
 import datetime
 import unittest
+
 import pkg_resources
 import sqlalchemy
-from bkr.server import config
-from bkr.server.database import metadata
-from bkr.common import __version__
-from bkr.common.helpers import ensure_str
-from bkr.server.tools.init import upgrade_db, downgrade_db, check_db, doit, init_db
 from sqlalchemy import UnicodeText
 from sqlalchemy.orm import create_session
 from sqlalchemy.sql import func
+
+from bkr.common import __version__
+from bkr.common.helpers import ensure_str
+from bkr.server import config
+from bkr.server.database import metadata
 from bkr.server.model import (
-    SystemPool,
-    System,
-    SystemAccessPolicy,
-    Group,
-    User,
-    OSMajor,
-    OSMajorInstallOptions,
-    GroupMembershipType,
-    SystemActivity,
     Activity,
-    RecipeSetComment,
-    Recipe,
-    RecipeSet,
-    RecipeTaskResult,
+    Arch,
     Command,
     CommandStatus,
-    LogRecipeTaskResult,
     DataMigration,
-    Job,
-    SystemSchedulerStatus,
-    Permission,
+    Group,
+    GroupMembershipType,
     Installation,
-    Arch,
+    Job,
+    LogRecipeTaskResult,
+    OSMajor,
+    OSMajorInstallOptions,
+    Permission,
+    Recipe,
+    RecipeSet,
+    RecipeSetComment,
+    RecipeTaskResult,
+    System,
+    SystemAccessPolicy,
+    SystemActivity,
+    SystemPool,
+    SystemSchedulerStatus,
+    User,
 )
+from bkr.server.tools.init import check_db, doit, downgrade_db, init_db, upgrade_db
 
 
 def has_initial_sublist(larger, prefix):

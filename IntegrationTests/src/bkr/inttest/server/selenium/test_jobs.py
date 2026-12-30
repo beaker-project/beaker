@@ -3,29 +3,31 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-import time
 import tempfile
+import time
+
 import pkg_resources
-from bkr.server.database import session
 from selenium.webdriver.common.keys import Keys
+
+from bkr.inttest import data_setup, get_server_base, with_transaction
 from bkr.inttest.assertions import wait_for_condition
 from bkr.inttest.server.selenium import WebDriverTestCase
 from bkr.inttest.server.webdriver_utils import (
-    login,
-    is_text_present,
-    logout,
-    click_menu_item,
     BootstrapSelect,
+    click_menu_item,
+    is_text_present,
+    login,
+    logout,
 )
-from bkr.inttest import data_setup, with_transaction, get_server_base
+from bkr.server.database import session
 from bkr.server.model import (
-    RetentionTag,
-    Product,
-    Job,
     GuestRecipe,
-    TaskStatus,
-    TaskPriority,
+    Job,
+    Product,
     RecipeSetComment,
+    RetentionTag,
+    TaskPriority,
+    TaskStatus,
 )
 
 

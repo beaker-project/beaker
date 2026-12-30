@@ -4,6 +4,7 @@
 # (at your option) any later version.
 
 from sqlalchemy.exc import InvalidRequestError
+
 from bkr.common.helpers import ensure_text
 from bkr.server.bexceptions import BX
 from bkr.server.model import LabController, System

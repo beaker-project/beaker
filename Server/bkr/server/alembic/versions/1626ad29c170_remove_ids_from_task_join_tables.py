@@ -16,6 +16,7 @@ revision = "1626ad29c170"
 down_revision = "4e8b85360255"
 
 from alembic import op
+
 from bkr.server.alembic import migration_utils
 
 

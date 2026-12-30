@@ -4,6 +4,7 @@
 # (at your option) any later version.
 
 import unittest
+
 from bkr.server.app import app
 from bkr.server.util import url
 

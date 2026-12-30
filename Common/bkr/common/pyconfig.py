@@ -25,10 +25,10 @@ PyConfigParser accepts following python-like syntax:
    - from <file_without_suffix> import var1, var2
 """
 
-import os
 import fnmatch
 import itertools
 import keyword
+import os
 import token
 import tokenize
 from io import StringIO

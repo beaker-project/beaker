@@ -3,14 +3,16 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-import os
 import errno
 import logging
-from decorator import decorator
-import itsdangerous
+import os
+
 import flask
-from bkr.server import config
+import itsdangerous
+from decorator import decorator
+
 from bkr.common.helpers import AtomicFileReplacement
+from bkr.server import config
 from bkr.server.util import ensure_text
 
 log = logging.getLogger(__name__)
@@ -62,7 +64,7 @@ def _try_autocreate(user_name):
     creates a new Beaker user account based on their values and returns it.
     Otherwise returns None.
     """
-    from bkr.server.model import session, User
+    from bkr.server.model import User, session
 
     if not flask.request.environ.get("REMOTE_USER_FULLNAME"):
         log.debug(

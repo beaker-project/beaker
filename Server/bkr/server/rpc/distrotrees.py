@@ -3,23 +3,23 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-from sqlalchemy.sql import exists
-from sqlalchemy.orm import contains_eager
-
 import urllib.parse
 
+from sqlalchemy.orm import contains_eager
+from sqlalchemy.sql import exists
+
+from bkr.server import identity, needpropertyxml
 from bkr.server.model import (
-    DistroTree,
+    Arch,
     Distro,
-    OSVersion,
-    OSMajor,
+    DistroTag,
+    DistroTree,
+    DistroTreeActivity,
     LabController,
     LabControllerDistroTree,
-    DistroTreeActivity,
-    Arch,
-    DistroTag,
+    OSMajor,
+    OSVersion,
 )
-from bkr.server import needpropertyxml, identity
 from bkr.server.rpc import expose, register
 
 

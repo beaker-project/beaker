@@ -4,5 +4,8 @@ line-length = 100
 extend-exclude = ["Server/assets"]
 
 [tool.ruff.lint]
-select = ["E9", "F", "UP", "W605"]
+select = ["E9", "F", "I", "UP", "W605"]
 ignore = ["F401", "F403", "F405", "F841", "UP028", "UP030", "UP031", "UP032"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["bkr"]

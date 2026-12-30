@@ -8,12 +8,12 @@ import os
 import shutil
 import signal
 import sys
-from bkr.server.util import ensure_text
-from bkr.labcontroller.config import load_conf, get_conf
-from bkr.server.database import session
-from bkr.server.model import LabController, Watchdog, Recipe, RecipeSet, System, SystemStatus
-from bkr.inttest import data_setup, Process, DatabaseTestCase
 
+from bkr.inttest import DatabaseTestCase, Process, data_setup
+from bkr.labcontroller.config import get_conf, load_conf
+from bkr.server.database import session
+from bkr.server.model import LabController, Recipe, RecipeSet, System, SystemStatus, Watchdog
+from bkr.server.util import ensure_text
 
 log = logging.getLogger(__name__)
 

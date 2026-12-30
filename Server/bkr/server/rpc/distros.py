@@ -4,11 +4,11 @@
 # (at your option) any later version.
 
 
-from bkr.server.database import session
-from bkr.server.model import OSMajor, OSVersion, Distro, DistroTree, DistroTag, DistroActivity
 from bkr.common.bexceptions import BX
-from bkr.server.bexceptions import DatabaseLookupError
 from bkr.server import identity
+from bkr.server.bexceptions import DatabaseLookupError
+from bkr.server.database import session
+from bkr.server.model import Distro, DistroActivity, DistroTag, DistroTree, OSMajor, OSVersion
 from bkr.server.rpc import expose, register
 
 

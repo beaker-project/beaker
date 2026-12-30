@@ -4,36 +4,39 @@
 # (at your option) any later version.
 
 import re
-from datetime import datetime
+import urllib.parse
 import xml.dom.minidom
+from datetime import datetime
+
 import lxml.etree
 from sqlalchemy import (
-    Table,
+    Boolean,
     Column,
+    DateTime,
     ForeignKey,
-    UniqueConstraint,
     Integer,
     String,
+    Table,
     Unicode,
-    DateTime,
     UnicodeText,
-    Boolean,
+    UniqueConstraint,
 )
-import urllib.parse
-from sqlalchemy.sql import select, exists, or_
-from sqlalchemy.orm import relationship, backref, dynamic_loader, synonym, validates
+from sqlalchemy.ext.associationproxy import association_proxy
+from sqlalchemy.orm import backref, dynamic_loader, relationship, synonym, validates
 from sqlalchemy.orm.collections import attribute_mapped_collection
 from sqlalchemy.orm.exc import NoResultFound
-from sqlalchemy.ext.associationproxy import association_proxy
-from bkr.server.database import session, session_connection
+from sqlalchemy.sql import exists, or_, select
+
 from bkr.server import identity
-from bkr.server.util import convert_db_lookup_error, ensure_str
+from bkr.server.database import session, session_connection
 from bkr.server.installopts import InstallOptions, global_install_options
-from .sql import ConditionalInsert
-from .base import DeclarativeMappedObject
-from .types import ImageType, SystemStatus
+from bkr.server.util import convert_db_lookup_error, ensure_str
+
 from .activity import Activity, ActivityMixin
+from .base import DeclarativeMappedObject
 from .lab import LabController
+from .sql import ConditionalInsert
+from .types import ImageType, SystemStatus
 
 
 def split_osmajor_name_version(osmajor):

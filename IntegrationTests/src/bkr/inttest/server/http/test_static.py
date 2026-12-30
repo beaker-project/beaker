@@ -4,9 +4,9 @@
 # (at your option) any later version.
 
 import os
+from urllib.parse import urljoin
 
 import requests
-from urllib.parse import urljoin
 
 from bkr.inttest import DatabaseTestCase, get_server_base
 from bkr.server import config

@@ -3,27 +3,32 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
+import os
+import re
+import time
+import unittest
+
 import lxml.etree
+from selenium.webdriver.support.ui import Select
+
+from bkr.inttest import data_setup, get_server_base, with_transaction
 from bkr.inttest.server.selenium import WebDriverTestCase
 from bkr.inttest.server.webdriver_utils import (
+    check_systems_grid,
     login,
     logout,
     search_systems_grid,
-    check_systems_grid,
 )
-from bkr.inttest import data_setup, get_server_base, with_transaction
+from bkr.server.database import session
 from bkr.server.model import (
     Arch,
     ExcludeOSMajor,
-    SystemType,
     LabControllerDistroTree,
     SystemPermission,
-    TaskBase,
     SystemStatus,
+    SystemType,
+    TaskBase,
 )
-from selenium.webdriver.support.ui import Select
-import unittest, time, re, os
-from bkr.server.database import session
 
 WORKFLOW_DESCR = "Reserve Workflow provision of distro %s on %s for %s seconds"
 

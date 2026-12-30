@@ -3,14 +3,14 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
+import urllib.parse
 from decimal import Decimal
 from itertools import chain
-from rdflib.namespace import Namespace, RDF, RDFS
-from rdflib.term import URIRef, Literal, BNode
+
+from rdflib.namespace import RDF, RDFS, Namespace
+from rdflib.term import BNode, Literal, URIRef
+
 from bkr.server.util import absolute_url
-
-import urllib.parse
-
 
 DC = Namespace("http://purl.org/dc/terms/")
 FOAF = Namespace("http://xmlns.com/foaf/0.1/")

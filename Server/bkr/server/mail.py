@@ -7,15 +7,16 @@
 mail methods for Beaker
 """
 
-from bkr.server import config
 import logging
 import smtplib
+from datetime import datetime
 from email.mime.text import MIMEText
 from email.utils import formataddr, formatdate, make_msgid
-from bkr.server.util import absolute_url
-from datetime import datetime
+
 from jinja2 import Environment, PackageLoader
 
+from bkr.server import config
+from bkr.server.util import absolute_url
 
 # configure Jinja2 to load email templates
 template_env = Environment(loader=PackageLoader("bkr.server", "mail-templates"), trim_blocks=True)

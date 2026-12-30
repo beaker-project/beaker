@@ -3,18 +3,18 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-import os
 import logging
+import os
 
 from sqlalchemy import or_
 from sqlalchemy.exc import InvalidRequestError
-from bkr.server.database import session
-from bkr.server import identity
-from bkr.common.bexceptions import BX
-from bkr.server.model import Distro, Task, OSMajor, TaskPackage, TaskType, Arch
-from bkr.server.util import ensure_str
-from bkr.server.rpc import expose, register
 
+from bkr.common.bexceptions import BX
+from bkr.server import identity
+from bkr.server.database import session
+from bkr.server.model import Arch, Distro, OSMajor, Task, TaskPackage, TaskType
+from bkr.server.rpc import expose, register
+from bkr.server.util import ensure_str
 
 log = logging.getLogger(__name__)
 

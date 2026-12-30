@@ -3,9 +3,9 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-from bkr.server.model import session, System, SystemPermission, User, Arch, PowerType, ReleaseAction
 from bkr.inttest import data_setup
-from bkr.inttest.client import run_client, ClientError, ClientTestCase
+from bkr.inttest.client import ClientError, ClientTestCase, run_client
+from bkr.server.model import Arch, PowerType, ReleaseAction, System, SystemPermission, User, session
 
 
 class CreateSystem(ClientTestCase):

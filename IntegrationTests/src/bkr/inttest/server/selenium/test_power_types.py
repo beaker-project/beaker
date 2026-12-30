@@ -3,11 +3,11 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-from bkr.server.model import session, PowerType, Activity
-from bkr.server.tests.data_setup import unique_name
 from bkr.inttest import data_setup, get_server_base
 from bkr.inttest.server.selenium import WebDriverTestCase
 from bkr.inttest.server.webdriver_utils import login as browser_login
+from bkr.server.model import Activity, PowerType, session
+from bkr.server.tests.data_setup import unique_name
 
 
 class TestPowerTypeEdit(WebDriverTestCase):

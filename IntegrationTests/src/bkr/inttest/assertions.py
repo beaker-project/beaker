@@ -3,9 +3,9 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
+import datetime
 import difflib
 import time
-import datetime
 
 
 def assert_sorted(things, key=None):

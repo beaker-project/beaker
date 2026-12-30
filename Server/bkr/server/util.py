@@ -15,17 +15,17 @@ import socket
 import subprocess
 import sys
 from collections import namedtuple
+from urllib.parse import urlencode
 
 import lxml.etree
-from urllib.parse import urlencode
 from sqlalchemy import create_engine
 from sqlalchemy.orm.exc import NoResultFound
-from bkr.common.helpers import ensure_str, ensure_text, ensure_binary
-from bkr.server import config
-from bkr.server.database import get_engine
 
+from bkr.common.helpers import ensure_binary, ensure_str, ensure_text
+from bkr.server import config
 from bkr.server.app import app
 from bkr.server.bexceptions import DatabaseLookupError
+from bkr.server.database import get_engine
 
 log = logging.getLogger(__name__)
 

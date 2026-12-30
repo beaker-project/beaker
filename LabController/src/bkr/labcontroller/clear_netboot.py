@@ -19,6 +19,7 @@
 
 import sys
 from optparse import OptionParser
+
 from bkr.labcontroller import netboot
 
 

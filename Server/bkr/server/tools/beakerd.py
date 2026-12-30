@@ -3,53 +3,52 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-import sys
-
-import random
-from bkr.common import __version__
-from bkr.log import log_to_stream, log_to_syslog
-from bkr.server import utilisation, metrics, dynamic_virt
-from bkr.server.model import (
-    Job,
-    RecipeSet,
-    Recipe,
-    MachineRecipe,
-    RecipeVirtStatus,
-    TaskStatus,
-    TaskPriority,
-    LabController,
-    Watchdog,
-    System,
-    DistroTree,
-    SystemStatus,
-    SystemResource,
-    GuestResource,
-    Arch,
-    SystemAccessPolicy,
-    SystemPermission,
-    ConfigItem,
-    Command,
-    Power,
-    PowerType,
-    DataMigration,
-    SystemSchedulerStatus,
-)
-from bkr.server.needpropertyxml import XmlHost
-from bkr.server.util import load_config_or_exit, log_traceback, get_reports_engine
-from bkr.server.database import session, get_engine, query_with_lockmode
-from bkr.server import config
-from sqlalchemy.sql.expression import and_, or_, not_
-from sqlalchemy.orm import create_session
-
-from datetime import datetime
-import time
-import daemon
-import signal
-from lockfile import pidlockfile
-from daemon import pidfile
-import threading
 import concurrent.futures
 import logging
+import random
+import signal
+import sys
+import threading
+import time
+from datetime import datetime
+
+import daemon
+from daemon import pidfile
+from lockfile import pidlockfile
+from sqlalchemy.orm import create_session
+from sqlalchemy.sql.expression import and_, not_, or_
+
+from bkr.common import __version__
+from bkr.log import log_to_stream, log_to_syslog
+from bkr.server import config, dynamic_virt, metrics, utilisation
+from bkr.server.database import get_engine, query_with_lockmode, session
+from bkr.server.model import (
+    Arch,
+    Command,
+    ConfigItem,
+    DataMigration,
+    DistroTree,
+    GuestResource,
+    Job,
+    LabController,
+    MachineRecipe,
+    Power,
+    PowerType,
+    Recipe,
+    RecipeSet,
+    RecipeVirtStatus,
+    System,
+    SystemAccessPolicy,
+    SystemPermission,
+    SystemResource,
+    SystemSchedulerStatus,
+    SystemStatus,
+    TaskPriority,
+    TaskStatus,
+    Watchdog,
+)
+from bkr.server.needpropertyxml import XmlHost
+from bkr.server.util import get_reports_engine, load_config_or_exit, log_traceback
 
 log = logging.getLogger(__name__)
 running = True
@@ -57,7 +56,6 @@ event = threading.Event()
 _threadpool_executor = None
 
 from optparse import OptionParser
-
 
 __description__ = "Beaker Scheduler"
 

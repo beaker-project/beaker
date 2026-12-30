@@ -3,12 +3,14 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-from bkr.server.database import session
-from bkr.server import config
-from bkr.inttest.client import run_client, ClientError, ClientTestCase
-import pkg_resources
 from os import path
-from bkr.server.model import Task, OSMajor
+
+import pkg_resources
+
+from bkr.inttest.client import ClientError, ClientTestCase, run_client
+from bkr.server import config
+from bkr.server.database import session
+from bkr.server.model import OSMajor, Task
 
 
 class TaskAddTest(ClientTestCase):

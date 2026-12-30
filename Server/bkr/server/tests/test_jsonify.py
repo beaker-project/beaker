@@ -4,7 +4,9 @@
 # (at your option) any later version.
 
 import unittest
+
 import simplejson
+
 from bkr.server.jsonify import GenericJSON, encode
 
 

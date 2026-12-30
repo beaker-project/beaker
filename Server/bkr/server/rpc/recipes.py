@@ -3,36 +3,36 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-import os
 import logging
+import os
+import urllib.parse
 from datetime import datetime, timedelta
 
 from lxml import etree
 from sqlalchemy import not_
 from sqlalchemy.exc import InvalidRequestError
 from sqlalchemy.orm.exc import NoResultFound
-from bkr.server.database import session
+
 from bkr.common.bexceptions import BX
-from bkr.server import identity, dynamic_virt
-from bkr.server.rpc import expose, register
-from bkr.server.rpc.recipetasks import RecipeTasks
-from bkr.server.util import ensure_str
+from bkr.server import dynamic_virt, identity
+from bkr.server.database import session
 from bkr.server.model import (
-    Recipe,
-    RecipeSet,
-    TaskStatus,
     Job,
-    System,
-    SystemResource,
-    VirtResource,
     LogRecipe,
     LogRecipeTask,
     LogRecipeTaskResult,
-    RecipeReservationRequest,
+    Recipe,
     RecipeReservationCondition,
+    RecipeReservationRequest,
+    RecipeSet,
+    System,
+    SystemResource,
+    TaskStatus,
+    VirtResource,
 )
-import urllib.parse
-
+from bkr.server.rpc import expose, register
+from bkr.server.rpc.recipetasks import RecipeTasks
+from bkr.server.util import ensure_str
 
 logger = logging.getLogger(__name__)
 

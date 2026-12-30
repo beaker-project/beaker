@@ -6,16 +6,13 @@
 import logging
 
 import requests
-from flask import request
-from flask import jsonify
+from flask import jsonify, request
 
 from bkr.server import identity
 from bkr.server.app import app
-from bkr.server.flask_util import auth_required, read_json_request
-from bkr.server.flask_util import Unauthorised401
+from bkr.server.flask_util import Unauthorised401, auth_required, read_json_request
 from bkr.server.kerberos_auth import KerberosLoginError, get_kerberos_user_name
 from bkr.server.model import User
-
 
 log = logging.getLogger(__name__)
 

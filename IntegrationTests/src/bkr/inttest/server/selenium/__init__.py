@@ -3,14 +3,14 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-import os
 import logging
+import os
 
-from selenium import webdriver
-from bkr.inttest import Process
-from bkr.inttest import DatabaseTestCase
-from bkr.inttest.server.webdriver_utils import IMPLICIT_WAIT
 import pkg_resources
+from selenium import webdriver
+
+from bkr.inttest import DatabaseTestCase, Process
+from bkr.inttest.server.webdriver_utils import IMPLICIT_WAIT
 
 pkg_resources.require("selenium >= 2.0b2")
 

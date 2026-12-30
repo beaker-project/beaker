@@ -4,11 +4,12 @@
 # (at your option) any later version.
 
 from sqlalchemy.exc import InvalidRequestError
+
 from bkr.common.bexceptions import BX
 from bkr.server import identity
 from bkr.server.model import User
-from bkr.server.user import _remove
 from bkr.server.rpc import expose, register
+from bkr.server.user import _remove
 
 
 @register("users")

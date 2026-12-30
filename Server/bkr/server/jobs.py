@@ -7,31 +7,31 @@ import datetime
 import logging
 
 import lxml.etree
+from flask import jsonify, make_response, redirect, render_template, request
+from formencode import validators
 from formencode.api import Invalid
 from formencode.variabledecode import variable_decode
-from formencode import validators
 from sqlalchemy.orm.exc import NoResultFound
-from bkr.server.junitxml import job_to_junit_xml
+
 from bkr.server import identity
 from bkr.server.api.jobs import list_jobs
 from bkr.server.app import app
-from bkr.server.model import Job, RetentionTag, Product, System, TaskStatus
+from bkr.server.bexceptions import DatabaseLookupError
 from bkr.server.flask_util import (
+    BadRequest400,
+    Conflict409,
+    Forbidden403,
+    NotFound404,
     auth_required,
     convert_internal_errors,
-    BadRequest400,
-    NotFound404,
-    Forbidden403,
-    Conflict409,
-    request_wants_json,
     read_json_request,
+    request_wants_json,
     stringbool,
 )
-from flask import redirect, request, jsonify, make_response, render_template
-from bkr.server.bexceptions import DatabaseLookupError
+from bkr.server.junitxml import job_to_junit_xml
+from bkr.server.model import Job, Product, RetentionTag, System, TaskStatus
 from bkr.server.search_redirects import redirect_to_search, search_term
 from bkr.server.util import absolute_url
-
 
 log = logging.getLogger(__name__)
 

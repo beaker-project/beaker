@@ -5,11 +5,13 @@
 
 import logging
 from datetime import datetime
-from sqlalchemy import Column, ForeignKey, Integer, Unicode, DateTime, Boolean
+
+from sqlalchemy import Boolean, Column, DateTime, ForeignKey, Integer, Unicode
 from sqlalchemy.orm import relationship, validates
+
 from .base import DeclarativeMappedObject
 from .identity import User
-from .scheduler import RecipeSet, Recipe, RecipeTask, RecipeTaskResult
+from .scheduler import Recipe, RecipeSet, RecipeTask, RecipeTaskResult
 
 log = logging.getLogger(__name__)
 

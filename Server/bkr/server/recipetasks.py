@@ -3,25 +3,26 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
+from flask import jsonify, redirect, request
 from sqlalchemy.orm.exc import NoResultFound
+
 from bkr.server import identity
 from bkr.server.api.executed_tasks import serialize_task_results
-from bkr.server.model import (
-    session,
-    RecipeTask,
-    RecipeTaskResult,
-    RecipeTaskComment,
-    RecipeTaskResultComment,
-)
-from flask import redirect, request, jsonify
 from bkr.server.app import app
 from bkr.server.flask_util import (
+    BadRequest400,
+    Forbidden403,
+    NotFound404,
     auth_required,
     convert_internal_errors,
-    BadRequest400,
-    NotFound404,
-    Forbidden403,
     read_json_request,
+)
+from bkr.server.model import (
+    RecipeTask,
+    RecipeTaskComment,
+    RecipeTaskResult,
+    RecipeTaskResultComment,
+    session,
 )
 
 

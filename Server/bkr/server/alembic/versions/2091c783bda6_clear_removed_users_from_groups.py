@@ -15,6 +15,7 @@ revision = "2091c783bda6"
 down_revision = "b830bfac525"
 
 import logging
+
 from alembic import op
 from sqlalchemy.sql import text
 

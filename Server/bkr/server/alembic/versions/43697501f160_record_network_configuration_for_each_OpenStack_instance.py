@@ -15,9 +15,10 @@ Create Date: 2016-08-24 11:40:08.375121
 revision = "43697501f160"
 down_revision = "3028e6a6e3d7"
 
-from bkr.server.model import UUID
 from alembic import op
 from sqlalchemy import Column, String
+
+from bkr.server.model import UUID
 
 
 def upgrade():

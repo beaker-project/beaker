@@ -1,7 +1,8 @@
 import pkg_resources
-from bkr.server.database import session
+
 from bkr.inttest import data_setup
-from bkr.inttest.client import start_client, ClientTestCase
+from bkr.inttest.client import ClientTestCase, start_client
+from bkr.server.database import session
 
 
 class WorkflowInstallerTest(ClientTestCase):

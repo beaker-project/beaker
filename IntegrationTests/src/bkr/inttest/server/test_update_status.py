@@ -4,24 +4,26 @@
 # (at your option) any later version.
 
 import datetime
-from threading import Thread, Event
-import pkg_resources
+from threading import Event, Thread
+
 import lxml.etree
-from bkr.server.database import session
+import pkg_resources
+
+from bkr.inttest import DatabaseTestCase, data_setup, fix_beakerd_repodata_perms
 from bkr.server.bexceptions import StaleTaskStatusException
-from bkr.inttest import data_setup, fix_beakerd_repodata_perms, DatabaseTestCase
+from bkr.server.database import session
 from bkr.server.model import (
-    TaskStatus,
-    TaskResult,
-    Watchdog,
-    RecipeSet,
     Job,
     Recipe,
+    RecipeReservationCondition,
+    RecipeSet,
     System,
     SystemResource,
-    Task,
-    RecipeReservationCondition,
     SystemSchedulerStatus,
+    Task,
+    TaskResult,
+    TaskStatus,
+    Watchdog,
 )
 from bkr.server.tools import beakerd
 

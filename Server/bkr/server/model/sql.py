@@ -3,10 +3,10 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-from sqlalchemy.sql import Insert, crud, select, and_, not_, exists
-from sqlalchemy.sql import text as sqltext
-from sqlalchemy.ext import compiler
 from sqlalchemy.dialects.mysql.base import MySQLDialect
+from sqlalchemy.ext import compiler
+from sqlalchemy.sql import Insert, and_, crud, exists, not_, select
+from sqlalchemy.sql import text as sqltext
 
 
 class ConditionalInsert(Insert):

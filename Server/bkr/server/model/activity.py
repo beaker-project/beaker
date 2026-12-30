@@ -5,12 +5,14 @@
 
 import logging
 from datetime import datetime
-from sqlalchemy import Column, Integer, ForeignKey, DateTime, Unicode
-from sqlalchemy.orm import object_mapper, relationship
-from bkr.server.database import session
-from bkr.server import identity
-from .base import DeclarativeMappedObject
 
+from sqlalchemy import Column, DateTime, ForeignKey, Integer, Unicode
+from sqlalchemy.orm import object_mapper, relationship
+
+from bkr.server import identity
+from bkr.server.database import session
+
+from .base import DeclarativeMappedObject
 
 log = logging.getLogger(__name__)
 

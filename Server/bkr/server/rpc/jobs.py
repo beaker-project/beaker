@@ -5,48 +5,48 @@
 
 import datetime
 import logging
+
 import lxml.etree
 import pkg_resources
-
-from formencode.api import Invalid
 from formencode import validators
+from formencode.api import Invalid
 from sqlalchemy import and_, not_
 from sqlalchemy.exc import InvalidRequestError
 from sqlalchemy.orm.exc import NoResultFound
-from bkr.server.database import session
+
+from bkr.common.bexceptions import BX, BeakerException
 from bkr.server import identity, metrics
-from bkr.server.needpropertyxml import XmlHost
+from bkr.server.database import session
 from bkr.server.installopts import InstallOptions
-from bkr.common.bexceptions import BeakerException, BX
-from bkr.server.util import parse_untrusted_xml
 from bkr.server.job_utilities import Utility
-from bkr.server.rpc import expose, register
 from bkr.server.model import (
-    Job,
-    RecipeSet,
-    RetentionTag,
-    TaskBase,
-    TaskPriority,
-    User,
-    Group,
-    MachineRecipe,
+    Arch,
     DistroTree,
-    TaskPackage,
-    RecipeRepo,
-    RecipeKSAppend,
-    Task,
-    Product,
+    Group,
     GuestRecipe,
+    Installation,
+    Job,
+    MachineRecipe,
+    Product,
+    RecipeKSAppend,
+    RecipeRepo,
+    RecipeReservationCondition,
+    RecipeReservationRequest,
+    RecipeSet,
     RecipeTask,
     RecipeTaskParam,
-    Arch,
-    RecipeReservationRequest,
+    RetentionTag,
     System,
+    Task,
+    TaskBase,
+    TaskPackage,
+    TaskPriority,
     TaskStatus,
-    RecipeReservationCondition,
-    Installation,
+    User,
 )
-
+from bkr.server.needpropertyxml import XmlHost
+from bkr.server.rpc import expose, register
+from bkr.server.util import parse_untrusted_xml
 
 log = logging.getLogger(__name__)
 

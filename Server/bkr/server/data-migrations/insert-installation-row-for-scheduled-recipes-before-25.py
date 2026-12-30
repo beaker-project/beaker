@@ -14,7 +14,6 @@ upgraded using the buggy version of the Alembic migration.
 
 import logging
 
-
 logger = logging.getLogger(__name__)
 
 

@@ -4,10 +4,12 @@
 # (at your option) any later version.
 
 import re
+
 import lxml.etree
-from bkr.server.database import session
+
 from bkr.inttest import data_setup
-from bkr.inttest.client import run_client, ClientError, ClientTestCase
+from bkr.inttest.client import ClientError, ClientTestCase, run_client
+from bkr.server.database import session
 
 
 class TaskDetailsTest(ClientTestCase):

@@ -3,25 +3,24 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-import shlex
 import logging
 import re
+import shlex
 import string
+import urllib.parse as urlparse
 
 import jinja2.ext
 import jinja2.nodes
 import jinja2.sandbox
 import netaddr
-from flask import redirect, abort, Response
+from flask import Response, abort, redirect
 from sqlalchemy.exc import DataError
 from sqlalchemy.orm.exc import NoResultFound
 
 from bkr.server.app import app
-from bkr.server.model import session, RenderedKickstart
+from bkr.server.model import RenderedKickstart, session
 from bkr.server.model.distrolibrary import split_osmajor_name_version
 from bkr.server.util import absolute_url
-
-import urllib.parse as urlparse
 
 log = logging.getLogger(__name__)
 

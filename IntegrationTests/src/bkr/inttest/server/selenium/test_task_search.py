@@ -6,9 +6,9 @@
 import datetime
 import urllib.parse
 
+from bkr.inttest import data_setup, get_server_base
 from bkr.inttest.server.selenium import WebDriverTestCase
 from bkr.inttest.server.webdriver_utils import check_task_search_results, search_systems_grid
-from bkr.inttest import data_setup, get_server_base
 from bkr.server.database import session
 from bkr.server.model import RecipeTaskResult, TaskResult
 

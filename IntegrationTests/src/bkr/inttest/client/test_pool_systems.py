@@ -1,6 +1,6 @@
-from bkr.server.model import session
 from bkr.inttest import data_setup
-from bkr.inttest.client import run_client, ClientTestCase, ClientError
+from bkr.inttest.client import ClientError, ClientTestCase, run_client
+from bkr.server.model import session
 
 
 class PoolSystems(ClientTestCase):

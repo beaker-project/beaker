@@ -3,30 +3,30 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-import sys
-
-import os, os.path
-import errno
 import datetime
+import errno
+import logging
+import os
+import os.path
 import shutil
+import sys
+import urllib.parse
 import warnings
+from optparse import OptionParser
+
 import requests
-from bkr.server import config
 from sqlalchemy.sql import and_
+
 from bkr.common import __version__
 from bkr.log import log_to_stream
-from optparse import OptionParser
+from bkr.server import config
+from bkr.server.database import session
 from bkr.server.model import Job
 from bkr.server.util import load_config_or_exit
-from bkr.server.database import session
-import logging
-
-import urllib.parse
-
 
 try:
-    import requests_kerberos
     import kerberos
+    import requests_kerberos
 
     _kerberos_available = True
 except ImportError:

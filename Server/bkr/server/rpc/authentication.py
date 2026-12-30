@@ -7,11 +7,11 @@ import requests
 
 from bkr.common.bexceptions import BX
 from bkr.server import identity
+from bkr.server.authentication import OAUTH2_CLIENT_ID, OAUTH2_CLIENT_SECRET, OAUTH2_TOKEN_INFO_URL
 from bkr.server.config import get
+from bkr.server.kerberos_auth import KerberosLoginError, get_kerberos_user_name
 from bkr.server.model import User
 from bkr.server.rpc import expose, register
-from bkr.server.authentication import OAUTH2_TOKEN_INFO_URL, OAUTH2_CLIENT_ID, OAUTH2_CLIENT_SECRET
-from bkr.server.kerberos_auth import KerberosLoginError, get_kerberos_user_name
 
 
 class LoginException(BX):

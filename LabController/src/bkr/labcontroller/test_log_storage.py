@@ -4,6 +4,7 @@
 # (at your option) any later version.
 
 import unittest
+
 from bkr.labcontroller.log_storage import LogStorage
 
 

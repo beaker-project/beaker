@@ -3,32 +3,31 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
+import logging
 import sys
-
 from datetime import datetime, timedelta
-from sqlalchemy.sql import and_, or_, func
+from optparse import OptionParser
+
+from sqlalchemy.orm import joinedload
+from sqlalchemy.sql import and_, func, or_
+
 from bkr.common import __version__
 from bkr.log import log_to_stream
+from bkr.server import config, mail
 from bkr.server.model import (
-    User,
-    System,
-    Reservation,
-    Recipe,
-    RecipeSet,
     Job,
-    Watchdog,
+    Recipe,
+    RecipeResource,
+    RecipeSet,
     RecipeTask,
+    Reservation,
+    System,
     Task,
     TaskStatus,
-    RecipeResource,
+    User,
+    Watchdog,
 )
-from bkr.server.util import load_config_or_exit
-from bkr.server import config
-from bkr.server import mail
-from sqlalchemy.orm import joinedload
-from optparse import OptionParser
-from bkr.server.util import absolute_url
-import logging
+from bkr.server.util import absolute_url, load_config_or_exit
 
 log = logging.getLogger(__name__)
 

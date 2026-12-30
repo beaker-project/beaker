@@ -3,11 +3,12 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-from bkr.inttest.client import run_client, ClientError, ClientTestCase
-from bkr.server.model import session
+import datetime
+
 from bkr.inttest import data_setup
 from bkr.inttest.assertions import assert_datetime_within
-import datetime
+from bkr.inttest.client import ClientError, ClientTestCase, run_client
+from bkr.server.model import session
 
 
 class WatchdogExtend(ClientTestCase):

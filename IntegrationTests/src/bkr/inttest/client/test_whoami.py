@@ -6,9 +6,10 @@
 import os
 import tempfile
 from unittest import SkipTest, skipUnless
-from bkr.server.model import session, Permission
+
 from bkr.inttest import data_setup, get_server_base, kdc
-from bkr.inttest.client import run_client, create_client_config, ClientError, ClientTestCase
+from bkr.inttest.client import ClientError, ClientTestCase, create_client_config, run_client
+from bkr.server.model import Permission, session
 
 
 class WhoAmITest(ClientTestCase):

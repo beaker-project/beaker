@@ -18,11 +18,13 @@ revision = "3028e6a6e3d7"
 down_revision = "38cfd9b8ce52"
 
 import logging
+
 from alembic import op
-from sqlalchemy import select, insert, update, Column, Integer, ForeignKey, String, DateTime, Enum
+from sqlalchemy import Column, DateTime, Enum, ForeignKey, Integer, String, insert, select, update
 
 # These are the "lightweight" SQL expression versions (not using metadata):
-from sqlalchemy.sql.expression import table, column
+from sqlalchemy.sql.expression import column, table
+
 from bkr.server.alembic.migration_utils import find_fk
 
 log = logging.getLogger(__name__)

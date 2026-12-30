@@ -3,14 +3,14 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
+import datetime
 import unittest
 from decimal import Decimal
 
-import datetime
 from sqlalchemy.sql import and_, not_, or_
-from sqlalchemy.sql.expression import true, false
+from sqlalchemy.sql.expression import false, true
 
-from bkr.server.model import User, System, LabInfo, Device
+from bkr.server.model import Device, LabInfo, System, User
 from bkr.server.search_utility import lucene_to_sqlalchemy
 
 

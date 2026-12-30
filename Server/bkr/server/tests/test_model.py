@@ -10,17 +10,17 @@ import errno
 import gzip
 import os
 import unittest
+from shutil import copy, rmtree
 from tempfile import mkdtemp
 
 import pkg_resources
 from lxml import etree
-from shutil import copy, rmtree
 from sqlalchemy.dialects.mysql.base import MySQLDialect
 from sqlalchemy.dialects.sqlite.base import SQLiteDialect
-from sqlalchemy.schema import MetaData, Table, Column
+from sqlalchemy.schema import Column, MetaData, Table
 from sqlalchemy.types import Integer, Unicode
-from bkr.server.config import update
 
+from bkr.server.config import update
 from bkr.server.model.sql import ConditionalInsert
 from bkr.server.model.tasklibrary import Task, TaskLibrary
 

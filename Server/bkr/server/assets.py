@@ -13,7 +13,6 @@ import subprocess
 import tempfile
 import threading
 
-
 from bkr.common import __version__
 from bkr.server import config
 

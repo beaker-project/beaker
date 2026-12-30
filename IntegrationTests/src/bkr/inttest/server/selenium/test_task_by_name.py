@@ -3,10 +3,11 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-from bkr.inttest.server.selenium import WebDriverTestCase
-from bkr.inttest import data_setup, get_server_base
-from bkr.inttest.server.webdriver_utils import is_text_present
 import unittest
+
+from bkr.inttest import data_setup, get_server_base
+from bkr.inttest.server.selenium import WebDriverTestCase
+from bkr.inttest.server.webdriver_utils import is_text_present
 from bkr.server.database import session
 
 

@@ -4,17 +4,17 @@
 # (at your option) any later version.
 
 import base64
+import http.client as httplib
+import http.cookiejar as cookielib
+import logging
 import os
 import socket
 import ssl
 import threading
-import logging
 import time
-import http.client as httplib
-import http.cookiejar as cookielib
 import xmlrpc.client as xmlrpclib
-from urllib.parse import urlparse
 from urllib import request
+from urllib.parse import urlparse
 
 try:
     import kerberos

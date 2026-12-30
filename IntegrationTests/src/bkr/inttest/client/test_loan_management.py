@@ -4,10 +4,11 @@
 # (at your option) any later version.
 
 import contextlib
+
+from bkr.inttest import data_setup, with_transaction
+from bkr.inttest.client import ClientError, ClientTestCase, create_client_config, run_client
 from bkr.server.database import session
 from bkr.server.model import SystemPermission
-from bkr.inttest import data_setup, with_transaction
-from bkr.inttest.client import run_client, create_client_config, ClientError, ClientTestCase
 
 
 class SystemLoanTest(ClientTestCase):

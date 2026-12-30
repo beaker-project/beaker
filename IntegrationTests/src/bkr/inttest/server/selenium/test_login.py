@@ -3,14 +3,14 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-from bkr.server.database import session
 import urllib.parse
 
 import requests
 
-from bkr.inttest import data_setup, with_transaction, get_server_base
+from bkr.inttest import data_setup, get_server_base, with_transaction
 from bkr.inttest.server.selenium import WebDriverTestCase
 from bkr.inttest.server.webdriver_utils import login
+from bkr.server.database import session
 
 
 class LoginTest(WebDriverTestCase):

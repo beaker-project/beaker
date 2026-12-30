@@ -12,11 +12,11 @@ So here in this module, we are just testing extra niceties on top of those two
 core functions.
 """
 
-from bkr.server.database import session, metadata
 from bkr.common import __version__
-from bkr.server.model import User, Group
-from bkr.inttest import data_setup, DatabaseTestCase
+from bkr.inttest import DatabaseTestCase, data_setup
 from bkr.inttest.server.tools import run_command
+from bkr.server.database import metadata, session
+from bkr.server.model import Group, User
 
 
 class BeakerInitTest(DatabaseTestCase):

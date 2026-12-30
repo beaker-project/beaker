@@ -15,9 +15,10 @@ Create Date: 2014-10-10 11:17:01.604853
 revision = "3fc28d7eb6d3"
 down_revision = "2d4258bf3f16"
 
-from alembic import op
 import sqlalchemy as sa
-from bkr.server.alembic.migration_utils import find_fk, create_fk_if_absent, drop_fk
+from alembic import op
+
+from bkr.server.alembic.migration_utils import create_fk_if_absent, drop_fk, find_fk
 
 
 def upgrade():

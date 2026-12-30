@@ -15,6 +15,7 @@ revision = "38cfd9b8ce52"
 down_revision = "2e171e6198e6"
 
 from alembic import op
+
 from bkr.server.alembic.migration_utils import add_enum_value, drop_enum_value
 
 

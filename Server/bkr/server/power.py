@@ -6,19 +6,19 @@
 from flask import jsonify, render_template, request
 from sqlalchemy.orm.exc import NoResultFound
 
-from bkr.server.model import session, PowerType, System, Power, Activity
 from bkr.server import identity
 from bkr.server.app import app
-from bkr.server.util import url
 from bkr.server.flask_util import (
-    admin_auth_required,
-    read_json_request,
-    convert_internal_errors,
     BadRequest400,
-    NotFound404,
     Conflict409,
+    NotFound404,
+    admin_auth_required,
+    convert_internal_errors,
+    read_json_request,
     request_wants_json,
 )
+from bkr.server.model import Activity, Power, PowerType, System, session
+from bkr.server.util import url
 
 
 @app.route("/powertypes/", methods=["GET"])

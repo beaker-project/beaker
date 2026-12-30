@@ -15,8 +15,9 @@ Create Date: 2014-10-10 13:22:26.918643
 revision = "41763e5d07cb"
 down_revision = "2c03c52950bf"
 
-from alembic import op
 import sqlalchemy as sa
+from alembic import op
+
 from bkr.server.alembic.migration_utils import find_column_type
 
 

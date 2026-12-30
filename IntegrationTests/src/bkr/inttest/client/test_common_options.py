@@ -3,12 +3,14 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-import sys
-import pkg_resources
 import re
+import sys
+
+import pkg_resources
+
 from bkr.common import __version__
-from bkr.inttest import get_server_base, Process
-from bkr.inttest.client import run_client, create_client_config, ClientTestCase, ClientError
+from bkr.inttest import Process, get_server_base
+from bkr.inttest.client import ClientError, ClientTestCase, create_client_config, run_client
 
 
 class CommonOptionsTest(ClientTestCase):

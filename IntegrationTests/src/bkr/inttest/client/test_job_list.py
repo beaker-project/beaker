@@ -3,10 +3,11 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-from bkr.server.database import session
-from bkr.inttest import data_setup, with_transaction
-from bkr.inttest.client import run_client, create_client_config, ClientError, ClientTestCase
 import json
+
+from bkr.inttest import data_setup, with_transaction
+from bkr.inttest.client import ClientError, ClientTestCase, create_client_config, run_client
+from bkr.server.database import session
 from bkr.server.model import TaskStatus
 
 

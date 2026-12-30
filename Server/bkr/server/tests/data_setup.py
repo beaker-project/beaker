@@ -3,82 +3,81 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
+import datetime
 import inspect
 import itertools
 import logging
 import os
 import unittest
-
-import datetime
-import lxml.etree
-from unittest import mock
-import netaddr
-from bkr.server import config
 import uuid
-from sqlalchemy.orm.exc import NoResultFound
-from bkr.server.database import session, metadata, get_engine
+from unittest import mock
 
-from bkr.server import dynamic_virt
+import lxml.etree
+import netaddr
+from sqlalchemy.orm.exc import NoResultFound
+
+from bkr.server import config, dynamic_virt
+from bkr.server.database import get_engine, metadata, session
 from bkr.server.model import (
-    LabController,
-    User,
-    Group,
-    Distro,
-    DistroTree,
     Arch,
-    OSMajor,
-    OSVersion,
-    SystemActivity,
-    Task,
-    MachineRecipe,
-    System,
-    SystemType,
-    SystemStatus,
-    RecipeTask,
-    RecipeTaskResult,
+    CommandStatus,
     Device,
-    TaskResult,
-    TaskStatus,
-    Job,
-    RecipeSet,
-    TaskPriority,
-    LabControllerDistroTree,
-    Power,
-    PowerType,
-    Permission,
-    RetentionTag,
-    Product,
-    Watchdog,
-    Reservation,
-    LogRecipe,
-    LogRecipeTask,
+    DeviceClass,
+    Distro,
+    DistroTag,
+    DistroTree,
+    DistroTreeImage,
+    DistroTreeRepo,
     ExcludeOSMajor,
     ExcludeOSVersion,
-    Hypervisor,
-    DistroTag,
-    DeviceClass,
-    DistroTreeRepo,
-    TaskPackage,
-    LogRecipeTaskResult,
-    TaskType,
-    SystemResource,
+    Group,
+    GroupMembershipType,
     GuestRecipe,
     GuestResource,
-    VirtResource,
-    SystemStatusDuration,
-    SystemAccessPolicy,
-    SystemPermission,
-    DistroTreeImage,
+    Hypervisor,
     ImageType,
-    KernelType,
-    RecipeReservationRequest,
-    OSMajorInstallOptions,
-    SystemPool,
-    GroupMembershipType,
     Installation,
-    CommandStatus,
+    Job,
+    KernelType,
+    LabController,
+    LabControllerDistroTree,
+    LogRecipe,
+    LogRecipeTask,
+    LogRecipeTaskResult,
+    MachineRecipe,
     OpenStackRegion,
+    OSMajor,
+    OSMajorInstallOptions,
+    OSVersion,
+    Permission,
+    Power,
+    PowerType,
+    Product,
+    RecipeReservationRequest,
+    RecipeSet,
+    RecipeTask,
+    RecipeTaskResult,
+    Reservation,
+    RetentionTag,
+    System,
+    SystemAccessPolicy,
+    SystemActivity,
+    SystemPermission,
+    SystemPool,
+    SystemResource,
     SystemSchedulerStatus,
+    SystemStatus,
+    SystemStatusDuration,
+    SystemType,
+    Task,
+    TaskPackage,
+    TaskPriority,
+    TaskResult,
+    TaskStatus,
+    TaskType,
+    User,
+    VirtResource,
+    Watchdog,
 )
 from bkr.server.model.types import mac_unix_padded_dialect
 

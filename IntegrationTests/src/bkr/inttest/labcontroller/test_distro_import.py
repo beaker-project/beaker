@@ -3,20 +3,20 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-import sys
+import json
 import os
 import subprocess
-import json
-import pkg_resources
+import sys
+import urllib.parse
 from copy import deepcopy
+
+import pkg_resources
+
 from bkr.common.helpers import ensure_text
 from bkr.inttest import Process
 from bkr.inttest.labcontroller import LabControllerTestCase
-from bkr.server.model import OSMajor
 from bkr.server.database import session
-
-import urllib.parse
-
+from bkr.server.model import OSMajor
 
 _current_dir = os.path.dirname(__file__)
 _compose_test_dir = pkg_resources.resource_filename("bkr.inttest.labcontroller", "compose_layout")

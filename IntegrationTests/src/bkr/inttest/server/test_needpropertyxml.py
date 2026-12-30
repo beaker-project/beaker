@@ -5,21 +5,22 @@
 
 import datetime
 from collections import namedtuple
+
+from bkr.inttest import DatabaseTestCase, data_setup
 from bkr.server.model import (
-    session,
-    System,
-    SystemType,
-    SystemStatus,
-    Cpu,
     Arch,
-    Numa,
-    Key,
-    Key_Value_String,
-    Key_Value_Int,
+    Cpu,
     Disk,
+    Key,
+    Key_Value_Int,
+    Key_Value_String,
+    Numa,
+    System,
+    SystemStatus,
+    SystemType,
+    session,
 )
 from bkr.server.needpropertyxml import XmlHost
-from bkr.inttest import data_setup, DatabaseTestCase
 
 
 class SystemFilteringTest(DatabaseTestCase):

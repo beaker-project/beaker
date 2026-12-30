@@ -9,14 +9,14 @@ from bkr.common import __version__
 
 __description__ = "Generate and upload an image for iPXE booting to OpenStack Glance"
 
-import os
-from optparse import OptionParser, SUPPRESS_HELP
-import logging
-import socket
-import tempfile
-import subprocess
 import datetime
+import logging
+import os
+import socket
+import subprocess
+import tempfile
 import uuid
+from optparse import SUPPRESS_HELP, OptionParser
 
 try:
     import keystoneclient.v3.client
@@ -30,10 +30,10 @@ try:
     has_glanceclient = True
 except ImportError:
     has_glanceclient = False
-from bkr.server import config
 from bkr.log import log_to_stream
-from bkr.server.util import load_config_or_exit, absolute_url
-from bkr.server.model import session, OpenStackRegion
+from bkr.server import config
+from bkr.server.model import OpenStackRegion, session
+from bkr.server.util import absolute_url, load_config_or_exit
 
 log = logging.getLogger(__name__)
 

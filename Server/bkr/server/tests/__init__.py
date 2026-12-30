@@ -3,14 +3,16 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
+import logging
 import os
 import sys
-import logging
-from bkr.server.database import get_engine
+
 from sqlalchemy import event
-from bkr.server.util import load_config
+
 from bkr.log import log_to_stream
+from bkr.server.database import get_engine
 from bkr.server.tests import data_setup
+from bkr.server.util import load_config
 
 
 # Workarounds for Python sqlite busted behaviour

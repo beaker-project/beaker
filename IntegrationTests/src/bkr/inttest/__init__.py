@@ -4,22 +4,23 @@
 # (at your option) any later version.
 
 import sys
-import pkg_resources
 
+import pkg_resources
 
 pkg_resources.require("SQLAlchemy >= 0.6")
 
-import os
 import datetime
-import time
-import socket
-import threading
-import subprocess
-import shutil
-import tempfile
+import logging
+import logging.config
+import os
 import re
-import logging, logging.config
+import shutil
 import signal
+import socket
+import subprocess
+import tempfile
+import threading
+import time
 import unittest
 
 try:
@@ -30,22 +31,22 @@ except ImportError:
     has_glanceclient = False
 
 try:
-    from keystoneauth1.identity import v3
     from keystoneauth1 import session as os_session
+    from keystoneauth1.identity import v3
 
     has_keystoneauth1 = True
 except ImportError:
     has_keystoneauth1 = False
 
-from bkr.server.database import session
-from bkr.server.model import OpenStackRegion, ConfigItem, User, LabController, Task, Distro
-from bkr.server.util import load_config
-from bkr.server import config
-from bkr.server.tools import ipxe_image
-from bkr.server.tests import data_setup
-from bkr.log import log_to_stream
 from bkr.inttest import kdc
 from bkr.inttest.mail_capture import MailCaptureThread
+from bkr.log import log_to_stream
+from bkr.server import config
+from bkr.server.database import session
+from bkr.server.model import ConfigItem, Distro, LabController, OpenStackRegion, Task, User
+from bkr.server.tests import data_setup
+from bkr.server.tools import ipxe_image
+from bkr.server.util import load_config
 
 CONFIG_FILE = os.environ.get("BEAKER_CONFIG_FILE")
 

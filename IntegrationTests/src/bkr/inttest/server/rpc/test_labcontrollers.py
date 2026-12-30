@@ -5,30 +5,30 @@
 
 import datetime
 import xmlrpc.client
-from threading import Thread, Event
-from bkr.server.database import session
+from threading import Event, Thread
 
-from bkr.inttest.server.rpc import XmlRpcTestCase
 from bkr.inttest import data_setup
 from bkr.inttest.assertions import assert_datetime_within
+from bkr.inttest.server.rpc import XmlRpcTestCase
+from bkr.server import identity
+from bkr.server.app import app
+from bkr.server.database import session
 from bkr.server.model import (
+    Arch,
+    Command,
+    CommandStatus,
     Distro,
     DistroTree,
-    Arch,
     ImageType,
+    Installation,
+    KernelType,
+    OSMajor,
+    OSVersion,
     System,
     SystemStatus,
     TaskStatus,
-    Command,
-    CommandStatus,
-    KernelType,
     User,
-    OSMajor,
-    OSVersion,
-    Installation,
 )
-from bkr.server.app import app
-from bkr.server import identity
 
 
 class AddDistroTreeXmlRpcTest(XmlRpcTestCase):

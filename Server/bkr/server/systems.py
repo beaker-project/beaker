@@ -3,70 +3,69 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-import logging
-
 import datetime
-from flask import request, jsonify, redirect as flask_redirect
+import logging
+import urllib.parse
+
+from flask import jsonify, request
+from flask import redirect as flask_redirect
 from sqlalchemy import desc, not_
 from sqlalchemy.orm import contains_eager
 from sqlalchemy.orm.exc import NoResultFound
-from bkr.server.database import session
 
 from bkr.server import identity, mail
 from bkr.server.app import app
 from bkr.server.bexceptions import DatabaseLookupError
+from bkr.server.database import session
 from bkr.server.flask_util import (
     BadRequest400,
-    Unauthorised401,
-    Forbidden403,
-    NotFound404,
-    MethodNotAllowed405,
     Conflict409,
-    UnsupportedMediaType415,
+    Forbidden403,
+    MethodNotAllowed405,
+    NotFound404,
     ServiceUnavailable503,
-    convert_internal_errors,
+    Unauthorised401,
+    UnsupportedMediaType415,
     auth_required,
-    read_json_request,
+    convert_internal_errors,
     json_collection,
+    read_json_request,
 )
 from bkr.server.installopts import InstallOptions
 from bkr.server.kickstart import generate_kickstart
 from bkr.server.model import (
-    System,
-    SystemActivity,
-    SystemStatus,
-    SystemPool,
-    DistroTree,
     Arch,
-    Distro,
-    User,
-    Group,
-    SystemAccessPolicy,
-    SystemPermission,
-    SystemAccessPolicyRule,
-    ImageType,
-    KernelType,
-    VirtResource,
-    Hypervisor,
-    Numa,
-    LabController,
-    SystemType,
     Command,
+    Distro,
+    DistroTree,
+    Group,
+    Hypervisor,
+    ImageType,
+    Job,
+    KernelType,
+    LabController,
+    Note,
+    Numa,
     Power,
     PowerType,
-    ReleaseAction,
     Recipe,
+    RecipeResource,
     RecipeSet,
     RecipeTask,
-    RecipeResource,
-    Job,
+    ReleaseAction,
+    System,
+    SystemAccessPolicy,
+    SystemAccessPolicyRule,
+    SystemActivity,
+    SystemPermission,
+    SystemPool,
+    SystemStatus,
+    SystemType,
     TaskStatus,
-    Note,
+    User,
+    VirtResource,
 )
 from bkr.server.util import absolute_url
-
-import urllib.parse
-
 
 log = logging.getLogger(__name__)
 

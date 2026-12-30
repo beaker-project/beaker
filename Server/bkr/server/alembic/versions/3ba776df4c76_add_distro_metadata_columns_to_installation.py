@@ -15,8 +15,8 @@ Create Date: 2017-11-13 17:48:17.686405
 revision = "3ba776df4c76"
 down_revision = "2441049ac32c"
 
-from alembic import op
 import sqlalchemy as sa
+from alembic import op
 
 
 def has_migration_run_before():

@@ -4,11 +4,12 @@
 # (at your option) any later version.
 
 import textwrap
-from bkr.server.database import session
-from bkr.server.model import SystemStatus, Recipe
 from json import loads
+
 from bkr.inttest import data_setup
-from bkr.inttest.client import run_client, ClientError, ClientTestCase
+from bkr.inttest.client import ClientError, ClientTestCase, run_client
+from bkr.server.database import session
+from bkr.server.model import Recipe, SystemStatus
 
 
 class SystemStatusTest(ClientTestCase):

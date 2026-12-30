@@ -3,31 +3,33 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-import pkg_resources
 import datetime
-import os
 import errno
+import os
 import shutil
-import tempfile
 import sys
+import tempfile
+
+import pkg_resources
 from sqlalchemy import event
 from sqlalchemy.sql import and_
+
 from bkr.common import __version__
+from bkr.inttest import DatabaseTestCase, Process, data_setup, with_transaction
+from bkr.inttest.server.tools import run_command
+from bkr.server import config
+from bkr.server.database import session
 from bkr.server.model import (
-    LogRecipe,
     Job,
-    RenderedKickstart,
-    TaskStatus,
-    RecipeTask,
-    RecipeTaskResult,
+    LogRecipe,
     LogRecipeTask,
     LogRecipeTaskResult,
+    RecipeTask,
+    RecipeTaskResult,
+    RenderedKickstart,
+    TaskStatus,
 )
-from bkr.inttest import data_setup, with_transaction, Process, DatabaseTestCase
-from bkr.inttest.server.tools import run_command
 from bkr.server.tools import log_delete
-from bkr.server.database import session
-from bkr.server import config
 
 
 def setUpModule():

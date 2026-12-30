@@ -3,14 +3,16 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-import sys
 import os
 import shutil
+import sys
 import tempfile
+
 import pkg_resources
-from bkr.server.model import session, LogRecipe, LogRecipeTask, LogRecipeTaskResult
-from bkr.inttest import data_setup, Process, get_server_base
-from bkr.inttest.client import run_client, ClientError, ClientTestCase
+
+from bkr.inttest import Process, data_setup, get_server_base
+from bkr.inttest.client import ClientError, ClientTestCase, run_client
+from bkr.server.model import LogRecipe, LogRecipeTask, LogRecipeTaskResult, session
 
 
 class JobLogsTest(ClientTestCase):

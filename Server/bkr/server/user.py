@@ -4,44 +4,43 @@
 # (at your option) any later version.
 
 import logging
-
 from datetime import datetime
-from flask import request, jsonify, redirect as flask_redirect, render_template
+
+from flask import jsonify, render_template, request
+from flask import redirect as flask_redirect
 from sqlalchemy import not_
-from bkr.server import config
-from bkr.server.database import session
 
 from bkr.common.bexceptions import BX
-from bkr.server import identity, dynamic_virt
+from bkr.server import config, dynamic_virt, identity
 from bkr.server.app import app
 from bkr.server.bexceptions import NoChangeException
+from bkr.server.database import session
 from bkr.server.flask_util import (
-    request_wants_json,
-    auth_required,
+    BadRequest400,
+    Conflict409,
+    Forbidden403,
+    MethodNotAllowed405,
+    NotFound404,
+    UnsupportedMediaType415,
     admin_auth_required,
-    read_json_request,
+    auth_required,
     convert_internal_errors,
     json_collection,
-    Forbidden403,
-    NotFound404,
-    Conflict409,
-    UnsupportedMediaType415,
-    MethodNotAllowed405,
-    BadRequest400,
+    read_json_request,
+    request_wants_json,
 )
 from bkr.server.model import (
-    User,
+    ConfigItem,
+    GroupMembershipType,
     Job,
+    SSHPubKey,
     System,
     SystemAccessPolicyRule,
-    GroupMembershipType,
-    SystemStatus,
-    ConfigItem,
-    SSHPubKey,
     SystemPool,
+    SystemStatus,
+    User,
 )
 from bkr.server.util import absolute_url
-
 
 log = logging.getLogger(__name__)
 

@@ -4,9 +4,10 @@
 # (at your option) any later version.
 
 import os
+
 from flask import Flask, Response, redirect, send_from_directory, url_for
-from bkr.server import config
-from bkr.server import jsonify
+
+from bkr.server import config, jsonify
 
 
 # This is NOT the right way to do this, we should just use SCRIPT_NAME properly instead.

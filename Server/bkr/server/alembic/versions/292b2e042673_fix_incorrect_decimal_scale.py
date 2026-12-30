@@ -19,6 +19,7 @@ down_revision = "4d4e0a92ee10"
 
 from alembic import op
 from sqlalchemy.types import Numeric
+
 from bkr.server.alembic.migration_utils import find_column_type
 
 

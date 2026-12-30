@@ -4,8 +4,9 @@
 # (at your option) any later version.
 
 import copy
-import socket
 import os
+import socket
+
 from bkr.common.pyconfig import PyConfigParser
 
 __all__ = ["load_conf", "get_conf"]

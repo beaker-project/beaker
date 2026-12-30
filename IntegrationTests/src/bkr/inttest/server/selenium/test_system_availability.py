@@ -3,11 +3,11 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-from bkr.server.model import SystemStatus
-from bkr.inttest.server.selenium import WebDriverTestCase
-from bkr.inttest.server.webdriver_utils import login, search_systems_grid, check_systems_grid
-from bkr.server.database import session
 from bkr.inttest import data_setup, get_server_base
+from bkr.inttest.server.selenium import WebDriverTestCase
+from bkr.inttest.server.webdriver_utils import check_systems_grid, login, search_systems_grid
+from bkr.server.database import session
+from bkr.server.model import SystemStatus
 
 
 class SystemAvailabilityTest(WebDriverTestCase):
