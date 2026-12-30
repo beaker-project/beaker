@@ -25,6 +25,3 @@ include = ["Client", "Common", "LabController"]
 python-version = "3.9"
 python-platform = "linux"
 extra-paths = ["Client/src", "Common", "LabController/src"]
-
-[tool.ty.analysis]
-allowed-unresolved-imports = ["kerberos"]
