@@ -155,10 +155,8 @@ class Parser:
         self.url = url
         try:
             f = urllib.request.urlopen("%s/%s" % (self.url, self.infofile))
-            data = f.read()
+            data = f.read().decode("utf-8", errors="replace")
             f.close()
-            if isinstance(data, bytes):
-                data = data.decode("utf-8", errors="replace")
             self.parser = configparser.ConfigParser()
             self.parser.read_file(io.StringIO(data))
         except urllib.error.URLError:
@@ -169,10 +167,8 @@ class Parser:
         if self.discinfo:
             try:
                 f = urllib.request.urlopen("%s/%s" % (self.url, self.discinfo))
-                data = f.read()
+                data = f.read().decode("utf-8", errors="replace")
                 f.close()
-                if isinstance(data, bytes):
-                    data = data.decode("utf-8", errors="replace")
                 self.last_modified = data.split("\n")[0]
             except urllib.error.URLError:
                 pass
