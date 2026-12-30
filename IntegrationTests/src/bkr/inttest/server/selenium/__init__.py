@@ -4,11 +4,10 @@
 # (at your option) any later version.
 
 import logging
-import os
 
 from selenium import webdriver
 
-from bkr.inttest import DatabaseTestCase, Process
+from bkr.inttest import DatabaseTestCase
 from bkr.inttest.server.webdriver_utils import IMPLICIT_WAIT
 
 log = logging.getLogger(__name__)
@@ -20,6 +19,7 @@ _spawned_browsers = []
 
 def _start_chromium():
     options = webdriver.ChromeOptions()
+    options.add_argument("--headless=new")
     options.add_argument("--no-sandbox")
     driver = webdriver.Chrome(options=options)
     driver.get("about:blank")
@@ -41,44 +41,7 @@ class WebDriverTestCase(DatabaseTestCase):
         return driver
 
 
-processes = []
-
-
-def setup_package():
-    processes.extend(
-        [
-            Process(
-                "Xvfb",
-                args=[
-                    "Xvfb",
-                    ":4",
-                    "-extension",
-                    "GLX",
-                    "-noreset",
-                    "-listen",
-                    "tcp",
-                    "-screen",
-                    "0",
-                    "1920x1200x24",
-                ],
-                listen_port=6004,
-            ),
-        ]
-    )
-    try:
-        for process in processes:
-            process.start()
-    except:
-        for process in processes:
-            process.stop()
-        raise
-    os.environ["DISPLAY"] = ":4"  # for WebDriver
-
-
 def teardown_package():
-    del os.environ["DISPLAY"]
-    for process in processes:
-        process.stop()
     browser_processes = [b.service.process for b in _spawned_browsers]
     leaked_pids = [p.pid for p in browser_processes if p and p.poll() is None]
     if leaked_pids:
