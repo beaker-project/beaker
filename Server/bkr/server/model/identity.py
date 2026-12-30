@@ -16,7 +16,6 @@ import pwquality
 import passlib.context
 from sqlalchemy import (Table, Column, ForeignKey, Integer, Unicode,
         UnicodeText, String, DateTime, Boolean, UniqueConstraint)
-import six
 from sqlalchemy.orm import mapper, relationship, validates, synonym
 from sqlalchemy.orm.exc import NoResultFound
 from sqlalchemy.sql import not_, and_, or_, exists
@@ -33,7 +32,7 @@ from .activity import Activity, ActivityMixin
 from .config import ConfigItem, ConfigValueInt, ConfigValueString
 from .types import GroupMembershipType
 
-from six.moves import urllib
+import urllib.parse
 
 
 log = logging.getLogger(__name__)
@@ -764,17 +763,17 @@ class Group(DeclarativeMappedObject, ActivityMixin):
         self.user_group_assocs.append(UserGroup(user=user, is_owner=is_owner))
         self.record_activity(user=agent, service=service,
                              action=u'Added', field=u'User', old=None,
-                             new=six.text_type(user))
+                             new=str(user))
         if is_owner:
             self.record_activity(user=agent, service=service,
                                  action=u'Added', field=u'Owner', old=None,
-                                 new=six.text_type(user))
+                                 new=str(user))
 
     def remove_member(self, user, service=u'HTTP', agent=None):
         assoc, = [a for a in self.user_group_assocs if a.user == user]
         self.user_group_assocs.remove(assoc)
         self.record_activity(user=agent, service=service,
-                             action=u'Removed', field=u'User', old=six.text_type(user),
+                             action=u'Removed', field=u'User', old=str(user),
                              new=None)
 
     def grant_ownership(self, user, service=u'HTTP', agent=None):
@@ -783,7 +782,7 @@ class Group(DeclarativeMappedObject, ActivityMixin):
             assoc.is_owner = True
             self.record_activity(user=agent, service=service,
                                  action=u'Added', field=u'Owner', old=None,
-                                 new=six.text_type(user))
+                                 new=str(user))
         else:
             self.add_member(user, is_owner=True, service=service, agent=agent)
 
@@ -800,7 +799,7 @@ class Group(DeclarativeMappedObject, ActivityMixin):
             self.revoke_ownership(user)
         self.excluded_user_group_assocs.append(ExcludedUserGroup(user=user))
         self.record_activity(user=agent, service=service, field=u'User',
-                             action=u'Excluded', old=None, new=six.text_type(user))
+                             action=u'Excluded', old=None, new=str(user))
 
     def readd_user(self, user, service=u'HTTP', agent=None):
         if not self.membership_type == GroupMembershipType.inverted:
@@ -810,7 +809,7 @@ class Group(DeclarativeMappedObject, ActivityMixin):
         self.excluded_user_group_assocs.remove(assoc)
         self.record_activity(user=agent, service=service,
                              action=u'Re-added', field=u'User',
-                             old=six.text_type(user), new=None)
+                             old=str(user), new=None)
 
     def refresh_ldap_members(self, ldapcon=None):
         """Refresh the group from LDAP and record changes as group activity"""

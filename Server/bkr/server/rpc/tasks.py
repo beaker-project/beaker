@@ -17,7 +17,6 @@ from bkr.server.model import (Distro, Task, OSMajor, TaskPackage, TaskType,
 from bkr.server.util import ensure_str
 from bkr.server.rpc import expose, register
 
-import six
 
 
 log = logging.getLogger(__name__)
@@ -167,7 +166,7 @@ class Tasks(object):
         except Exception as e:
             log.exception('Unable to disable task:%s' % t_id)
             to_return['success'] = False
-            to_return['err_msg'] = six.text_type(e)
+            to_return['err_msg'] = str(e)
             session.rollback()
         return to_return
 

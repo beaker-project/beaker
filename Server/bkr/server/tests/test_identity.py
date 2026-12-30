@@ -8,10 +8,7 @@ import shutil
 import tempfile
 import unittest
 
-try:
-    from unittest import mock
-except ImportError:
-    import mock
+from unittest import mock
 
 from bkr.server import identity
 from bkr.server.app import app

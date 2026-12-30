@@ -23,7 +23,7 @@ from bkr.server.model import (Recipe, RecipeSet, TaskStatus, Job, System,
                               LogRecipe, LogRecipeTask, LogRecipeTaskResult,
                               RecipeReservationRequest,
                               RecipeReservationCondition)
-from six.moves import urllib
+import urllib.parse
 
 
 logger = logging.getLogger(__name__)

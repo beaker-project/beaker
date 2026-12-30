@@ -5,7 +5,6 @@
 
 import io
 
-import six
 from flask import jsonify, request
 
 from bkr.server.app import app
@@ -27,5 +26,5 @@ def post_csv_import():
         text = data.decode('utf8')
     except UnicodeDecodeError:
         raise BadRequest400('CSV file must be encoded in UTF-8')
-    csv_file = io.BytesIO(data) if six.PY2 else io.StringIO(text, newline='')
+    csv_file = io.StringIO(text, newline='')
     return jsonify({'errors': import_csv(csv_file)})

@@ -4,7 +4,7 @@
 # (at your option) any later version.
 
 from flask import after_this_request, request
-from six.moves import urllib
+import urllib.parse
 
 import bkr.common
 from bkr.common.helpers import ensure_str, ensure_text

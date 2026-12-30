@@ -21,7 +21,6 @@ from bkr.server.database import session
 from bkr.common.bexceptions import BeakerException
 import logging
 
-import six
 
 
 log = logging.getLogger(__name__)
@@ -433,7 +432,7 @@ class Modeller(object):
                                        'less than' : lambda x,y: self.less_than(x,y),
                                        'greater than' : lambda x,y: self.greater_than(x,y), },
                              
-                          'six.text_type' : {'is' : lambda x,y: self.equals(x,y),
+                          'str' : {'is' : lambda x,y: self.equals(x,y),
                                        'is not' : lambda x,y: self.not_equal(x,y),
                                        'contains' : lambda x,y: self.contains(x,y), },
                           

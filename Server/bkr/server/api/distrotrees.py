@@ -3,9 +3,8 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-import six
 from flask import Response, jsonify, request
-from six.moves import urllib
+import urllib.parse
 from sqlalchemy.orm import contains_eager, subqueryload
 from sqlalchemy.orm.exc import NoResultFound
 
@@ -143,7 +142,7 @@ def update_distro_tree(distro_tree_id):
         if name not in data:
             continue
         old, new = getattr(distro_tree, name), data[name]
-        if new is not None and not isinstance(new, six.string_types):
+        if new is not None and not isinstance(new, str):
             raise BadRequest400(u'%s must be a string' % name)
         if (new or u'') != (old or u''):
             setattr(distro_tree, name, new)
@@ -164,7 +163,7 @@ def add_distro_tree_location(distro_tree_id):
     distro_tree = _get_distro_tree(distro_tree_id)
     data = read_json_request(request)
     location = data.get('url')
-    if not isinstance(location, six.string_types) or not location.strip():
+    if not isinstance(location, str) or not location.strip():
         raise BadRequest400(u'Missing url')
     location = location.strip().rstrip('/') + '/'
     if len(location) > 255:

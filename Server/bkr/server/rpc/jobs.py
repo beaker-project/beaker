@@ -22,7 +22,6 @@ from bkr.common.bexceptions import BeakerException, BX
 from bkr.server.util import parse_untrusted_xml
 from bkr.server.job_utilities import Utility
 from bkr.server.rpc import expose, register
-import six
 from bkr.server.model import (Job, RecipeSet, RetentionTag, TaskBase,
                               TaskPriority, User, Group, MachineRecipe,
                               DistroTree, TaskPackage, RecipeRepo,
@@ -147,7 +146,7 @@ class Jobs(object):
 
         if my_groups:
             if group:
-                if isinstance(group, six.string_types):
+                if isinstance(group, str):
                     group = [group]
                 group.extend([g.group_name for g in identity.current.user.groups])
             else:
@@ -252,7 +251,7 @@ class Jobs(object):
             unknown tasks to be silently discarded (default is False)
         :type ignore_missing_tasks: bool
         """
-        if isinstance(jobxml, six.text_type):
+        if isinstance(jobxml, str):
             jobxml = jobxml.encode('utf8')
         xmljob = parse_untrusted_xml(jobxml)
         job = self.process_xmljob(xmljob, identity.current.user,
@@ -451,7 +450,7 @@ class Jobs(object):
                   )
         extra_xml = xmljob.xpath('*[namespace-uri()]')
         if extra_xml is not None:
-            job.extra_xml = u''.join([lxml.etree.tostring(x, encoding=six.text_type).strip() for x in extra_xml])
+            job.extra_xml = u''.join([lxml.etree.tostring(x, encoding=str).strip() for x in extra_xml])
         job.product = product
         job.retention_tag = tag
         email_validator = validators.Email(not_empty=True)
@@ -485,12 +484,12 @@ class Jobs(object):
             recipe = GuestRecipe(ttasks=0)
             recipe.guestname = xmlrecipe.get('guestname')
             recipe.guestargs = xmlrecipe.get('guestargs')
-        recipe.host_requires = lxml.etree.tostring(xmlrecipe.find('hostRequires'), encoding=six.text_type)
+        recipe.host_requires = lxml.etree.tostring(xmlrecipe.find('hostRequires'), encoding=str)
         partitions = xmlrecipe.find('partitions')
         if partitions is not None:
-            recipe.partitions = lxml.etree.tostring(partitions, encoding=six.text_type)
+            recipe.partitions = lxml.etree.tostring(partitions, encoding=str)
         if xmlrecipe.find('distroRequires') is not None:
-            recipe.distro_requires = lxml.etree.tostring(xmlrecipe.find('distroRequires'), encoding=six.text_type)
+            recipe.distro_requires = lxml.etree.tostring(xmlrecipe.find('distroRequires'), encoding=str)
             recipe.distro_tree = DistroTree.by_filter(recipe.distro_requires).first()
             if recipe.distro_tree is None:
                 raise BX('No distro tree matches Recipe: %s' % recipe.distro_requires)

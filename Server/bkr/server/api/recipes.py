@@ -3,7 +3,6 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-import six
 from flask import jsonify, request
 from sqlalchemy import not_
 from sqlalchemy.orm import contains_eager, joinedload
@@ -59,7 +58,7 @@ def _serialize_recipe(recipe):
         'system_type': resource.type if resource else None,
         'openstack_instance': serialize_openstack_instance(resource),
         'distro_tree_id': distro_tree.id if distro_tree else None,
-        'distro_tree': six.text_type(distro_tree) if distro_tree else None,
+        'distro_tree': str(distro_tree) if distro_tree else None,
         'task_counts': serialize_task_counts(recipe),
         'is_dirty': recipe.is_dirty,
         'status': recipe.status,

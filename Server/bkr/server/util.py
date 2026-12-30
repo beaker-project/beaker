@@ -17,8 +17,7 @@ import sys
 from collections import namedtuple
 
 import lxml.etree
-import six
-from six.moves.urllib.parse import urlencode
+from urllib.parse import urlencode
 from sqlalchemy import create_engine
 from sqlalchemy.orm.exc import NoResultFound
 from bkr.common.helpers import ensure_str, ensure_text, ensure_binary
@@ -107,14 +106,9 @@ def strip_webpath(url):
         return url[len(webpath):]
     return url
 
-def _query_arg(value):
-    if six.PY2 and isinstance(value, six.text_type):
-        return value.encode('utf-8')
-    return value
-
 
 def url(tgpath, tgparams=None, **kw):
-    if not isinstance(tgpath, six.string_types):
+    if not isinstance(tgpath, str):
         tgpath = '/'.join(tgpath)
     if tgpath.startswith('/'):
         webpath = (config.get('server.webpath') or '').rstrip('/')
@@ -122,8 +116,8 @@ def url(tgpath, tgparams=None, **kw):
     if tgparams is not None and not isinstance(tgparams, dict):
         raise TypeError('url() expects a dictionary for query parameters')
     params = dict(tgparams or {}, **kw)
-    query = urlencode([(key, _query_arg(value)) for key, value
-                       in six.iteritems(params) if value is not None], doseq=True)
+    query = urlencode([(key, value) for key, value
+                       in params.items() if value is not None], doseq=True)
     if query:
         tgpath += ('&' if '?' in tgpath else '?') + query
     return tgpath
@@ -174,7 +168,7 @@ def get_reports_engine():
         if not _reports_engine:
             # same logic as in turbogears.database.get_engine
             engine_args = dict()
-            for k, v in six.iteritems(app.config):
+            for k, v in app.config.items():
                 if k.startswith('reports_engine.'):
                     engine_args[k[len('reports_engine.'):]] = v
             dburi = engine_args.pop('dburi')

@@ -4,7 +4,6 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-import sys
 import logging
 import time
 import uuid
@@ -32,7 +31,6 @@ except ImportError:
 
 from bkr.server.model import ConfigItem, VirtResource, OpenStackRegion
 
-import six
 
 
 log = logging.getLogger(__name__)
@@ -150,14 +148,13 @@ class VirtManager(object):
                                     net.floating_ip.get('floating_ip_address'),
                                     self.lab_controller)
             except:
-                exc_type, exc_value, exc_tb = sys.exc_info()
                 try:
                     instance.delete()
                 except Exception:
                     log.exception('Failed to clean up %r during create_vm, leaked!',
                                   instance)
                 # suppress instance.delete exception so the original one is not masked
-                six.reraise(exc_type, exc_value, exc_tb)
+                raise
 
     def get_vm_ipv4_address(self, instance, network_name):
         """
@@ -198,14 +195,13 @@ class VirtManager(object):
                                 floating_ip=ipv4_address,
                                 lab_controller=self.lab_controller)
         except:
-            exc_type, exc_value, exc_tb = sys.exc_info()
             try:
                 instance.delete()
             except Exception: # pylint: disable=broad-except
                 log.exception('Failed to clean up %r during create_vm, leaked!',
                               instance)
             # suppress instance.delete exception so the original one is not masked
-            six.reraise(exc_type, exc_value, exc_tb)
+            raise
 
     def _wait_for_build(self, instance):
         for __ in range(20):

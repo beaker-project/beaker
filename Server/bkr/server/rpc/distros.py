@@ -4,7 +4,6 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-import six
 
 from bkr.server.database import session
 from bkr.server.model import (OSMajor, OSVersion, Distro, DistroTree,
@@ -132,8 +131,8 @@ class Distros(object):
             distros = distros[:limit]
         return [{'distro_id': distro.id,
                  'distro_name': distro.name,
-                 'distro_version': six.text_type(distro.osversion),
-                 'distro_tags': [six.text_type(tag) for tag in distro.tags],
+                 'distro_version': str(distro.osversion),
+                 'distro_tags': [str(tag) for tag in distro.tags],
                 } for distro in distros]
 
     @expose
@@ -149,7 +148,7 @@ class Distros(object):
             'RedHatEnterpriseLinuxServer5.6' or 'Fedora14'
         :type version: string
         """
-        distros = Distro.query.filter(Distro.name.like(six.text_type(name)))
+        distros = Distro.query.filter(Distro.name.like(str(name)))
         edited = []
 
         os_major = version.split('.')[0]
@@ -172,8 +171,8 @@ class Distros(object):
                 edited.append('%s' % distro.name)
                 distro.activity.append(DistroActivity(user=identity.current.user,
                         service=u'XMLRPC', field_name=u'osversion', action=u'Changed',
-                        old_value=six.text_type(distro.osversion),
-                        new_value=six.text_type(osversion)))
+                        old_value=str(distro.osversion),
+                        new_value=str(osversion)))
                 distro.osversion = osversion
         return edited
 

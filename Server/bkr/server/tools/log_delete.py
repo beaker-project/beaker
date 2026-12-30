@@ -22,7 +22,7 @@ from bkr.server.util import load_config_or_exit
 from bkr.server.database import session
 import logging
 
-from six.moves import urllib
+import urllib.parse
 
 
 try:

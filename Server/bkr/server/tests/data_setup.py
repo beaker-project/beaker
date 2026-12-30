@@ -12,12 +12,8 @@ import unittest
 
 import datetime
 import lxml.etree
-try:
-    from unittest import mock
-except ImportError:
-    import mock
+from unittest import mock
 import netaddr
-import six
 from bkr.server import config
 import uuid
 from sqlalchemy.orm.exc import NoResultFound
@@ -298,7 +294,7 @@ def create_system(arch=u'i386', type=SystemType.machine, status=None,
     if System.query.filter(System.fqdn == fqdn).count():
         if return_existing:
             system = System.query.filter(System.fqdn == fqdn).first()
-            for property, value in six.iteritems(kw):
+            for property, value in kw.items():
                setattr(system, property, value)
         else:
             raise ValueError('Attempted to create duplicate system %s' % fqdn)
@@ -479,7 +475,7 @@ def create_recipe(distro_tree=None, task_list=None,
             distro_tree = create_distro_tree(**kwargs)
         recipe.distro_tree = distro_tree
         recipe.installation = recipe.distro_tree.create_installation_from_tree()
-        recipe.distro_requires = lxml.etree.tostring(recipe.distro_tree.to_xml(), encoding=six.text_type)
+        recipe.distro_requires = lxml.etree.tostring(recipe.distro_tree.to_xml(), encoding=str)
     else:
         name = kwargs.get('distro_name', u'MyAwesomeLinux1.0')
         tree_url = kwargs.get('tree_url', u'ftp://dummylab.example.com/distros/MyAwesomeLinux1/')

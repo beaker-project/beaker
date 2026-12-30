@@ -3,7 +3,6 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-import six
 from flask import jsonify, request
 from sqlalchemy.orm import contains_eager, subqueryload
 from sqlalchemy.orm.exc import NoResultFound
@@ -119,7 +118,7 @@ def get_distro(distro_id):
 def add_distro_tag(distro_id):
     distro = _get_distro_to_tag(distro_id)
     tag = read_json_request(request).get('tag')
-    if not isinstance(tag, six.string_types) or not tag.strip():
+    if not isinstance(tag, str) or not tag.strip():
         raise BadRequest400(u'Missing tag')
     distro_tag = DistroTag.lazy_create(tag=tag.strip())
     if distro_tag not in distro._tags:

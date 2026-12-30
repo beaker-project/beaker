@@ -3,7 +3,6 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-import six
 from flask import jsonify, request
 from sqlalchemy.orm import contains_eager
 
@@ -43,8 +42,8 @@ def _parse_entry(entry):
     if not isinstance(entry, dict):
         raise BadRequest400('Each entry must be an object')
     key = tuple(entry.get(name) for name in ('arch', 'osmajor', 'osminor'))
-    if not all(isinstance(value, six.string_types) for value in key[:2]) or \
-            not (key[2] is None or isinstance(key[2], six.string_types)):
+    if not all(isinstance(value, str) for value in key[:2]) or \
+            not (key[2] is None or isinstance(key[2], str)):
         raise BadRequest400('Each entry must have a string arch and osmajor, '
                             'and a string or null osminor')
     return key

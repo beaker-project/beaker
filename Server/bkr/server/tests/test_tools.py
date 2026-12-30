@@ -6,7 +6,6 @@
 import subprocess
 import unittest
 
-import six
 
 from bkr.server.tools import ipxe_image, log_delete
 
@@ -45,7 +44,6 @@ class IpxeImageTest(unittest.TestCase):
 
     def test_image_generation(self):
         f = ipxe_image.generate_image()
-        six.assertCountEqual(
-            self,
+        self.assertCountEqual(
             list_msdos_filesystem(f.name),
             ['::/syslinux.cfg', '::/ipxe.lkrn'])

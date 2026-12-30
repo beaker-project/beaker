@@ -15,7 +15,6 @@ import subprocess
 import tempfile
 import threading
 
-import six
 
 from bkr.common import __version__
 from bkr.server import config
@@ -211,8 +210,6 @@ def _run_on_text(command, text, options=()):
 
 
 def compile_less(path):
-    if six.PY2:
-        return _run(['lessc', path])[0]
     css, errors = _run(['lesscpy', path])
     if errors:
         raise RuntimeError('lesscpy failed on %s: %s' % (path, errors))
@@ -220,8 +217,6 @@ def compile_less(path):
 
 
 def minify_css(css):
-    if six.PY2:
-        return _run_on_text('cssmin', css)
     import rcssmin
     return rcssmin.cssmin(css)
 

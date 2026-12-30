@@ -21,10 +21,8 @@ from bkr.server.util import load_config
 
 from bkr.common import __version__
 
-import six
-from six.moves import input
-from six.moves import urllib
-from six.moves import xmlrpc_client
+import urllib.request
+import xmlrpc.client
 
 
 __description__ = 'Script to sync local task RPMs from a remote Beaker instance'
@@ -54,7 +52,7 @@ class TaskLibrarySync:
         # Initialize core attributes
         if remote:
             self.remote = remote.rstrip("/")
-            self.proxy = xmlrpc_client.ServerProxy(self.remote + '/RPC2')
+            self.proxy = xmlrpc.client.ServerProxy(self.remote + '/RPC2')
 
         self.tasks_added = []
         self.t_downloaded = 0
@@ -100,7 +98,7 @@ class TaskLibrarySync:
         try:
             self.logger.debug('Getting task XML for %s from %s' % (task, getattr(self, server)))
             return self.proxy.tasks.to_xml(task, False)
-        except (xmlrpc_client.Fault, xmlrpc_client.ProtocolError) as e:
+        except (xmlrpc.client.Fault, xmlrpc.client.ProtocolError) as e:
             # If something goes wrong with this task, for example:
             # https://bugzilla.redhat.com/show_bug.cgi?id=915549
             # we do our best to continue anyway...
@@ -141,7 +139,7 @@ class TaskLibrarySync:
             except Exception as e:
                 session.rollback()
                 session.close()
-                self.logger.exception('Error syncing tasks. Got error %s' % (six.text_type(e)))
+                self.logger.exception('Error syncing tasks. Got error %s' % (str(e)))
                 break
             session.commit()
             self.logger.debug('Synced %s tasks' % len(tasks_and_writes_current_batch))
@@ -178,7 +176,7 @@ class TaskLibrarySync:
         try:
             self.sync_tasks(tasks_to_sync)
         except Exception as e:
-            self.logger.exception(six.text_type(e))
+            self.logger.exception(str(e))
             self.logger.info('Failed to sync all tasks')
         else:
             self.logger.info('Synced all tasks')

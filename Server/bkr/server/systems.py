@@ -31,8 +31,7 @@ from bkr.server.model import System, SystemActivity, SystemStatus, SystemPool, \
     Note
 from bkr.server.util import absolute_url
 
-import six
-from six.moves import urllib
+import urllib.parse
 
 
 log = logging.getLogger(__name__)
@@ -211,8 +210,8 @@ def _update_system(system, data=None):
                 new_rpdt = DistroTree.by_id(data['reprovision_distro_tree']['id'])
             if new_rpdt != system.reprovision_distro_tree:
                 record_activity(u'reprovision_distro_tree',
-                                six.text_type(system.reprovision_distro_tree),
-                                six.text_type(new_rpdt))
+                                str(system.reprovision_distro_tree),
+                                str(new_rpdt))
                 system.reprovision_distro_tree = new_rpdt
                 changed = True
         if 'location' in data:
@@ -487,7 +486,7 @@ def report_problem(fqdn):
     recipe_id = data.get('recipe_id')
     recipe = None
     if recipe_id is not None:
-        if isinstance(recipe_id, bool) or not isinstance(recipe_id, six.integer_types):
+        if isinstance(recipe_id, bool) or not isinstance(recipe_id, int):
             raise BadRequest400('recipe_id must be an integer')
         try:
             recipe = Recipe.by_id(recipe_id)
@@ -599,7 +598,7 @@ def grant_loan(fqdn):
     recipient = data.get("recipient")
     if recipient is None:
         user_name = identity.current.user.user_name
-    elif isinstance(recipient, six.string_types):
+    elif isinstance(recipient, str):
         user_name = recipient
     else:
         user_name = recipient.get('user_name')
@@ -661,11 +660,11 @@ def filtered_policy(policy):
              'user': rule.user.user_name if rule.user else None,
              'group': rule.group.group_name if rule.group else None,
              'everybody': rule.everybody,
-             'permission': six.text_type(rule.permission)}
+             'permission': str(rule.permission)}
             for rule in query],
         'possible_permissions': [
-            {'value': six.text_type(permission),
-             'label': six.text_type(permission.label)}
+            {'value': str(permission),
+             'label': str(permission.label)}
             for permission in SystemPermission],
     })
 
@@ -955,7 +954,7 @@ def provision_system(fqdn):
         system.configure_netboot(installation=installation, service=u'HTTP')
         system.record_activity(user=identity.current.user, service=u'HTTP',
                                action=u'Provision', field=u'Distro Tree',
-                               new=six.text_type(distro_tree))
+                               new=str(distro_tree))
         if data.get('reboot'):
             system.action_power(action=u'reboot', installation=installation,
                                 service=u'HTTP')

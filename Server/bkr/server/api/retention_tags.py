@@ -5,7 +5,6 @@
 
 import re
 
-import six
 from flask import jsonify, request
 from sqlalchemy.orm.exc import NoResultFound
 
@@ -43,7 +42,7 @@ def _get_retention_tag(tag):
 
 
 def _validate_tag(tag):
-    if not isinstance(tag, six.string_types) or not tag:
+    if not isinstance(tag, str) or not tag:
         raise BadRequest400('Retention tag name must be a non-empty string')
     if len(tag) > 20:
         raise BadRequest400('Retention tag name must be at most 20 characters')
@@ -60,7 +59,7 @@ def _validate_boolean(name, value):
 
 
 def _validate_expire_in_days(days):
-    if isinstance(days, bool) or not isinstance(days, six.integer_types) \
+    if isinstance(days, bool) or not isinstance(days, int) \
             or not 0 <= days <= _MAX_EXPIRE_IN_DAYS:
         raise BadRequest400('expire_in_days must be an integer between 0 and %s'
                             % _MAX_EXPIRE_IN_DAYS)

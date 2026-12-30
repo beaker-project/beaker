@@ -16,7 +16,7 @@ from .types import SystemSchedulerStatus
 from .activity import Activity, ActivityMixin
 from .identity import User
 
-from six.moves import urllib
+import urllib.parse
 
 
 log = logging.getLogger(__name__)

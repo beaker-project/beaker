@@ -6,7 +6,6 @@
 from datetime import datetime
 from decimal import Decimal
 
-import six
 from flask import jsonify, request
 
 from bkr.server import identity
@@ -39,13 +38,13 @@ def _parse_value(field, value):
     if value is None:
         return None
     if field == 'dimensions':
-        if not isinstance(value, six.string_types) or len(value) > 255:
+        if not isinstance(value, str) or len(value) > 255:
             raise BadRequest400('dimensions must be a string of at most 255 characters')
         return value
     if field in _COSTS:
-        number_types, limit = six.integer_types + (float,), _MAX_COST
+        number_types, limit = (int, float), _MAX_COST
     else:
-        number_types, limit = six.integer_types, _MAX_INTEGER
+        number_types, limit = int, _MAX_INTEGER
     if isinstance(value, bool) or not isinstance(value, number_types):
         raise BadRequest400('%s must be %s' % (
             field, 'a number' if field in _COSTS else 'an integer'))
@@ -74,8 +73,8 @@ def update_system_lab_info(fqdn):
             system.labinfo = LabInfo()
         setattr(system.labinfo, field, new)
         system.record_activity(user=identity.current.user, service=u'HTTP',
-                               action=u'Changed', field=six.text_type(field),
-                               old=six.text_type(old) if old is not None else None,
-                               new=six.text_type(new) if new is not None else None)
+                               action=u'Changed', field=str(field),
+                               old=str(old) if old is not None else None,
+                               new=str(new) if new is not None else None)
         system.date_modified = datetime.utcnow()
     return jsonify(describe_lab_info(system))

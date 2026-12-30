@@ -8,7 +8,6 @@ import logging
 import os
 
 import rpm
-import six
 from flask import jsonify, redirect, request
 
 from bkr.common.bexceptions import BX
@@ -164,5 +163,5 @@ def get_task_by_name(name):
     try:
         task = Task.by_name(u'/' + name.strip('/'))
     except DatabaseLookupError as e:
-        raise NotFound404(six.text_type(e))
+        raise NotFound404(str(e))
     return redirect(absolute_url('/tasks/%s' % task.id))

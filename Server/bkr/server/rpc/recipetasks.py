@@ -14,8 +14,7 @@ from bkr.server.model import (session, RecipeTask, RecipeTaskResult,
                               LabController, Watchdog, ResourceType, Recipe)
 from bkr.server.rpc import expose, register
 
-import six
-from six.moves import urllib
+import urllib.parse
 
 
 @register('recipes.tasks')
@@ -214,7 +213,7 @@ class RecipeTasks(object):
         return {'id': task.id,
                 'name': task.name,
                 'version': task.version,
-                'status': six.text_type(task.status)}
+                'status': str(task.status)}
 
     @expose
     @identity.require(identity.not_anonymous())
@@ -242,20 +241,20 @@ class RecipeTasks(object):
             raise BX('Invalid task ID: %s' % task_id)
         # don't use set, we want to preserve ordering
         roles = {}
-        for role, recipes in six.iteritems(task.recipe.peer_roles()):
-            fqdns = roles.setdefault(six.text_type(role), [])
+        for role, recipes in task.recipe.peer_roles().items():
+            fqdns = roles.setdefault(str(role), [])
             for recipe in recipes:
                 if not recipe.resource or not recipe.resource.fqdn:
                     continue
-                fqdn = six.text_type(recipe.resource.fqdn)
+                fqdn = str(recipe.resource.fqdn)
                 if fqdn not in fqdns:
                     fqdns.append(fqdn)
-        for role, tasks in six.iteritems(task.peer_roles()):
-            fqdns = roles.setdefault(six.text_type(role), [])
+        for role, tasks in task.peer_roles().items():
+            fqdns = roles.setdefault(str(role), [])
             for task in tasks:
                 if not task.recipe.resource or not task.recipe.resource.fqdn:
                     continue
-                fqdn = six.text_type(task.recipe.resource.fqdn)
+                fqdn = str(task.recipe.resource.fqdn)
                 if fqdn not in fqdns:
                     fqdns.append(fqdn)
         return roles

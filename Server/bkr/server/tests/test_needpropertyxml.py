@@ -7,7 +7,6 @@
 import unittest
 from bkr.server import needpropertyxml
 
-import six
 
 
 decimal_prefixes = {
@@ -37,7 +36,7 @@ def add_bytes_multiplier_case(units, expected):
 
 add_bytes_multiplier_case('bytes', 1)
 add_bytes_multiplier_case('B', 1)
-for prefix, multiplier in six.iteritems(decimal_prefixes):
+for prefix, multiplier in decimal_prefixes.items():
     add_bytes_multiplier_case(prefix + 'B', multiplier)
-for prefix, multiplier in six.iteritems(binary_prefixes):
+for prefix, multiplier in binary_prefixes.items():
     add_bytes_multiplier_case(prefix + 'B', multiplier)

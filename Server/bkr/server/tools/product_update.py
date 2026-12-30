@@ -17,7 +17,6 @@ import requests
 from optparse import OptionParser
 from bkr.server.database import session
 
-import six
 
 
 __description__ = 'Update CPE identifiers for products in Beaker'
@@ -48,7 +47,7 @@ def update_products_from_json(json_file):
     entries = json.load(json_file)
     for entry in entries:
         if isinstance(entry, dict) and entry.get('cpe'):
-            assert isinstance(entry['cpe'], six.text_type)
+            assert isinstance(entry['cpe'], str)
             Product.lazy_create(name=entry['cpe'])
 
 def main():

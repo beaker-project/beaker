@@ -10,7 +10,6 @@ from sqlalchemy.ext import compiler
 from sqlalchemy.dialects.mysql.base import MySQLDialect
 from sqlalchemy import __version__ as _sqlalchemy_version
 
-import six
 
 _SQLALCHEMY_GE_14 = tuple(
     int(part) for part in _sqlalchemy_version.split('.')[:2]) >= (1, 4)
@@ -32,7 +31,7 @@ class ConditionalInsert(Insert):
         values.update(extra_values)
         super(ConditionalInsert, self).__init__(table, values)
         self.unique_condition = and_(*[col == value
-                for col, value in six.iteritems(unique_values)])
+                for col, value in unique_values.items()])
 
 @compiler.compiles(ConditionalInsert)
 def visit_conditional_insert(element, compiler, **kwargs):
