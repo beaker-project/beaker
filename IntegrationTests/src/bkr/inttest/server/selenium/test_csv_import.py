@@ -69,12 +69,12 @@ class CSVImportTest(WebDriverTestCase):
 
         with session.begin():
             session.refresh(self.system)
+            arch = self.system.arch[0]
         orig_date_modified = self.system.date_modified
         self.import_csv(
             (
                 "csv_type,id,fqdn,location,arch\n"
-                "system,%s,new--fqdn.name,%s,%s"
-                % (self.system.id, self.system.location, self.system.arch[0])
+                "system,%s,new--fqdn.name,%s,%s" % (self.system.id, self.system.location, arch)
             ).encode("utf8")
         )
         with session.begin():
@@ -92,7 +92,7 @@ class CSVImportTest(WebDriverTestCase):
             (
                 "csv_type,id,fqdn,location,arch\n"
                 "system,%s,new--fqdn.name,%s,%s"
-                % (non_existent_system_id, self.system.location, self.system.arch[0])
+                % (non_existent_system_id, self.system.location, arch)
             ).encode("utf8")
         )
         with session.begin():

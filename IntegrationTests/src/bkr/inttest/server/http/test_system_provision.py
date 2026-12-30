@@ -4,18 +4,18 @@
 # (at your option) any later version.
 
 import datetime
-import unittest as unittest
 
 import requests
 
-from bkr.inttest import DatabaseTestCase, data_setup, get_server_base
+from bkr.inttest import DatabaseTestCase, data_setup, get_server_base, with_transaction
 from bkr.inttest.server.requests_utils import login as requests_login
 from bkr.inttest.server.requests_utils import post_json
 from bkr.server.database import session
 from bkr.server.model import ConfigItem, Provision, SSHPubKey, SystemPermission, SystemStatus, User
 
 
-class SystemProvisionHTTPTest(unittest.TestCase):
+class SystemProvisionHTTPTest(DatabaseTestCase):
+    @with_transaction
     def setUp(self):
         self.system = data_setup.create_system(shared=True)
         self.system.custom_access_policy.add_rule(

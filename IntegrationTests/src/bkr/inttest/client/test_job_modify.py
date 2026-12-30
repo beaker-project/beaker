@@ -30,7 +30,7 @@ class JobModifyTest(ClientTestCase):
             p1 = data_setup.create_product()
         out = run_client(["bkr", "job-modify", self.job.t_id, "--retention-tag", "%s" % rt1.tag])
         self.assertTrue(out == "Successfully modified jobs %s\n" % self.job.t_id)
-        session.expunge_all()
+        session.close()
         j = TaskBase.get_by_t_id(self.job.t_id)
         self.assertTrue(j.retention_tag.tag == rt1.tag)
         out = run_client(
@@ -45,7 +45,7 @@ class JobModifyTest(ClientTestCase):
             ]
         )
         self.assertTrue(out == "Successfully modified jobs %s\n" % self.job.t_id)
-        session.expunge_all()
+        session.close()
         j = TaskBase.get_by_t_id(self.job.t_id)
         self.assertTrue(j.retention_tag.tag == rt2.tag)
         self.assertTrue(j.product.name == p1.name)
@@ -53,7 +53,7 @@ class JobModifyTest(ClientTestCase):
             ["bkr", "job-modify", self.job.t_id, "--retention-tag", "%s" % rt1.tag, "--product="]
         )
         self.assertTrue(out == "Successfully modified jobs %s\n" % self.job.t_id)
-        session.expunge_all()
+        session.close()
         j = TaskBase.get_by_t_id(self.job.t_id)
         self.assertTrue(j.retention_tag.tag == rt1.tag)
         self.assertTrue(j.product is None)

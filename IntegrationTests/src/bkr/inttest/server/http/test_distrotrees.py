@@ -389,13 +389,14 @@ class DistroTreeHTTPTest(DatabaseTestCase):
         self.assertEqual(404, self.s.delete(url).status_code)
 
     def test_only_admins_can_change_a_distro_tree(self):
+        with session.begin():
+            assoc_id = self.tree.lab_controller_assocs[0].id
+
         def statuses():
             return [
                 patch_json(self.url, session=self.s, data={"ks_meta": "x"}).status_code,
                 self.add_location("http://x/"),
-                self.s.delete(
-                    self.url + "/lab-controllers/%s" % self.tree.lab_controller_assocs[0].id
-                ).status_code,
+                self.s.delete(self.url + "/lab-controllers/%s" % assoc_id).status_code,
             ]
 
         self.assertEqual([401] * 3, statuses())

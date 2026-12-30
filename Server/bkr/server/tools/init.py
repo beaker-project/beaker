@@ -17,7 +17,7 @@ import daemon
 from daemon.pidfile import PIDLockFile
 from sqlalchemy.exc import InvalidRequestError
 from sqlalchemy.inspection import inspect
-from sqlalchemy.orm import create_session
+from sqlalchemy.orm import Session
 from sqlalchemy.orm.exc import NoResultFound
 
 from bkr.common import __version__
@@ -87,8 +87,7 @@ def init_db(metadata):
     # Also mark all data migrations as done, because there is no data to
     # migrate. This avoids beakerd wasting time trying to run them all when it
     # first starts up.
-    session = create_session(bind=metadata.bind)
-    with session.begin():
+    with Session(metadata.bind) as session, session.begin():
         for migration_name in DataMigration.all_names():
             logger.info("Marking data migration %s finished", migration_name)
             session.add(DataMigration(name=migration_name, finish_time=datetime.datetime.utcnow()))

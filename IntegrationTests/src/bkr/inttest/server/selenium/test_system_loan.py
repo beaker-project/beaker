@@ -86,27 +86,28 @@ class SystemLoanTest(WebDriverTestCase):
         self.go_to_loan_page()
         self.change_loan("admin", comment)
         self.verify_loan_update("admin")
-        sys = self.system
         # Test going from '' -> comment in SystemActivity
-        sys_activity_comment = sys.dyn_activity.filter(
-            SystemActivity.field_name == "Loan Comment"
-        ).first()
+        with session.begin():
+            sys_activity_comment = self.system.dyn_activity.filter(
+                SystemActivity.field_name == "Loan Comment"
+            ).first()
         self.assertEqual(sys_activity_comment.old_value, "")
         self.assertEqual(sys_activity_comment.new_value, comment)
         # Let's return the loan
         self.return_loan()
         self.verify_loan_update("")
         # Test going from 'admin' -> '' in SystemActivity
-        sys = System.by_fqdn(self.system.fqdn, user)
-        sys_activity_name = sys.dyn_activity.filter(
-            SystemActivity.field_name == "Loaned To"
-        ).first()
+        with session.begin():
+            sys = System.by_fqdn(self.system.fqdn, user)
+            sys_activity_name = sys.dyn_activity.filter(
+                SystemActivity.field_name == "Loaned To"
+            ).first()
+            sys_activity_comment2 = sys.dyn_activity.filter(
+                SystemActivity.field_name == "Loan Comment"
+            ).first()
         self.assertEqual(sys_activity_name.old_value, "admin")
         self.assertEqual(sys_activity_name.new_value, "")
         # Test going from comment -> '' in SystemActivity
-        sys_activity_comment2 = sys.dyn_activity.filter(
-            SystemActivity.field_name == "Loan Comment"
-        ).first()
         self.assertEqual(sys_activity_comment2.old_value, comment)
         self.assertEqual(sys_activity_comment2.new_value, "")
 

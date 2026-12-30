@@ -6,7 +6,7 @@
 from datetime import datetime, timedelta
 
 from bkr.common import __version__
-from bkr.inttest import DatabaseTestCase, data_setup
+from bkr.inttest import DatabaseTestCase, data_setup, with_transaction
 from bkr.inttest.server.tools import run_command
 from bkr.server.database import session
 from bkr.server.tools.usage_reminder import BeakerUsage
@@ -14,6 +14,7 @@ from bkr.server.util import absolute_url
 
 
 class TestUsageReminder(DatabaseTestCase):
+    @with_transaction
     def setUp(self):
         self.user = data_setup.create_user()
         self.reservation_expiry = 24

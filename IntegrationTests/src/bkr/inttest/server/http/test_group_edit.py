@@ -223,7 +223,7 @@ class GroupHTTPTest(DatabaseTestCase):
             response = self.patch_group(self.group, {"root_password": "gyfrinachol"})
             response.raise_for_status()
             with session.begin():
-                session.expire_all()
+                session.refresh(self.group)
                 self.assertEqual(self.group.root_password, "gyfrinachol")
                 activities = [a for a in self.group.activity if a.field_name == "Root Password"]
                 self.assertEqual(len(activities), 1)
@@ -861,16 +861,16 @@ class GroupHTTPTest(DatabaseTestCase):
         with session.begin():
             user = data_setup.create_user(password="password")
             self.inverted_group.exclude_user(user)
+            url = "groups/%s/excluded-users/?user_name=%s" % (
+                self.inverted_group.group_name,
+                user.user_name,
+            )
         with session.begin():
             session.expire_all()
             self.assertNotIn(user, self.inverted_group.users)
         s = requests.Session()
         requests_login(s, user=self.user.user_name, password="password")
-        response = s.delete(
-            get_server_base()
-            + "groups/%s/excluded-users/?user_name=%s"
-            % (self.inverted_group.group_name, user.user_name)
-        )
+        response = s.delete(get_server_base() + url)
         response.raise_for_status()
         with session.begin():
             session.expire_all()

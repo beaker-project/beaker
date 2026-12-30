@@ -73,8 +73,9 @@ class TaskLibrarySync:
 
         # if local, directly read the database
         if server == "local":
-            tasks = Task.query.filter(Task.valid == True).all()
-            tasks = [task.to_dict() for task in tasks]
+            with session.begin():
+                tasks = Task.query.filter(Task.valid == True).all()
+                tasks = [task.to_dict() for task in tasks]
         else:
             tasks = self.proxy.tasks.filter({"valid": 1})
 
@@ -86,7 +87,8 @@ class TaskLibrarySync:
         if server == "local":
             try:
                 self.logger.debug("Getting task XML for %s from local database" % task)
-                return Task.by_name(task, True).to_xml(False)
+                with session.begin():
+                    return Task.by_name(task, True).to_xml(False)
             except Exception:
                 self.logger.error(
                     "Could not get task XML for %s from local Beaker DB. Continuing." % task

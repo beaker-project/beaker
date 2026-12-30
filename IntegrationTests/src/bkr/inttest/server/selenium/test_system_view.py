@@ -729,11 +729,11 @@ class SystemViewTestWD(WebDriverTestCase):
         # Uses the default distro tree which goes by the name
         # of DansAwesomeLinux created in setUp()
 
-        # append the x86_64 architecture to the system
-        self.system.arch.append(Arch.by_name("x86_64"))
-
-        # set up the distro tree for x86_64
         with session.begin():
+            # append the x86_64 architecture to the system
+            self.system.arch.append(Arch.by_name("x86_64"))
+
+            # set up the distro tree for x86_64
             distro_tree = data_setup.create_distro_tree(arch="x86_64")
             self.system.provisions[distro_tree.arch] = Provision(arch=distro_tree.arch)
 

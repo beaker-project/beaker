@@ -75,6 +75,7 @@ class SystemPoolHTTPTest(DatabaseTestCase):
         self.assertEqual(json["description"], self.pool.description)
 
     def test_update_system_pool(self):
+        group_name = self.group.group_name
         s = requests.Session()
         send_login(s, user=self.owner.user_name, password="theowner")
         response = patch_json(
@@ -101,7 +102,7 @@ class SystemPoolHTTPTest(DatabaseTestCase):
             data={
                 "name": "newname",
                 "description": "newdescription",
-                "owner": {"group_name": self.group.group_name},
+                "owner": {"group_name": group_name},
             },
         )
         response.raise_for_status()
@@ -260,9 +261,12 @@ class SystemPoolHTTPTest(DatabaseTestCase):
             pool.access_policy.add_rule(user=self.user, permission=SystemPermission.edit_system)
             system.active_access_policy = pool.access_policy
 
-        unicode_pool = str(pool)
-        self.assertIn(pool, system.pools)
-        self.assertTrue(system.active_access_policy.grants(self.user, SystemPermission.edit_system))
+        with session.begin():
+            unicode_pool = str(pool)
+            self.assertIn(pool, system.pools)
+            self.assertTrue(
+                system.active_access_policy.grants(self.user, SystemPermission.edit_system)
+            )
         # first as a random user
         s = requests.Session()
         send_login(s, user=random_user.user_name, password="password")
@@ -442,7 +446,8 @@ class SystemPoolAccessPolicyHTTPTest(DatabaseTestCase):
         with session.begin():
             user = data_setup.create_user()
             self.pool.access_policy.add_rule(user=user, permission=SystemPermission.edit_system)
-        self.assertTrue(self.pool.access_policy.grants(user, SystemPermission.edit_system))
+            session.flush()
+            self.assertTrue(self.pool.access_policy.grants(user, SystemPermission.edit_system))
         s = requests.Session()
         send_login(s, user=self.owner.user_name, password="theowner")
         response = s.delete(

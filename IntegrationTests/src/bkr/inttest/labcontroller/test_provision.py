@@ -275,7 +275,7 @@ class PowerTest(LabControllerTestCase):
             provision_output = provision_process.finish_output_capture()
         self.assertTrue("Handling command" in provision_output, provision_output)
         self.assertTrue("Launching power script" in provision_output, provision_output)
-        self.assertTrue(system.power.power_passwd not in provision_output, provision_output)
+        self.assertNotIn("dontleakmebro", provision_output)
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1358063
     def test_power_passwords_are_not_reported_in_failure_message(self):

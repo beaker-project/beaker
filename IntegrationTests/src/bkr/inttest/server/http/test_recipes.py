@@ -220,6 +220,7 @@ class RecipeHTTPTest(DatabaseTestCase):
     def test_can_update_reservation_request_to_reserve_system(self):
         with session.begin():
             data_setup.mark_job_running(self.job)
+            recipe_id = self.recipe_without_reservation_request.id
         # On a recipe with reservation request
         s = requests.Session()
         requests_login(s, user=self.owner, password="theowner")
@@ -248,11 +249,8 @@ class RecipeHTTPTest(DatabaseTestCase):
             self.assertEqual(self.recipe_with_reservation_request.activity[1].action, "Changed")
             self.assertEqual(self.recipe_with_reservation_request.activity[1].new_value, "300")
         # On a recipe without reservation request
-        s = requests.Session()
-        requests_login(s, user=self.owner, password="theowner")
         response = patch_json(
-            get_server_base()
-            + "recipes/%s/reservation-request" % self.recipe_without_reservation_request.id,
+            get_server_base() + "recipes/%s/reservation-request" % recipe_id,
             session=s,
             data={"reserve": True, "duration": 300, "when": "onfail"},
         )

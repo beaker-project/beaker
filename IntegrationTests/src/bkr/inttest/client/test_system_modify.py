@@ -125,6 +125,7 @@ class ModifySystemTest(ClientTestCase):
             pool = data_setup.create_system_pool(systems=[system1, system2])
             user2 = data_setup.create_user()
             pool.access_policy.add_rule(perm, user=user2)
+            other_pool_name = data_setup.create_system_pool().name
 
         # use pool policy
         run_client(["bkr", "system-modify", "--pool-policy", pool.name, system1.fqdn, system2.fqdn])
@@ -145,7 +146,7 @@ class ModifySystemTest(ClientTestCase):
                     "bkr",
                     "system-modify",
                     "--pool-policy",
-                    data_setup.create_system_pool().name,
+                    other_pool_name,
                     system1.fqdn,
                 ]
             )

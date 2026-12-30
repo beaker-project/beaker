@@ -38,7 +38,9 @@ class CreateSystemPool(ClientTestCase):
 
     def test_create_pool_set_owner(self):
         pool_name = data_setup.unique_name("mypool%s")
-        owner = data_setup.create_user()
+        with session.begin():
+            owner = data_setup.create_user()
+            owning_group = data_setup.create_group()
         run_client(["bkr", "pool-create", "--owner", owner.user_name, pool_name])
         with session.begin():
             p = SystemPool.by_name(pool_name)
@@ -46,8 +48,6 @@ class CreateSystemPool(ClientTestCase):
             self.assertTrue(p.owning_user.user_name, owner.user_name)
 
         pool_name = data_setup.unique_name("mypool%s")
-
-        owning_group = data_setup.create_group()
         run_client(["bkr", "pool-create", "--owning-group", owning_group.group_name, pool_name])
         with session.begin():
             p = SystemPool.by_name(pool_name)

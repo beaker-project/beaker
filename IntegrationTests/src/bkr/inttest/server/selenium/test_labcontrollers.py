@@ -223,9 +223,9 @@ class LabControllerViewTest(WebDriverTestCase):
             system = data_setup.create_system()
             system.lab_controller = self.lc
             distro_tree = data_setup.create_distro_tree(lab_controllers=[self.lc])
-        self.assertTrue(
-            any(lca.lab_controller == self.lc for lca in distro_tree.lab_controller_assocs)
-        )
+            self.assertTrue(
+                any(lca.lab_controller == self.lc for lca in distro_tree.lab_controller_assocs)
+            )
 
         # Remove and wait until the request has finished by waiting for the
         # 'Restore' button to appear
