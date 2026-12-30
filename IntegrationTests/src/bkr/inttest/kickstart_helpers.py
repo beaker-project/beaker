@@ -7,8 +7,7 @@
 import pkg_resources
 import jinja2
 import difflib
-import six
-from six.moves import urllib
+import urllib.parse
 from bkr.common.helpers import ensure_str
 from sqlalchemy.orm.exc import NoResultFound
 
@@ -84,7 +83,7 @@ def compare_expected(name, recipe_id, actual):
         '@REPOS@': urllib.parse.urljoin(get_server_base(), '/repos/'),
         '@HARNESS@': urllib.parse.urljoin(get_server_base(), '/harness/'),
     }
-    for var, value in six.iteritems(vars):
+    for var, value in vars.items():
         expected = expected.replace(var, value)
     expected = expected.rstrip('\n')
     actual = actual.rstrip('\n')

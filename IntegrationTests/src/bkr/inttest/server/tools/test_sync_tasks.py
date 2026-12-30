@@ -8,7 +8,6 @@ import sys
 import os
 import subprocess
 from bkr.inttest import Process
-from six import assertRegex
 from bkr.server.database import session
 from bkr.common import __version__
 from bkr.common.helpers import ensure_str
@@ -58,7 +57,7 @@ class TestTaskLibrarySync(DatabaseTestCase):
     def assertRegexpMatchesIn(self, text, items):
         for item in items:
             try:
-                assertRegex(self, item, text)
+                self.assertRegex(item, text)
             except AssertionError:
                 continue
             else:

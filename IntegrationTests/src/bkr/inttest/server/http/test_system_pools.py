@@ -6,7 +6,6 @@
 
 import datetime
 import requests
-from six import assertCountEqual, text_type
 from sqlalchemy.orm.exc import NoResultFound
 from bkr.inttest import data_setup, get_server_base, DatabaseTestCase
 from bkr.inttest.server.requests_utils import login as send_login, \
@@ -133,13 +132,13 @@ class SystemPoolHTTPTest(DatabaseTestCase):
         response.raise_for_status()
         with session.begin():
             session.expire_all()
-            assertCountEqual(self, self.pool.systems, [self.system, other_system])
+            self.assertCountEqual(self.pool.systems, [self.system, other_system])
             self.assertEqual(self.pool.activity[-1].field_name, 'System')
             self.assertEqual(self.pool.activity[-1].action, 'Added')
-            self.assertEqual(self.pool.activity[-1].new_value, text_type(other_system))
+            self.assertEqual(self.pool.activity[-1].new_value, str(other_system))
             self.assertEqual(other_system.activity[-1].field_name, 'Pool')
             self.assertEqual(other_system.activity[-1].action, 'Added')
-            self.assertEqual(other_system.activity[-1].new_value, text_type(self.pool))
+            self.assertEqual(other_system.activity[-1].new_value, str(self.pool))
 
         # adding to a pool that doesn't exist is a 404
         response = post_json(get_server_base() + 'pools/nosuchpool/systems/',
@@ -203,13 +202,13 @@ class SystemPoolHTTPTest(DatabaseTestCase):
             self.assertNotIn(system, pool.systems)
             self.assertEqual(pool.activity[-1].field_name, 'System')
             self.assertEqual(pool.activity[-1].action, 'Removed')
-            self.assertEqual(pool.activity[-1].old_value, text_type(system))
+            self.assertEqual(pool.activity[-1].old_value, str(system))
             self.assertEqual(system.activity[-2].field_name, 'Pool')
             self.assertEqual(system.activity[-2].action, 'Removed')
-            self.assertEqual(system.activity[-2].old_value, text_type(pool))
+            self.assertEqual(system.activity[-2].old_value, str(pool))
             self.assertEqual(system.activity[-1].field_name, 'Active Access Policy')
             self.assertEqual(system.activity[-1].action, 'Changed')
-            self.assertEqual(system.activity[-1].old_value, 'Pool policy: %s' % text_type(pool))
+            self.assertEqual(system.activity[-1].old_value, 'Pool policy: %s' % str(pool))
             self.assertEqual(system.activity[-1].new_value, 'Custom access policy')
 
         self.assertFalse(system.active_access_policy.grants
@@ -228,7 +227,7 @@ class SystemPoolHTTPTest(DatabaseTestCase):
                                         permission=SystemPermission.edit_system)
             system.active_access_policy = pool.access_policy
 
-        unicode_pool = text_type(pool)
+        unicode_pool = str(pool)
         self.assertIn(pool, system.pools)
         self.assertTrue(system.active_access_policy.grants
                         (self.user, SystemPermission.edit_system))
@@ -289,7 +288,7 @@ class SystemPoolAccessPolicyHTTPTest(DatabaseTestCase):
         self.assertEqual([p['value'] for p in json['possible_permissions']],
                 ['view', 'view_power', 'edit_policy', 'edit_system',
                  'loan_any', 'loan_self', 'control_system', 'reserve'])
-        assertCountEqual(self, json['rules'], [
+        self.assertCountEqual(json['rules'], [
             {'id': self.pool.access_policy.rules[0].id, 'permission': 'view',
              'everybody': True, 'user': None, 'group': None},
             {'id': self.pool.access_policy.rules[1].id, 'permission': 'edit_system',

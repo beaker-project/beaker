@@ -6,7 +6,7 @@
 # (at your option) any later version.
 
 import pkg_resources
-from six.moves import xmlrpc_client
+import xmlrpc.client
 from bkr.inttest.server.rpc import XmlRpcTestCase
 from bkr.inttest import data_setup
 import unittest as unittest
@@ -69,7 +69,7 @@ class TaskUploadTest(XmlRpcTestCase):
     def upload(self, rpm_name):
         rpm = pkg_resources.resource_string('bkr.inttest.server',
                                             'task-rpms/' + rpm_name)
-        self.server.tasks.upload(rpm_name, xmlrpc_client.Binary(rpm))
+        self.server.tasks.upload(rpm_name, xmlrpc.client.Binary(rpm))
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=681143
     def test_task_package_names_are_case_sensitive(self):
@@ -84,7 +84,7 @@ class TaskUploadTest(XmlRpcTestCase):
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=617274
     def test_task_without_owner_is_not_accepted(self):
-        with self.assertRaises(xmlrpc_client.Fault) as context:
+        with self.assertRaises(xmlrpc.client.Fault) as context:
             self.upload('tmp-distribution-beaker-dummy_for_bz617274-1.0-1.noarch.rpm')
         self.assertIn('Owner field not defined', context.exception.faultString)
 

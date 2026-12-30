@@ -7,7 +7,7 @@
 import os
 
 import requests
-from six.moves.urllib.parse import urljoin
+from urllib.parse import urljoin
 
 from bkr.inttest import DatabaseTestCase, get_server_base
 from bkr.server import config

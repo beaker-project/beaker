@@ -6,7 +6,6 @@
 
 import datetime
 import requests
-from six import assertCountEqual
 from bkr.inttest import data_setup, get_server_base, DatabaseTestCase
 from bkr.inttest.server.requests_utils import login as requests_login, \
         post_json, put_json
@@ -37,7 +36,7 @@ class SystemAccessPolicyHTTPTest(DatabaseTestCase):
         self.assertEqual([p['value'] for p in json['possible_permissions']],
                 ['view', 'view_power', 'edit_policy', 'edit_system',
                  'loan_any', 'loan_self', 'control_system', 'reserve'])
-        assertCountEqual(self, json['rules'], [
+        self.assertCountEqual(json['rules'], [
             {'id': self.policy.rules[0].id, 'permission': 'view',
              'everybody': True, 'user': None, 'group': None},
             {'id': self.policy.rules[1].id, 'permission': 'reserve',
@@ -153,7 +152,7 @@ class SystemAccessPolicyHTTPTest(DatabaseTestCase):
         self.assertEqual([p['value'] for p in json['possible_permissions']],
                 ['view', 'view_power', 'edit_policy', 'edit_system',
                  'loan_any', 'loan_self', 'control_system', 'reserve'])
-        assertCountEqual(self, json['rules'], [
+        self.assertCountEqual(json['rules'], [
             {'id': self.policy.rules[0].id, 'permission': 'view',
              'everybody': True, 'user': None, 'group': None},
             {'id': self.policy.rules[1].id, 'permission': 'reserve',

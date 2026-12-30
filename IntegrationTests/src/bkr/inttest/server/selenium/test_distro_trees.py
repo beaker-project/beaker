@@ -4,7 +4,7 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-from six.moves import urllib
+import urllib.parse
 import requests
 from selenium.webdriver.support.ui import Select
 from bkr.server.database import session

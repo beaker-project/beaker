@@ -7,7 +7,6 @@
 # (at your option) any later version.
 
 import requests
-from six.moves import range
 from bkr.inttest import data_setup, get_server_base, DatabaseTestCase
 from bkr.inttest.server.requests_utils import login as requests_login, patch_json
 from bkr.server.database import session

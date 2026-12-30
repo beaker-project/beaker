@@ -9,8 +9,7 @@ import datetime
 import email
 import logging
 import re
-from six import assertRegex
-from six.moves import urllib
+import urllib.parse
 from bkr.server.database import session
 
 from bkr.server.model import TaskStatus, TaskResult, RecipeTaskResult, \
@@ -437,13 +436,13 @@ class TestRecipeView(WebDriverTestCase):
                     datetime.timedelta(seconds=83 * 60 + 30))
         go_to_recipe_view(b, recipe)
         duration = b.find_element_by_class_name('recipe-watchdog-time-remaining')
-        assertRegex(self, duration.text, r'^Remaining watchdog time: 01:\d\d:\d\d')
+        self.assertRegex(duration.text, r'^Remaining watchdog time: 01:\d\d:\d\d')
         with session.begin():
             recipe.watchdog.kill_time = (datetime.datetime.utcnow() +
                     datetime.timedelta(days=2, seconds=83 * 60 + 30))
         go_to_recipe_view(b, recipe)
         duration = b.find_element_by_class_name('recipe-watchdog-time-remaining')
-        assertRegex(self, duration.text, r'^Remaining watchdog time: 49:\d\d:\d\d')
+        self.assertRegex(duration.text, r'^Remaining watchdog time: 49:\d\d:\d\d')
 
     def test_task_versions_are_shown(self):
         with session.begin():
@@ -1011,7 +1010,7 @@ class TestRecipeViewReservationTab(WebDriverTestCase):
 
         # check watchdog timer has been updated
         new_duration = b.find_element_by_class_name('recipe-watchdog-time-remaining').text
-        assertRegex(self, new_duration, r'00:09:\d\d')
+        self.assertRegex(new_duration, r'00:09:\d\d')
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1358619
     def test_extend_reservation_modal_shows_accurate_time_remaining(self):

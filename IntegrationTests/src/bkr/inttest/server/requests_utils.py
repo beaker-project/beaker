@@ -7,14 +7,14 @@
 import json
 
 import requests
-from six.moves import xmlrpc_client
+import xmlrpc.client
 
 from bkr.inttest import data_setup, get_server_base
 
 
 def xmlrpc(url, xmlrpc_method, xmlrpc_args, **kwargs):
     # marshal XMLRPC request
-    data = xmlrpc_client.dumps(tuple(xmlrpc_args), methodname=xmlrpc_method, allow_none=True)
+    data = xmlrpc.client.dumps(tuple(xmlrpc_args), methodname=xmlrpc_method, allow_none=True)
     # add Content-Type request header
     headers = kwargs.pop('headers', {})
     headers.update({'Content-Type': 'text/xml'})

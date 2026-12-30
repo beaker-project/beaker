@@ -15,7 +15,6 @@ from bkr.server.model import Provision, ProvisionFamily, ProvisionFamilyUpdate, 
     ExcludeOSMajor, SystemPermission
 import csv
 import requests
-import six
 
 class CSVExportTest(WebDriverTestCase):
 
@@ -77,14 +76,14 @@ class CSVExportTest(WebDriverTestCase):
         self.assertEqual(csv_rows[0]['kernel_options'], 'some_kernel_option=1')
         self.assertEqual(csv_rows[0]['kernel_options_post'], 'some_kernel_option=2')
         self.assertEqual(csv_rows[1]['arch'], 'i386')
-        self.assertEqual(csv_rows[1]['family'], six.text_type(distro_tree.distro.osversion.osmajor))
+        self.assertEqual(csv_rows[1]['family'], str(distro_tree.distro.osversion.osmajor))
         self.assertEqual(csv_rows[1]['update'], '')
         self.assertEqual(csv_rows[1]['ks_meta'], 'some_ks_meta_var=2')
         self.assertEqual(csv_rows[1]['kernel_options'], 'some_kernel_option=3')
         self.assertEqual(csv_rows[1]['kernel_options_post'], 'some_kernel_option=4')
         self.assertEqual(csv_rows[2]['arch'], 'i386')
-        self.assertEqual(csv_rows[2]['family'], six.text_type(distro_tree.distro.osversion.osmajor))
-        self.assertEqual(csv_rows[2]['update'], six.text_type(distro_tree.distro.osversion.osminor))
+        self.assertEqual(csv_rows[2]['family'], str(distro_tree.distro.osversion.osmajor))
+        self.assertEqual(csv_rows[2]['update'], str(distro_tree.distro.osversion.osminor))
         self.assertEqual(csv_rows[2]['ks_meta'], 'some_ks_meta_var=3')
         self.assertEqual(csv_rows[2]['kernel_options'], 'some_kernel_option=5')
         self.assertEqual(csv_rows[2]['kernel_options_post'], 'some_kernel_option=6')
@@ -118,14 +117,14 @@ class CSVExportTest(WebDriverTestCase):
         self.assertEqual(csv_rows[0]['kernel_options'], '')
         self.assertEqual(csv_rows[0]['kernel_options_post'], '')
         self.assertEqual(csv_rows[1]['arch'], 'i386')
-        self.assertEqual(csv_rows[1]['family'], six.text_type(distro_tree.distro.osversion.osmajor))
+        self.assertEqual(csv_rows[1]['family'], str(distro_tree.distro.osversion.osmajor))
         self.assertEqual(csv_rows[1]['update'], '')
         self.assertEqual(csv_rows[1]['ks_meta'], '')
         self.assertEqual(csv_rows[1]['kernel_options'], 'some_kernel_option=7')
         self.assertEqual(csv_rows[1]['kernel_options_post'], '')
         self.assertEqual(csv_rows[2]['arch'], 'i386')
-        self.assertEqual(csv_rows[2]['family'], six.text_type(distro_tree.distro.osversion.osmajor))
-        self.assertEqual(csv_rows[2]['update'], six.text_type(distro_tree.distro.osversion.osminor))
+        self.assertEqual(csv_rows[2]['family'], str(distro_tree.distro.osversion.osmajor))
+        self.assertEqual(csv_rows[2]['update'], str(distro_tree.distro.osversion.osminor))
         self.assertEqual(csv_rows[2]['ks_meta'], '')
         self.assertEqual(csv_rows[2]['kernel_options'], '')
         self.assertEqual(csv_rows[2]['kernel_options_post'], 'some_kernel_option=8')

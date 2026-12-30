@@ -4,7 +4,6 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-from six import assertRaisesRegex
 from bkr.server.database import session
 from bkr.inttest import data_setup, with_transaction
 from bkr.inttest.client import run_client, create_client_config, ClientError, \
@@ -40,7 +39,7 @@ class JobListTest(ClientTestCase):
         out = run_client(['bkr', 'job-list', '--owner', self.users[0].user_name, '--limit', '1'])
         self.assertTrue(len(json.loads(out)) == 1, out)
 
-        with assertRaisesRegex(self, ClientError, 'Owner.*is invalid'):
+        with self.assertRaisesRegex(ClientError, 'Owner.*is invalid'):
             run_client(['bkr', 'job-list', '--owner', 'foobar'])
 
         out = run_client(['bkr', 'job-list', '--owner', self.users[0].user_name, '--min-id',
@@ -135,7 +134,7 @@ class JobListTest(ClientTestCase):
         out = run_client(['bkr', 'job-list', '--group', self.groups[1].group_name, '--limit', '1'])
         self.assertTrue(len(json.loads(out)) == 1, out)
 
-        with assertRaisesRegex(self, ClientError, 'No such group \'foobar\''):
+        with self.assertRaisesRegex(ClientError, 'No such group \'foobar\''):
             run_client(['bkr', 'job-list', '--group', 'foobar'])
 
         out = run_client(['bkr', 'job-list', '--group',

@@ -6,7 +6,6 @@
 
 import datetime
 from collections import namedtuple
-from six import assertRaisesRegex
 from bkr.server.model import session, System, SystemType, SystemStatus, Cpu, \
         Arch, Numa, Key, Key_Value_String, Key_Value_Int, Disk
 from bkr.server.needpropertyxml import XmlHost
@@ -182,7 +181,7 @@ class SystemFilteringTest(DatabaseTestCase):
             present=[sys_today1, sys_today2], absent=[sys_tomorrow])
 
         # on a date time
-        with assertRaisesRegex(self, ValueError, 'Invalid date format'):
+        with self.assertRaisesRegex(ValueError, 'Invalid date format'):
             self.check_filter("""
                 <hostRequires>
                     <system><added op="=" value="%s" /></system>
@@ -260,7 +259,7 @@ class SystemFilteringTest(DatabaseTestCase):
                 present=[inv3], absent=[not_inv, inv1, inv2])
 
         # Invalid date with &gt;
-        with assertRaisesRegex(self, ValueError, 'Invalid date format'):
+        with self.assertRaisesRegex(ValueError, 'Invalid date format'):
             self.check_filter("""
                 <hostRequires>
                     <system> <last_inventoried op="&gt;" value="foo-bar-baz f:b:z" /> </system>
@@ -268,7 +267,7 @@ class SystemFilteringTest(DatabaseTestCase):
                 """)
 
         # Invalid date format with =
-        with assertRaisesRegex(self, ValueError, 'Invalid date format'):
+        with self.assertRaisesRegex(ValueError, 'Invalid date format'):
             self.check_filter("""
                 <hostRequires>
                     <system> <last_inventoried op="=" value="2013-10-10 00:00:10" /> </system>

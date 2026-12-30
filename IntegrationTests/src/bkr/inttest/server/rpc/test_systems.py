@@ -10,9 +10,8 @@ import unittest
 import logging
 import time
 import datetime
-from six.moves import xmlrpc_client
+import xmlrpc.client
 import crypt
-from six import assertRaisesRegex
 from bkr.server.database import session
 
 from bkr.inttest.server.rpc import XmlRpcTestCase
@@ -44,7 +43,7 @@ class ReserveSystemXmlRpcTest(XmlRpcTestCase):
         try:
             server.systems.reserve(system.fqdn)
             self.fail('should raise')
-        except xmlrpc_client.Fault as e:
+        except xmlrpc.client.Fault as e:
             self.assertIn('Cannot manually reserve automated system', e.faultString)
 
     def test_cannot_reserve_system_in_use(self):
@@ -57,7 +56,7 @@ class ReserveSystemXmlRpcTest(XmlRpcTestCase):
         try:
             server.systems.reserve(system.fqdn)
             self.fail('should raise')
-        except xmlrpc_client.Fault as e:
+        except xmlrpc.client.Fault as e:
             self.assertIn('already reserved', e.faultString)
 
     def test_reserve_system(self):
@@ -97,7 +96,7 @@ class ReserveSystemXmlRpcTest(XmlRpcTestCase):
         try:
             server.systems.reserve(system.fqdn)
             self.fail('should raise')
-        except xmlrpc_client.Fault as e:
+        except xmlrpc.client.Fault as e:
             self.assertTrue('has already reserved system' in e.faultString)
 
     def test_reserve_via_external_service(self):
@@ -154,7 +153,7 @@ class ReleaseSystemXmlRpcTest(XmlRpcTestCase):
         try:
             server.systems.release(system.fqdn)
             self.fail('should raise')
-        except xmlrpc_client.Fault as e:
+        except xmlrpc.client.Fault as e:
             self.assertIn('cannot unreserve system', e.faultString)
 
     def test_release_system(self):
@@ -197,7 +196,7 @@ class ReleaseSystemXmlRpcTest(XmlRpcTestCase):
         try:
             server.systems.release(system.fqdn)
             self.fail('should raise')
-        except xmlrpc_client.Fault as e:
+        except xmlrpc.client.Fault as e:
             self.assertTrue('System %s is not currently reserved' % system.fqdn in e.faultString)
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=820779
@@ -269,7 +268,7 @@ class SystemPowerXmlRpcTest(XmlRpcTestCase):
         try:
             self.server.systems.power('on', 'fqdn')
             self.fail('should raise')
-        except xmlrpc_client.Fault as e:
+        except xmlrpc.client.Fault as e:
             self.assertIn('Anonymous access denied', e.faultString)
 
     def test_cannot_power_without_permission(self):
@@ -280,7 +279,7 @@ class SystemPowerXmlRpcTest(XmlRpcTestCase):
         try:
             self.server.systems.power('on', system.fqdn)
             self.fail('should raise')
-        except xmlrpc_client.Fault as e:
+        except xmlrpc.client.Fault as e:
             self.assertIn('does not have permission to power system', e.faultString)
 
     def test_cannot_power_system_in_use(self):
@@ -293,7 +292,7 @@ class SystemPowerXmlRpcTest(XmlRpcTestCase):
         try:
             self.server.systems.power('on', system.fqdn)
             self.fail('should raise')
-        except xmlrpc_client.Fault as e:
+        except xmlrpc.client.Fault as e:
             self.assertIn('System is in use', e.faultString)
         with session.begin():
             self.assertEqual(system.command_queue, [])
@@ -371,7 +370,7 @@ class SystemProvisionXmlRpcTest(XmlRpcTestCase):
         try:
             self.server.systems.provision('fqdn', 'distro')
             self.fail('should raise')
-        except xmlrpc_client.Fault as e:
+        except xmlrpc.client.Fault as e:
             self.assertTrue('Anonymous access denied' in e.faultString, e.faultString)
 
     def test_cannot_provision_automated_system(self):
@@ -383,7 +382,7 @@ class SystemProvisionXmlRpcTest(XmlRpcTestCase):
         self.server.auth.login_password(user.user_name, 'password')
         try:
             self.server.systems.provision(system.fqdn, 'distro')
-        except xmlrpc_client.Fault as e:
+        except xmlrpc.client.Fault as e:
             self.assertIn('Reserve a system before provisioning', e.faultString)
         with session.begin():
             self.assertEqual(system.command_queue, [])
@@ -399,7 +398,7 @@ class SystemProvisionXmlRpcTest(XmlRpcTestCase):
         self.server.auth.login_password(user.user_name, 'password')
         try:
             self.server.systems.provision(system.fqdn, 'distro')
-        except xmlrpc_client.Fault as e:
+        except xmlrpc.client.Fault as e:
             self.assertTrue('Reserve a system before provisioning'
                     in e.faultString)
         with session.begin():
@@ -449,7 +448,7 @@ class SystemProvisionXmlRpcTest(XmlRpcTestCase):
         try:
             self.server.systems.provision(self.usable_system.fqdn, distro_tree.id)
             self.fail('should raise')
-        except xmlrpc_client.Fault as e:
+        except xmlrpc.client.Fault as e:
             self.assertTrue('cannot be provisioned on system' in e.faultString)
         with session.begin():
             self.assertEqual(self.usable_system.command_queue, [])
@@ -462,7 +461,7 @@ class SystemProvisionXmlRpcTest(XmlRpcTestCase):
         try:
             self.server.systems.provision(self.usable_system.fqdn, self.distro_tree.id)
             self.fail('should raise')
-        except xmlrpc_client.Fault as e:
+        except xmlrpc.client.Fault as e:
             self.assertIn('is not available in lab', e.faultString)
         with session.begin():
             self.assertEqual(self.usable_system.command_queue, [])
@@ -490,7 +489,7 @@ class SystemProvisionXmlRpcTest(XmlRpcTestCase):
         try:
             self.server.systems.provision(system.fqdn, self.distro_tree.id)
             self.fail('should raise')
-        except xmlrpc_client.Fault as e:
+        except xmlrpc.client.Fault as e:
             self.assertTrue('root password has expired' in e.faultString, e.faultString)
         with session.begin():
             self.assertEqual(system.command_queue, [])
@@ -843,7 +842,7 @@ class PushXmlRpcTest(XmlRpcTestCase):
     def test_unrecognised_arches_are_not_automatically_created(self):
         with session.begin():
             system = data_setup.create_system(arch=u'x86_64')
-        with assertRaisesRegex(self, xmlrpc_client.Fault, 'No such arch'):
+        with self.assertRaisesRegex(xmlrpc.client.Fault, 'No such arch'):
             self.server.push(system.fqdn, {'Arch': ['x86-64']})
         with session.begin():
             self.assertEqual(Arch.query.filter_by(arch=u'x86-64').count(), 0)
@@ -887,6 +886,6 @@ class SystemHistoryXmlRpcTest(XmlRpcTestCase):
                     new_value=u'oldname.example.com'))
             system.activity[-1].created = datetime.datetime(2005, 8, 16, 12, 23, 34)
         result = self.server.systems.history(system.fqdn,
-                xmlrpc_client.DateTime('20060101T00:00:00'))
+                xmlrpc.client.DateTime('20060101T00:00:00'))
         self.assertEqual(len(result), 1)
         self.assertEqual(result[0]['old_value'], u'oldname.example.com')

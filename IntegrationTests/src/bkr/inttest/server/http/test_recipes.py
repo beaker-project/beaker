@@ -6,7 +6,6 @@
 import datetime
 import requests
 import lxml.etree
-from six import assertRegex, text_type
 from bkr.inttest import data_setup, get_server_base, DatabaseTestCase
 from bkr.inttest.server.requests_utils import login as requests_login, patch_json
 from bkr.server.database import session
@@ -56,7 +55,7 @@ class RecipeHTTPTest(DatabaseTestCase):
         response.raise_for_status()
         json = response.json()
         self.assertEqual(json['resource']['instance_id'],
-                text_type(recipe.resource.instance_id))
+                str(recipe.resource.instance_id))
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1324305
     def test_get_scheduled_recipe(self):
@@ -129,7 +128,7 @@ class RecipeHTTPTest(DatabaseTestCase):
                 'recipes/%s/logs/doesnotexist.log' % recipe.id,
                 allow_redirects=False)
         self.assertEqual(response.status_code, 404)
-        assertRegex(self, response.text, 'Recipe log .* not found')
+        self.assertRegex(response.text, 'Recipe log .* not found')
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1622805
     def test_redirects_beah_log_to_restraint(self):
@@ -345,7 +344,7 @@ class RecipeListHTTPTest(DatabaseTestCase):
             'system_type': 'system',
             'openstack_instance': None,
             'distro_tree_id': self.distro_tree.id,
-            'distro_tree': text_type(self.distro_tree),
+            'distro_tree': str(self.distro_tree),
             'task_counts': {'total': 5, 'none': 1, 'pass': 1, 'warn': 1, 'fail': 1, 'panic': 0},
             'is_dirty': False,
             'status': 'Completed',
@@ -358,7 +357,7 @@ class RecipeListHTTPTest(DatabaseTestCase):
         entry, = self.get(q='id:%s' % self.recipe.id)['entries']
         self.assertEqual(entry['system_type'], 'virt')
         self.assertEqual(entry['openstack_instance']['id'],
-                         text_type(self.recipe.resource.instance_id))
+                         str(self.recipe.resource.instance_id))
 
     def test_recipe_without_distro_tree(self):
         with session.begin():

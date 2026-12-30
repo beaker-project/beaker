@@ -5,7 +5,6 @@
 # (at your option) any later version.
 
 import requests
-from six import assertCountEqual
 from sqlalchemy.orm.exc import NoResultFound
 
 from bkr.server.model import session, PowerType, Activity
@@ -57,7 +56,7 @@ class PowerTypeEditHTTPTest(DatabaseTestCase):
         response.raise_for_status()
 
         actual_names = [x['name'] for x in response.json()['power_types']]
-        assertCountEqual(self, powertype_names, actual_names)
+        self.assertCountEqual(powertype_names, actual_names)
 
 
 class PowerTypeCreationHTTPTest(DatabaseTestCase):

@@ -22,7 +22,6 @@ from bkr.server.model import (
     RecipeTaskResult, Command, CommandStatus, LogRecipeTaskResult, DataMigration, Job,
     SystemSchedulerStatus, Permission, Installation, Arch
 )
-import six
 
 
 def has_initial_sublist(larger, prefix):
@@ -367,7 +366,7 @@ class MigrationTest(unittest.TestCase):
             if table_name == 'command_queue':
                 # may be left over from 22
                 actual_indexes = dict((name, cols) for name, cols
-                                      in six.iteritems(actual_indexes)
+                                      in actual_indexes.items()
                                       if cols != ['distro_tree_id'])
             if table_name == 'virt_resource':
                 if 'ix_virt_resource_mac_address' in actual_indexes:

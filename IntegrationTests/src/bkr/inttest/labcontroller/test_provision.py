@@ -16,7 +16,7 @@ from bkr.inttest import data_setup, Process
 from bkr.inttest.assertions import wait_for_condition
 from bkr.inttest.labcontroller import LabControllerTestCase, processes, daemons_running_externally
 
-from six.moves.xmlrpc_client import _Method
+from xmlrpc.client import _Method
 
 
 log = logging.getLogger(__name__)

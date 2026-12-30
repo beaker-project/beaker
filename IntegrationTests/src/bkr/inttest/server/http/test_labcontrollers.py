@@ -7,7 +7,6 @@
 import re
 import datetime
 import requests
-from six import assertRegex
 from sqlalchemy.orm.exc import NoResultFound
 
 from bkr.server.database import session
@@ -222,8 +221,7 @@ class LabControllerHTTPTest(DatabaseTestCase):
                               data={'fqdn': lc.fqdn})
 
         self.assertEqual(response.status_code, 400)
-        assertRegex(
-            self,
+        self.assertRegex(
             response.text,
             re.compile(r'FQDN %s already in use' % lc.fqdn)
         )

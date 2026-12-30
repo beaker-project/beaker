@@ -8,7 +8,7 @@
 
 import unittest
 import logging
-from six.moves import xmlrpc_client
+import xmlrpc.client
 import datetime
 from bkr.common.helpers import ensure_str
 from bkr.server.database import session
@@ -77,7 +77,7 @@ class JobUploadTest(XmlRpcTestCase):
         try:
             self.server.jobs.upload(job_xml)
             self.fail('should raise')
-        except xmlrpc_client.Fault as e:
+        except xmlrpc.client.Fault as e:
             self.assertTrue('/asdf/notexist1, /asdf/notexist2, /asdf/notexist3'
                     in e.faultString)
 
@@ -106,7 +106,7 @@ class JobUploadTest(XmlRpcTestCase):
         try:
             self.server.jobs.upload(job_xml)
             self.fail('should raise')
-        except xmlrpc_client.Fault as e:
+        except xmlrpc.client.Fault as e:
             self.assertTrue('root password has expired' in e.faultString)
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=768167
@@ -205,11 +205,11 @@ class JobUploadTest(XmlRpcTestCase):
         try:
             self.server.jobs.upload(job_xml)
             self.fail('should raise')
-        except xmlrpc_client.Fault as e:
+        except xmlrpc.client.Fault as e:
             self.assertIn('notexist is not a valid user name', e.faultString)
 
     def test_ks_meta_syntax_error(self):
-        with self.assertRaises(xmlrpc_client.Fault) as context:
+        with self.assertRaises(xmlrpc.client.Fault) as context:
             self.server.jobs.upload('''
                 <job>
                     <whiteboard>job with ksmeta syntax error</whiteboard>
@@ -326,7 +326,7 @@ class JobUploadTest(XmlRpcTestCase):
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=784237
     def test_invalid_email_addresses_are_not_accepted_in_notify_cc(self):
-        with self.assertRaises(xmlrpc_client.Fault) as context:
+        with self.assertRaises(xmlrpc.client.Fault) as context:
             self.server.jobs.upload('''
             <job>
                 <whiteboard>job with invalid notify cc addresses</whiteboard>
@@ -445,7 +445,7 @@ class JobUploadTest(XmlRpcTestCase):
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1215020
     def test_xml_external_entities_are_rejected(self):
-        with self.assertRaises(xmlrpc_client.Fault) as context:
+        with self.assertRaises(xmlrpc.client.Fault) as context:
             self.server.jobs.upload('''
             <!DOCTYPE foo [
             <!ELEMENT foo ANY >

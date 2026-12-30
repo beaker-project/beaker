@@ -10,7 +10,6 @@ import datetime
 import re
 from unittest import SkipTest
 import requests
-from six import assertCountEqual
 from bkr.server.model import session, SystemPermission, TaskStatus, User, SSHPubKey, SystemStatus
 from bkr.inttest import data_setup, DatabaseTestCase, get_server_base
 from bkr.inttest.server.requests_utils import (login as requests_login, patch_json,
@@ -453,7 +452,7 @@ class UserHTTPTest(DatabaseTestCase):
         response.raise_for_status()
         with session.begin():
             session.expire_all()
-            assertCountEqual(self, user.submission_delegates, [other_user])
+            self.assertCountEqual(user.submission_delegates, [other_user])
 
     def test_adding_invalid_delegate(self):
         with session.begin():

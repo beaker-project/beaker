@@ -9,7 +9,6 @@ import datetime
 import threading
 import uuid
 import requests
-from six import text_type
 from bkr.server.database import session
 from bkr.inttest import assertions, data_setup, get_server_base, DatabaseTestCase
 from bkr.server.model import Cpu, Hypervisor, Job, Disk, PowerType, ReleaseAction, \
@@ -387,7 +386,7 @@ class SystemHTTPTest(DatabaseTestCase):
             self.assertEqual(system.activity[-1].field_name, 'Active Access Policy')
             self.assertEqual(system.activity[-1].action, 'Changed')
             self.assertEqual(system.activity[-1].old_value, 'Custom access policy')
-            self.assertEqual(system.activity[-1].new_value, 'Pool policy: %s' % text_type(pool))
+            self.assertEqual(system.activity[-1].new_value, 'Pool policy: %s' % str(pool))
         # change the system active access policy back to custom access policy
         s = requests.Session()
         requests_login(s)
@@ -401,7 +400,7 @@ class SystemHTTPTest(DatabaseTestCase):
             self.assertTrue(system.active_access_policy, system.custom_access_policy)
             self.assertEqual(system.activity[-2].field_name, 'Active Access Policy')
             self.assertEqual(system.activity[-2].action, 'Changed')
-            self.assertEqual(system.activity[-2].old_value, 'Pool policy: %s' % text_type(pool))
+            self.assertEqual(system.activity[-2].old_value, 'Pool policy: %s' % str(pool))
             self.assertEqual(system.activity[-2].new_value, 'Custom access policy')
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1290273

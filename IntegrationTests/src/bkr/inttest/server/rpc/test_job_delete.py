@@ -6,7 +6,6 @@
 
 import unittest
 import logging
-from six.moves import xmlrpc_client
 from bkr.server.database import session
 
 from bkr.inttest.server.rpc import XmlRpcTestCase

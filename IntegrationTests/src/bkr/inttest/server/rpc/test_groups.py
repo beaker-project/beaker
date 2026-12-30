@@ -6,8 +6,7 @@
 
 
 import datetime
-from six import assertRaisesRegex
-from six.moves import xmlrpc_client
+import xmlrpc.client
 from bkr.server.database import session
 
 from bkr.inttest import data_setup
@@ -28,5 +27,5 @@ class GroupXmlRpcTest(XmlRpcTestCase):
             deleted_user.removed = datetime.datetime.utcnow()
         server = self.get_server()
         server.auth.login_password(self.owner.user_name, u'owner')
-        with assertRaisesRegex(self, xmlrpc_client.Fault, 'Cannot add deleted user .* to group'):
+        with self.assertRaisesRegex(xmlrpc.client.Fault, 'Cannot add deleted user .* to group'):
             server.groups.modify(self.group.group_name, {'add_member': deleted_user.user_name})
