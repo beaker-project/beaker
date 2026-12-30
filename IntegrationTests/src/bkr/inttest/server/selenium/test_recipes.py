@@ -10,6 +10,8 @@ import re
 import time
 import urllib.parse
 
+from selenium.webdriver.common.by import By
+
 from bkr.inttest import data_setup, get_server_base, mail_capture_thread
 from bkr.inttest.assertions import assert_datetime_within, assert_sorted
 from bkr.inttest.server.selenium import WebDriverTestCase
@@ -53,15 +55,15 @@ class TestRecipesDataGrid(WebDriverTestCase):
     def check_column_sort(self, column, sort_key=None):
         b = self.browser
         b.get(get_server_base() + "recipes/mine")
-        b.find_element_by_xpath('//div[@id="grid"]/table/thead//th[%d]//a' % column).click()
+        b.find_element(By.XPATH, '//div[@id="grid"]/table/thead//th[%d]//a' % column).click()
         wait_for_ajax_loading(b, "loading-overlay")
         row_count = len(
-            b.find_elements_by_xpath('//div[@id="grid"]/table/tbody/tr/td[%d]' % column)
+            b.find_elements(By.XPATH, '//div[@id="grid"]/table/tbody/tr/td[%d]' % column)
         )
         self.assertEqual(row_count, 24)
         cell_values = [
-            b.find_element_by_xpath(
-                '//div[@id="grid"]/table/tbody/tr[%d]/td[%d]' % (row, column)
+            b.find_element(
+                By.XPATH, '//div[@id="grid"]/table/tbody/tr[%d]/td[%d]' % (row, column)
             ).text
             for row in range(1, row_count + 1)
         ]
@@ -98,16 +100,16 @@ class TestRecipesDataGrid(WebDriverTestCase):
         column = 1
         b = self.browser
         b.get(get_server_base() + "recipes/mine")
-        b.find_element_by_xpath('//div[@id="grid"]/table/thead//th[%d]//a' % column).click()
+        b.find_element(By.XPATH, '//div[@id="grid"]/table/thead//th[%d]//a' % column).click()
         wait_for_ajax_loading(b, "loading-overlay")
         row_count = len(
-            b.find_elements_by_xpath('//div[@id="grid"]/table/tbody/tr/td[%d]' % column)
+            b.find_elements(By.XPATH, '//div[@id="grid"]/table/tbody/tr/td[%d]' % column)
         )
         self.assertEqual(row_count, 24)
         cell_values = []
         for row in range(1, row_count + 1):
-            raw_value = b.find_element_by_xpath(
-                '//div[@id="grid"]/table/tbody/tr[%d]/td[%d]' % (row, column)
+            raw_value = b.find_element(
+                By.XPATH, '//div[@id="grid"]/table/tbody/tr[%d]/td[%d]' % (row, column)
             ).text
             m = re.match(r"R:(\d+)$", raw_value)
             assert m.group(1)
@@ -119,8 +121,8 @@ def go_to_recipe_view(browser, recipe, tab=None):
     b = browser
     b.get(get_server_base() + "recipes/%s" % recipe.id)
     if tab:
-        b.find_element_by_xpath(
-            '//ul[contains(@class, "recipe-nav")]//a[text()="%s"]' % tab
+        b.find_element(
+            By.XPATH, '//ul[contains(@class, "recipe-nav")]//a[text()="%s"]' % tab
         ).click()
 
 
@@ -156,7 +158,7 @@ class TestRecipeView(WebDriverTestCase):
         login(b)
         go_to_recipe_view(b, recipe, tab="Installation")
         self.assertEqual(
-            b.find_element_by_xpath('//div[@class="recipe-installation-progress"]').text,
+            b.find_element(By.XPATH, '//div[@class="recipe-installation-progress"]').text,
             "No installation progress reported.",
         )
 
@@ -166,7 +168,9 @@ class TestRecipeView(WebDriverTestCase):
             recipe = job.recipesets[0].recipes[0]
         b = self.browser
         go_to_recipe_view(b, recipe)
-        self.assertEqual(b.find_element_by_xpath('//h1/span[@class="recipe-id"]').text, recipe.t_id)
+        self.assertEqual(
+            b.find_element(By.XPATH, '//h1/span[@class="recipe-id"]').text, recipe.t_id
+        )
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1362595
     def test_report_system_problem_for_recipe_works(self):
@@ -189,13 +193,15 @@ class TestRecipeView(WebDriverTestCase):
         b = self.browser
         login(b)
         go_to_recipe_view(b, recipe)
-        b.find_element_by_xpath('//button[@aria-label="System actions"]').click()
+        b.find_element(By.XPATH, '//button[@aria-label="System actions"]').click()
 
-        b.find_element_by_xpath('//a[@class="report-problem"]').click()
-        b.find_element_by_name("message").send_keys("a" + "\u044f" * 100)
+        b.find_element(By.XPATH, '//a[@class="report-problem"]').click()
+        b.find_element(By.NAME, "message").send_keys("a" + "\u044f" * 100)
         mail_capture_thread.start_capturing()
-        b.find_element_by_xpath('//button[text()="Report"]').click()
-        b.find_element_by_xpath('//div[contains(@class, "alert-success")]/h4[text()="Report sent"]')
+        b.find_element(By.XPATH, '//button[text()="Report"]').click()
+        b.find_element(
+            By.XPATH, '//div[contains(@class, "alert-success")]/h4[text()="Report sent"]'
+        )
         captured_mails = mail_capture_thread.stop_capturing()
         self.assertEqual(len(captured_mails), 1)
         msg = email.message_from_string(captured_mails[0][2])
@@ -237,71 +243,82 @@ class TestRecipeView(WebDriverTestCase):
         time.sleep(40)
         # Check that everything has updated itself.
         self.assertEqual(
-            b.find_element_by_xpath('//div[@class="recipe-summary"]/p[1]').text,
+            b.find_element(By.XPATH, '//div[@class="recipe-summary"]/p[1]').text,
             "Started a few seconds ago and finished in 00:00:01.",
         )
         self.assertEqual(
-            b.find_element_by_xpath('//div[@class="recipe-summary"]/p[2]').text,
+            b.find_element(By.XPATH, '//div[@class="recipe-summary"]/p[2]').text,
             "Using PurpleUmbrellaLinux5.11-20160428.0 Server x86_64\n"
             "on pewlett-hackard-x004.example.com\n.",
         )
         # Check that Report problem button displays
         # https://bugzilla.redhat.com/show_bug.cgi?id=1362595
-        b.find_element_by_xpath('//a[@class="report-problem"]')
+        b.find_element(By.XPATH, '//a[@class="report-problem"]')
         self.assertEqual(
-            b.find_element_by_xpath('//div[@class="recipe-installation-summary"]/div[1]').text,
+            b.find_element(By.XPATH, '//div[@class="recipe-installation-summary"]/div[1]').text,
             "Installation of PurpleUmbrellaLinux5.11-20160428.0 Server x86_64 finished.",
         )
-        b.find_element_by_xpath(
+        b.find_element(
+            By.XPATH,
             '//div[@class="recipe-installation-status"]'
-            '/span[@class="label label-success" and text()="Completed"]'
+            '/span[@class="label label-success" and text()="Completed"]',
         )
-        b.find_element_by_xpath(
+        b.find_element(
+            By.XPATH,
             '//div[@class="recipe-installation-progress"]'
-            '//td[contains(text(), "Netboot configured")]'
+            '//td[contains(text(), "Netboot configured")]',
         )
-        b.find_element_by_xpath(
-            '//div[@class="recipe-installation-progress"]//td[contains(text(), "System rebooted")]'
+        b.find_element(
+            By.XPATH,
+            '//div[@class="recipe-installation-progress"]//td[contains(text(), "System rebooted")]',
         )
-        b.find_element_by_xpath(
+        b.find_element(
+            By.XPATH,
             '//div[@class="recipe-installation-progress"]'
-            '//td[contains(text(), "Installation started")]'
+            '//td[contains(text(), "Installation started")]',
         )
-        b.find_element_by_xpath(
+        b.find_element(
+            By.XPATH,
             '//div[@class="recipe-installation-progress"]'
-            '//td[contains(text(), "Installation completed")]'
+            '//td[contains(text(), "Installation completed")]',
         )
-        b.find_element_by_xpath(
+        b.find_element(
+            By.XPATH,
             '//div[@class="recipe-installation-progress"]'
-            '//td[contains(text(), "Post-install tasks completed")]'
+            '//td[contains(text(), "Post-install tasks completed")]',
         )
-        b.find_element_by_xpath('//ul[contains(@class, "recipe-nav")]//a[text()="Tasks"]').click()
+        b.find_element(By.XPATH, '//ul[contains(@class, "recipe-nav")]//a[text()="Tasks"]').click()
         self.assertEqual(
-            b.find_element_by_xpath('//div[@class="recipe-tasks-summary"]/div[1]').text,
+            b.find_element(By.XPATH, '//div[@class="recipe-tasks-summary"]/div[1]').text,
             "Pass with 1 out of 1 tasks finished.",
         )
-        b.find_element_by_xpath('//div[@class="recipe-progress"]/span[text()="100%"]')
-        b.find_element_by_xpath(
+        b.find_element(By.XPATH, '//div[@class="recipe-progress"]/span[text()="100%"]')
+        b.find_element(
+            By.XPATH,
             '//div[@class="recipe-progress"]'
-            '/div[@class="progress"]/a[@class="bar bar-result-pass" and @style="width: 100%;"]'
+            '/div[@class="progress"]/a[@class="bar bar-result-pass" and @style="width: 100%;"]',
         )
-        task_element = b.find_element_by_xpath('//div[@id="task%s"]' % recipe.tasks[0].id)
-        self.assertEqual(task_element.find_element_by_class_name("recipe-task-status").text, "Pass")
-        task_element.find_element_by_class_name("task-icon").click()
-        result_element = task_element.find_element_by_class_name("recipe-task-result")
-        result_element.find_element_by_xpath(
+        task_element = b.find_element(By.XPATH, '//div[@id="task%s"]' % recipe.tasks[0].id)
+        self.assertEqual(
+            task_element.find_element(By.CLASS_NAME, "recipe-task-status").text, "Pass"
+        )
+        task_element.find_element(By.CLASS_NAME, "task-icon").click()
+        result_element = task_element.find_element(By.CLASS_NAME, "recipe-task-result")
+        result_element.find_element(
+            By.XPATH,
             'div[@class="task-result-id"'
-            ' and normalize-space(string(.))="%s"]' % recipe.tasks[0].results[0].t_id
+            ' and normalize-space(string(.))="%s"]' % recipe.tasks[0].results[0].t_id,
         )
-        result_element.find_element_by_xpath(
+        result_element.find_element(
+            By.XPATH,
             'div[@class="task-result-result"]'
-            '/span[@class="label label-result-pass" and text()="Pass"]'
+            '/span[@class="label label-result-pass" and text()="Pass"]',
         )
-        b.find_element_by_xpath(
-            '//ul[contains(@class, "recipe-nav")]//a[text()="Reservation"]'
+        b.find_element(
+            By.XPATH, '//ul[contains(@class, "recipe-nav")]//a[text()="Reservation"]'
         ).click()
         self.assertEqual(
-            b.find_element_by_xpath('//div[@id="reservation"]/div/p').text,
+            b.find_element(By.XPATH, '//div[@id="reservation"]/div/p').text,
             "The system was not reserved at the end of the recipe.",
         )
 
@@ -311,7 +328,7 @@ class TestRecipeView(WebDriverTestCase):
             recipe = job.recipesets[0].recipes[1]
         b = self.browser
         go_to_recipe_view(b, recipe)
-        subtitle = b.find_element_by_xpath('//div[@class="page-header"]/h1/small')
+        subtitle = b.find_element(By.XPATH, '//div[@class="page-header"]/h1/small')
         self.assertEqual(subtitle.text, "2 of 3 recipes in %s" % job.t_id)
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1314271
@@ -324,13 +341,13 @@ class TestRecipeView(WebDriverTestCase):
         b = self.browser
         b.get(get_server_base() + "recipes/%s#task%s" % (recipe.id, recipe.tasks[0].id))
         self.assertIn(
-            "This job has been deleted.", b.find_element_by_class_name("alert-warning").text
+            "This job has been deleted.", b.find_element(By.CLASS_NAME, "alert-warning").text
         )
-        task_row = b.find_element_by_css_selector(
-            "#task%s .recipe-task-details.collapse.in" % recipe.tasks[0].id
+        task_row = b.find_element(
+            By.CSS_SELECTOR, "#task%s .recipe-task-details.collapse.in" % recipe.tasks[0].id
         )
-        task_row.find_element_by_xpath(
-            './/button[normalize-space(string(.))="Results" and @disabled="disabled"]'
+        task_row.find_element(
+            By.XPATH, './/button[normalize-space(string(.))="Results" and @disabled="disabled"]'
         )
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1364288
@@ -349,12 +366,12 @@ class TestRecipeView(WebDriverTestCase):
             "Using PurpleUmbrellaLinux5.11-20160428.1 Server x86_64\n"
             "on example.openstacklocal.invalid\n\n(OpenStack instance %s)."
             % recipe.resource.instance_id,
-            b.find_element_by_xpath('//div[@class="recipe-summary"]/p[2]').text,
+            b.find_element(By.XPATH, '//div[@class="recipe-summary"]/p[2]').text,
         )
 
         # Ensure Report problem button not showing for virtual system
         # https://bugzilla.redhat.com/show_bug.cgi?id=1362595
-        b.find_element_by_xpath('//body[not(.//a[@class="report-problem"])]')
+        b.find_element(By.XPATH, '//body[not(.//a[@class="report-problem"])]')
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1390409
     def test_view_virt_recipe_when_the_hostname_is_not_known_yet(self):
@@ -370,7 +387,7 @@ class TestRecipeView(WebDriverTestCase):
         self.assertEqual(
             "Using PurpleUmbrellaLinux5.11-20160428.2 Server x86_64\n"
             "on OpenStack instance %s." % recipe.resource.instance_id,
-            b.find_element_by_xpath('//div[@class="recipe-summary"]/p[2]').text,
+            b.find_element(By.XPATH, '//div[@class="recipe-summary"]/p[2]').text,
         )
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1412878
@@ -381,17 +398,18 @@ class TestRecipeView(WebDriverTestCase):
             data_setup.mark_recipe_running(recipe)
         b = self.browser
         go_to_recipe_view(b, recipe)
-        b.find_element_by_xpath(
+        b.find_element(
+            By.XPATH,
             '//span[contains(@class, "fqdn")]//a[contains(., "View http://%s/")]'
-            % recipe.resource.fqdn
+            % recipe.resource.fqdn,
         )
         # Once the recipe is finished there is nothing running on the system to
         # link to anymore, so the link should disappear.
         with session.begin():
             data_setup.mark_recipe_complete(recipe, only=True)
         go_to_recipe_view(b, recipe)
-        b.find_element_by_xpath(
-            '//span[contains(@class, "fqdn") and not(.//a[contains(., "View http://")])]'
+        b.find_element(
+            By.XPATH, '//span[contains(@class, "fqdn") and not(.//a[contains(., "View http://")])]'
         )
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=626529
@@ -403,20 +421,22 @@ class TestRecipeView(WebDriverTestCase):
             guest.guestargs = "--kvm --ram 1024"
         b = self.browser
         go_to_recipe_view(b, guest, tab="Installation")
-        summary = b.find_element_by_xpath('//div[@class="recipe-summary"]/p[2]').text
-        b.find_element_by_xpath('//div[@id="installation"]//button[text()="Settings"]').click()
+        summary = b.find_element(By.XPATH, '//div[@class="recipe-summary"]/p[2]').text
+        b.find_element(By.XPATH, '//div[@id="installation"]//button[text()="Settings"]').click()
         self.assertIn("Guest recipe hosted by %s." % guest.hostrecipe.t_id, summary)
         self.assertEqual(
-            b.find_element_by_xpath(
+            b.find_element(
+                By.XPATH,
                 '//div[@class="recipe-installation-settings"]'
-                '/div[preceding-sibling::h4/text()="Guest Name"]/code'
+                '/div[preceding-sibling::h4/text()="Guest Name"]/code',
             ).text,
             "guest1",
         )
         self.assertEqual(
-            b.find_element_by_xpath(
+            b.find_element(
+                By.XPATH,
                 '//div[@class="recipe-installation-settings"]'
-                '/div[preceding-sibling::h4/text()="Guest Arguments for virt-install"]/code'
+                '/div[preceding-sibling::h4/text()="Guest Arguments for virt-install"]/code',
             ).text,
             "--kvm --ram 1024",
         )
@@ -436,11 +456,12 @@ class TestRecipeView(WebDriverTestCase):
 
         b = self.browser
         go_to_recipe_view(b, recipe=recipe, tab="Tasks")
-        b.find_element_by_xpath(
-            '//div[@class="task-result-path"][contains(text(), "%s")]' % external_task.fetch_url
+        b.find_element(
+            By.XPATH,
+            '//div[@class="task-result-path"][contains(text(), "%s")]' % external_task.fetch_url,
         )
-        b.find_element_by_xpath(
-            '//span[@class="task-name"][contains(text(), "%s")]' % external_task.fetch_url
+        b.find_element(
+            By.XPATH, '//span[@class="task-name"][contains(text(), "%s")]' % external_task.fetch_url
         )
 
     def test_possible_systems(self):
@@ -452,15 +473,16 @@ class TestRecipeView(WebDriverTestCase):
             recipe.systems[:] = [self.system]
         b = self.browser
         go_to_recipe_view(b, recipe)
-        b.find_element_by_xpath(
-            '//div[@class="recipe-summary"]//a[normalize-space(text())="1 possible system"]'
+        b.find_element(
+            By.XPATH,
+            '//div[@class="recipe-summary"]//a[normalize-space(text())="1 possible system"]',
         ).click()
         # Make sure our system link is there
-        b.find_element_by_link_text(self.system.fqdn)
+        b.find_element(By.LINK_TEXT, self.system.fqdn)
         # Make sure our user link is there
-        b.find_element_by_link_text(self.system.user.user_name)
+        b.find_element(By.LINK_TEXT, self.system.user.user_name)
         # Make sure the System count is correct
-        system_rows = b.find_elements_by_xpath('//div[@id="grid"]/table/tbody/tr')
+        system_rows = b.find_elements(By.XPATH, '//div[@id="grid"]/table/tbody/tr')
         self.assertTrue(len(system_rows) == 1)
 
     def test_possible_systems_including_loans(self):
@@ -472,31 +494,33 @@ class TestRecipeView(WebDriverTestCase):
             recipe.systems[:] = [self.system]
         b = self.browser
         go_to_recipe_view(b, recipe)
-        b.find_element_by_xpath(
-            '//div[@class="recipe-summary"]//a[normalize-space(text())="1 possible system"]'
+        b.find_element(
+            By.XPATH,
+            '//div[@class="recipe-summary"]//a[normalize-space(text())="1 possible system"]',
         ).click()
         # Make sure our system link is there
-        b.find_element_by_link_text(self.system.fqdn)
+        b.find_element(By.LINK_TEXT, self.system.fqdn)
         # Make sure loaned user is there
-        b.find_element_by_xpath("//td[contains(text(), '%s')]" % self.system.loaned.user_name)
+        b.find_element(By.XPATH, "//td[contains(text(), '%s')]" % self.system.loaned.user_name)
         # Make sure the System count is correct
-        system_rows = b.find_elements_by_xpath('//div[@id="grid"]/table/tbody/tr')
+        system_rows = b.find_elements(By.XPATH, '//div[@id="grid"]/table/tbody/tr')
         self.assertTrue(len(system_rows) == 1)
 
     def test_clone_recipe(self):
         b = self.browser
         login(b)
         go_to_recipe_view(b, self.recipe)
-        b.find_element_by_link_text("Clone").click()
-        b.find_element_by_xpath(
-            '//h1[normalize-space(text())="Clone Recipeset %s"]' % self.recipe.recipeset.id
+        b.find_element(By.LINK_TEXT, "Clone").click()
+        b.find_element(
+            By.XPATH,
+            '//h1[normalize-space(text())="Clone Recipeset %s"]' % self.recipe.recipeset.id,
         )
 
     def test_log_url_looks_right(self):
         b = self.browser
         go_to_recipe_view(b, self.recipe, tab="Installation")
-        tab = b.find_element_by_id("installation")
-        log_link = tab.find_element_by_xpath('//span[@class="main-log"]/a')
+        tab = b.find_element(By.ID, "installation")
+        log_link = tab.find_element(By.XPATH, '//span[@class="main-log"]/a')
         self.assertEqual(
             log_link.get_attribute("href"),
             get_server_base() + "recipes/%s/logs/recipe_path/dummy.txt" % self.recipe.id,
@@ -513,14 +537,14 @@ class TestRecipeView(WebDriverTestCase):
                 seconds=83 * 60 + 30
             )
         go_to_recipe_view(b, recipe)
-        duration = b.find_element_by_class_name("recipe-watchdog-time-remaining")
+        duration = b.find_element(By.CLASS_NAME, "recipe-watchdog-time-remaining")
         self.assertRegex(duration.text, r"^Remaining watchdog time: 01:\d\d:\d\d")
         with session.begin():
             recipe.watchdog.kill_time = datetime.datetime.utcnow() + datetime.timedelta(
                 days=2, seconds=83 * 60 + 30
             )
         go_to_recipe_view(b, recipe)
-        duration = b.find_element_by_class_name("recipe-watchdog-time-remaining")
+        duration = b.find_element(By.CLASS_NAME, "recipe-watchdog-time-remaining")
         self.assertRegex(duration.text, r"^Remaining watchdog time: 49:\d\d:\d\d")
 
     def test_task_versions_are_shown(self):
@@ -533,8 +557,9 @@ class TestRecipeView(WebDriverTestCase):
         go_to_recipe_view(b, recipe, tab="Tasks")
         self.assertIn(
             "1.10-23",
-            b.find_element_by_xpath(
-                '//div[@id="task%s"]//span[contains(@class, "task-version")]' % recipetask.id
+            b.find_element(
+                By.XPATH,
+                '//div[@id="task%s"]//span[contains(@class, "task-version")]' % recipetask.id,
             ).text,
         )
 
@@ -558,8 +583,8 @@ class TestRecipeView(WebDriverTestCase):
             recipe.tasks[2].result = TaskResult.warn
         b = self.browser
         go_to_recipe_view(b, recipe, tab="Tasks")
-        chunks = b.find_elements_by_xpath(
-            '//div[@class="recipe-progress"]/div[@class="progress"]/*'
+        chunks = b.find_elements(
+            By.XPATH, '//div[@class="recipe-progress"]/div[@class="progress"]/*'
         )
         self.assertEqual(
             chunks[0].get_attribute("href"),
@@ -583,9 +608,10 @@ class TestRecipeView(WebDriverTestCase):
     def test_anonymous_cannot_edit_whiteboard(self):
         b = self.browser
         go_to_recipe_view(b, self.recipe)
-        b.find_element_by_xpath(
+        b.find_element(
+            By.XPATH,
             '//div[@class="recipe-page-header" and '
-            'not(.//button[normalize-space(string(.))="Edit"])]'
+            'not(.//button[normalize-space(string(.))="Edit"])]',
         )
 
     def test_authenticated_user_can_edit_whiteboard(self):
@@ -595,12 +621,12 @@ class TestRecipeView(WebDriverTestCase):
         b = self.browser
         login(b)
         go_to_recipe_view(b, recipe)
-        b.find_element_by_xpath('.//button[contains(text(), "Edit")]').click()
-        modal = b.find_element_by_class_name("modal")
-        modal.find_element_by_name("whiteboard").clear()
-        modal.find_element_by_name("whiteboard").send_keys("testwhiteboard")
-        modal.find_element_by_xpath('.//button[text()="Save changes"]').click()
-        b.find_element_by_xpath('//body[not(.//div[contains(@class, "modal")])]')
+        b.find_element(By.XPATH, './/button[contains(text(), "Edit")]').click()
+        modal = b.find_element(By.CLASS_NAME, "modal")
+        modal.find_element(By.NAME, "whiteboard").clear()
+        modal.find_element(By.NAME, "whiteboard").send_keys("testwhiteboard")
+        modal.find_element(By.XPATH, './/button[text()="Save changes"]').click()
+        b.find_element(By.XPATH, '//body[not(.//div[contains(@class, "modal")])]')
         with session.begin():
             session.refresh(recipe)
             self.assertEqual(recipe.whiteboard, "testwhiteboard")
@@ -614,7 +640,7 @@ class TestRecipeView(WebDriverTestCase):
             self.assertEqual(recipe.status, TaskStatus.reserved)
         b = self.browser
         go_to_recipe_view(b, recipe)
-        b.find_element_by_css_selector("#reservation.active")
+        b.find_element(By.CSS_SELECTOR, "#reservation.active")
         _, fragment = urllib.parse.urldefrag(b.current_url)
         self.assertEqual(fragment, "reservation")
 
@@ -625,7 +651,7 @@ class TestRecipeView(WebDriverTestCase):
             data_setup.mark_recipe_installing(recipe)
         b = self.browser
         go_to_recipe_view(b, recipe)
-        b.find_element_by_css_selector("#installation.active")
+        b.find_element(By.CSS_SELECTOR, "#installation.active")
         _, fragment = urllib.parse.urldefrag(b.current_url)
         self.assertEqual(fragment, "installation")
 
@@ -643,8 +669,8 @@ class TestRecipeView(WebDriverTestCase):
         b = self.browser
         go_to_recipe_view(b, recipe)
         # The in class is an indication that a task is expanded.
-        b.find_element_by_css_selector(
-            "#task%s .recipe-task-details.collapse.in" % recipe.tasks[0].id
+        b.find_element(
+            By.CSS_SELECTOR, "#task%s .recipe-task-details.collapse.in" % recipe.tasks[0].id
         )
         _, fragment = urllib.parse.urldefrag(b.current_url)
         self.assertEqual(fragment, "task%s" % recipe.tasks[0].id)
@@ -663,8 +689,9 @@ class TestRecipeView(WebDriverTestCase):
         b = self.browser
         go_to_recipe_view(b, recipe)
         for task in recipe.tasks:
-            b.find_element_by_xpath(
-                '//div[@id="recipe-task-details-%s" and not(contains(@class, "in"))]' % task.id
+            b.find_element(
+                By.XPATH,
+                '//div[@id="recipe-task-details-%s" and not(contains(@class, "in"))]' % task.id,
             )
         _, fragment = urllib.parse.urldefrag(b.current_url)
         self.assertEqual(fragment, "tasks")
@@ -680,18 +707,18 @@ class TestRecipeView(WebDriverTestCase):
             get_server_base()
             + "recipes/%s#task%s,task%s" % (recipe.id, recipe.tasks[0].id, recipe.tasks[1].id)
         )
-        b.find_element_by_css_selector(
-            "#task%s .recipe-task-details.collapse.in" % recipe.tasks[0].id
+        b.find_element(
+            By.CSS_SELECTOR, "#task%s .recipe-task-details.collapse.in" % recipe.tasks[0].id
         )
-        b.find_element_by_css_selector(
-            "#task%s .recipe-task-details.collapse.in" % recipe.tasks[1].id
+        b.find_element(
+            By.CSS_SELECTOR, "#task%s .recipe-task-details.collapse.in" % recipe.tasks[1].id
         )
-        task_icon = b.find_element_by_css_selector(
-            "#task%s .recipe-task-summary .task-icon a" % recipe.tasks[0].id
+        task_icon = b.find_element(
+            By.CSS_SELECTOR, "#task%s .recipe-task-summary .task-icon a" % recipe.tasks[0].id
         )
         self.assertNotIn("collapsed", task_icon.get_attribute("class"))
-        task_icon = b.find_element_by_css_selector(
-            "#task%s .recipe-task-summary .task-icon a" % recipe.tasks[1].id
+        task_icon = b.find_element(
+            By.CSS_SELECTOR, "#task%s .recipe-task-summary .task-icon a" % recipe.tasks[1].id
         )
         self.assertNotIn("collapsed", task_icon.get_attribute("class"))
 
@@ -702,7 +729,7 @@ class TestRecipeView(WebDriverTestCase):
             data_setup.mark_recipe_installing(recipe)
         b = self.browser
         b.get(get_server_base() + "recipes/%s#no-such-anchor-exists" % recipe.id)
-        b.find_element_by_css_selector("#installation.active")
+        b.find_element(By.CSS_SELECTOR, "#installation.active")
         _, fragment = urllib.parse.urldefrag(b.current_url)
         self.assertEqual(fragment, "installation")
 
@@ -714,9 +741,9 @@ class TestRecipeView(WebDriverTestCase):
             data_setup.mark_recipe_running(recipe)
         b = self.browser
         go_to_recipe_view(b, recipe, tab="Tasks")
-        tab = b.find_element_by_id("tasks")
-        start_time = tab.find_element_by_xpath(
-            '//div[@id="task%s"]//div[@class="task-start-time"]/time' % recipe.tasks[0].id
+        tab = b.find_element(By.ID, "tasks")
+        start_time = tab.find_element(
+            By.XPATH, '//div[@id="task%s"]//div[@class="task-start-time"]/time' % recipe.tasks[0].id
         )
         self.check_datetime_localised(start_time.get_attribute("title"))
 
@@ -734,7 +761,7 @@ class TestRecipeView(WebDriverTestCase):
         b = self.browser
         login(b, user=self.user.user_name, password="password")
         go_to_recipe_view(b, recipe)
-        b.find_element_by_xpath('//h1[contains(string(.), "%s")]' % recipe.t_id)
+        b.find_element(By.XPATH, '//h1[contains(string(.), "%s")]' % recipe.t_id)
         with session.begin():
             self.assertEqual(recipe.get_reviewed_state(self.user), True)
 
@@ -747,7 +774,7 @@ class TestRecipeView(WebDriverTestCase):
         b = self.browser
         login(b, user=self.user.user_name, password="password")
         go_to_recipe_view(b, recipe)
-        b.find_element_by_xpath('//h1[contains(string(.), "%s")]' % recipe.t_id)
+        b.find_element(By.XPATH, '//h1[contains(string(.), "%s")]' % recipe.t_id)
         with session.begin():
             self.assertEqual(recipe.get_reviewed_state(self.user), False)
 
@@ -782,15 +809,18 @@ class TestRecipeView(WebDriverTestCase):
         b = self.browser
         go_to_recipe_view(b, recipe, tab="Tasks")
         # first task row should have comments link
-        tab = b.find_element_by_id("tasks")
-        comments_link = tab.find_element_by_xpath(
+        tab = b.find_element(By.ID, "tasks")
+        comments_link = tab.find_element(
+            By.XPATH,
             '//div[@id="task%s"]//div[@class="task-comments"]'
-            '/div/a[@class="comments-link"]' % recipetask.id
+            '/div/a[@class="comments-link"]' % recipetask.id,
         ).text
         self.assertEqual(comments_link, "1")  # it's actually "1 <commenticon>"
         # second recipe task should have no comments link
-        tab.find_element_by_xpath(
-            '//div[@id="task%s"]//div[@class="task-comments" and not(./div/a)]' % recipe.tasks[1].id
+        tab.find_element(
+            By.XPATH,
+            '//div[@id="task%s"]//div[@class="task-comments" and not(./div/a)]'
+            % recipe.tasks[1].id,
         )
 
     def test_authenticated_user_can_comment_recipetask(self):
@@ -804,25 +834,26 @@ class TestRecipeView(WebDriverTestCase):
         b = self.browser
         login(b, user=user.user_name, password="otheruser")
         go_to_recipe_view(b, recipe, tab="Tasks")
-        tab = b.find_element_by_id("tasks")
-        tab.find_element_by_xpath(
-            '//div[@class="task-comments"]/div/a[@class="comments-link"]'
+        tab = b.find_element(By.ID, "tasks")
+        tab.find_element(
+            By.XPATH, '//div[@class="task-comments"]/div/a[@class="comments-link"]'
         ).click()
-        popover = b.find_element_by_class_name("popover")
-        popover.find_element_by_name("comment").send_keys(comment_text)
-        popover.find_element_by_tag_name("form").submit()
+        popover = b.find_element(By.CLASS_NAME, "popover")
+        popover.find_element(By.NAME, "comment").send_keys(comment_text)
+        popover.find_element(By.TAG_NAME, "form").submit()
         # check if the commit is in the comments list indicating the comment is submitted
-        popover.find_element_by_xpath(
-            '//div[@class="comments"]//div[@class="comment"]/p[2][text()="%s"]' % comment_text
+        popover.find_element(
+            By.XPATH,
+            '//div[@class="comments"]//div[@class="comment"]/p[2][text()="%s"]' % comment_text,
         )
-        self.assertEqual(popover.find_element_by_name("comment").text, "")
+        self.assertEqual(popover.find_element(By.NAME, "comment").text, "")
         with session.begin():
             session.expire_all()
             self.assertEqual(recipetask.comments[0].user, user)
             self.assertEqual(recipetask.comments[0].comment, comment_text)
         # comments link should indicate the new comment
-        comments_link = tab.find_element_by_xpath(
-            '//div[@class="task-comments"]/div/a[@class="comments-link"]'
+        comments_link = tab.find_element(
+            By.XPATH, '//div[@class="task-comments"]/div/a[@class="comments-link"]'
         ).text
         self.assertEqual(comments_link, "1")
 
@@ -843,7 +874,7 @@ class TestRecipeView(WebDriverTestCase):
             '//div[@class="recipe-summary"][not(//a[contains(., "OpenStack instance %s")])]'
             % (recipe.resource.instance_id)
         )
-        b.find_element_by_xpath(summary_without_link_xpath)
+        b.find_element(By.XPATH, summary_without_link_xpath)
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1396874
     def test_virt_shows_OS_link_during_installation(self):
@@ -857,7 +888,7 @@ class TestRecipeView(WebDriverTestCase):
         summary_link = '//div[@class="recipe-summary"]/p/a[contains(., "%s")]' % (
             recipe.resource.instance_id
         )
-        b.find_element_by_xpath(summary_link)
+        b.find_element(By.XPATH, summary_link)
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1396851
     def test_virt_shows_ip_address_if_the_fqdn_can_not_be_resolved(self):
@@ -870,8 +901,9 @@ class TestRecipeView(WebDriverTestCase):
             recipe.resource.fqdn = "invalid.openstacklocal"
         b = self.browser
         go_to_recipe_view(b, recipe, tab="Tasks")
-        b.find_element_by_xpath(
-            '//div[@class="recipe-summary"]/p[contains(., "%s")]' % recipe.resource.floating_ip
+        b.find_element(
+            By.XPATH,
+            '//div[@class="recipe-summary"]/p[contains(., "%s")]' % recipe.resource.floating_ip,
         )
 
 
@@ -891,14 +923,14 @@ class TestRecipeViewInstallationTab(WebDriverTestCase):
             data_setup.mark_recipe_installing(recipe)
         b = self.browser
         go_to_recipe_view(b, recipe, tab="Installation")
-        tab = b.find_element_by_id("installation")
-        summary = tab.find_element_by_xpath(
-            './/div[@class="recipe-installation-summary"]/div[1]'
+        tab = b.find_element(By.ID, "installation")
+        summary = tab.find_element(
+            By.XPATH, './/div[@class="recipe-installation-summary"]/div[1]'
         ).text
         self.assertEqual(
             summary.strip(), "Installing PurpleUmbrellaLinux5.11-20160428 Server x86_64."
         )
-        status = tab.find_element_by_xpath('.//div[@class="recipe-installation-status"]').text
+        status = tab.find_element(By.XPATH, './/div[@class="recipe-installation-status"]').text
         self.assertEqual(status.strip(), "Installing")
 
     def test_recipe_start_time_is_displayed_as_positive_zero(self):
@@ -908,10 +940,11 @@ class TestRecipeViewInstallationTab(WebDriverTestCase):
             data_setup.mark_recipe_installing(recipe)
         b = self.browser
         go_to_recipe_view(b, recipe, tab="Installation")
-        tab = b.find_element_by_id("installation")
-        rebooted_timestamp = tab.find_element_by_xpath(
+        tab = b.find_element(By.ID, "installation")
+        rebooted_timestamp = tab.find_element(
+            By.XPATH,
             './/div[@class="recipe-installation-progress"]/table'
-            '//td[contains(string(following-sibling::td), "System rebooted")]'
+            '//td[contains(string(following-sibling::td), "System rebooted")]',
         ).text
         self.assertEqual(rebooted_timestamp, "+00:00:00")
 
@@ -929,10 +962,11 @@ class TestRecipeViewInstallationTab(WebDriverTestCase):
             self.assertEqual(configure_netboot_cmd.status, CommandStatus.queued)
         b = self.browser
         go_to_recipe_view(b, recipe, tab="Installation")
-        tab = b.find_element_by_id("installation")
-        tab.find_element_by_xpath(
+        tab = b.find_element(By.ID, "installation")
+        tab.find_element(
+            By.XPATH,
             './/div[@class="recipe-installation-progress" and '
-            'text()="No installation progress reported."]'
+            'text()="No installation progress reported."]',
         )
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1318524
@@ -951,10 +985,11 @@ class TestRecipeViewInstallationTab(WebDriverTestCase):
             configure_netboot_cmd.finish_time = datetime.datetime(2016, 9, 7, 15, 5, 0)
         b = self.browser
         go_to_recipe_view(b, recipe, tab="Installation")
-        tab = b.find_element_by_id("installation")
-        netboot_configured_timestamp = tab.find_element_by_xpath(
+        tab = b.find_element(By.ID, "installation")
+        netboot_configured_timestamp = tab.find_element(
+            By.XPATH,
             './/div[@class="recipe-installation-progress"]/table'
-            '//td[contains(string(following-sibling::td), "Netboot configured")]'
+            '//td[contains(string(following-sibling::td), "Netboot configured")]',
         ).text
         self.assertEqual(netboot_configured_timestamp, "-00:00:59")
 
@@ -966,10 +1001,11 @@ class TestRecipeViewInstallationTab(WebDriverTestCase):
             data_setup.mark_recipe_installing(recipe, virt=True)
         b = self.browser
         go_to_recipe_view(b, recipe, tab="Installation")
-        tab = b.find_element_by_id("installation")
-        openstack_instance_progress = tab.find_element_by_xpath(
+        tab = b.find_element(By.ID, "installation")
+        openstack_instance_progress = tab.find_element(
+            By.XPATH,
             './/div[@class="recipe-installation-progress"]/table'
-            '//td[contains(text(), "OpenStack instance created")]'
+            '//td[contains(text(), "OpenStack instance created")]',
         ).text
         self.assertIn(recipe.installation.kernel_options, openstack_instance_progress)
 
@@ -985,8 +1021,9 @@ class TestRecipeViewReservationTab(WebDriverTestCase):
     def test_anonymous_cannot_edit_reservation(self):
         b = self.browser
         go_to_recipe_view(b, self.recipe, tab="Reservation")
-        b.find_element_by_xpath(
-            '//div[@id="reservation" and not(.//button[normalize-space(string(.))="Edit"])]'
+        b.find_element(
+            By.XPATH,
+            '//div[@id="reservation" and not(.//button[normalize-space(string(.))="Edit"])]',
         )
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1327020
@@ -994,15 +1031,15 @@ class TestRecipeViewReservationTab(WebDriverTestCase):
         b = self.browser
         login(b)
         go_to_recipe_view(b, self.recipe, tab="Reservation")
-        tab = b.find_element_by_id("reservation")
-        tab.find_element_by_xpath('.//button[contains(text(), "Edit")]').click()
-        modal = b.find_element_by_class_name("modal")
-        modal.find_element_by_xpath('.//button[text()="Yes"]').click()
-        modal.find_element_by_name("reserve_duration").clear()
-        modal.find_element_by_name("reserve_duration").send_keys("5")
-        modal.find_element_by_xpath('.//button[text()="Minutes"]').click()
-        modal.find_element_by_xpath('.//button[text()="Save changes"]').click()
-        b.find_element_by_xpath('//body[not(.//div[contains(@class, "modal")])]')
+        tab = b.find_element(By.ID, "reservation")
+        tab.find_element(By.XPATH, './/button[contains(text(), "Edit")]').click()
+        modal = b.find_element(By.CLASS_NAME, "modal")
+        modal.find_element(By.XPATH, './/button[text()="Yes"]').click()
+        modal.find_element(By.NAME, "reserve_duration").clear()
+        modal.find_element(By.NAME, "reserve_duration").send_keys("5")
+        modal.find_element(By.XPATH, './/button[text()="Minutes"]').click()
+        modal.find_element(By.XPATH, './/button[text()="Save changes"]').click()
+        b.find_element(By.XPATH, '//body[not(.//div[contains(@class, "modal")])]')
         with session.begin():
             session.expire_all()
             self.assertEqual(self.recipe.reservation_request.duration, 300)
@@ -1012,15 +1049,15 @@ class TestRecipeViewReservationTab(WebDriverTestCase):
         b = self.browser
         login(b)
         go_to_recipe_view(b, self.recipe, tab="Reservation")
-        tab = b.find_element_by_id("reservation")
-        tab.find_element_by_xpath('.//button[contains(text(), "Edit")]').click()
-        modal = b.find_element_by_class_name("modal")
-        modal.find_element_by_xpath('.//button[text()="Yes"]').click()
-        modal.find_element_by_name("reserve_duration").clear()
-        modal.find_element_by_name("reserve_duration").send_keys("1")
-        modal.find_element_by_xpath('.//button[text()="Hours"]').click()
-        modal.find_element_by_xpath('.//button[text()="Save changes"]').click()
-        b.find_element_by_xpath('//body[not(.//div[contains(@class, "modal")])]')
+        tab = b.find_element(By.ID, "reservation")
+        tab.find_element(By.XPATH, './/button[contains(text(), "Edit")]').click()
+        modal = b.find_element(By.CLASS_NAME, "modal")
+        modal.find_element(By.XPATH, './/button[text()="Yes"]').click()
+        modal.find_element(By.NAME, "reserve_duration").clear()
+        modal.find_element(By.NAME, "reserve_duration").send_keys("1")
+        modal.find_element(By.XPATH, './/button[text()="Hours"]').click()
+        modal.find_element(By.XPATH, './/button[text()="Save changes"]').click()
+        b.find_element(By.XPATH, '//body[not(.//div[contains(@class, "modal")])]')
         with session.begin():
             session.expire_all()
             self.assertEqual(self.recipe.reservation_request.duration, 3600)
@@ -1030,16 +1067,18 @@ class TestRecipeViewReservationTab(WebDriverTestCase):
         b = self.browser
         login(b)
         go_to_recipe_view(b, self.recipe, tab="Reservation")
-        tab = b.find_element_by_id("reservation")
-        tab.find_element_by_xpath('.//button[contains(text(), "Edit")]').click()
-        modal = b.find_element_by_class_name("modal")
-        modal.find_element_by_xpath('.//button[text()="Yes"]').click()
-        modal.find_element_by_xpath('.//button[text()="Hours"]').click()
-        self.assertEqual("99", b.find_element_by_css_selector("input:invalid").get_attribute("max"))
-
-        modal.find_element_by_xpath('.//button[text()="Minutes"]').click()
+        tab = b.find_element(By.ID, "reservation")
+        tab.find_element(By.XPATH, './/button[contains(text(), "Edit")]').click()
+        modal = b.find_element(By.CLASS_NAME, "modal")
+        modal.find_element(By.XPATH, './/button[text()="Yes"]').click()
+        modal.find_element(By.XPATH, './/button[text()="Hours"]').click()
         self.assertEqual(
-            "5940", b.find_element_by_css_selector("input:invalid").get_attribute("max")
+            "99", b.find_element(By.CSS_SELECTOR, "input:invalid").get_attribute("max")
+        )
+
+        modal.find_element(By.XPATH, './/button[text()="Minutes"]').click()
+        self.assertEqual(
+            "5940", b.find_element(By.CSS_SELECTOR, "input:invalid").get_attribute("max")
         )
 
     def test_authenticated_user_can_request_reservation(self):
@@ -1050,17 +1089,17 @@ class TestRecipeViewReservationTab(WebDriverTestCase):
         b = self.browser
         login(b)
         go_to_recipe_view(b, recipe, tab="Reservation")
-        tab = b.find_element_by_id("reservation")
-        tab.find_element_by_xpath('.//button[contains(text(), "Edit")]').click()
-        modal = b.find_element_by_class_name("modal")
-        modal.find_element_by_xpath('.//button[text()="Yes"]').click()
-        modal.find_element_by_name("reserve_duration").clear()
-        modal.find_element_by_name("reserve_duration").send_keys("300")
-        modal.find_element_by_xpath('.//input[@name="when" and @value="onfail"]').click()
-        modal.find_element_by_xpath('.//button[text()="Save changes"]').click()
-        b.find_element_by_xpath('//body[not(.//div[contains(@class, "modal")])]')
+        tab = b.find_element(By.ID, "reservation")
+        tab.find_element(By.XPATH, './/button[contains(text(), "Edit")]').click()
+        modal = b.find_element(By.CLASS_NAME, "modal")
+        modal.find_element(By.XPATH, './/button[text()="Yes"]').click()
+        modal.find_element(By.NAME, "reserve_duration").clear()
+        modal.find_element(By.NAME, "reserve_duration").send_keys("300")
+        modal.find_element(By.XPATH, './/input[@name="when" and @value="onfail"]').click()
+        modal.find_element(By.XPATH, './/button[text()="Save changes"]').click()
+        b.find_element(By.XPATH, '//body[not(.//div[contains(@class, "modal")])]')
         self.assertEqual(
-            tab.find_element_by_xpath("div/p").text,
+            tab.find_element(By.XPATH, "div/p").text,
             "The system will be reserved for 00:05:00 at the end of the recipe "
             "if the status is Aborted or the result is Fail.",
         )
@@ -1073,13 +1112,13 @@ class TestRecipeViewReservationTab(WebDriverTestCase):
         b = self.browser
         login(b)
         go_to_recipe_view(b, self.recipe, tab="Reservation")
-        tab = b.find_element_by_id("reservation")
-        tab.find_element_by_xpath('.//button[contains(text(), "Edit")]').click()
-        modal = b.find_element_by_class_name("modal")
-        modal.find_element_by_name("reserve_duration").clear()
-        modal.find_element_by_name("reserve_duration").send_keys("300")
-        modal.find_element_by_xpath('.//button[text()="Save changes"]').click()
-        b.find_element_by_xpath('//body[not(.//div[contains(@class, "modal")])]')
+        tab = b.find_element(By.ID, "reservation")
+        tab.find_element(By.XPATH, './/button[contains(text(), "Edit")]').click()
+        modal = b.find_element(By.CLASS_NAME, "modal")
+        modal.find_element(By.NAME, "reserve_duration").clear()
+        modal.find_element(By.NAME, "reserve_duration").send_keys("300")
+        modal.find_element(By.XPATH, './/button[text()="Save changes"]').click()
+        b.find_element(By.XPATH, '//body[not(.//div[contains(@class, "modal")])]')
         with session.begin():
             session.expire_all()
             self.assertEqual(self.recipe.reservation_request.duration, 300)
@@ -1088,15 +1127,17 @@ class TestRecipeViewReservationTab(WebDriverTestCase):
         b = self.browser
         go_to_recipe_view(b, self.recipe, tab="Reservation")
         # No extend button
-        b.find_element_by_xpath(
+        b.find_element(
+            By.XPATH,
             '//div[@id="reservation" and '
-            'not(.//button[normalize-space(string(.))="Extend the reservation"])]'
+            'not(.//button[normalize-space(string(.))="Extend the reservation"])]',
         )
 
         # No return button
-        b.find_element_by_xpath(
+        b.find_element(
+            By.XPATH,
             '//div[@id="reservation" and '
-            'not(.//button[normalize-space(string(.))="Return the reservation"])]'
+            'not(.//button[normalize-space(string(.))="Return the reservation"])]',
         )
 
     def test_authenticated_user_can_extend_reservation(self):
@@ -1106,13 +1147,13 @@ class TestRecipeViewReservationTab(WebDriverTestCase):
         b = self.browser
         login(b)
         go_to_recipe_view(b, self.recipe, tab="Reservation")
-        tab = b.find_element_by_id("reservation")
-        tab.find_element_by_xpath('.//button[contains(text(), "Extend the reservation")]').click()
-        modal = b.find_element_by_class_name("modal")
-        modal.find_element_by_name("reserve_duration").clear()
-        modal.find_element_by_name("reserve_duration").send_keys("600")
-        modal.find_element_by_xpath('.//button[text()="Save changes"]').click()
-        b.find_element_by_xpath('//body[not(.//div[contains(@class, "modal")])]')
+        tab = b.find_element(By.ID, "reservation")
+        tab.find_element(By.XPATH, './/button[contains(text(), "Extend the reservation")]').click()
+        modal = b.find_element(By.CLASS_NAME, "modal")
+        modal.find_element(By.NAME, "reserve_duration").clear()
+        modal.find_element(By.NAME, "reserve_duration").send_keys("600")
+        modal.find_element(By.XPATH, './/button[text()="Save changes"]').click()
+        b.find_element(By.XPATH, '//body[not(.//div[contains(@class, "modal")])]')
         with session.begin():
             session.expire_all()
             assert_datetime_within(
@@ -1129,20 +1170,20 @@ class TestRecipeViewReservationTab(WebDriverTestCase):
         b = self.browser
         login(b)
         go_to_recipe_view(b, self.recipe, tab="Reservation")
-        tab = b.find_element_by_id("reservation")
+        tab = b.find_element(By.ID, "reservation")
 
         # Edit the reservation extension to be 10 mins
-        tab.find_element_by_xpath('.//button[contains(text(), "Extend the reservation")]').click()
-        modal = b.find_element_by_class_name("modal")
-        modal.find_element_by_name("reserve_duration").clear()
-        modal.find_element_by_name("reserve_duration").send_keys("599")
+        tab.find_element(By.XPATH, './/button[contains(text(), "Extend the reservation")]').click()
+        modal = b.find_element(By.CLASS_NAME, "modal")
+        modal.find_element(By.NAME, "reserve_duration").clear()
+        modal.find_element(By.NAME, "reserve_duration").send_keys("599")
 
         # close the modal
-        modal.find_element_by_xpath('.//button[text()="Save changes"]').click()
-        b.find_element_by_xpath('//body[not(.//div[contains(@class, "modal")])]')
+        modal.find_element(By.XPATH, './/button[text()="Save changes"]').click()
+        b.find_element(By.XPATH, '//body[not(.//div[contains(@class, "modal")])]')
 
         # check watchdog timer has been updated
-        new_duration = b.find_element_by_class_name("recipe-watchdog-time-remaining").text
+        new_duration = b.find_element(By.CLASS_NAME, "recipe-watchdog-time-remaining").text
         self.assertRegex(new_duration, r"00:09:\d\d")
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1358619
@@ -1153,26 +1194,26 @@ class TestRecipeViewReservationTab(WebDriverTestCase):
         b = self.browser
         login(b)
         go_to_recipe_view(b, self.recipe, tab="Reservation")
-        tab = b.find_element_by_id("reservation")
+        tab = b.find_element(By.ID, "reservation")
 
         # Edit the reservation extension to be 10 mins
-        tab.find_element_by_xpath('.//button[contains(text(), "Extend the reservation")]').click()
-        modal = b.find_element_by_class_name("modal")
-        modal.find_element_by_name("reserve_duration").clear()
-        modal.find_element_by_name("reserve_duration").send_keys("600")
+        tab.find_element(By.XPATH, './/button[contains(text(), "Extend the reservation")]').click()
+        modal = b.find_element(By.CLASS_NAME, "modal")
+        modal.find_element(By.NAME, "reserve_duration").clear()
+        modal.find_element(By.NAME, "reserve_duration").send_keys("600")
 
         # close the modal
-        modal.find_element_by_xpath('.//button[text()="Save changes"]').click()
-        b.find_element_by_xpath('//body[not(.//div[contains(@class, "modal")])]')
+        modal.find_element(By.XPATH, './/button[text()="Save changes"]').click()
+        b.find_element(By.XPATH, '//body[not(.//div[contains(@class, "modal")])]')
 
         # wait 1 second
         time.sleep(1)
 
         # open the modal
-        tab.find_element_by_xpath('.//button[contains(text(), "Extend the reservation")]').click()
-        modal = b.find_element_by_class_name("modal")
+        tab.find_element(By.XPATH, './/button[contains(text(), "Extend the reservation")]').click()
+        modal = b.find_element(By.CLASS_NAME, "modal")
         self.assertNotEqual(
-            modal.find_element_by_id("reserve_duration").get_attribute("value"), "600"
+            modal.find_element(By.ID, "reserve_duration").get_attribute("value"), "600"
         )
 
     def test_authenticated_user_can_return_reservation(self):
@@ -1182,17 +1223,17 @@ class TestRecipeViewReservationTab(WebDriverTestCase):
         b = self.browser
         login(b)
         go_to_recipe_view(b, self.recipe, tab="Reservation")
-        tab = b.find_element_by_id("reservation")
-        tab.find_element_by_xpath('.//button[contains(text(), "Return the reservation")]').click()
+        tab = b.find_element(By.ID, "reservation")
+        tab.find_element(By.XPATH, './/button[contains(text(), "Return the reservation")]').click()
         # Button goes to "Returning..." and confirmation modal appears
-        tab.find_element_by_xpath('.//button[normalize-space(string(.))="Returning\u2026"]')
-        modal = b.find_element_by_class_name("modal")
-        modal.find_element_by_xpath('.//button[text()="OK"]').click()
+        tab.find_element(By.XPATH, './/button[normalize-space(string(.))="Returning\u2026"]')
+        modal = b.find_element(By.CLASS_NAME, "modal")
+        modal.find_element(By.XPATH, './/button[text()="OK"]').click()
         # Modal disappears, but the request is still going...
-        b.find_element_by_xpath('//body[not(.//div[contains(@class, "modal")])]')
+        b.find_element(By.XPATH, '//body[not(.//div[contains(@class, "modal")])]')
         # The "Returning..." button disappears when the request is complete
-        tab.find_element_by_xpath(
-            '//body[not(.//button[normalize-space(string(.))="Returning\u2026"])]'
+        tab.find_element(
+            By.XPATH, '//body[not(.//button[normalize-space(string(.))="Returning\u2026"])]'
         )
         with session.begin():
             session.expire_all()
@@ -1213,14 +1254,14 @@ class TestRecipeViewReservationTab(WebDriverTestCase):
             data_setup.mark_recipe_running(job.recipesets[0].recipes[1])
         b = self.browser
         go_to_recipe_view(b, recipe, tab="Reservation")
-        tab = b.find_element_by_id("reservation")
+        tab = b.find_element(By.ID, "reservation")
         self.assertEqual(
-            tab.find_element_by_xpath("div/p[2]").text,
+            tab.find_element(By.XPATH, "div/p[2]").text,
             "However, the system has not been released yet because "
             "the following recipes are still running:",
         )
         running_recipes_list_items = [
-            li.text for li in tab.find_elements_by_xpath('.//ul[@class="running-recipes-list"]/li')
+            li.text for li in tab.find_elements(By.XPATH, './/ul[@class="running-recipes-list"]/li')
         ]
         self.assertEqual(
             running_recipes_list_items,

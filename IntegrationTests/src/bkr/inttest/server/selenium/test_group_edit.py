@@ -5,6 +5,8 @@
 
 import email
 
+from selenium.webdriver.common.by import By
+
 from bkr.inttest import data_setup, get_server_base, mail_capture_thread
 from bkr.inttest.server.selenium import WebDriverTestCase
 from bkr.inttest.server.webdriver_utils import (
@@ -35,42 +37,46 @@ class TestGroupsWD(WebDriverTestCase):
             group = self.group
         b = self.browser
         b.get(get_server_base() + group.href)
-        b.find_element_by_xpath('//title[normalize-space(text())="%s"]' % group.group_name)
+        b.find_element(By.XPATH, '//title[normalize-space(text())="%s"]' % group.group_name)
         if tab:
-            b.find_element_by_xpath(
-                '//ul[contains(@class, "group-nav")]//a[text()="%s"]' % tab
+            b.find_element(
+                By.XPATH, '//ul[contains(@class, "group-nav")]//a[text()="%s"]' % tab
             ).click()
 
     def test_edit_button_is_absent_when_not_logged_in(self):
         b = self.browser
         self.go_to_group_page()
-        b.find_element_by_xpath(
-            '//div[@id="group-details" and not(.//button[normalize-space(string(.))="Edit"])]'
+        b.find_element(
+            By.XPATH,
+            '//div[@id="group-details" and not(.//button[normalize-space(string(.))="Edit"])]',
         )
 
     def test_add_bad_permission(self):
         b = self.browser
         login(b)
         self.go_to_group_page(tab="Permissions")
-        b.find_element_by_name("group_permission").send_keys("dummy_perm")
-        b.find_element_by_class_name("add-permission").submit()
+        b.find_element(By.NAME, "group_permission").send_keys("dummy_perm")
+        b.find_element(By.CLASS_NAME, "add-permission").submit()
         # Test that it has not been dynamically added
-        b.find_element_by_xpath(
+        b.find_element(
+            By.XPATH,
             '//div[contains(@class, "alert-error") and '
-            'contains(string(.), "%s")]' % "Permission 'dummy_perm' does not exist"
+            'contains(string(.), "%s")]' % "Permission 'dummy_perm' does not exist",
         )
 
         # Double check that it wasn't added to the permissions
-        b.find_element_by_xpath(
+        b.find_element(
+            By.XPATH,
             '//div/ul[@class="list-group group-permissions-list" and '
-            'not(.//li[contains(text(), "dummy_perm")])]'
+            'not(.//li[contains(text(), "dummy_perm")])]',
         )
 
         # Triple check it was not persisted to the DB
         self.go_to_group_page(tab="Permissions")
-        b.find_element_by_xpath(
+        b.find_element(
+            By.XPATH,
             '//div/ul[@class="list-group group-permissions-list" and '
-            'not(.//li[contains(text(), "dummy_perm")])]'
+            'not(.//li[contains(text(), "dummy_perm")])]',
         )
 
     def test_add_and_remove_permission(self):
@@ -78,35 +84,40 @@ class TestGroupsWD(WebDriverTestCase):
         login(b)
 
         self.go_to_group_page(tab="Permissions")
-        b.find_element_by_name("group_permission").send_keys(self.perm1.permission_name)
-        b.find_element_by_class_name("add-permission").submit()
+        b.find_element(By.NAME, "group_permission").send_keys(self.perm1.permission_name)
+        b.find_element(By.CLASS_NAME, "add-permission").submit()
         # Test that permission dynamically updated
-        b.find_element_by_xpath(
+        b.find_element(
+            By.XPATH,
             '//div/ul[@class="list-group group-permissions-list" and '
-            '//li[contains(text(), "%s")]]' % self.perm1.permission_name
+            '//li[contains(text(), "%s")]]' % self.perm1.permission_name,
         )
         # Test that the permission was persisted by reopening the current page
         self.go_to_group_page(tab="Permissions")
-        b.find_element_by_xpath(
+        b.find_element(
+            By.XPATH,
             '//div/ul[@class="list-group group-permissions-list" and '
-            '//li[contains(text(), "%s")]]' % self.perm1.permission_name
+            '//li[contains(text(), "%s")]]' % self.perm1.permission_name,
         )
         # Let's try and remove it
-        b.find_element_by_xpath(
+        b.find_element(
+            By.XPATH,
             '//div/ul[@class="list-group group-permissions-list"]'
-            '/li[contains(text(), "%s")]/button' % self.perm1.permission_name
+            '/li[contains(text(), "%s")]/button' % self.perm1.permission_name,
         ).click()
         # Check it has been removed from the list
-        b.find_element_by_xpath(
+        b.find_element(
+            By.XPATH,
             '//div/ul[@class="list-group group-permissions-list" and '
-            'not(.//li[contains(text(), "%s")])]' % self.perm1.permission_name
+            'not(.//li[contains(text(), "%s")])]' % self.perm1.permission_name,
         )
 
         # Reload to make sure it has been removed from the DB
         self.go_to_group_page(tab="Permissions")
-        b.find_element_by_xpath(
+        b.find_element(
+            By.XPATH,
             '//div/ul[@class="list-group group-permissions-list" and '
-            'not(.//li[contains(text(), "%s")])]' % self.perm1.permission_name
+            'not(.//li[contains(text(), "%s")])]' % self.perm1.permission_name,
         )
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1012373
@@ -114,15 +125,17 @@ class TestGroupsWD(WebDriverTestCase):
         b = self.browser
         login(b)
         self.go_to_group_page(tab="Permissions")
-        b.find_element_by_name("group_permission").send_keys(self.perm1.permission_name)
-        b.find_element_by_class_name("add-permission").submit()
-        b.find_element_by_xpath(
+        b.find_element(By.NAME, "group_permission").send_keys(self.perm1.permission_name)
+        b.find_element(By.CLASS_NAME, "add-permission").submit()
+        b.find_element(
+            By.XPATH,
             '//div/ul[@class="list-group group-permissions-list"]'
-            '/li[contains(text(), "%s")]/button' % self.perm1.permission_name
+            '/li[contains(text(), "%s")]/button' % self.perm1.permission_name,
         ).click()
-        b.find_element_by_xpath(
+        b.find_element(
+            By.XPATH,
             '//div/ul[@class="list-group group-permissions-list" and '
-            'not(.//li[contains(text(), "%s")])]' % self.perm1.permission_name
+            'not(.//li[contains(text(), "%s")])]' % self.perm1.permission_name,
         )
 
     def check_notification(self, user, group, action):
@@ -150,12 +163,12 @@ class TestGroupsWD(WebDriverTestCase):
         b = self.browser
         login(b, user=self.user.user_name, password="password")
         self.go_to_group_page(tab="Root Password")
-        tab = b.find_element_by_id("rootpassword")
-        tab.find_element_by_name("root_password").send_keys("s3cr3tive")
-        tab.find_element_by_tag_name("form").submit()
+        tab = b.find_element(By.ID, "rootpassword")
+        tab.find_element(By.NAME, "root_password").send_keys("s3cr3tive")
+        tab.find_element(By.TAG_NAME, "form").submit()
         self.assertIn(
             "The group root password fails the dictionary check - it is based on a dictionary word",
-            tab.find_element_by_class_name("alert-error").text,
+            tab.find_element(By.CLASS_NAME, "alert-error").text,
         )
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1020091
@@ -163,10 +176,10 @@ class TestGroupsWD(WebDriverTestCase):
         b = self.browser
         login(b, user=self.user.user_name, password="password")
         self.go_to_group_page(tab="Root Password")
-        tab = b.find_element_by_id("rootpassword")
-        tab.find_element_by_name("root_password").send_keys(self.clear_password)
-        tab.find_element_by_tag_name("form").submit()
-        tab.find_element_by_xpath('p[contains(text(), "The group root password is")]')
+        tab = b.find_element(By.ID, "rootpassword")
+        tab.find_element(By.NAME, "root_password").send_keys(self.clear_password)
+        tab.find_element(By.TAG_NAME, "form").submit()
+        tab.find_element(By.XPATH, 'p[contains(text(), "The group root password is")]')
         logout(b)
 
         # add a new user as a group member
@@ -176,8 +189,8 @@ class TestGroupsWD(WebDriverTestCase):
         # login as the new user
         login(b, user=user.user_name, password="password")
         self.go_to_group_page(tab="Root Password")
-        tab = b.find_element_by_id("rootpassword")
-        self.assertEqual(tab.find_element_by_xpath("p[1]/code").text, self.clear_password)
+        tab = b.find_element(By.ID, "rootpassword")
+        self.assertEqual(tab.find_element(By.XPATH, "p[1]/code").text, self.clear_password)
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1020091
     def test_password_not_set_visibility_members(self):
@@ -189,9 +202,9 @@ class TestGroupsWD(WebDriverTestCase):
         # login as the new user
         login(b, user=user.user_name, password="password")
         self.go_to_group_page(tab="Root Password")
-        tab = b.find_element_by_id("rootpassword")
+        tab = b.find_element(By.ID, "rootpassword")
         self.assertEqual(
-            tab.find_element_by_xpath("p[1]").text,
+            tab.find_element(By.XPATH, "p[1]").text,
             "No group root password set. "
             "Group jobs will use the root password preferences of the submitting user.",
         )
@@ -203,8 +216,9 @@ class TestGroupsWD(WebDriverTestCase):
         b = self.browser
         login(b, user=user.user_name, password="password")
         self.go_to_group_page()
-        b.find_element_by_xpath(
-            '//div[@id="group-details" and not(.//button[normalize-space(string(.))="Edit"])]'
+        b.find_element(
+            By.XPATH,
+            '//div[@id="group-details" and not(.//button[normalize-space(string(.))="Edit"])]',
         )
 
     def test_add_user_to_owned_group(self):
@@ -216,12 +230,13 @@ class TestGroupsWD(WebDriverTestCase):
         self.go_to_group_page()
 
         mail_capture_thread.start_capturing()
-        b.find_element_by_xpath('//ul[contains(@class, "group-nav")]//a[text()="Members"]').click()
-        b.find_element_by_name("group_member").send_keys(user.user_name)
-        b.find_element_by_class_name("add-member").submit()
-        b.find_element_by_xpath(
+        b.find_element(By.XPATH, '//ul[contains(@class, "group-nav")]//a[text()="Members"]').click()
+        b.find_element(By.NAME, "group_member").send_keys(user.user_name)
+        b.find_element(By.CLASS_NAME, "add-member").submit()
+        b.find_element(
+            By.XPATH,
             '//div/ul[@class="list-group group-members-list"]'
-            '//li/a[contains(text(), "%s")]' % user.user_name
+            '//li/a[contains(text(), "%s")]' % user.user_name,
         )
         with session.begin():
             session.expire_all()
@@ -237,43 +252,47 @@ class TestGroupsWD(WebDriverTestCase):
         self.go_to_group_page()
 
         # add an user
-        b.find_element_by_xpath('//ul[contains(@class, "group-nav")]//a[text()="Members"]').click()
-        b.find_element_by_name("group_member").send_keys(user.user_name)
-        b.find_element_by_class_name("add-member").submit()
-        b.find_element_by_xpath(
+        b.find_element(By.XPATH, '//ul[contains(@class, "group-nav")]//a[text()="Members"]').click()
+        b.find_element(By.NAME, "group_member").send_keys(user.user_name)
+        b.find_element(By.CLASS_NAME, "add-member").submit()
+        b.find_element(
+            By.XPATH,
             '//div/ul[@class="list-group group-members-list"]'
-            '//li/a[contains(text(), "%s")]' % user.user_name
+            '//li/a[contains(text(), "%s")]' % user.user_name,
         )
         mail_capture_thread.start_capturing()
-        b.find_element_by_xpath('//li[contains(a/text(), "%s")]/button' % user.user_name).click()
-        b.find_element_by_xpath(
+        b.find_element(By.XPATH, '//li[contains(a/text(), "%s")]/button' % user.user_name).click()
+        b.find_element(
+            By.XPATH,
             '//div/ul[@class="list-group group-members-list" and '
-            'not(.//li/a[contains(text(), "%s")])]' % user.user_name
+            'not(.//li/a[contains(text(), "%s")])]' % user.user_name,
         )
         with session.begin():
             session.expire_all()
             self.check_notification(user, self.group, action="Removed")
 
         # remove self when I am the only owner of the group
-        b.find_element_by_xpath(
-            '//li[contains(a/text(), "%s")]/button' % self.user.user_name
+        b.find_element(
+            By.XPATH, '//li[contains(a/text(), "%s")]/button' % self.user.user_name
         ).click()
-        b.find_element_by_xpath(
+        b.find_element(
+            By.XPATH,
             '//div[contains(@class, "alert-error") and '
             'contains(string(.), "Cannot remove user %s from group %s")]'
-            % (self.user.user_name, self.group.group_name)
+            % (self.user.user_name, self.group.group_name),
         )
         # admin should be able to remove an owner, even if only one
         logout(b)
         # login back as admin
         login(b)
         self.go_to_group_page(tab="Members")
-        b.find_element_by_xpath(
-            '//li[contains(a/text(), "%s")]/button' % self.user.user_name
+        b.find_element(
+            By.XPATH, '//li[contains(a/text(), "%s")]/button' % self.user.user_name
         ).click()
-        b.find_element_by_xpath(
+        b.find_element(
+            By.XPATH,
             '//div/ul[@class="list-group group-members-list" and '
-            'not(.//li/a[contains(text(), "%s")])]' % self.user.user_name
+            'not(.//li/a[contains(text(), "%s")])]' % self.user.user_name,
         )
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=966312
@@ -288,14 +307,15 @@ class TestGroupsWD(WebDriverTestCase):
 
         # admin should be in groups/mine
         b.get(get_server_base() + "groups/mine")
-        b.find_element_by_link_text("admin").click()
+        b.find_element(By.LINK_TEXT, "admin").click()
 
         # remove self
-        b.find_element_by_xpath('//ul[contains(@class, "group-nav")]//a[text()="Members"]').click()
-        b.find_element_by_xpath('//li[contains(a/text(), "%s")]/button' % user.user_name).click()
-        b.find_element_by_xpath(
+        b.find_element(By.XPATH, '//ul[contains(@class, "group-nav")]//a[text()="Members"]').click()
+        b.find_element(By.XPATH, '//li[contains(a/text(), "%s")]/button' % user.user_name).click()
+        b.find_element(
+            By.XPATH,
             '//div/ul[@class="list-group group-members-list" and '
-            'not(.//li/a[contains(text(), "%s")])]' % user.user_name
+            'not(.//li/a[contains(text(), "%s")])]' % user.user_name,
         )
 
         # admin should not be in groups/mine
@@ -313,21 +333,24 @@ class TestGroupsWD(WebDriverTestCase):
         self.go_to_group_page(group, tab="Members")
         for usr in group_users:
             if usr.user_id != 1:
-                b.find_element_by_xpath(
-                    '//li[contains(a/text(), "%s")]/button' % usr.user_name
+                b.find_element(
+                    By.XPATH, '//li[contains(a/text(), "%s")]/button' % usr.user_name
                 ).click()
-                b.find_element_by_xpath(
+                b.find_element(
+                    By.XPATH,
                     '//div/ul[@class="list-group group-members-list" and '
-                    'not(.//li/a[contains(text(), "%s")])]' % usr.user_name
+                    'not(.//li/a[contains(text(), "%s")])]' % usr.user_name,
                 )
 
         # attempt to remove admin user
-        b.find_element_by_xpath(
-            '//li[contains(a/text(), "%s")]/button' % data_setup.ADMIN_USER
+        b.find_element(
+            By.XPATH, '//li[contains(a/text(), "%s")]/button' % data_setup.ADMIN_USER
         ).click()
-        b.find_element_by_xpath(
+        b.find_element(
+            By.XPATH,
             '//div[contains(@class, "alert-error") and '
-            'contains(string(.), "Cannot remove user %s from group admin")]' % data_setup.ADMIN_USER
+            'contains(string(.), "Cannot remove user %s from group admin")]'
+            % data_setup.ADMIN_USER,
         )
 
     def test_removing_self_from_owned_group(self):
@@ -346,39 +369,44 @@ class TestGroupsWD(WebDriverTestCase):
         b = self.browser
         login(b, user=user.user_name, password="password")
         self.go_to_group_page(group=group, tab="Members")
-        b.find_element_by_xpath('//li[contains(a/text(), "%s")]/button' % user.user_name).click()
-        b.find_element_by_xpath(
+        b.find_element(By.XPATH, '//li[contains(a/text(), "%s")]/button' % user.user_name).click()
+        b.find_element(
+            By.XPATH,
             '//div/ul[@class="list-group group-members-list" and '
-            'not(.//li/a[contains(text(), "%s")])]' % user.user_name
+            'not(.//li/a[contains(text(), "%s")])]' % user.user_name,
         )
         # Should not be able to edit
-        b.find_element_by_xpath(
-            '//div[@id="group-details" and not(.//button[normalize-space(string(.))="Edit"])]'
+        b.find_element(
+            By.XPATH,
+            '//div[@id="group-details" and not(.//button[normalize-space(string(.))="Edit"])]',
         )
         # should not be able to see the root password
-        b.find_element_by_xpath(
-            '//div[@id="group-details" and not(.//div[@id="root_pw_display"]/p)]'
+        b.find_element(
+            By.XPATH, '//div[@id="group-details" and not(.//div[@id="root_pw_display"]/p)]'
         )
         # Should not be able to add/remove member
-        b.find_element_by_xpath('//div[@id="members" and not(.//input[@name="group_member"])]')
-        b.find_element_by_xpath(
+        b.find_element(By.XPATH, '//div[@id="members" and not(.//input[@name="group_member"])]')
+        b.find_element(
+            By.XPATH,
             '//ul[@class="list-group group-members-list" and '
-            'not(.//button[contains(text(), "Remove")])]'
+            'not(.//button[contains(text(), "Remove")])]',
         )
         # should not be able to add/remove owner
-        b.find_element_by_xpath('//ul[contains(@class, "group-nav")]//a[text()="Owners"]').click()
-        b.find_element_by_xpath('//div[@id="members" and not(.//input[@name="group_owner"])]')
-        b.find_element_by_xpath(
+        b.find_element(By.XPATH, '//ul[contains(@class, "group-nav")]//a[text()="Owners"]').click()
+        b.find_element(By.XPATH, '//div[@id="members" and not(.//input[@name="group_owner"])]')
+        b.find_element(
+            By.XPATH,
             '//ul[@class="list-group group-owners-list" and '
-            'not(.//button[contains(text(), "Remove")])]'
+            'not(.//button[contains(text(), "Remove")])]',
         )
         # should not be able to remove permission
-        b.find_element_by_xpath(
-            '//ul[contains(@class, "group-nav")]//a[text()="Permissions"]'
+        b.find_element(
+            By.XPATH, '//ul[contains(@class, "group-nav")]//a[text()="Permissions"]'
         ).click()
-        b.find_element_by_xpath(
+        b.find_element(
+            By.XPATH,
             '//ul[@class="list-group group-permissions-list" and '
-            'not(.//button[contains(text(), "Remove")])]'
+            'not(.//button[contains(text(), "Remove")])]',
         )
 
     def test_add_user_to_admin_group(self):
@@ -394,7 +422,7 @@ class TestGroupsWD(WebDriverTestCase):
         # is not an owner
         # is not a member
         self.go_to_group_page(group)
-        b.find_element_by_xpath('.//button[contains(text(), "Edit")]')
+        b.find_element(By.XPATH, './/button[contains(text(), "Edit")]')
 
     def test_cannot_modify_membership_of_a_ldap_group(self):
         with session.begin():
@@ -404,12 +432,13 @@ class TestGroupsWD(WebDriverTestCase):
         b = self.browser
         self.go_to_group_page(group)
         # form to add new users should be absent
-        b.find_element_by_xpath('//ul[contains(@class, "group-nav")]//a[text()="Members"]').click()
-        b.find_element_by_xpath('//div[@id="members" and not(.//input[@name="group_member"])]')
+        b.find_element(By.XPATH, '//ul[contains(@class, "group-nav")]//a[text()="Members"]').click()
+        b.find_element(By.XPATH, '//div[@id="members" and not(.//input[@name="group_member"])]')
         # "Remove" link should be absent from "User Members" list
-        b.find_element_by_xpath(
+        b.find_element(
+            By.XPATH,
             '//ul[@class="list-group group-members-list" and '
-            'not(.//button[contains(text(), "Remove")])]'
+            'not(.//button[contains(text(), "Remove")])]',
         )
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1220610
@@ -420,21 +449,21 @@ class TestGroupsWD(WebDriverTestCase):
         b = self.browser
         self.go_to_group_page(group)
         # form to add new owners should be absent
-        b.find_element_by_xpath('//ul[contains(@class, "group-nav")]//a[text()="Owners"]').click()
-        b.find_element_by_xpath('//div[@id="owners" and not(.//input[@name="group_owner"])]')
-        b.find_element_by_xpath(
-            '//div[@id="owners"]//p[text()="LDAP group does not have any owners."]'
+        b.find_element(By.XPATH, '//ul[contains(@class, "group-nav")]//a[text()="Owners"]').click()
+        b.find_element(By.XPATH, '//div[@id="owners" and not(.//input[@name="group_owner"])]')
+        b.find_element(
+            By.XPATH, '//div[@id="owners"]//p[text()="LDAP group does not have any owners."]'
         )
 
     def _edit_group_details(self, new_group_name, new_display_name):
         b = self.browser
-        b.find_element_by_xpath('.//button[contains(text(), "Edit")]').click()
-        modal = b.find_element_by_class_name("modal")
-        modal.find_element_by_id("group_name").clear()
-        modal.find_element_by_id("group_name").send_keys(new_group_name)
-        modal.find_element_by_id("display_name").clear()
-        modal.find_element_by_id("display_name").send_keys(new_display_name)
-        modal.find_element_by_tag_name("form").submit()
+        b.find_element(By.XPATH, './/button[contains(text(), "Edit")]').click()
+        modal = b.find_element(By.CLASS_NAME, "modal")
+        modal.find_element(By.ID, "group_name").clear()
+        modal.find_element(By.ID, "group_name").send_keys(new_group_name)
+        modal.find_element(By.ID, "display_name").clear()
+        modal.find_element(By.ID, "display_name").send_keys(new_display_name)
+        modal.find_element(By.TAG_NAME, "form").submit()
 
     def test_edit_display_group_names(self):
         with session.begin():
@@ -452,14 +481,14 @@ class TestGroupsWD(WebDriverTestCase):
         self._edit_group_details(new_group_name, new_display_name)
 
         # check
-        b.find_element_by_xpath('//body[not(.//div[contains(@class, "modal")])]')
-        b.find_element_by_xpath('.//button[contains(text(), "Edit")]').click()
-        modal = b.find_element_by_class_name("modal")
+        b.find_element(By.XPATH, '//body[not(.//div[contains(@class, "modal")])]')
+        b.find_element(By.XPATH, './/button[contains(text(), "Edit")]').click()
+        modal = b.find_element(By.CLASS_NAME, "modal")
         self.assertEqual(
-            modal.find_element_by_id("group_name").get_attribute("value"), new_group_name
+            modal.find_element(By.ID, "group_name").get_attribute("value"), new_group_name
         )
         self.assertEqual(
-            modal.find_element_by_id("display_name").get_attribute("value"), new_display_name
+            modal.find_element(By.ID, "display_name").get_attribute("value"), new_display_name
         )
         with session.begin():
             session.refresh(group)
@@ -476,17 +505,17 @@ class TestGroupsWD(WebDriverTestCase):
         new_description = "This is a boring group"
         # edit
         self.go_to_group_page(group)
-        b.find_element_by_xpath('.//button[contains(text(), "Edit")]').click()
-        modal = b.find_element_by_class_name("modal")
-        modal.find_element_by_id("description").clear()
-        modal.find_element_by_id("description").send_keys(new_description)
-        modal.find_element_by_tag_name("form").submit()
+        b.find_element(By.XPATH, './/button[contains(text(), "Edit")]').click()
+        modal = b.find_element(By.CLASS_NAME, "modal")
+        modal.find_element(By.ID, "description").clear()
+        modal.find_element(By.ID, "description").send_keys(new_description)
+        modal.find_element(By.TAG_NAME, "form").submit()
         # check
-        b.find_element_by_xpath('//body[not(.//div[contains(@class, "modal")])]')
-        b.find_element_by_xpath('.//button[contains(text(), "Edit")]').click()
-        modal = b.find_element_by_class_name("modal")
+        b.find_element(By.XPATH, '//body[not(.//div[contains(@class, "modal")])]')
+        b.find_element(By.XPATH, './/button[contains(text(), "Edit")]').click()
+        modal = b.find_element(By.CLASS_NAME, "modal")
         self.assertEqual(
-            modal.find_element_by_id("description").get_attribute("value"), new_description
+            modal.find_element(By.ID, "description").get_attribute("value"), new_description
         )
         with session.begin():
             session.refresh(group)
@@ -504,36 +533,40 @@ class TestGroupsWD(WebDriverTestCase):
         self.go_to_group_page(group)
 
         # remove self (as only owner)
-        b.find_element_by_xpath('//ul[contains(@class, "group-nav")]//a[text()="Owners"]').click()
-        b.find_element_by_xpath(
+        b.find_element(By.XPATH, '//ul[contains(@class, "group-nav")]//a[text()="Owners"]').click()
+        b.find_element(
+            By.XPATH,
             '//div/ul[@class="list-group group-owners-list"]'
-            '/li[contains(a/text(), "%s")]/button' % user.user_name
+            '/li[contains(a/text(), "%s")]/button' % user.user_name,
         ).click()
-        b.find_element_by_xpath(
-            '//div[contains(@class, "alert-error") and contains(string(.), "Cannot remove the only owner")]'
+        b.find_element(
+            By.XPATH,
+            '//div[contains(@class, "alert-error") and contains(string(.), "Cannot remove the only owner")]',
         )
         # add a new user as owner
-        b.find_element_by_xpath('//ul[contains(@class, "group-nav")]//a[text()="Members"]').click()
-        b.find_element_by_name("group_member").send_keys(user1.user_name)
-        b.find_element_by_class_name("add-member").submit()
-        b.find_element_by_xpath(
+        b.find_element(By.XPATH, '//ul[contains(@class, "group-nav")]//a[text()="Members"]').click()
+        b.find_element(By.NAME, "group_member").send_keys(user1.user_name)
+        b.find_element(By.CLASS_NAME, "add-member").submit()
+        b.find_element(
+            By.XPATH,
             '//div/ul[@class="list-group group-members-list"]'
-            '//li/a[contains(text(), "%s")]' % user1.user_name
+            '//li/a[contains(text(), "%s")]' % user1.user_name,
         )
         # grant user1 the group ownership
-        b.find_element_by_xpath('//ul[contains(@class, "group-nav")]//a[text()="Owners"]').click()
-        b.find_element_by_name("group_owner").send_keys(user1.user_name)
-        b.find_element_by_class_name("add-owner").submit()
-        b.find_element_by_xpath(
+        b.find_element(By.XPATH, '//ul[contains(@class, "group-nav")]//a[text()="Owners"]').click()
+        b.find_element(By.NAME, "group_owner").send_keys(user1.user_name)
+        b.find_element(By.CLASS_NAME, "add-owner").submit()
+        b.find_element(
+            By.XPATH,
             '//div/ul[@class="list-group group-owners-list"]'
-            '//li/a[contains(text(), "%s")]' % user1.user_name
+            '//li/a[contains(text(), "%s")]' % user1.user_name,
         )
         logout(b)
 
         # login as the new user and check for ownership
         login(b, user=user1.user_name, password="password")
         self.go_to_group_page(group)
-        b.find_element_by_xpath('.//button[contains(text(), "Edit")]')
+        b.find_element(By.XPATH, './/button[contains(text(), "Edit")]')
         with session.begin():
             session.expire_all()
             self.assertTrue(group.has_owner(user1))
@@ -543,14 +576,16 @@ class TestGroupsWD(WebDriverTestCase):
             self.assertEqual(group.activity[-1].service, "HTTP")
 
         # remove self as owner
-        b.find_element_by_xpath('//ul[contains(@class, "group-nav")]//a[text()="Owners"]').click()
-        b.find_element_by_xpath(
+        b.find_element(By.XPATH, '//ul[contains(@class, "group-nav")]//a[text()="Owners"]').click()
+        b.find_element(
+            By.XPATH,
             '//div/ul[@class="list-group group-owners-list"]'
-            '/li[contains(a/text(), "%s")]/button' % user1.user_name
+            '/li[contains(a/text(), "%s")]/button' % user1.user_name,
         ).click()
-        b.find_element_by_xpath(
+        b.find_element(
+            By.XPATH,
             '//div/ul[@class="list-group group-owners-list" and '
-            'not(.//li/a[contains(text(), "%s")])]' % user1.user_name
+            'not(.//li/a[contains(text(), "%s")])]' % user1.user_name,
         )
 
         with session.begin():
@@ -580,8 +615,8 @@ class TestGroupsWD(WebDriverTestCase):
         new_name = "areallylonggroupname" * 20
         new_display_name = "A really long group display name" * 20
         self._edit_group_details(new_name, new_display_name)
-        b.find_element_by_xpath('//body[not(.//div[contains(@class, "modal")])]')
-        b.find_element_by_xpath('//title[normalize-space(text())="%s"]' % new_name[:255])
+        b.find_element(By.XPATH, '//body[not(.//div[contains(@class, "modal")])]')
+        b.find_element(By.XPATH, '//title[normalize-space(text())="%s"]' % new_name[:255])
         # A really long name will be truncated to 255 characters
         with session.begin():
             session.refresh(self.group)
@@ -594,13 +629,13 @@ class TestGroupsWD(WebDriverTestCase):
         login(b, user=self.user.user_name, password="password")
         self.go_to_group_page()
         b = self.browser
-        b.find_element_by_xpath('.//button[contains(text(), "Edit")]').click()
-        modal = b.find_element_by_class_name("modal")
-        BootstrapSelect(modal.find_element_by_name("membership_type")).select_by_visible_text(
+        b.find_element(By.XPATH, './/button[contains(text(), "Edit")]').click()
+        modal = b.find_element(By.CLASS_NAME, "modal")
+        BootstrapSelect(modal.find_element(By.NAME, "membership_type")).select_by_visible_text(
             "Inverted"
         )
-        modal.find_element_by_tag_name("form").submit()
-        b.find_element_by_xpath('//body[not(.//div[contains(@class, "modal")])]')
+        modal.find_element(By.TAG_NAME, "form").submit()
+        b.find_element(By.XPATH, '//body[not(.//div[contains(@class, "modal")])]')
         with session.begin():
             session.refresh(self.group)
             self.assertEqual(self.group.membership_type, GroupMembershipType.inverted)
@@ -620,20 +655,23 @@ class TestGroupsWD(WebDriverTestCase):
         # check group members list
         self.go_to_group_page(group, tab="Members")
         for user in [owner, member1, member2]:
-            b.find_element_by_xpath(
+            b.find_element(
+                By.XPATH,
                 '//div/ul[@class="list-group group-members-list"]'
-                '/li[contains(a/text(), "%s")]' % user.user_name
+                '/li[contains(a/text(), "%s")]' % user.user_name,
             )
         # check group owners list
         self.go_to_group_page(group, tab="Owners")
-        b.find_element_by_xpath(
+        b.find_element(
+            By.XPATH,
             '//div/ul[@class="list-group group-owners-list"]'
-            '/li[contains(a/text(), "%s")]' % owner.user_name
+            '/li[contains(a/text(), "%s")]' % owner.user_name,
         )
         for user in [member1, member2]:
-            b.find_element_by_xpath(
+            b.find_element(
+                By.XPATH,
                 '//div/ul[@class="list-group group-owners-list" and '
-                'not(.//li[contains(a/text(), "%s")])]' % user.user_name
+                'not(.//li[contains(a/text(), "%s")])]' % user.user_name,
             )
 
     def test_owner_can_delete_group(self):
@@ -641,12 +679,12 @@ class TestGroupsWD(WebDriverTestCase):
         b = self.browser
         login(b, user=self.user.user_name, password="password")
         b.get(get_server_base() + "groups/%s" % self.group.group_name)
-        b.find_element_by_xpath('//button[normalize-space(string(.))="Delete"]').click()
-        modal = b.find_element_by_class_name("modal")
-        modal.find_element_by_xpath('.//p[text()="Are you sure you want to delete this group?"]')
-        modal.find_element_by_xpath('.//button[text()="OK"]').click()
+        b.find_element(By.XPATH, '//button[normalize-space(string(.))="Delete"]').click()
+        modal = b.find_element(By.CLASS_NAME, "modal")
+        modal.find_element(By.XPATH, './/p[text()="Are you sure you want to delete this group?"]')
+        modal.find_element(By.XPATH, './/button[text()="OK"]').click()
         # redirects to Groups grid
-        b.find_element_by_xpath('//title[text()="Groups"]')
+        b.find_element(By.XPATH, '//title[text()="Groups"]')
         with session.begin():
             self.assertEqual(0, Group.query.filter_by(group_id=self.group.group_id).count())
 
@@ -658,13 +696,14 @@ class TestGroupsWD(WebDriverTestCase):
         self.go_to_group_page()
         with session.begin():
             session.delete(self.group)
-        b.find_element_by_xpath('//button[normalize-space(string(.))="Delete"]').click()
-        modal = b.find_element_by_class_name("modal")
-        modal.find_element_by_xpath('.//p[text()="Are you sure you want to delete this group?"]')
-        modal.find_element_by_xpath('.//button[text()="OK"]').click()
-        b.find_element_by_xpath(
+        b.find_element(By.XPATH, '//button[normalize-space(string(.))="Delete"]').click()
+        modal = b.find_element(By.CLASS_NAME, "modal")
+        modal.find_element(By.XPATH, './/p[text()="Are you sure you want to delete this group?"]')
+        modal.find_element(By.XPATH, './/button[text()="OK"]').click()
+        b.find_element(
+            By.XPATH,
             '//div[contains(@class, "alert-error") and '
-            'contains(string(.), "Group %s does not exist")]' % self.group.group_name
+            'contains(string(.), "Group %s does not exist")]' % self.group.group_name,
         )
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1102617
@@ -674,16 +713,18 @@ class TestGroupsWD(WebDriverTestCase):
         b = self.browser
         login(b)
         self.go_to_group_page(admin_group)
-        b.find_element_by_xpath(
-            './/div[@class="page-header" and not(.//button[normalize-space(string(.))="Delete"])]'
+        b.find_element(
+            By.XPATH,
+            './/div[@class="page-header" and not(.//button[normalize-space(string(.))="Delete"])]',
         )
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=968865
     def test_anonymous_cannot_see_delete_button(self):
         b = self.browser
         self.go_to_group_page()
-        b.find_element_by_xpath(
-            './/div[@class="page-header" and not(.//button[normalize-space(string(.))="Delete"])]'
+        b.find_element(
+            By.XPATH,
+            './/div[@class="page-header" and not(.//button[normalize-space(string(.))="Delete"])]',
         )
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=968865
@@ -693,44 +734,49 @@ class TestGroupsWD(WebDriverTestCase):
         b = self.browser
         login(b, user=unprivileged.user_name, password="unprivileged")
         self.go_to_group_page()
-        b.find_element_by_xpath(
-            './/div[@class="page-header" and not(.//button[normalize-space(string(.))="Delete"])]'
+        b.find_element(
+            By.XPATH,
+            './/div[@class="page-header" and not(.//button[normalize-space(string(.))="Delete"])]',
         )
 
     def test_cannot_update_group_with_empty_name(self):
         b = self.browser
         login(b, user=self.user.user_name, password="password")
         self.go_to_group_page()
-        b.find_element_by_xpath('.//button[contains(text(), "Edit")]').click()
-        modal = b.find_element_by_class_name("modal")
-        modal.find_element_by_xpath('//input[@id="group_name"]').clear()
-        modal.find_element_by_xpath('//input[@id="group_name"]').send_keys("")
-        modal.find_element_by_tag_name("form").submit()
-        self.assertTrue(b.find_element_by_css_selector('input[name="group_name"]:required:invalid'))
+        b.find_element(By.XPATH, './/button[contains(text(), "Edit")]').click()
+        modal = b.find_element(By.CLASS_NAME, "modal")
+        modal.find_element(By.XPATH, '//input[@id="group_name"]').clear()
+        modal.find_element(By.XPATH, '//input[@id="group_name"]').send_keys("")
+        modal.find_element(By.TAG_NAME, "form").submit()
+        self.assertTrue(
+            b.find_element(By.CSS_SELECTOR, 'input[name="group_name"]:required:invalid')
+        )
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1263921
     def test_cannot_update_group_name_with_forward_slash(self):
         b = self.browser
         login(b, user=self.user.user_name, password="password")
         self.go_to_group_page()
-        b.find_element_by_xpath('.//button[contains(text(), "Edit")]').click()
-        modal = b.find_element_by_class_name("modal")
-        modal.find_element_by_xpath('//input[@id="group_name"]').clear()
-        modal.find_element_by_xpath('//input[@id="group_name"]').send_keys("/")
-        modal.find_element_by_tag_name("form").submit()
-        self.assertTrue(b.find_element_by_css_selector('input[name="group_name"]:required:invalid'))
+        b.find_element(By.XPATH, './/button[contains(text(), "Edit")]').click()
+        modal = b.find_element(By.CLASS_NAME, "modal")
+        modal.find_element(By.XPATH, '//input[@id="group_name"]').clear()
+        modal.find_element(By.XPATH, '//input[@id="group_name"]').send_keys("/")
+        modal.find_element(By.TAG_NAME, "form").submit()
+        self.assertTrue(
+            b.find_element(By.CSS_SELECTOR, 'input[name="group_name"]:required:invalid')
+        )
 
     def test_cannot_update_group_with_empty_display_name(self):
         b = self.browser
         login(b, user=self.user.user_name, password="password")
         self.go_to_group_page()
-        b.find_element_by_xpath('.//button[contains(text(), "Edit")]').click()
-        modal = b.find_element_by_class_name("modal")
-        modal.find_element_by_xpath('//input[@id="display_name"]').clear()
-        modal.find_element_by_xpath('//input[@id="display_name"]').send_keys("")
-        modal.find_element_by_tag_name("form").submit()
+        b.find_element(By.XPATH, './/button[contains(text(), "Edit")]').click()
+        modal = b.find_element(By.CLASS_NAME, "modal")
+        modal.find_element(By.XPATH, '//input[@id="display_name"]').clear()
+        modal.find_element(By.XPATH, '//input[@id="display_name"]').send_keys("")
+        modal.find_element(By.TAG_NAME, "form").submit()
         self.assertTrue(
-            b.find_element_by_css_selector('input[name="display_name"]:required:invalid')
+            b.find_element(By.CSS_SELECTOR, 'input[name="display_name"]:required:invalid')
         )
 
     def test_can_exclude_user_from_an_inverted_group(self):
@@ -740,12 +786,13 @@ class TestGroupsWD(WebDriverTestCase):
         login(b, user=self.user.user_name, password="password")
         self.go_to_group_page(group=self.inverted_group)
 
-        b.find_element_by_xpath('//ul[contains(@class, "group-nav")]//a[text()="Members"]').click()
-        b.find_element_by_name("group_user").send_keys(user.user_name)
-        b.find_element_by_class_name("exclude-user").submit()
-        b.find_element_by_xpath(
+        b.find_element(By.XPATH, '//ul[contains(@class, "group-nav")]//a[text()="Members"]').click()
+        b.find_element(By.NAME, "group_user").send_keys(user.user_name)
+        b.find_element(By.CLASS_NAME, "exclude-user").submit()
+        b.find_element(
+            By.XPATH,
             '//div/ul[@class="list-group group-excluded-users-list"]'
-            '//li/a[contains(text(), "%s")]' % user.user_name
+            '//li/a[contains(text(), "%s")]' % user.user_name,
         )
         with session.begin():
             session.expire_all()
@@ -759,11 +806,12 @@ class TestGroupsWD(WebDriverTestCase):
         login(b, user=self.user.user_name, password="password")
         self.go_to_group_page(group=self.inverted_group)
 
-        b.find_element_by_xpath('//ul[contains(@class, "group-nav")]//a[text()="Members"]').click()
-        b.find_element_by_xpath('//li[contains(a/text(), "%s")]/button' % user.user_name).click()
-        b.find_element_by_xpath(
+        b.find_element(By.XPATH, '//ul[contains(@class, "group-nav")]//a[text()="Members"]').click()
+        b.find_element(By.XPATH, '//li[contains(a/text(), "%s")]/button' % user.user_name).click()
+        b.find_element(
+            By.XPATH,
             '//div/ul[@class="list-group group-excluded-users-list" and '
-            'not(.//li/a[contains(text(), "%s")])]' % user.user_name
+            'not(.//li/a[contains(text(), "%s")])]' % user.user_name,
         )
         with session.begin():
             session.expire_all()

@@ -7,6 +7,8 @@ from decimal import Decimal
 from importlib.resources import files
 from tempfile import NamedTemporaryFile
 
+from selenium.webdriver.common.by import By
+
 from bkr.inttest import data_setup, get_server_base
 from bkr.inttest.assertions import assert_has_key_with_value
 from bkr.inttest.server.selenium import WebDriverTestCase
@@ -27,9 +29,9 @@ class CSVImportTest(WebDriverTestCase):
         csv_file = NamedTemporaryFile(prefix=self.__module__)
         csv_file.write(contents)
         csv_file.flush()
-        b.find_element_by_name("csv_file").send_keys(csv_file.name)
-        b.find_element_by_name("csv_file").submit()
-        b.find_element_by_id("csv-import-log")
+        b.find_element(By.NAME, "csv_file").send_keys(csv_file.name)
+        b.find_element(By.NAME, "csv_file").submit()
+        b.find_element(By.ID, "csv-import-log")
 
     def test_system(self):
         login(self.browser)
@@ -49,14 +51,14 @@ class CSVImportTest(WebDriverTestCase):
         # attempting to import a system with no FQDN should fail
         self.import_csv(b"csv_type,fqdn,location,arch\nsystem,,Under my desk,ia64")
         self.assertEqual(
-            self.browser.find_element_by_xpath('//table[@id="csv-import-log"]//td').text,
+            self.browser.find_element(By.XPATH, '//table[@id="csv-import-log"]//td').text,
             "Error importing line 2: System must have an associated FQDN",
         )
 
         # attempting to import a system with an invalid FQDN should fail
         self.import_csv(b"csv_type,fqdn,location,arch\nsystem,invalid--fqdn,Under my desk,ia64")
         self.assertEqual(
-            self.browser.find_element_by_xpath('//table[@id="csv-import-log"]//td').text,
+            self.browser.find_element(By.XPATH, '//table[@id="csv-import-log"]//td').text,
             "Error importing line 2: Invalid FQDN for system: invalid--fqdn",
         )
 
@@ -80,7 +82,7 @@ class CSVImportTest(WebDriverTestCase):
             session.refresh(self.system)
         self.assertEqual(self.system.date_modified, orig_date_modified)
         self.assertEqual(
-            self.browser.find_element_by_xpath('//table[@id="csv-import-log"]//td').text,
+            self.browser.find_element(By.XPATH, '//table[@id="csv-import-log"]//td').text,
             "Error importing line 2: Invalid FQDN for system: new--fqdn.name",
         )
 
@@ -98,7 +100,7 @@ class CSVImportTest(WebDriverTestCase):
             session.refresh(self.system)
         self.assertEqual(self.system.date_modified, orig_date_modified)
         self.assertEqual(
-            self.browser.find_element_by_xpath('//table[@id="csv-import-log"]//td').text,
+            self.browser.find_element(By.XPATH, '//table[@id="csv-import-log"]//td').text,
             "Error importing line 2: Non-existent system id",
         )
 
@@ -122,7 +124,7 @@ class CSVImportTest(WebDriverTestCase):
         login(b)
         self.import_csv(("csv_type,fqdn\nsystem,%s" % fqdn).encode("utf8"))
         self.assertEqual(
-            self.browser.find_element_by_xpath('//table[@id="csv-import-log"]//td').text,
+            self.browser.find_element(By.XPATH, '//table[@id="csv-import-log"]//td').text,
             "No Errors",
         )
         with session.begin():
@@ -133,7 +135,7 @@ class CSVImportTest(WebDriverTestCase):
         login(self.browser)
         self.import_csv(("csv_type,fqdn,secret\nsystem,%s,True" % self.system.fqdn).encode("utf8"))
         self.assertEqual(
-            self.browser.find_element_by_xpath('//table[@id="csv-import-log"]//td').text,
+            self.browser.find_element(By.XPATH, '//table[@id="csv-import-log"]//td').text,
             "No Errors",
         )
         with session.begin():
@@ -143,7 +145,7 @@ class CSVImportTest(WebDriverTestCase):
             )
         self.import_csv(("csv_type,fqdn,secret\nsystem,%s,False" % self.system.fqdn).encode("utf8"))
         self.assertEqual(
-            self.browser.find_element_by_xpath('//table[@id="csv-import-log"]//td').text,
+            self.browser.find_element(By.XPATH, '//table[@id="csv-import-log"]//td').text,
             "No Errors",
         )
         with session.begin():
@@ -178,7 +180,7 @@ class CSVImportTest(WebDriverTestCase):
         )
 
         self.assertEqual(
-            self.browser.find_element_by_xpath('//table[@id="csv-import-log"]//td').text,
+            self.browser.find_element(By.XPATH, '//table[@id="csv-import-log"]//td').text,
             "No Errors",
         )
 
@@ -199,7 +201,7 @@ class CSVImportTest(WebDriverTestCase):
         )
 
         self.assertEqual(
-            self.browser.find_element_by_xpath('//table[@id="csv-import-log"]//td').text,
+            self.browser.find_element(By.XPATH, '//table[@id="csv-import-log"]//td').text,
             "Error importing line 3: Invalid FQDN for system: --%s" % fqdn,
         )
 
@@ -287,10 +289,10 @@ class CSVImportTest(WebDriverTestCase):
         b = self.browser
         login(b)
         b.get(get_server_base() + "csv/csv_import")
-        b.find_element_by_name("csv_file").send_keys(
+        b.find_element(By.NAME, "csv_file").send_keys(
             str(files("bkr.inttest.server.selenium").joinpath("bz787519.csv"))
         )
-        b.find_element_by_name("csv_file").submit()
+        b.find_element(By.NAME, "csv_file").submit()
         self.assertTrue(is_text_present(self.browser, "No Errors"))
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=802842
@@ -301,10 +303,10 @@ class CSVImportTest(WebDriverTestCase):
         b = self.browser
         login(b)
         b.get(get_server_base() + "csv/csv_import")
-        b.find_element_by_name("csv_file").send_keys(
+        b.find_element(By.NAME, "csv_file").send_keys(
             str(files("bkr.inttest.server.selenium").joinpath("bz802842.csv"))
         )
-        b.find_element_by_name("csv_file").submit()
+        b.find_element(By.NAME, "csv_file").submit()
         self.assertTrue(is_text_present(self.browser, "No Errors"))
         with session.begin():
             session.refresh(system)
@@ -345,7 +347,7 @@ class CSVImportTest(WebDriverTestCase):
         self.import_csv(b"gar\x00bage")
         self.assertIn(
             "Error parsing CSV file: line contains NUL",
-            self.browser.find_element_by_xpath('//table[@id="csv-import-log"]//td').text,
+            self.browser.find_element(By.XPATH, '//table[@id="csv-import-log"]//td').text,
         )
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1085047
@@ -364,7 +366,7 @@ class CSVImportTest(WebDriverTestCase):
         self.import_csv(
             ("csv_type,id,status,secret\nsystem,%s,Manual,\n" % self.system.id).encode("utf8")
         )
-        import_log = self.browser.find_element_by_xpath('//table[@id="csv-import-log"]//td').text
+        import_log = self.browser.find_element(By.XPATH, '//table[@id="csv-import-log"]//td').text
         self.assertIn("Invalid secret None", import_log)
         with session.begin():
             session.expire_all()
@@ -376,7 +378,7 @@ class CSVImportTest(WebDriverTestCase):
     def test_error_on_empty_csv(self):
         login(self.browser)
         self.import_csv(b"csv_type,fqdn,location,arch\n")
-        import_log = self.browser.find_element_by_xpath('//table[@id="csv-import-log"]//td').text
+        import_log = self.browser.find_element(By.XPATH, '//table[@id="csv-import-log"]//td').text
         self.assertIn("Empty CSV file supplied", import_log)
 
     def test_system_unicode(self):

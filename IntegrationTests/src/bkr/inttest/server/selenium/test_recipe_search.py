@@ -3,6 +3,8 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
+from selenium.webdriver.common.by import By
+
 from bkr.inttest import data_setup, get_server_base
 from bkr.inttest.server.selenium import WebDriverTestCase
 from bkr.inttest.server.webdriver_utils import (
@@ -30,19 +32,19 @@ class SearchRecipes(WebDriverTestCase):
         b = self.browser
         b.get(get_server_base() + "recipes/")
         # Test Queued and only Queued recipe is shown
-        b.find_element_by_xpath("//button[text()='Queued']").click()
+        b.find_element(By.XPATH, "//button[text()='Queued']").click()
         check_recipe_search_results(
             b, present=[self.queued_recipe], absent=[self.running_recipe, self.completed_recipe]
         )
 
         # Test Running and only Running recipe is shown
-        b.find_element_by_xpath("//button[text()='Running']").click()
+        b.find_element(By.XPATH, "//button[text()='Running']").click()
         check_recipe_search_results(
             b, present=[self.running_recipe], absent=[self.queued_recipe, self.completed_recipe]
         )
 
         # Test Completed and only Completed recipe is shown
-        b.find_element_by_xpath("//button[text()='Completed']").click()
+        b.find_element(By.XPATH, "//button[text()='Completed']").click()
         check_recipe_search_results(
             b, present=[self.completed_recipe], absent=[self.running_recipe, self.queued_recipe]
         )
@@ -58,7 +60,7 @@ class SearchRecipes(WebDriverTestCase):
     def check_redirect(self, path, query):
         b = self.browser
         b.get(get_server_base() + path)
-        field = b.find_element_by_css_selector(".grid-filter input[type=search]")
+        field = b.find_element(By.CSS_SELECTOR, ".grid-filter input[type=search]")
         self.assertEqual(field.get_attribute("value"), query)
         check_recipe_search_results(
             b, present=[self.queued_recipe], absent=[self.running_recipe, self.completed_recipe]
@@ -82,11 +84,11 @@ class SearchRecipes(WebDriverTestCase):
         b = self.browser
         login(b, user=user.user_name, password="password")
         b.get(get_server_base() + "recipes/0")
-        b.find_element_by_xpath(
-            '//div[contains(@class, "flash") and contains(., "Invalid recipe id 0")]'
+        b.find_element(
+            By.XPATH, '//div[contains(@class, "flash") and contains(., "Invalid recipe id 0")]'
         )
         b.refresh()
-        b.find_element_by_xpath('//body[not(.//div[contains(@class, "flash")])]')
+        b.find_element(By.XPATH, '//body[not(.//div[contains(@class, "flash")])]')
 
 
 class RecipeGridTest(WebDriverTestCase):
@@ -94,8 +96,9 @@ class RecipeGridTest(WebDriverTestCase):
         self.browser = self.get_browser()
 
     def cell(self, recipe, column):
-        return self.browser.find_element_by_xpath(
-            '//div[@id="grid"]/table/tbody/tr[td[1]/a/text()="%s"]/td[%d]' % (recipe.t_id, column)
+        return self.browser.find_element(
+            By.XPATH,
+            '//div[@id="grid"]/table/tbody/tr[td[1]/a/text()="%s"]/td[%d]' % (recipe.t_id, column),
         )
 
     def go_to_recipe(self, recipe):
@@ -112,7 +115,7 @@ class RecipeGridTest(WebDriverTestCase):
             recipe.wtasks, recipe.ftasks, recipe.ktasks = 0, 1, 0
         base = get_server_base()
         self.go_to_recipe(recipe)
-        headers = self.browser.find_elements_by_xpath('//div[@id="grid"]/table/thead//th')
+        headers = self.browser.find_elements(By.XPATH, '//div[@id="grid"]/table/thead//th')
         self.assertEqual(
             [th.text for th in headers],
             [
@@ -135,16 +138,16 @@ class RecipeGridTest(WebDriverTestCase):
             (5, str(recipe.distro_tree), "distrotrees/%s" % recipe.distro_tree.id),
             (9, "Clone RecipeSet", "jobs/clone?recipeset_id=%s" % recipe.recipeset.id),
         ]:
-            link = self.cell(recipe, column).find_element_by_tag_name("a")
+            link = self.cell(recipe, column).find_element(By.TAG_NAME, "a")
             self.assertEqual(link.text, text)
             self.assertEqual(link.get_attribute("href"), base + path)
         progress = self.cell(recipe, 6)
         self.assertEqual(progress.text, "66%")
         for bar in ["success", "danger"]:
-            style = progress.find_element_by_class_name("bar-" + bar).get_attribute("style")
+            style = progress.find_element(By.CLASS_NAME, "bar-" + bar).get_attribute("style")
             self.assertIn("33.333%", style)
-        self.cell(recipe, 7).find_element_by_class_name("statusCompleted")
-        self.cell(recipe, 8).find_element_by_class_name("resultPass")
+        self.cell(recipe, 7).find_element(By.CLASS_NAME, "statusCompleted")
+        self.cell(recipe, 8).find_element(By.CLASS_NAME, "resultPass")
 
     def test_dirty_job(self):
         with session.begin():
@@ -173,11 +176,11 @@ class RecipeGridTest(WebDriverTestCase):
         login(b, user=user.user_name, password="password")
         b.get(get_server_base() + "recipes/mine")
         rows = '//div[@id="grid"]/table/tbody[count(tr)=%d]'
-        b.find_element_by_xpath(rows % 50)
-        b.find_element_by_xpath('//div[contains(@class, "pagination")]//a[text()="2"]').click()
-        b.find_element_by_xpath(rows % 1)
+        b.find_element(By.XPATH, rows % 50)
+        b.find_element(By.XPATH, '//div[contains(@class, "pagination")]//a[text()="2"]').click()
+        b.find_element(By.XPATH, rows % 1)
 
     def test_my_recipes_asks_for_login(self):
         b = self.browser
         b.get(get_server_base() + "recipes/mine")
-        b.find_element_by_xpath('//h1[text()="Login"]')
+        b.find_element(By.XPATH, '//h1[text()="Login"]')

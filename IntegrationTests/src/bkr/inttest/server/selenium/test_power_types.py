@@ -3,6 +3,8 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
+from selenium.webdriver.common.by import By
+
 from bkr.inttest import data_setup, get_server_base
 from bkr.inttest.server.selenium import WebDriverTestCase
 from bkr.inttest.server.webdriver_utils import login as browser_login
@@ -20,10 +22,10 @@ class TestPowerTypeEdit(WebDriverTestCase):
         b.get(get_server_base() + "powertypes/")
 
         expected = "newtype"
-        b.find_element_by_css_selector("form input[name=power_type_name]").send_keys(expected)
-        b.find_element_by_name("btn_add_power_type").click()
+        b.find_element(By.CSS_SELECTOR, "form input[name=power_type_name]").send_keys(expected)
+        b.find_element(By.NAME, "btn_add_power_type").click()
 
-        b.find_element_by_xpath('//li[contains(., "%s")]' % expected)
+        b.find_element(By.XPATH, '//li[contains(., "%s")]' % expected)
         with session.begin():
             self.assertTrue(session.query(PowerType).filter_by(name=expected).count())
 
@@ -34,10 +36,10 @@ class TestPowerTypeEdit(WebDriverTestCase):
         with session.begin():
             powertype = PowerType.query.first()
         self.assertTrue(powertype.name)
-        form = b.find_element_by_class_name("add-power-type")
-        form.find_element_by_name("power_type_name").send_keys(powertype.name)
+        form = b.find_element(By.CLASS_NAME, "add-power-type")
+        form.find_element(By.NAME, "power_type_name").send_keys(powertype.name)
         form.submit()
-        form.find_element_by_xpath('.//button[normalize-space(string(.))="Add"]')
+        form.find_element(By.XPATH, './/button[normalize-space(string(.))="Add"]')
 
         with session.begin():
             PowerType.query.filter_by(name=powertype.name).one()
@@ -51,9 +53,10 @@ class TestPowerTypeEdit(WebDriverTestCase):
 
         b = self.browser
         b.get(get_server_base() + "powertypes/")
-        b.find_element_by_xpath('//li[contains(., "%s")]/button' % pt.name).click()
-        b.find_element_by_xpath(
-            '//ul[contains(@class, "power-types-list") and not(./li[contains(., "%s")])]' % pt.name
+        b.find_element(By.XPATH, '//li[contains(., "%s")]/button' % pt.name).click()
+        b.find_element(
+            By.XPATH,
+            '//ul[contains(@class, "power-types-list") and not(./li[contains(., "%s")])]' % pt.name,
         )
 
         with session.begin():
@@ -69,12 +72,13 @@ class TestPowerTypeEdit(WebDriverTestCase):
 
         b = self.browser
         b.get(get_server_base() + "powertypes/")
-        b.find_element_by_xpath('//li[contains(., "ilo")]/button').click()
+        b.find_element(By.XPATH, '//li[contains(., "ilo")]/button').click()
 
-        b.find_element_by_xpath(
+        b.find_element(
+            By.XPATH,
             '//div[contains(@class, "alert-error") and '
             'h4/text()="Error deleting power type" and '
-            'contains(string(.), "Power type ilo still referenced")]'
+            'contains(string(.), "Power type ilo still referenced")]',
         )
         with session.begin():
             self.assertEqual(power_type_count, PowerType.query.count())
@@ -85,5 +89,5 @@ class TestPowerTypesGrid(WebDriverTestCase):
     def test_anonymous_cant_see_form_elements(self):
         b = self.get_browser()
         b.get(get_server_base() + "powertypes/")
-        b.find_element_by_css_selector("ul.power-types-list")
-        b.find_element_by_xpath("//body[not(.//form) and not(.//button)]")
+        b.find_element(By.CSS_SELECTOR, "ul.power-types-list")
+        b.find_element(By.XPATH, "//body[not(.//form) and not(.//button)]")

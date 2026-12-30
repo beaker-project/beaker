@@ -5,6 +5,8 @@
 
 import urllib.parse
 
+from selenium.webdriver.common.by import By
+
 from bkr.inttest import data_setup, get_server_base
 from bkr.inttest.server.selenium import WebDriverTestCase
 from bkr.inttest.server.webdriver_utils import search_systems_grid
@@ -27,7 +29,8 @@ class DistroSearchTest(WebDriverTestCase):
         self.browser = self.get_browser()
 
     def check_rows(self, *distros):
-        self.browser.find_element_by_xpath(
+        self.browser.find_element(
+            By.XPATH,
             '//div[@id="grid"]/table/tbody[count(tr)=%s and %s]'
             % (
                 len(distros),
@@ -43,16 +46,16 @@ class DistroSearchTest(WebDriverTestCase):
                     )
                     for i, distro in enumerate(distros, start=1)
                 ),
-            )
+            ),
         )
 
     def test_search(self):
         b = self.browser
         b.get(get_server_base() + "distros")
-        b.find_element_by_xpath('//title[text()="Distros"]')
+        b.find_element(By.XPATH, '//title[text()="Distros"]')
         search_systems_grid(b, "osmajor:%s tags:RELEASED" % self.osmajor)
         self.check_rows(self.released)
-        b.find_element_by_xpath('//span[contains(text(), "Items found: 1")]')
+        b.find_element(By.XPATH, '//span[contains(text(), "Items found: 1")]')
         search_systems_grid(b, "osmajor:%s -tags:RELEASED" % self.osmajor)
         self.check_rows(self.unreleased)
 
@@ -60,18 +63,18 @@ class DistroSearchTest(WebDriverTestCase):
     def test_sort(self):
         b = self.browser
         b.get(get_server_base() + "distros/?q=osmajor:%s" % self.osmajor)
-        b.find_element_by_link_text("OS Major Version").click()
-        b.find_element_by_xpath('//th[contains(@class, "ascending")]/a[contains(., "Major")]')
-        b.find_element_by_link_text("OS Minor Version").click()
+        b.find_element(By.LINK_TEXT, "OS Major Version").click()
+        b.find_element(By.XPATH, '//th[contains(@class, "ascending")]/a[contains(., "Major")]')
+        b.find_element(By.LINK_TEXT, "OS Minor Version").click()
         self.check_rows(self.released, self.unreleased)
-        b.find_element_by_link_text("OS Minor Version").click()
+        b.find_element(By.LINK_TEXT, "OS Minor Version").click()
         self.check_rows(self.unreleased, self.released)
 
     def test_links_to_the_distro(self):
         b = self.browser
         b.get(get_server_base() + "distros/?q=name:%s" % self.released.name)
-        b.find_element_by_link_text(self.released.name).click()
-        b.find_element_by_xpath('//h1[text()="%s"]' % self.released.name)
+        b.find_element(By.LINK_TEXT, self.released.name).click()
+        b.find_element(By.XPATH, '//h1[text()="%s"]' % self.released.name)
 
 
 class DistroSearchFormLinksTest(WebDriverTestCase):

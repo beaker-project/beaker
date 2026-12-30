@@ -3,6 +3,8 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
+from selenium.webdriver.common.by import By
+
 from bkr.inttest import data_setup, get_server_base
 from bkr.inttest.server.selenium import WebDriverTestCase
 from bkr.inttest.server.webdriver_utils import (
@@ -35,7 +37,7 @@ class SearchJobsWD(WebDriverTestCase):
         jobs = [self.queued_job, self.running_job, self.completed_job]
         b.get(get_server_base() + "jobs/")
         for status, job in zip(["Queued", "Running", "Completed"], jobs):
-            b.find_element_by_xpath('//button[text()="%s"]' % status).click()
+            b.find_element(By.XPATH, '//button[text()="%s"]' % status).click()
             check_job_search_results(b, present=[job], absent=[j for j in jobs if j != job])
 
     def test_search(self):
@@ -53,7 +55,7 @@ class SearchJobsWD(WebDriverTestCase):
     def check_redirect(self, path, query):
         b = self.browser
         b.get(get_server_base() + path)
-        field = b.find_element_by_css_selector(".grid-filter input[type=search]")
+        field = b.find_element(By.CSS_SELECTOR, ".grid-filter input[type=search]")
         self.assertEqual(field.get_attribute("value"), query)
         self.check_only_queued_job()
 
@@ -84,8 +86,8 @@ class SearchJobsWD(WebDriverTestCase):
         b = self.browser
         login(b)
         b.get(get_server_base() + "jobs/clone?job_id=0")
-        b.find_element_by_xpath(
-            '//div[contains(@class, "flash") and contains(., "Invalid job id 0")]'
+        b.find_element(
+            By.XPATH, '//div[contains(@class, "flash") and contains(., "Invalid job id 0")]'
         )
         b.refresh()
-        b.find_element_by_xpath('//body[not(.//div[contains(@class, "flash")])]')
+        b.find_element(By.XPATH, '//body[not(.//div[contains(@class, "flash")])]')

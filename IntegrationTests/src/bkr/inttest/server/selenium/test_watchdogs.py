@@ -3,6 +3,8 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
+from selenium.webdriver.common.by import By
+
 from bkr.inttest import data_setup, get_server_base
 from bkr.inttest.server.selenium import WebDriverTestCase
 from bkr.inttest.server.webdriver_utils import search_systems_grid
@@ -14,7 +16,8 @@ class WatchdogsTest(WebDriverTestCase):
         self.browser = self.get_browser()
 
     def check_row(self, recipe, task):
-        self.browser.find_element_by_xpath(
+        self.browser.find_element(
+            By.XPATH,
             '//div[@id="grid"]/table/tbody/tr[td[1]/a/text()="%s" and td[2]/a/text()="%s" and '
             'td[3]/a/text()="%s" and td[4]/text()="%s" and td[5]="%s" and td[6]/text()]'
             % (
@@ -23,7 +26,7 @@ class WatchdogsTest(WebDriverTestCase):
                 recipe.resource.fqdn,
                 recipe.recipeset.lab_controller.fqdn,
                 task,
-            )
+            ),
         )
 
     def test_page_works(self):
@@ -36,7 +39,7 @@ class WatchdogsTest(WebDriverTestCase):
         self.assertEqual(b.title, "Watchdogs")
         search_systems_grid(b, "recipe_id:%s" % recipe.id)
         self.check_row(recipe, task=recipe.tasks[0].name)
-        b.find_element_by_xpath('//div[@id="grid"]/table/tbody[count(tr)=1]')
+        b.find_element(By.XPATH, '//div[@id="grid"]/table/tbody[count(tr)=1]')
 
     def test_openstack_instance(self):
         with session.begin():
@@ -47,9 +50,10 @@ class WatchdogsTest(WebDriverTestCase):
             )
         b = self.browser
         b.get(get_server_base() + "watchdogs/?q=recipe_id:%s" % recipe.id)
-        b.find_element_by_xpath(
+        b.find_element(
+            By.XPATH,
             '//div[@id="grid"]/table/tbody/tr/td[3][starts-with(., "%s (OpenStack instance %s")]'
-            % (recipe.resource.fqdn, recipe.resource.instance_id)
+            % (recipe.resource.fqdn, recipe.resource.instance_id),
         )
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=849818

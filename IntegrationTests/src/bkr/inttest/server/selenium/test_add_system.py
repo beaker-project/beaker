@@ -4,6 +4,8 @@
 # (at your option) any later version.
 
 
+from selenium.webdriver.common.by import By
+
 from bkr.inttest import data_setup, get_server_base
 from bkr.inttest.server.selenium import WebDriverTestCase
 from bkr.inttest.server.webdriver_utils import login
@@ -19,23 +21,23 @@ class AddSystem(WebDriverTestCase):
         fqdn = "test-system-1"
         b = self.browser
         b.get(get_server_base())
-        b.find_element_by_css_selector(".grid-add button").click()
-        b.find_element_by_name("fqdn").send_keys(fqdn)
-        b.find_element_by_css_selector(".modal button[type=submit]").click()
+        b.find_element(By.CSS_SELECTOR, ".grid-add button").click()
+        b.find_element(By.NAME, "fqdn").send_keys(fqdn)
+        b.find_element(By.CSS_SELECTOR, ".modal button[type=submit]").click()
         # should go to system page
-        b.find_element_by_xpath('//h1[text()="%s"]' % fqdn)
+        b.find_element(By.XPATH, '//h1[text()="%s"]' % fqdn)
 
     def test_cannot_add_existing_system(self):
         with session.begin():
             data_setup.create_system(fqdn="preexisting-system")
         b = self.browser
         b.get(get_server_base())
-        b.find_element_by_css_selector(".grid-add button").click()
-        b.find_element_by_name("fqdn").send_keys("preexisting-system")
-        b.find_element_by_css_selector(".modal button[type=submit]").click()
+        b.find_element(By.CSS_SELECTOR, ".grid-add button").click()
+        b.find_element(By.NAME, "fqdn").send_keys("preexisting-system")
+        b.find_element(By.CSS_SELECTOR, ".modal button[type=submit]").click()
         # this is not ideal...
-        b.find_element_by_xpath(
-            '//*[text()="System with fqdn %r already exists"]' % "preexisting-system"
+        b.find_element(
+            By.XPATH, '//*[text()="System with fqdn %r already exists"]' % "preexisting-system"
         )
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1021737
@@ -43,21 +45,21 @@ class AddSystem(WebDriverTestCase):
 
         b = self.browser
         b.get(get_server_base())
-        b.find_element_by_css_selector(".grid-add button").click()
+        b.find_element(By.CSS_SELECTOR, ".grid-add button").click()
         # leave the fqdn field blank
-        b.find_element_by_css_selector(".modal button[type=submit]").click()
+        b.find_element(By.CSS_SELECTOR, ".modal button[type=submit]").click()
         # we can't actually check the HTML5 validation error,
         # but we should still be at the system modal
-        b.find_element_by_css_selector("input[name=fqdn]:required")
+        b.find_element(By.CSS_SELECTOR, "input[name=fqdn]:required")
 
     def test_grants_view_permission_to_everybody_by_default(self):
         fqdn = data_setup.unique_name("test-add-system%s.example.invalid")
         b = self.browser
         b.get(get_server_base())
-        b.find_element_by_css_selector(".grid-add button").click()
-        b.find_element_by_name("fqdn").send_keys(fqdn)
-        b.find_element_by_css_selector(".modal button[type=submit]").click()
-        b.find_element_by_xpath('//h1[text()="%s"]' % fqdn)
+        b.find_element(By.CSS_SELECTOR, ".grid-add button").click()
+        b.find_element(By.NAME, "fqdn").send_keys(fqdn)
+        b.find_element(By.CSS_SELECTOR, ".modal button[type=submit]").click()
+        b.find_element(By.XPATH, '//h1[text()="%s"]' % fqdn)
         with session.begin():
             system = System.query.filter(System.fqdn == fqdn).one()
             self.assertTrue(system.custom_access_policy.grants_everybody(SystemPermission.view))

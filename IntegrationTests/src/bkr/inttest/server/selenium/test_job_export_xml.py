@@ -5,6 +5,7 @@
 
 import lxml.etree
 import requests
+from selenium.webdriver.common.by import By
 
 from bkr.inttest import data_setup, get_server_base
 from bkr.inttest.server.selenium import WebDriverTestCase
@@ -26,9 +27,10 @@ class JobExportXML(WebDriverTestCase):
         # actually click it because it triggers a download, which WebDriver
         # can't handle.
         b.get(get_server_base() + "jobs/?q=id:%s" % self.job_to_export.id)
-        b.find_element_by_xpath(
+        b.find_element(
+            By.XPATH,
             '//tr[normalize-space(string(./td[1]))="%s"]'
-            '//a[text()="Export"]' % self.job_to_export.t_id
+            '//a[text()="Export"]' % self.job_to_export.t_id,
         )
         # Fetch the exported XML directly.
         response = requests.get(

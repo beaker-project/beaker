@@ -5,6 +5,8 @@
 
 import re
 
+from selenium.webdriver.common.by import By
+
 from bkr.inttest import data_setup, get_server_base
 from bkr.inttest.server.selenium import WebDriverTestCase
 from bkr.inttest.server.webdriver_utils import login
@@ -22,11 +24,11 @@ class LabControllerCreateTest(WebDriverTestCase):
         lc_username = lc_username or data_setup.unique_name("host/myname%s")
         b = self.browser
         b.get(get_server_base() + "labcontrollers")
-        b.find_element_by_class_name("labcontroller-add").click()
-        b.find_element_by_name("fqdn").send_keys(lc_name)
-        b.find_element_by_name("email_address").send_keys(lc_email)
-        b.find_element_by_name("user_name").send_keys(lc_username)
-        b.find_element_by_class_name("edit-labcontroller").submit()
+        b.find_element(By.CLASS_NAME, "labcontroller-add").click()
+        b.find_element(By.NAME, "fqdn").send_keys(lc_name)
+        b.find_element(By.NAME, "email_address").send_keys(lc_email)
+        b.find_element(By.NAME, "user_name").send_keys(lc_username)
+        b.find_element(By.CLASS_NAME, "edit-labcontroller").submit()
 
     def test_lab_controller_add(self):
         b = self.browser
@@ -34,7 +36,7 @@ class LabControllerCreateTest(WebDriverTestCase):
         lc_email = data_setup.unique_name("me@my%s.com")
         lc_username = data_setup.unique_name("operator%s")
         self._add_lc(lc_name, lc_email, lc_username)
-        b.find_element_by_xpath('//li[contains(., "%s")]' % lc_name)
+        b.find_element(By.XPATH, '//li[contains(., "%s")]' % lc_name)
 
         # check activity
         with session.begin():
@@ -56,7 +58,7 @@ class LabControllerCreateTest(WebDriverTestCase):
         self._add_lc(existing_lc.fqdn, existing_lc.user.email_address)
         b = self.browser
         self.assertEqual(
-            b.find_element_by_class_name("alert-error").text,
+            b.find_element(By.CLASS_NAME, "alert-error").text,
             "CONFLICT: Lab Controller %s already exists" % existing_lc.fqdn,
         )
 
@@ -72,7 +74,7 @@ class LabControllerCreateTest(WebDriverTestCase):
             r"User %s is already associated with lab controller %s"
             % (existing_lc.user.user_name, existing_lc.fqdn)
         )
-        self.assertRegex(b.find_element_by_class_name("alert-error").text, expected)
+        self.assertRegex(b.find_element(By.CLASS_NAME, "alert-error").text, expected)
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1290266
     def test_can_edit_labcontroller_after_adding(self):
@@ -82,14 +84,14 @@ class LabControllerCreateTest(WebDriverTestCase):
         lc_username = data_setup.unique_name("operator%s")
         self._add_lc(lc_name, lc_email, lc_username)
 
-        b.find_element_by_xpath(
-            '//li[contains(., "%s")]//button[contains(., "Edit")]' % lc_name
+        b.find_element(
+            By.XPATH, '//li[contains(., "%s")]//button[contains(., "Edit")]' % lc_name
         ).click()
-        b.find_element_by_name("fqdn").send_keys("test")
-        b.find_element_by_class_name("edit-labcontroller").submit()
+        b.find_element(By.NAME, "fqdn").send_keys("test")
+        b.find_element(By.CLASS_NAME, "edit-labcontroller").submit()
 
         # should be successful, therefore no modal being present
-        b.find_element_by_xpath('//body[not(.//div[contains(@class, "modal-backdrop")])]')
+        b.find_element(By.XPATH, '//body[not(.//div[contains(@class, "modal-backdrop")])]')
 
 
 class LabControllerViewTest(WebDriverTestCase):
@@ -105,14 +107,14 @@ class LabControllerViewTest(WebDriverTestCase):
             other_lc = data_setup.create_labcontroller()
         b = self.browser
         b.get(get_server_base() + "labcontrollers")
-        b.find_element_by_xpath(
-            '//li[contains(., "%s")]//button[contains(., "Edit")]' % self.lc.fqdn
+        b.find_element(
+            By.XPATH, '//li[contains(., "%s")]//button[contains(., "Edit")]' % self.lc.fqdn
         ).click()
-        b.find_element_by_name("fqdn").clear()
-        b.find_element_by_name("fqdn").send_keys(other_lc.fqdn)
-        b.find_element_by_class_name("edit-labcontroller").submit()
+        b.find_element(By.NAME, "fqdn").clear()
+        b.find_element(By.NAME, "fqdn").send_keys(other_lc.fqdn)
+        b.find_element(By.CLASS_NAME, "edit-labcontroller").submit()
         self.assertEqual(
-            b.find_element_by_class_name("alert-error").text,
+            b.find_element(By.CLASS_NAME, "alert-error").text,
             "BAD REQUEST: FQDN %s already in use" % other_lc.fqdn,
         )
 
@@ -125,17 +127,17 @@ class LabControllerViewTest(WebDriverTestCase):
             other_lc = data_setup.create_labcontroller()
         b = self.browser
         b.get(get_server_base() + "labcontrollers")
-        b.find_element_by_xpath(
-            '//li[contains(., "%s")]//button[contains(., "Edit")]' % self.lc.fqdn
+        b.find_element(
+            By.XPATH, '//li[contains(., "%s")]//button[contains(., "Edit")]' % self.lc.fqdn
         ).click()
-        b.find_element_by_name("user_name").clear()
-        b.find_element_by_name("user_name").send_keys(other_lc.user.user_name)
-        b.find_element_by_class_name("edit-labcontroller").submit()
+        b.find_element(By.NAME, "user_name").clear()
+        b.find_element(By.NAME, "user_name").send_keys(other_lc.user.user_name)
+        b.find_element(By.CLASS_NAME, "edit-labcontroller").submit()
         expected = re.compile(
             r"User %s is already associated with lab controller %s"
             % (other_lc.user.user_name, other_lc.fqdn)
         )
-        self.assertRegex(b.find_element_by_class_name("alert-error").text, expected)
+        self.assertRegex(b.find_element(By.CLASS_NAME, "alert-error").text, expected)
 
     def test_lab_controller_remove(self):
         b = self.browser
@@ -153,13 +155,13 @@ class LabControllerViewTest(WebDriverTestCase):
             distro_tree = data_setup.create_distro_tree(lab_controllers=[self.lc])
 
         b.get(get_server_base() + "labcontrollers")
-        b.find_element_by_xpath(
-            '//li[contains(., "%s")]//button[contains(., "Remove")]' % self.lc.fqdn
+        b.find_element(
+            By.XPATH, '//li[contains(., "%s")]//button[contains(., "Remove")]' % self.lc.fqdn
         ).click()
-        b.find_element_by_xpath('//button[@type="button" and .//text()="OK"]').click()
+        b.find_element(By.XPATH, '//button[@type="button" and .//text()="OK"]').click()
         # Wait for the 'remove' request to finish by waiting for the 'Restore' button to appear
-        b.find_element_by_xpath(
-            '//li[contains(., "%s")]//button[contains(., "Restore")]' % self.lc.fqdn
+        b.find_element(
+            By.XPATH, '//li[contains(., "%s")]//button[contains(., "Restore")]' % self.lc.fqdn
         )
         with session.begin():
             session.expire_all()
@@ -231,12 +233,12 @@ class LabControllerViewTest(WebDriverTestCase):
         # 'Restore' button to appear
         b = self.browser
         b.get(get_server_base() + "labcontrollers/")
-        b.find_element_by_xpath(
-            '//li[contains(., "%s")]//button[contains(., "Remove")]' % self.lc.fqdn
+        b.find_element(
+            By.XPATH, '//li[contains(., "%s")]//button[contains(., "Remove")]' % self.lc.fqdn
         ).click()
-        b.find_element_by_xpath('//button[@type="button" and .//text()="OK"]').click()
-        b.find_element_by_xpath(
-            '//li[contains(., "%s")]//button[contains(., "Restore")]' % self.lc.fqdn
+        b.find_element(By.XPATH, '//button[@type="button" and .//text()="OK"]').click()
+        b.find_element(
+            By.XPATH, '//li[contains(., "%s")]//button[contains(., "Restore")]' % self.lc.fqdn
         )
         with session.begin():
             session.refresh(self.lc)
@@ -250,15 +252,15 @@ class LabControllerViewTest(WebDriverTestCase):
 
         # Restore
         b.get(get_server_base() + "labcontrollers/")
-        b.find_element_by_xpath(
-            '//li[contains(., "%s")]//button[contains(., "Restore")]' % self.lc.fqdn
+        b.find_element(
+            By.XPATH, '//li[contains(., "%s")]//button[contains(., "Restore")]' % self.lc.fqdn
         ).click()
         # Lab Controller is restored identified by Edit and 'Remove' buttons
-        b.find_element_by_xpath(
-            '//li[contains(., "%s")]//button[contains(., "Remove")]' % self.lc.fqdn
+        b.find_element(
+            By.XPATH, '//li[contains(., "%s")]//button[contains(., "Remove")]' % self.lc.fqdn
         )
-        b.find_element_by_xpath(
-            '//li[contains(., "%s")]//button[contains(., "Edit")]' % self.lc.fqdn
+        b.find_element(
+            By.XPATH, '//li[contains(., "%s")]//button[contains(., "Edit")]' % self.lc.fqdn
         )
 
     def test_shows_list_when_permissions_insufficient(self):
@@ -268,8 +270,9 @@ class LabControllerViewTest(WebDriverTestCase):
         b = self.get_browser()
         login(b, user=self.user.user_name, password="asdf")
         b.get(get_server_base() + "labcontrollers")
-        b.find_element_by_xpath(
-            '//body[not(.//li[contains(., "%s")]//button[contains(., "Remove")])]' % self.lc.fqdn
+        b.find_element(
+            By.XPATH,
+            '//body[not(.//li[contains(., "%s")]//button[contains(., "Remove")])]' % self.lc.fqdn,
         )
 
     def test_updates_labcontroller(self):
@@ -281,19 +284,19 @@ class LabControllerViewTest(WebDriverTestCase):
         )
         b = self.browser
         b.get(get_server_base() + "labcontrollers/")
-        b.find_element_by_xpath(
-            '//li[contains(., "%s")]//button[contains(., "Edit")]' % self.lc.fqdn
+        b.find_element(
+            By.XPATH, '//li[contains(., "%s")]//button[contains(., "Edit")]' % self.lc.fqdn
         ).click()
-        b.find_element_by_name("fqdn").clear()
-        b.find_element_by_name("fqdn").send_keys(new_values["fqdn"])
-        b.find_element_by_name("user_name").clear()
-        b.find_element_by_name("user_name").send_keys(new_values["user_name"])
-        b.find_element_by_name("email_address").clear()
-        b.find_element_by_name("email_address").send_keys(new_values["email_address"])
-        b.find_element_by_name("password").send_keys(new_values["password"])
-        b.find_element_by_class_name("edit-labcontroller").submit()
-        b.find_element_by_xpath(
-            '//li[contains(., "%s")]//button[contains(., "Edit")]' % new_values["fqdn"]
+        b.find_element(By.NAME, "fqdn").clear()
+        b.find_element(By.NAME, "fqdn").send_keys(new_values["fqdn"])
+        b.find_element(By.NAME, "user_name").clear()
+        b.find_element(By.NAME, "user_name").send_keys(new_values["user_name"])
+        b.find_element(By.NAME, "email_address").clear()
+        b.find_element(By.NAME, "email_address").send_keys(new_values["email_address"])
+        b.find_element(By.NAME, "password").send_keys(new_values["password"])
+        b.find_element(By.CLASS_NAME, "edit-labcontroller").submit()
+        b.find_element(
+            By.XPATH, '//li[contains(., "%s")]//button[contains(., "Edit")]' % new_values["fqdn"]
         )
 
         with session.begin():
@@ -307,12 +310,12 @@ class LabControllerViewTest(WebDriverTestCase):
     def test_disables_labcontroller(self):
         b = self.browser
         b.get(get_server_base() + "labcontrollers/")
-        b.find_element_by_xpath(
-            '//li[contains(., "%s")]//button[contains(., "Edit")]' % self.lc.fqdn
+        b.find_element(
+            By.XPATH, '//li[contains(., "%s")]//button[contains(., "Edit")]' % self.lc.fqdn
         ).click()
-        b.find_element_by_name("disabled").click()
-        b.find_element_by_class_name("edit-labcontroller").submit()
-        b.find_element_by_xpath('//li[contains(., "%s")]//small[text()="Disabled"]' % self.lc.fqdn)
+        b.find_element(By.NAME, "disabled").click()
+        b.find_element(By.CLASS_NAME, "edit-labcontroller").submit()
+        b.find_element(By.XPATH, '//li[contains(., "%s")]//small[text()="Disabled"]' % self.lc.fqdn)
 
         with session.begin():
             session.refresh(self.lc)

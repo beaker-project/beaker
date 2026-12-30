@@ -6,6 +6,7 @@
 import urllib.parse
 
 import requests
+from selenium.webdriver.common.by import By
 
 from bkr.inttest import data_setup, get_server_base, with_transaction
 from bkr.inttest.server.selenium import WebDriverTestCase
@@ -25,9 +26,9 @@ class LoginTest(WebDriverTestCase):
         b = self.browser
         login(b, self.user.user_name, self.password)
         b.get(get_server_base() + "configuration")
-        b.find_element_by_xpath('//title[text() = "Forbidden"]')
+        b.find_element(By.XPATH, '//title[text() = "Forbidden"]')
         self.assertEqual(
-            b.find_element_by_css_selector("#reasons").text, "Not member of group: admin"
+            b.find_element(By.CSS_SELECTOR, "#reasons").text, "Not member of group: admin"
         )
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=660527
@@ -39,17 +40,17 @@ class LoginTest(WebDriverTestCase):
         # Go to the system page
         b = self.browser
         b.get(get_server_base() + "?q=fqdn:%s" % system.fqdn)
-        b.find_element_by_link_text(system.fqdn).click()
-        b.find_element_by_xpath('//title[text()="%s"]' % system.fqdn)
+        b.find_element(By.LINK_TEXT, system.fqdn).click()
+        b.find_element(By.XPATH, '//title[text()="%s"]' % system.fqdn)
 
         # Click log in, and fill in details
-        b.find_element_by_link_text("Log in").click()
-        b.find_element_by_name("user_name").send_keys(self.user.user_name)
-        b.find_element_by_name("password").send_keys(self.password)
-        b.find_element_by_name("login").click()
+        b.find_element(By.LINK_TEXT, "Log in").click()
+        b.find_element(By.NAME, "user_name").send_keys(self.user.user_name)
+        b.find_element(By.NAME, "password").send_keys(self.password)
+        b.find_element(By.NAME, "login").click()
 
         # We should be back at the system page
-        b.find_element_by_xpath('//title[text()="%s"]' % system.fqdn)
+        b.find_element(By.XPATH, '//title[text()="%s"]' % system.fqdn)
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=663277
     def test_NestedVariablesFilter_redirect(self):
@@ -65,11 +66,11 @@ class LoginTest(WebDriverTestCase):
             "jobsearch-1.value=Cancelled"
         )
         # Fill in the login form
-        b.find_element_by_name("user_name").send_keys(self.user.user_name)
-        b.find_element_by_name("password").send_keys(self.password)
-        b.find_element_by_name("login").click()
+        b.find_element(By.NAME, "user_name").send_keys(self.user.user_name)
+        b.find_element(By.NAME, "password").send_keys(self.password)
+        b.find_element(By.NAME, "login").click()
         # Did it work?
-        b.find_element_by_xpath('//title[text()="My Jobs"]')
+        b.find_element(By.XPATH, '//title[text()="My Jobs"]')
 
     def test_login_link_escapes_uri_characters(self):
         bad_group_name = "!@#$%^&*()_+{}|:><?"
@@ -81,13 +82,13 @@ class LoginTest(WebDriverTestCase):
         b.get(get_server_base() + "/groups/%s" % urllib.parse.quote(bad_group_name))
 
         # Click log in, and fill in details
-        b.find_element_by_link_text("Log in").click()
-        b.find_element_by_name("user_name").send_keys(self.user.user_name)
-        b.find_element_by_name("password").send_keys(self.password)
-        b.find_element_by_name("login").click()
+        b.find_element(By.LINK_TEXT, "Log in").click()
+        b.find_element(By.NAME, "user_name").send_keys(self.user.user_name)
+        b.find_element(By.NAME, "password").send_keys(self.password)
+        b.find_element(By.NAME, "login").click()
 
         # We should be back at the group page
-        b.find_element_by_xpath('//title[text()="%s"]' % bad_group_name)
+        b.find_element(By.XPATH, '//title[text()="%s"]' % bad_group_name)
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=674566
 
@@ -95,19 +96,19 @@ class LoginTest(WebDriverTestCase):
         b = self.browser
         b.get(get_server_base() + "jobs/mine")
         # XXX should check for 403 response code
-        self.assertEqual(b.find_element_by_css_selector("#message").text, "Please log in.")
+        self.assertEqual(b.find_element(By.CSS_SELECTOR, "#message").text, "Please log in.")
 
     def test_message_when_explicitly_logging_in(self):
         b = self.browser
         b.get(get_server_base())
-        b.find_element_by_link_text("Log in").click()
-        self.assertEqual(b.find_element_by_css_selector("#message").text, "Please log in.")
+        b.find_element(By.LINK_TEXT, "Log in").click()
+        self.assertEqual(b.find_element(By.CSS_SELECTOR, "#message").text, "Please log in.")
 
     def test_message_when_password_mistyped(self):
         b = self.browser
         login(b, self.user.user_name, "not the right password")
         self.assertEqual(
-            b.find_element_by_css_selector("#message").text,
+            b.find_element(By.CSS_SELECTOR, "#message").text,
             "The credentials you supplied were not correct or "
             "did not grant access to this resource.",
         )
@@ -118,7 +119,7 @@ class LoginTest(WebDriverTestCase):
         b = self.browser
         login(b, self.user.user_name, self.password)
         self.assertEqual(
-            b.find_element_by_css_selector("#message").text,
+            b.find_element(By.CSS_SELECTOR, "#message").text,
             "The credentials you supplied were not correct or "
             "did not grant access to this resource.",
         )
@@ -154,7 +155,7 @@ class LoginTest(WebDriverTestCase):
         b = self.browser
         login(b, self.user.user_name, self.password)
         b.get(get_server_base() + "logout")
-        b.find_element_by_link_text("Log in")
+        b.find_element(By.LINK_TEXT, "Log in")
         self.assertEqual("Systems", b.title)
         b.get(get_server_base() + "jobs/mine")
-        b.find_element_by_name("user_name")
+        b.find_element(By.NAME, "user_name")

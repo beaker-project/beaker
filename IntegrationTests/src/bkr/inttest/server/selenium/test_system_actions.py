@@ -4,6 +4,7 @@
 # (at your option) any later version.
 
 from selenium.common.exceptions import NoSuchElementException
+from selenium.webdriver.common.by import By
 
 from bkr.inttest import data_setup, mail_capture_thread
 from bkr.inttest.server.selenium import WebDriverTestCase
@@ -46,8 +47,8 @@ class SystemAction(WebDriverTestCase):
         logout(b)
         # Test can't access when not logged in
         b.get(get_server_base() + "view/%s" % self.system.fqdn)
-        b.find_element_by_link_text("Loan").click()
-        b.find_element_by_xpath('//div[@id="loan" and not(.//button[text()="Request Loan"])]')
+        b.find_element(By.LINK_TEXT, "Loan").click()
+        b.find_element(By.XPATH, '//div[@id="loan" and not(.//button[text()="Request Loan"])]')
 
     def test_report_problem(self):
         mail_capture_thread.start_capturing()
@@ -55,11 +56,13 @@ class SystemAction(WebDriverTestCase):
 
         # Test can send problem report succesfully
         b.get(get_server_base() + "view/%s" % self.system.fqdn)
-        b.find_element_by_xpath('//button[text()="Report problem"]').click()
-        b.find_element_by_name("message").send_keys("testing problem")
-        b.find_element_by_xpath('//button[text()="Report"]').click()
+        b.find_element(By.XPATH, '//button[text()="Report problem"]').click()
+        b.find_element(By.NAME, "message").send_keys("testing problem")
+        b.find_element(By.XPATH, '//button[text()="Report"]').click()
         # Wait for our success box
-        b.find_element_by_xpath('//div[contains(@class, "alert-success")]/h4[text()="Report sent"]')
+        b.find_element(
+            By.XPATH, '//div[contains(@class, "alert-success")]/h4[text()="Report sent"]'
+        )
         # Check the email was sent
         captured_mails = mail_capture_thread.stop_capturing()
         self.assertEqual(len(captured_mails), 1)
@@ -70,13 +73,13 @@ class SystemAction(WebDriverTestCase):
 
         # Test can send loan request succesfully
         b.get(get_server_base() + "view/%s" % self.system.fqdn)
-        b.find_element_by_link_text("Loan").click()
-        b.find_element_by_xpath('//button[text()="Request Loan"]').click()
-        b.find_element_by_name("message").send_keys("request loan")
-        b.find_element_by_xpath('//button[text()="Request"]').click()
+        b.find_element(By.LINK_TEXT, "Loan").click()
+        b.find_element(By.XPATH, '//button[text()="Request Loan"]').click()
+        b.find_element(By.NAME, "message").send_keys("request loan")
+        b.find_element(By.XPATH, '//button[text()="Request"]').click()
         # Wait for our success box
-        b.find_element_by_xpath(
-            '//div[contains(@class, "alert-success")]/h4[text()="Request sent"]'
+        b.find_element(
+            By.XPATH, '//div[contains(@class, "alert-success")]/h4[text()="Request sent"]'
         )
         # Check the email was sent
         captured_mails = mail_capture_thread.stop_capturing()

@@ -5,6 +5,8 @@
 
 import datetime
 
+from selenium.webdriver.common.by import By
+
 from bkr.inttest import data_setup, get_server_base
 from bkr.inttest.server.selenium import WebDriverTestCase
 from bkr.inttest.server.webdriver_utils import login
@@ -30,40 +32,41 @@ class SystemCommandsTest(WebDriverTestCase):
     def go_to_commands_tab(self, system):
         b = self.browser
         b.get(get_server_base() + "view/%s" % system.fqdn)
-        b.find_element_by_link_text("Power").click()
+        b.find_element(By.LINK_TEXT, "Power").click()
 
     def check_cannot_power(self, user, password, system, error_message):
         b = self.browser
         login(b, user.user_name, password)
         self.go_to_commands_tab(system)
-        pane = b.find_element_by_id("power")
-        pane.find_element_by_xpath(
-            './/div[contains(@class, "alert") and text()="%s."]' % error_message
+        pane = b.find_element(By.ID, "power")
+        pane.find_element(
+            By.XPATH, './/div[contains(@class, "alert") and text()="%s."]' % error_message
         )
 
     def check_cannot_clear_netboot(self, user, password, system, error_message):
         b = self.browser
         login(b, user.user_name, password)
         self.go_to_commands_tab(system)
-        pane = b.find_element_by_id("power")
-        pane.find_element_by_xpath(
-            './/div[contains(@class, "alert") and text()="%s."]' % error_message
+        pane = b.find_element(By.ID, "power")
+        pane.find_element(
+            By.XPATH, './/div[contains(@class, "alert") and text()="%s."]' % error_message
         )
 
     def check_power_on(self, system):
         b = self.browser
         self.go_to_commands_tab(system)
-        pane = b.find_element_by_id("power")
-        pane.find_element_by_xpath('.//button[normalize-space(string(.))="Power On"]').click()
-        modal = b.find_element_by_class_name("modal")
-        modal.find_element_by_xpath('.//p[text()="Are you sure you want to power the system on?"]')
-        modal.find_element_by_xpath(
+        pane = b.find_element(By.ID, "power")
+        pane.find_element(By.XPATH, './/button[normalize-space(string(.))="Power On"]').click()
+        modal = b.find_element(By.CLASS_NAME, "modal")
+        modal.find_element(By.XPATH, './/p[text()="Are you sure you want to power the system on?"]')
+        modal.find_element(
+            By.XPATH,
             ".//strong[text()="
             '"You are not the current user of the system. '
-            'This action may interfere with another user."]'
+            'This action may interfere with another user."]',
         )
-        modal.find_element_by_xpath('.//button[text()="OK"]').click()
-        pane.find_element_by_xpath('.//table/tbody/tr[1]/td[6][text()="on"]')
+        modal.find_element(By.XPATH, './/button[text()="OK"]').click()
+        pane.find_element(By.XPATH, './/table/tbody/tr[1]/td[6][text()="on"]')
         with session.begin():
             session.expire_all()
             self.assertEqual(system.command_queue[0].action, "on")
@@ -71,19 +74,21 @@ class SystemCommandsTest(WebDriverTestCase):
     def check_clear_netboot(self, system):
         b = self.browser
         self.go_to_commands_tab(system)
-        pane = b.find_element_by_id("power")
-        pane.find_element_by_xpath('.//button[normalize-space(string(.))="Clear Netboot"]').click()
-        modal = b.find_element_by_class_name("modal")
-        modal.find_element_by_xpath(
-            './/p[text()="Are you sure you want to clear the system\'s netboot configuration?"]'
+        pane = b.find_element(By.ID, "power")
+        pane.find_element(By.XPATH, './/button[normalize-space(string(.))="Clear Netboot"]').click()
+        modal = b.find_element(By.CLASS_NAME, "modal")
+        modal.find_element(
+            By.XPATH,
+            './/p[text()="Are you sure you want to clear the system\'s netboot configuration?"]',
         )
-        modal.find_element_by_xpath(
+        modal.find_element(
+            By.XPATH,
             ".//strong[text()="
             '"You are not the current user of the system. '
-            'This action may interfere with another user."]'
+            'This action may interfere with another user."]',
         )
-        modal.find_element_by_xpath('.//button[text()="OK"]').click()
-        pane.find_element_by_xpath('.//table/tbody/tr[1]/td[6][text()="clear_netboot"]')
+        modal.find_element(By.XPATH, './/button[text()="OK"]').click()
+        pane.find_element(By.XPATH, './/table/tbody/tr[1]/td[6][text()="clear_netboot"]')
         with session.begin():
             session.expire_all()
             self.assertEqual(system.command_queue[0].action, "clear_netboot")
@@ -91,9 +96,9 @@ class SystemCommandsTest(WebDriverTestCase):
     def test_cannot_power_when_not_logged_in(self):
         b = self.browser
         self.go_to_commands_tab(self.system)
-        pane = b.find_element_by_id("power")
-        pane.find_element_by_xpath(
-            './/div[contains(@class, "alert") and text()="You are not logged in."]'
+        pane = b.find_element(By.ID, "power")
+        pane.find_element(
+            By.XPATH, './/div[contains(@class, "alert") and text()="You are not logged in."]'
         )
 
     def test_cannot_power_without_permission(self):
@@ -160,13 +165,14 @@ class SystemCommandsTest(WebDriverTestCase):
             )
         b = self.browser
         self.go_to_commands_tab(self.system)
-        pane = b.find_element_by_id("power")
-        pane.find_element_by_xpath('.//input[@type="search"]').send_keys("start_time:2016-09-06")
-        pane.find_element_by_xpath(
+        pane = b.find_element(By.ID, "power")
+        pane.find_element(By.XPATH, './/input[@type="search"]').send_keys("start_time:2016-09-06")
+        pane.find_element(
+            By.XPATH,
             ".//table["
             'not(tbody/tr/td[6]/text()="interrupt") and '
             'not(tbody/tr/td[6]/text()="off") and '
-            'tbody/tr/td[6]/text()="on"]'
+            'tbody/tr/td[6]/text()="on"]',
         )
 
     def test_can_filter_commands_by_finish_time(self):
@@ -197,11 +203,12 @@ class SystemCommandsTest(WebDriverTestCase):
             )
         b = self.browser
         self.go_to_commands_tab(self.system)
-        pane = b.find_element_by_id("power")
-        pane.find_element_by_xpath('.//input[@type="search"]').send_keys("finish_time:2015-12-06")
-        pane.find_element_by_xpath(
+        pane = b.find_element(By.ID, "power")
+        pane.find_element(By.XPATH, './/input[@type="search"]').send_keys("finish_time:2015-12-06")
+        pane.find_element(
+            By.XPATH,
             ".//table["
             'not(tbody/tr/td[6]/text()="interrupt") and '
             'not(tbody/tr/td[6]/text()="off") and '
-            'tbody/tr/td[6]/text()="on"]'
+            'tbody/tr/td[6]/text()="on"]',
         )

@@ -4,6 +4,8 @@
 
 import datetime
 
+from selenium.webdriver.common.by import By
+
 from bkr.inttest import data_setup, get_server_base
 from bkr.inttest.server.selenium import WebDriverTestCase
 from bkr.inttest.server.webdriver_utils import check_systems_grid
@@ -54,29 +56,30 @@ class SystemsGridTest(WebDriverTestCase):
     def get_headings(self):
         return [
             th.text
-            for th in self.browser.find_elements_by_css_selector("#grid thead th.renderable")
+            for th in self.browser.find_elements(By.CSS_SELECTOR, "#grid thead th.renderable")
         ]
 
     def get_cells(self, heading):
         index = self.get_headings().index(heading)
         return [
-            row.find_elements_by_css_selector("td.renderable")[index].text
-            for row in self.browser.find_elements_by_css_selector("#grid tbody tr")
+            row.find_elements(By.CSS_SELECTOR, "td.renderable")[index].text
+            for row in self.browser.find_elements(By.CSS_SELECTOR, "#grid tbody tr")
         ]
 
     def show_columns(self, *names):
         b = self.browser
-        b.find_element_by_class_name("toggle-columns").click()
-        b.find_element_by_link_text("Select None").click()
+        b.find_element(By.CLASS_NAME, "toggle-columns").click()
+        b.find_element(By.LINK_TEXT, "Select None").click()
         for name in names:
-            b.find_element_by_css_selector('.system-columns input[value="%s"]' % name).click()
+            b.find_element(By.CSS_SELECTOR, '.system-columns input[value="%s"]' % name).click()
 
     def test_atom_feed_link_is_present(self):
         b = self.browser
         b.get(get_server_base())
-        b.find_element_by_xpath(
+        b.find_element(
+            By.XPATH,
             '/html/head/link[@rel="feed" '
-            'and @title="Atom feed" and contains(@href, "tg_format=atom")]'
+            'and @title="Atom feed" and contains(@href, "tg_format=atom")]',
         )
 
     def test_removed_systems(self):
@@ -84,7 +87,7 @@ class SystemsGridTest(WebDriverTestCase):
             self.second.status = "Removed"
         b = self.browser
         b.get(get_server_base() + "removed/?q=vendor:%s" % self.vendor)
-        b.find_element_by_xpath('//title[text()="Removed Systems"]')
+        b.find_element(By.XPATH, '//title[text()="Removed Systems"]')
         check_systems_grid(b, present=[self.second], absent=[self.first])
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1010624
@@ -93,11 +96,11 @@ class SystemsGridTest(WebDriverTestCase):
         b = self.browser
         self.go_to_grid()
         self.assertEqual(DEFAULT_HEADINGS, self.get_headings())
-        b.find_element_by_class_name("toggle-columns").click()
-        b.find_element_by_link_text("Select All").click()
+        b.find_element(By.CLASS_NAME, "toggle-columns").click()
+        b.find_element(By.LINK_TEXT, "Select All").click()
         self.assertEqual(33, len(self.get_headings()))
         self.assertEqual(DEFAULT_HEADINGS[:4], self.get_headings()[:4])
-        b.find_element_by_link_text("Select Default").click()
+        b.find_element(By.LINK_TEXT, "Select Default").click()
         self.assertEqual(DEFAULT_HEADINGS, self.get_headings())
 
     def test_selected_columns_are_remembered(self):
@@ -130,12 +133,14 @@ class SystemsGridTest(WebDriverTestCase):
             "CPU Cores",
         ):
             header = '//div[@id="grid"]//th[a[normalize-space(text())="%s"]]' % heading
-            b.find_element_by_xpath(header + "/a").click()
-            b.find_element_by_xpath(header.replace("th[", 'th[contains(@class, "ascending") and '))
-            b.find_element_by_xpath(
-                '//div[@id="grid"]/table/tbody/tr[1]/td[1]/a[text()="%s"]' % self.first.fqdn
+            b.find_element(By.XPATH, header + "/a").click()
+            b.find_element(By.XPATH, header.replace("th[", 'th[contains(@class, "ascending") and '))
+            b.find_element(
+                By.XPATH,
+                '//div[@id="grid"]/table/tbody/tr[1]/td[1]/a[text()="%s"]' % self.first.fqdn,
             )
-            b.find_element_by_xpath(header + "/a").click()
-            b.find_element_by_xpath(
-                '//div[@id="grid"]/table/tbody/tr[1]/td[1]/a[text()="%s"]' % self.second.fqdn
+            b.find_element(By.XPATH, header + "/a").click()
+            b.find_element(
+                By.XPATH,
+                '//div[@id="grid"]/table/tbody/tr[1]/td[1]/a[text()="%s"]' % self.second.fqdn,
             )

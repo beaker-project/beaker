@@ -3,6 +3,8 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
+from selenium.webdriver.common.by import By
+
 from bkr.inttest import data_setup, get_server_base
 from bkr.inttest.server.selenium import WebDriverTestCase
 from bkr.inttest.server.webdriver_utils import click_menu_item, login
@@ -17,7 +19,7 @@ class DistroFamily(WebDriverTestCase):
         b = self.browser
         b.get(get_server_base())
         click_menu_item(b, "Distros", "Family")
-        b.find_element_by_xpath('//title[text()="OS Versions"]')
+        b.find_element(By.XPATH, '//title[text()="OS Versions"]')
 
     def test_admin_cannot_edit_here(self):
         with session.begin():
@@ -25,6 +27,6 @@ class DistroFamily(WebDriverTestCase):
         b = self.browser
         login(b)
         b.get(get_server_base() + "distrofamily/?q=osmajor:FamilyLinux1")
-        b.find_element_by_xpath(
-            '//div[@id="grid"]/table/tbody[tr/td[1]/text()="FamilyLinux1" and not(.//a)]'
+        b.find_element(
+            By.XPATH, '//div[@id="grid"]/table/tbody[tr/td[1]/text()="FamilyLinux1" and not(.//a)]'
         )
