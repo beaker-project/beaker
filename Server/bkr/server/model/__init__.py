@@ -195,7 +195,3 @@ class_mapper(Reservation).add_properties(
         ),
     }
 )
-
-## Static list of device_classes -- used by master.kid
-# (This is populated by bkr.server.wsgi:init before the first request.)
-device_classes = []
