@@ -13,6 +13,7 @@ import urllib.parse
 import urllib.request
 import xmlrpc.client
 from optparse import OptionParser
+from typing import cast
 
 from jinja2 import Environment, PackageLoader
 
@@ -23,6 +24,7 @@ from bkr.common.helpers import (
     siphon,
 )
 from bkr.labcontroller.config import get_conf
+from bkr.labcontroller.distro_tree import DistroTree
 
 
 def _get_url(available):
@@ -154,15 +156,12 @@ def write_menus(tftp_root, tags, xml_filter):
 
     # build a dictionary of distros trees for each arch and
     # a full unique set of the current tree IDs for all archs
-    arch_distrotrees = dict()
+    arch_distrotrees: dict[str, list[DistroTree]] = {}
     current_tree_ids = set()
     for arch in arch_list:
-        arch_distrotrees[arch] = proxy.get_distro_trees(
-            {
-                "arch": [arch],
-                "tags": tags,
-                "xml": xml_filter,
-            }
+        arch_distrotrees[arch] = cast(
+            "list[DistroTree]",
+            proxy.get_distro_trees({"arch": [arch], "tags": tags, "xml": xml_filter}),
         )
         for dt in arch_distrotrees[arch]:
             current_tree_ids.add(str(dt["distro_tree_id"]))

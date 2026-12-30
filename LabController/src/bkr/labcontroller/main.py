@@ -6,7 +6,7 @@
 import logging
 import signal
 import sys
-from datetime import datetime
+from datetime import datetime, timezone
 from optparse import OptionParser
 from xmlrpc.server import SimpleXMLRPCDispatcher, XMLRPCDocGenerator
 
@@ -34,6 +34,8 @@ from bkr.log import log_to_stream, log_to_syslog
 
 logger = logging.getLogger(__name__)
 
+shutting_down: gevent.event.Event
+
 
 class XMLRPCDispatcher(SimpleXMLRPCDispatcher, XMLRPCDocGenerator):
     def __init__(self):
@@ -45,16 +47,18 @@ class XMLRPCDispatcher(SimpleXMLRPCDispatcher, XMLRPCDocGenerator):
         Custom _dispatch so we can log exceptions and the time taken to
         execute each method.
         """
-        start = datetime.utcnow()
+        start = datetime.now(timezone.utc)
         try:
             result = SimpleXMLRPCDispatcher._dispatch(self, method, params)
         except:
             logger.exception("Error handling XML-RPC call %s", str(method))
             logger.debug(
-                "Time: %s %s %s", datetime.utcnow() - start, str(method), str(params)[0:50]
+                "Time: %s %s %s", datetime.now(timezone.utc) - start, str(method), str(params)[0:50]
             )
             raise
-        logger.debug("Time: %s %s %s", datetime.utcnow() - start, str(method), str(params)[0:50])
+        logger.debug(
+            "Time: %s %s %s", datetime.now(timezone.utc) - start, str(method), str(params)[0:50]
+        )
         return result
 
 
@@ -72,86 +76,90 @@ class WSGIApplication:
             [
                 # pseudo-XML-RPC calls used in kickstarts:
                 # (these permit GET to make it more convenient to trigger them using curl)
-                Rule("/nopxe/<fqdn>", endpoint=(self.proxy, "clear_netboot")),
-                Rule("/install_start/<recipe_id>", endpoint=(self.proxy, "install_start")),
-                Rule("/install_done/<recipe_id>/", endpoint=(self.proxy, "install_done")),
-                Rule("/install_done/<recipe_id>/<fqdn>", endpoint=(self.proxy, "install_done")),
-                Rule("/postinstall_done/<recipe_id>", endpoint=(self.proxy, "postinstall_done")),
-                Rule("/postreboot/<recipe_id>", endpoint=(self.proxy, "postreboot")),
-                Rule("/install_fail/<recipe_id>/", endpoint=(self.proxy, "install_fail")),
+                Rule("/nopxe/<fqdn>", endpoint="proxy.clear_netboot"),
+                Rule("/install_start/<recipe_id>", endpoint="proxy.install_start"),
+                Rule("/install_done/<recipe_id>/", endpoint="proxy.install_done"),
+                Rule("/install_done/<recipe_id>/<fqdn>", endpoint="proxy.install_done"),
+                Rule("/postinstall_done/<recipe_id>", endpoint="proxy.postinstall_done"),
+                Rule("/postreboot/<recipe_id>", endpoint="proxy.postreboot"),
+                Rule("/install_fail/<recipe_id>/", endpoint="proxy.install_fail"),
                 # Harness API:
                 Rule(
                     "/recipes/<recipe_id>/",
                     methods=["GET"],
-                    endpoint=(self.proxy_http, "get_recipe"),
+                    endpoint="proxy_http.get_recipe",
                 ),
                 Rule(
                     "/recipes/<recipe_id>/watchdog",
                     methods=["GET"],
-                    endpoint=(self.proxy_http, "get_watchdog"),
+                    endpoint="proxy_http.get_watchdog",
                 ),
                 Rule(
                     "/recipes/<recipe_id>/watchdog",
                     methods=["POST"],
-                    endpoint=(self.proxy_http, "post_watchdog"),
+                    endpoint="proxy_http.post_watchdog",
                 ),
                 Rule(
                     "/recipes/<recipe_id>/status",
                     methods=["POST"],
-                    endpoint=(self.proxy_http, "post_recipe_status"),
+                    endpoint="proxy_http.post_recipe_status",
                 ),
                 Rule(
                     "/recipes/<recipe_id>/tasks/<task_id>/",
                     methods=["PATCH"],
-                    endpoint=(self.proxy_http, "patch_task"),
+                    endpoint="proxy_http.patch_task",
                 ),
                 Rule(
                     "/recipes/<recipe_id>/tasks/<task_id>/status",
                     methods=["POST"],
-                    endpoint=(self.proxy_http, "post_task_status"),
+                    endpoint="proxy_http.post_task_status",
                 ),
                 Rule(
                     "/recipes/<recipe_id>/tasks/<task_id>/results/",
                     methods=["POST"],
-                    endpoint=(self.proxy_http, "post_result"),
+                    endpoint="proxy_http.post_result",
                 ),
                 Rule(
                     "/recipes/<recipe_id>/logs/",
                     methods=["GET"],
-                    endpoint=(self.proxy_http, "list_recipe_logs"),
+                    endpoint="proxy_http.list_recipe_logs",
                 ),
                 Rule(
                     "/recipes/<recipe_id>/logs/<path:path>",
                     methods=["GET", "PUT"],
-                    endpoint=(self.proxy_http, "do_recipe_log"),
+                    endpoint="proxy_http.do_recipe_log",
                 ),
                 Rule(
                     "/recipes/<recipe_id>/tasks/<task_id>/logs/",
                     methods=["GET"],
-                    endpoint=(self.proxy_http, "list_task_logs"),
+                    endpoint="proxy_http.list_task_logs",
                 ),
                 Rule(
                     "/recipes/<recipe_id>/tasks/<task_id>/logs/<path:path>",
                     methods=["GET", "PUT"],
-                    endpoint=(self.proxy_http, "do_task_log"),
+                    endpoint="proxy_http.do_task_log",
                 ),
                 Rule(
                     "/recipes/<recipe_id>/tasks/<task_id>/results/<result_id>/logs/",
                     methods=["GET"],
-                    endpoint=(self.proxy_http, "list_result_logs"),
+                    endpoint="proxy_http.list_result_logs",
                 ),
                 Rule(
                     "/recipes/<recipe_id>/tasks/<task_id>/results/<result_id>/logs/<path:path>",
                     methods=["GET", "PUT"],
-                    endpoint=(self.proxy_http, "do_result_log"),
+                    endpoint="proxy_http.do_result_log",
                 ),
-                Rule("/power/<fqdn>/", methods=["PUT"], endpoint=(self.proxy_http, "put_power")),
-                Rule("/healthz/", methods=["HEAD", "GET"], endpoint=(self.proxy_http, "healthz")),
+                Rule("/power/<fqdn>/", methods=["PUT"], endpoint="proxy_http.put_power"),
+                Rule("/healthz/", methods=["HEAD", "GET"], endpoint="proxy_http.healthz"),
             ]
         )
 
-    @LimitedRequest.application
-    def __call__(self, req):
+    def __call__(self, environ, start_response):
+        with LimitedRequest(environ) as req:
+            response = self.handle_request(req)
+            return response(environ, start_response)
+
+    def handle_request(self, req):
         try:
             # Limit request data in all cases.
             if (
@@ -174,12 +182,13 @@ class WSGIApplication:
                         content_type="text/html",
                     )
                 return MethodNotAllowed()
-            (obj, attr), args = self.url_map.bind_to_environ(req.environ).match()
-            if obj is self.proxy:
+            endpoint, args = self.url_map.bind_to_environ(req.environ).match()
+            target, method = endpoint.split(".")
+            if target == "proxy":
                 # pseudo-XML-RPC
-                result = getattr(obj, attr)(**args)
+                result = getattr(self.proxy, method)(**args)
                 return Response(response=repr(result), content_type="text/plain")
-            return getattr(obj, attr)(req, **args)
+            return getattr(self.proxy_http, method)(req, **args)
         except HTTPException as e:
             return e
 
@@ -213,7 +222,7 @@ def daemon_shutdown(signum, frame):
     shutting_down.set()
 
 
-def main_loop(proxy=None, conf=None):
+def main_loop(proxy, conf):
     """infinite daemon loop"""
     global shutting_down
     shutting_down = gevent.event.Event()
@@ -228,18 +237,20 @@ def main_loop(proxy=None, conf=None):
     login.daemon = True
     login.start()
 
+    pool = gevent.pool.Pool()
     server = gevent.pywsgi.WSGIServer(
         ("::", 8000),
         log_failed_requests(WSGIApplication(proxy)),
         handler_class=WSGIHandler,
-        spawn=gevent.pool.Pool(),
+        spawn=pool,
     )
-    server.stop_timeout = None
     server.start()
 
     try:
         shutting_down.wait()
     finally:
+        server.close()
+        pool.join()
         server.stop()
         login.stop()
 

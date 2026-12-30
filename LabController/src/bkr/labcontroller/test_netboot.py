@@ -10,6 +10,7 @@ import shutil
 import socket
 import tempfile
 import unittest
+from unittest import mock
 
 from bkr.common.helpers import makedirs_ignore
 from bkr.labcontroller import netboot
@@ -56,14 +57,14 @@ class NetBootTestCase(unittest.TestCase):
         self.fake_conf = {
             "TFTP_ROOT": self.tftp_root,
         }
-        self._orig_get_conf = netboot.get_conf
-        netboot.get_conf = lambda: self.fake_conf
-        self._orig_gethostbyname = socket.gethostbyname
-        socket.gethostbyname = lambda hostname: TEST_ADDRESS
+        for patcher in (
+            mock.patch.object(netboot, "get_conf", lambda: self.fake_conf),
+            mock.patch.object(socket, "gethostbyname", lambda hostname: TEST_ADDRESS),
+        ):
+            patcher.start()
+            self.addCleanup(patcher.stop)
 
     def tearDown(self):
-        netboot.get_conf = self._orig_get_conf
-        socket.gethostbyname = self._orig_gethostbyname
         shutil.rmtree(self.tftp_root, ignore_errors=True)
 
     def check_netboot_absent(self, category):

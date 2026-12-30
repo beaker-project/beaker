@@ -67,8 +67,8 @@ class SubprocessTest(unittest.TestCase):
             p.dead.wait()
             self.assertEqual(p.stdout_reader.get(), "ok\n")
             self.assertEqual(p.stderr_reader.get(), "")
-            self.assertTrue(p.stdout.closed)
-            self.assertTrue(p.stderr.closed)
+            self.assertTrue(p.stdout and p.stdout.closed)
+            self.assertTrue(p.stderr and p.stderr.closed)
 
         greenlet = gevent.spawn(_test)
         gevent_wait()
