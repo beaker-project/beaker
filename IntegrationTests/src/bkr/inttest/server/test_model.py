@@ -2461,7 +2461,7 @@ class LogRecipeTest(DatabaseTestCase):
     def test_lazy_create_can_deal_with_deadlocks(self):
         global _raise_counter
         _max_valid_attempts = 6
-        orig_ConditionalInsert = model.base.ConditionalInsert
+        orig_conditional_insert = model.base.conditional_insert
 
         def _raise_deadlock_exception(raise_this_many=0):
 
@@ -2473,28 +2473,28 @@ class LogRecipeTest(DatabaseTestCase):
                 if _raise_counter < raise_this_many:
                     _raise_counter += 1
                     raise OperationalError("statement", {}, "(OperationalError) (1213, blahlbha")
-                model.base.ConditionalInsert = orig_ConditionalInsert
-                return model.base.ConditionalInsert(*args, **kwargs)
+                model.base.conditional_insert = orig_conditional_insert
+                return model.base.conditional_insert(*args, **kwargs)
 
             return inner
 
         try:
             # This should raise 3 times and then just work
-            model.base.ConditionalInsert = _raise_deadlock_exception(3)
+            model.base.conditional_insert = _raise_deadlock_exception(3)
             lr1 = LogRecipe.lazy_create(path="/", filename="dummy.log", recipe_id=self.recipe.id)
             self.assertEqual(_raise_counter, 3)
             self.assertTrue(lr1.id)
 
             # We should have no deadlock exception now
             _raise_counter = 0
-            model.base.ConditionalInsert = _raise_deadlock_exception(0)
+            model.base.conditional_insert = _raise_deadlock_exception(0)
             lr2 = LogRecipe.lazy_create(path="/", filename="dummy2.log", recipe_id=self.recipe.id)
             self.assertEqual(_raise_counter, 0)
             self.assertTrue(lr2.id)
 
             # We should exhaust our max number of attempts.
             _raise_counter = 0
-            model.base.ConditionalInsert = _raise_deadlock_exception(_max_valid_attempts + 1)
+            model.base.conditional_insert = _raise_deadlock_exception(_max_valid_attempts + 1)
             try:
                 LogRecipe.lazy_create(path="/", filename="dummy3.log", recipe_id=self.recipe.id)
                 self.fail("We should only allow %s attempts" % _max_valid_attempts)
@@ -2503,7 +2503,7 @@ class LogRecipeTest(DatabaseTestCase):
                     raise
             self.assertEqual(_raise_counter, _max_valid_attempts)
         finally:
-            model.base.ConditionalInsert = orig_ConditionalInsert
+            model.base.conditional_insert = orig_conditional_insert
 
     def test_lazy_create_can_deal_with_deadlocks_reported_as_1467(self):
         errors = [
@@ -2511,14 +2511,14 @@ class LogRecipeTest(DatabaseTestCase):
                 "statement", {}, "(OperationalError) (1467, Failed to read auto-increment value"
             )
         ]
-        conditional_insert = model.base.ConditionalInsert
+        conditional_insert = model.base.conditional_insert
 
         def insert(*args):
             if errors:
                 raise errors.pop()
             return conditional_insert(*args)
 
-        with patch.object(model.base, "ConditionalInsert", insert):
+        with patch.object(model.base, "conditional_insert", insert):
             log = LogRecipe.lazy_create(path="/", filename="dummy.log", recipe_id=self.recipe.id)
         self.assertEqual(errors, [])
         self.assertTrue(log.id)
