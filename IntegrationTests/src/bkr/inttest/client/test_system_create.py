@@ -25,7 +25,8 @@ class CreateSystem(ClientTestCase):
 
     def test_create_system_set_labcontroller(self):
         fqdn = data_setup.unique_name("mysystem%s")
-        lc = data_setup.create_labcontroller()
+        with session.begin():
+            lc = data_setup.create_labcontroller()
         run_client(["bkr", "system-create", "--lab-controller", str(lc.fqdn), fqdn])
         with session.begin():
             system = System.by_fqdn(fqdn, User.by_user_name("admin"))
@@ -41,7 +42,8 @@ class CreateSystem(ClientTestCase):
 
     def test_create_system_set_power_settings(self):
         fqdn = data_setup.unique_name("mysystem%s")
-        distro_tree = data_setup.create_distro_tree()
+        with session.begin():
+            distro_tree = data_setup.create_distro_tree()
         run_client(
             [
                 "bkr",

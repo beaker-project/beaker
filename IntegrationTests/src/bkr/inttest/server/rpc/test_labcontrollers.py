@@ -400,8 +400,8 @@ class CommandQueueXmlRpcTest(XmlRpcTestCase):
             installation = Installation(distro_tree=distro_tree, system=system, kernel_options="")
             system.configure_netboot(installation=installation, service="testdata")
             system.action_power(action="reboot", installation=installation, service="testdata")
-
-        self.assertEqual(4, len(system.command_queue))
+            session.flush()
+            self.assertEqual(4, len(system.command_queue))
         return system
 
     def test_obeys_max_running_commands_limit(self):
@@ -717,22 +717,25 @@ class CommandQueueXmlRpcTest(XmlRpcTestCase):
             self.server.labcontrollers.mark_command_running(cmd.id)
             self.server.labcontrollers.mark_command_completed(cmd.id)
 
-        step_by_one_cmd(system.command_queue[3], "clear_logs")
+        with session.begin():
+            on, off, configure_netboot, clear_logs = system.command_queue
+
+        step_by_one_cmd(clear_logs, "clear_logs")
         with session.begin():
             session.refresh(recipe.watchdog)
             self.assertIsNone(recipe.watchdog.kill_time)
 
-        step_by_one_cmd(system.command_queue[2], "configure_netboot")
+        step_by_one_cmd(configure_netboot, "configure_netboot")
         with session.begin():
             session.refresh(recipe.watchdog)
             self.assertIsNone(recipe.watchdog.kill_time)
 
-        step_by_one_cmd(system.command_queue[1], "off")
+        step_by_one_cmd(off, "off")
         with session.begin():
             session.refresh(recipe.watchdog)
             self.assertIsNone(recipe.watchdog.kill_time)
 
-        step_by_one_cmd(system.command_queue[0], "on")
+        step_by_one_cmd(on, "on")
 
         with session.begin():
             session.refresh(recipe.watchdog)
@@ -753,7 +756,8 @@ class CommandQueueXmlRpcTest(XmlRpcTestCase):
             system = recipe.resource.system
             recipe.provision()
             recipe.waiting()
-        cmd = system.command_queue[0]
+        with session.begin():
+            cmd = system.command_queue[0]
         self.assertEqual(cmd.action, "on")
         self.server.labcontrollers.mark_command_running(cmd.id)
         self.server.labcontrollers.mark_command_completed(cmd.id)
@@ -819,10 +823,8 @@ class CommandQueueXmlRpcTest(XmlRpcTestCase):
     # https://bugzilla.redhat.com/show_bug.cgi?id=1318524
     def test_off_and_on_commands_abort_if_configure_netboot_fails(self):
         system = self.setup_system_with_queued_commands()
-        clear_logs = system.command_queue[3]
-        configure_netboot = system.command_queue[2]
-        off = system.command_queue[1]
-        on = system.command_queue[0]
+        with session.begin():
+            on, off, configure_netboot, clear_logs = system.command_queue
         self.assertEqual("clear_logs", clear_logs.action)
         self.assertEqual("configure_netboot", configure_netboot.action)
         self.assertEqual("off", off.action)

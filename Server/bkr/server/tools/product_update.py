@@ -65,10 +65,11 @@ def update_products_from_xml(xml_file):
 
 def update_products_from_json(json_file):
     entries = json.load(json_file)
-    for entry in entries:
-        if isinstance(entry, dict) and entry.get("cpe"):
-            assert isinstance(entry["cpe"], str)
-            Product.lazy_create(name=entry["cpe"])
+    with session.begin():
+        for entry in entries:
+            if isinstance(entry, dict) and entry.get("cpe"):
+                assert isinstance(entry["cpe"], str)
+                Product.lazy_create(name=entry["cpe"])
 
 
 def main():

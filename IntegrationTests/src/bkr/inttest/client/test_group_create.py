@@ -82,11 +82,10 @@ class GroupCreateTest(ClientTestCase):
             ["bkr", "group-create", "--ldap", "--display-name", display_name, group_name]
         )
 
-        group = Group.by_name(group_name)
-        self.assertEqual(group.membership_type, GroupMembershipType.ldap)
-        self.assertEqual(group.users, [User.by_user_name("asaha")])
-
         with session.begin():
+            group = Group.by_name(group_name)
+            self.assertEqual(group.membership_type, GroupMembershipType.ldap)
+            self.assertEqual(group.users, [User.by_user_name("asaha")])
             rand_user = data_setup.create_user(password="asdf")
 
         rand_client_config = create_client_config(username=rand_user.user_name, password="asdf")

@@ -453,8 +453,9 @@ class TestBeakerd(DatabaseTestCase):
         beakerd.update_dirty_jobs()
         beakerd.queue_processed_recipesets()
         beakerd.update_dirty_jobs()
-        r2 = Recipe.by_id(r2_id)
-        r3 = Recipe.by_id(r3_id)
+        with session.begin():
+            r2 = Recipe.by_id(r2_id)
+            r3 = Recipe.by_id(r3_id)
         # First part of deadlock, systemB is scheduled, wait for systemA
         self.assertEqual(r2.status, TaskStatus.queued)
         self.assertEqual(r3.status, TaskStatus.scheduled)
@@ -483,10 +484,11 @@ class TestBeakerd(DatabaseTestCase):
             j2._mark_dirty()
 
         beakerd.schedule_pending_systems()
-        r2 = Recipe.by_id(r2_id)
-        r3 = Recipe.by_id(r3_id)
-        r4 = Recipe.by_id(r4_id)
-        r5 = Recipe.by_id(r5_id)
+        with session.begin():
+            r2 = Recipe.by_id(r2_id)
+            r3 = Recipe.by_id(r3_id)
+            r4 = Recipe.by_id(r4_id)
+            r5 = Recipe.by_id(r5_id)
         # Deadlock avoided due to prioritisation
         self.assertEqual(r4.status, TaskStatus.queued)
         self.assertEqual(r5.status, TaskStatus.queued)
@@ -1789,11 +1791,12 @@ class TestBeakerd(DatabaseTestCase):
         with session.begin():
             job = Job.query.get(job.id)
             recipe = job.recipesets[0].recipes[0]
-        self.assertEqual(
-            recipe.installation.tree_url, "nfs://%s:/distros/MyUniqueLinux5-5/Server/i386/os/" % lc
-        )
-        self.assertEqual(recipe.installation.kernel_path, "pxeboot/vmlinuz")
-        self.assertEqual(recipe.installation.initrd_path, "pxeboot/initrd")
+            self.assertEqual(
+                recipe.installation.tree_url,
+                "nfs://%s:/distros/MyUniqueLinux5-5/Server/i386/os/" % lc,
+            )
+            self.assertEqual(recipe.installation.kernel_path, "pxeboot/vmlinuz")
+            self.assertEqual(recipe.installation.initrd_path, "pxeboot/initrd")
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=911515
     def test_provision_does_not_fail_when_kickstart_element_used_with_custom_distro(self):
@@ -1837,7 +1840,9 @@ class TestBeakerd(DatabaseTestCase):
         with session.begin():
             job = Job.query.get(job.id)
             recipe = job.recipesets[0].recipes[0]
-        self.assertIn("Awesome kickstart stuff", recipe.installation.rendered_kickstart.kickstart)
+            self.assertIn(
+                "Awesome kickstart stuff", recipe.installation.rendered_kickstart.kickstart
+            )
 
     def test_user_defined_recipe_provisioning_of_unknown_osmajor_does_not_fail(self):
         with session.begin():

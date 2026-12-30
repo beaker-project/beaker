@@ -103,10 +103,10 @@ class TemplateRenderingEnvironment:
         # Can't do this without a CherryPy request :-(
         # self.saved_identity = identity.current
         # identity.set_current_identity(None)
-        session.begin_nested()
+        self.savepoint = session.begin_nested()
 
     def __exit__(self, exc_type, exc_val, exc_tb):
-        session.rollback()
+        self.savepoint.rollback()
         # identity.set_current_identity(self.saved_identity)
 
 

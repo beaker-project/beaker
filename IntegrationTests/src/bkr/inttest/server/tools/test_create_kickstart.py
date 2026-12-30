@@ -26,9 +26,9 @@ class CreateKickstartTest(DatabaseTestCase):
         pass
 
     def tearDown(self):
-        admin_user = User.by_user_name(data_setup.ADMIN_USER)
         if getattr(self, "recipe_id", None):
             with session.begin():
+                admin_user = User.by_user_name(data_setup.ADMIN_USER)
                 recipe = Recipe.by_id(self.recipe_id)
                 if recipe.resource.system.open_reservation:
                     recipe.resource.release()
@@ -98,7 +98,8 @@ class CreateKickstartTest(DatabaseTestCase):
             self.assertIn("RuntimeError: Recipe id '0' does not exist", e.stderr_output)
 
     def test_create_kickstart_of_unknown_osmajor_does_not_fail(self):
-        system = data_setup.create_system()
+        with session.begin():
+            system = data_setup.create_system()
         recipe = self._create_recipe_with_user_defined_distro(osmajor="SomeRandomLinux1")
         self.assertIsNotNone(
             self._run_create_kickstart(["--recipe-id", str(recipe.id), "--system", system.fqdn])
@@ -128,7 +129,6 @@ class CreateKickstartTest(DatabaseTestCase):
 
     def test_snippet_dir(self):
         recipe = self._create_recipe()
-        session.expire_all()
         template_dir = tempfile.mkdtemp()
         try:
             snippet_dir = os.path.join(template_dir, "snippets")
@@ -153,7 +153,6 @@ class CreateKickstartTest(DatabaseTestCase):
 
     def test_ks_meta_koptions_post(self):
         recipe = self._create_recipe()
-        session.expire_all()
         output = self._run_create_kickstart(
             [
                 "--ks-meta",
@@ -164,7 +163,6 @@ class CreateKickstartTest(DatabaseTestCase):
                 str(recipe.id),
             ]
         )
-        session.expire_all()
         self.assertIn(
             "url --url=http://lab.test-kickstart.invalid/distros/RHEL-6.2/Server/x86_64/os/",
             output.splitlines(),
@@ -178,7 +176,6 @@ class CreateKickstartTest(DatabaseTestCase):
 
     def test_rhel6_defaults_recipe(self):
         recipe = self._create_recipe()
-        session.expire_all()
         generated_ks = self._run_create_kickstart(["--recipe-id", str(recipe.id)])
         compare_expected(
             "RedHatEnterpriseLinux6-scheduler-defaults-beaker-create-kickstart",
@@ -248,7 +245,8 @@ class CreateKickstartTest(DatabaseTestCase):
             io.ks_meta = "lang=en_UK.UTF-8"
             session.expire(osmajor, ["install_options_by_arch"])
         recipe = self._create_recipe(system1)
-        distro_tree_id = i386_distro.trees[0].id
+        with session.begin():
+            distro_tree_id = i386_distro.trees[0].id
         kickstart = self._run_create_kickstart(
             [
                 "--recipe-id",
@@ -283,7 +281,8 @@ class CreateKickstartTest(DatabaseTestCase):
 
         # recipe uses system1 + x86_64 distro. We pass in system2 and i386
         # distro, so we should pick up the provision options of system2 + i386
-        distro_tree_id = i386_distro.trees[0].id
+        with session.begin():
+            distro_tree_id = i386_distro.trees[0].id
         kickstart = self._run_create_kickstart(
             [
                 "--recipe-id",

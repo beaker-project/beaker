@@ -154,8 +154,8 @@ class SystemPoolEditTest(WebDriverTestCase):
         b = self.browser
         login(b)
         self.go_to_pool_edit(pool)
-        session.delete(pool)
-        session.flush()
+        with session.begin():
+            session.delete(pool)
         b.find_element_by_xpath('//button[contains(string(.), "Delete")]').click()
         modal = b.find_element_by_class_name("modal")
         modal.find_element_by_xpath('.//p[text()="Are you sure you want to delete this pool?"]')

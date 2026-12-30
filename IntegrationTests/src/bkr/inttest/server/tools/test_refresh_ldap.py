@@ -16,8 +16,9 @@ class RefreshLdapTest(DatabaseTestCase):
         # Clear out any LDAP groups left behind by previous tests,
         # to avoid warning spew from beaker-refresh-ldap
         # when it fails to look up the rubbish group names.
-        for group in Group.query.filter(Group.membership_type == GroupMembershipType.ldap):
-            session.delete(group)
+        with session.begin():
+            for group in Group.query.filter(Group.membership_type == GroupMembershipType.ldap):
+                session.delete(group)
 
     def test_version(self):
         out = run_command("refresh_ldap.py", "beaker-refresh-ldap", ["--version"])

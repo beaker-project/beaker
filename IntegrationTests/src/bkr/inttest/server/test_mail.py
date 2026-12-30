@@ -10,7 +10,13 @@ from datetime import datetime, timedelta
 
 import bkr.server.mail
 from bkr.common.helpers import ensure_str
-from bkr.inttest import DatabaseTestCase, data_setup, get_server_base, mail_capture_thread
+from bkr.inttest import (
+    DatabaseTestCase,
+    data_setup,
+    get_server_base,
+    mail_capture_thread,
+    with_transaction,
+)
 from bkr.server.database import session
 from bkr.server.mail import failed_recipes
 from bkr.server.model import Arch, TaskResult
@@ -441,6 +447,7 @@ class GroupMembershipNotificationTest(DatabaseTestCase):
 
 
 class UsageReminderTest(DatabaseTestCase):
+    @with_transaction
     def setUp(self):
         self.user = data_setup.create_user()
         self.reservation_expiry = 24
@@ -527,6 +534,10 @@ Start time               Delayed Job
             self.waiting_recipe_age,
             self.delayed_job_age,
         )
+        with session.begin():
+            expiring_reservations = beaker_usage.expiring_reservations()
+            open_reservations = beaker_usage.open_in_demand_systems()
+            delayed_jobs = beaker_usage.delayed_jobs()
         current_date = datetime.utcnow().strftime("%Y-%m-%d")
         data = {
             "user_name": self.user.user_name,
@@ -536,9 +547,9 @@ Start time               Delayed Job
             "reservation_length": self.reservation_length,
             "waiting_recipe_age": self.waiting_recipe_age,
             "delayed_job_age": self.delayed_job_age,
-            "expiring_reservations": beaker_usage.expiring_reservations(),
-            "open_reservations": beaker_usage.open_in_demand_systems(),
-            "delayed_jobs": beaker_usage.delayed_jobs(),
+            "expiring_reservations": expiring_reservations,
+            "open_reservations": open_reservations,
+            "delayed_jobs": delayed_jobs,
         }
 
         mail_capture_thread.start_capturing()

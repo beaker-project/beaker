@@ -112,13 +112,13 @@ class LogDelete(DatabaseTestCase):
                 start_time=datetime.datetime.utcnow() - datetime.timedelta(days=60),
                 finish_time=datetime.datetime.utcnow() - datetime.timedelta(days=29),
             )
-        job_not_delete.recipesets[0].recipes[0].logs.append(LogRecipe(filename="test.log"))
-        r_not_delete = job_not_delete.recipesets[0].recipes[0]
-        dir_not_delete = os.path.join(r_not_delete.logspath, r_not_delete.filepath)
+            session.flush()
+            r_not_delete = job_not_delete.recipesets[0].recipes[0]
+            r_not_delete.logs.append(LogRecipe(filename="test.log"))
+            dir_not_delete = os.path.join(r_not_delete.logspath, r_not_delete.filepath)
         self.make_dir(dir_not_delete)
         ft = open(os.path.join(dir_not_delete, "test.log"), "w")
         ft.close()
-        session.flush()
         run_command("log_delete.py", "beaker-log-delete")
         self.assertRaises(AssertionError, self._assert_logs_not_in_db, self.job_to_delete)
         try:
@@ -148,14 +148,14 @@ class LogDelete(DatabaseTestCase):
     def test_purge_deleted(self):
         with session.begin():
             self.job_to_delete.deleted = datetime.datetime.utcnow()
-            self.job_to_delete.recipesets[0].recipes[0].logs.append(LogRecipe(filename="test.log"))
-        r_ = self.job_to_delete.recipesets[0].recipes[0]
-        dir = os.path.join(r_.logspath, r_.filepath)
+            r_ = self.job_to_delete.recipesets[0].recipes[0]
+            r_.logs.append(LogRecipe(filename="test.log"))
+            dir = os.path.join(r_.logspath, r_.filepath)
         self.make_dir(dir)
         f = open(os.path.join(dir, "test.log"), "w")
         f.close()
         run_command("log_delete.py", "beaker-log-delete")
-        self._assert_logs_not_in_db(Job.by_id(self.job_to_delete.id))
+        self._assert_logs_not_in_db(self.job_to_delete)
         self.check_dir_not_there(dir)
 
     def test_rendered_kickstart_is_deleted(self):

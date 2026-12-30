@@ -4,7 +4,7 @@
 # (at your option) any later version.
 
 from sqlalchemy import MetaData, create_engine
-from sqlalchemy.orm import create_session, scoped_session
+from sqlalchemy.orm import Session, scoped_session
 
 metadata = MetaData()
 
@@ -28,8 +28,7 @@ def get_engine():
 
 
 def _make_session():
-    bind_metadata()
-    return create_session(bind=metadata.bind)
+    return Session(get_engine(), autoflush=False, expire_on_commit=False)
 
 
 session = scoped_session(_make_session)

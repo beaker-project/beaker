@@ -281,6 +281,7 @@ class TestGroupsWD(WebDriverTestCase):
 
         with session.begin():
             user = data_setup.create_admin(password="password")
+            admin_group = Group.by_name("admin")
 
         b = self.browser
         login(b, user=user.user_name, password="password")
@@ -299,7 +300,7 @@ class TestGroupsWD(WebDriverTestCase):
 
         # admin should not be in groups/mine
         b.get(get_server_base() + "groups/mine")
-        check_group_search_results(b, absent=[Group.by_name("admin")])
+        check_group_search_results(b, absent=[admin_group])
         logout(b)
 
         # login as admin

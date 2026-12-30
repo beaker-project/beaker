@@ -15,7 +15,7 @@ from datetime import datetime
 import daemon
 from daemon import pidfile
 from lockfile import pidlockfile
-from sqlalchemy.orm import create_session
+from sqlalchemy.orm import Session
 from sqlalchemy.sql.expression import and_, not_, or_
 
 from bkr.common import __version__
@@ -683,8 +683,8 @@ def provision_scheduled_recipeset(recipeset_id):
             # Make sure that rollback is first instruction here before touching ORM again
             # Otherwise, ORM will raise another exception
             session.rollback()
-            log.exception("Failed to provision recipeid %s", recipe.id)
             session.begin()
+            log.exception("Failed to provision recipeid %s", recipe.id)
             recipe.recipeset.abort("Failed to provision recipeid %s, %s" % (recipe.id, e))
             return
 
@@ -810,8 +810,7 @@ def dirty_job_metrics():
 @log_traceback(log)
 def metrics_loop(*args, **kwargs):
     # bind thread local session to reports_engine
-    metrics_session = create_session(bind=get_reports_engine())
-    session.registry.set(metrics_session)
+    session.registry.set(Session(get_reports_engine()))
 
     while running:
         start = time.time()
@@ -875,7 +874,9 @@ def schedule():
     global running
     global _outstanding_data_migrations
 
-    _outstanding_data_migrations = [m for m in DataMigration.all() if not m.is_finished]
+    with session.begin():
+        _outstanding_data_migrations = [m for m in DataMigration.all() if not m.is_finished]
+    session.close()
     if _outstanding_data_migrations:
         log.debug(
             "Incomplete data migrations will be run: %s",

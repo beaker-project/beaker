@@ -670,12 +670,17 @@ class TestViewJob(WebDriverTestCase):
         self.assertTrue(reviewed_checkbox.is_selected())
         # Un-check it
         reviewed_checkbox.click()
+
         # The reviewed checkbox violates our UI guidelines about always
         # indicating when a server request is in progress. But there is really
         # nowhere good we can display a progress indicator because the reviewed
         # checkbox is intentionally very unobtrusive.
         # So we have to resort to poll-waiting on the database instead.
-        wait_for_condition(lambda: recipe.get_reviewed_state(owner) == False)
+        def _is_not_reviewed():
+            with session.begin():
+                return recipe.get_reviewed_state(owner) == False
+
+        wait_for_condition(_is_not_reviewed)
 
     def test_anonymous_cannot_control_recipe_reviewed_state(self):
         with session.begin():

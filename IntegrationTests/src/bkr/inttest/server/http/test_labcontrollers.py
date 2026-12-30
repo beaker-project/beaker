@@ -181,11 +181,12 @@ class LabControllerHTTPTest(DatabaseTestCase):
 
     def test_renames_successfully(self):
         """Renames the lab controller successfully."""
-        data = {
-            "fqdn": data_setup.unique_name("lc%s.com"),
-            "user_name": self.lc.user.user_name,
-            "email_address": self.lc.user.email_address,
-        }
+        with session.begin():
+            data = {
+                "fqdn": data_setup.unique_name("lc%s.com"),
+                "user_name": self.lc.user.user_name,
+                "email_address": self.lc.user.email_address,
+            }
 
         s = requests.Session()
         web_login(s)

@@ -328,12 +328,13 @@ class SystemHTTPTest(DatabaseTestCase):
             pool.access_policy.add_rule(permission=SystemPermission.edit_system, user=user2)
             self.system.active_access_policy = pool.access_policy
 
-        self.assertFalse(
-            self.system.active_access_policy.grants(user1, SystemPermission.edit_system)
-        )
-        self.assertTrue(
-            self.system.active_access_policy.grants(user2, SystemPermission.edit_system)
-        )
+        with session.begin():
+            self.assertFalse(
+                self.system.active_access_policy.grants(user1, SystemPermission.edit_system)
+            )
+            self.assertTrue(
+                self.system.active_access_policy.grants(user2, SystemPermission.edit_system)
+            )
 
         s = requests.Session()
         requests_login(s, user=self.owner.user_name, password="theowner")

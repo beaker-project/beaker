@@ -90,18 +90,19 @@ class CSVImportsHTTPTest(DatabaseTestCase):
             )
 
     def test_power_and_lab_info(self):
+        fqdn = self.system.fqdn
         self.assertEqual(
             [],
             self.import_rows(
                 "csv_type,fqdn,power_address,power_user,power_passwd,power_id,power_type",
-                "power,%s,pdu.example.com,admin,secret,6,drac" % self.system.fqdn,
+                "power,%s,pdu.example.com,admin,secret,6,drac" % fqdn,
             ),
         )
         self.assertEqual(
             [],
             self.import_rows(
                 "csv_type,fqdn,orig_cost,curr_cost,dimensions,weight,wattage,cooling",
-                "labinfo,%s,100,50,1U,7.0,300.0,9.0" % self.system.fqdn,
+                "labinfo,%s,100,50,1U,7.0,300.0,9.0" % fqdn,
             ),
         )
         with session.begin():
@@ -175,20 +176,21 @@ class CSVImportsHTTPTest(DatabaseTestCase):
         with session.begin():
             pool = data_setup.create_system_pool()
             user = data_setup.create_user()
+        fqdn, pool_name, user_name = self.system.fqdn, pool.name, user.user_name
         group_name = data_setup.unique_name("csvgroup%s")
         for deleted, expected in [("False", [True, True]), ("True", [False, False])]:
             self.assertEqual(
                 [],
                 self.import_rows(
                     "csv_type,fqdn,pool,deleted",
-                    "system_pool,%s,%s,%s" % (self.system.fqdn, pool.name, deleted),
+                    "system_pool,%s,%s,%s" % (fqdn, pool_name, deleted),
                 ),
             )
             self.assertEqual(
                 [],
                 self.import_rows(
                     "csv_type,user,group,deleted",
-                    "user_group,%s,%s,%s" % (user.user_name, group_name, deleted),
+                    "user_group,%s,%s,%s" % (user_name, group_name, deleted),
                 ),
             )
             with session.begin():

@@ -10,11 +10,12 @@ import unittest
 import pkg_resources
 import sqlalchemy
 from sqlalchemy import UnicodeText
-from sqlalchemy.orm import create_session
+from sqlalchemy.orm import Session
 from sqlalchemy.sql import func
 
 from bkr.common import __version__
 from bkr.common.helpers import ensure_str
+from bkr.inttest import DatabaseTestCase
 from bkr.server import config
 from bkr.server.database import metadata
 from bkr.server.model import (
@@ -59,7 +60,7 @@ def sql_dump(filename):
     return ensure_str(pkg_resources.resource_string("bkr.inttest.server", filename))
 
 
-class MigrationTest(unittest.TestCase):
+class MigrationTest(DatabaseTestCase):
     maxDiff = None
 
     def setUp(self):
@@ -71,7 +72,9 @@ class MigrationTest(unittest.TestCase):
             raise unittest.SkipTest("beaker.migration_test_dburi is not set")
         self.migration_engine = sqlalchemy.create_engine(config.get("beaker.migration_test_dburi"))
         self.migration_metadata = sqlalchemy.MetaData(bind=self.migration_engine)
-        self.migration_session = create_session(bind=self.migration_engine)
+        self.migration_session = Session(
+            self.migration_engine, autoflush=False, expire_on_commit=False
+        )
         with self.migration_engine.connect() as connection:
             db_name = self.migration_engine.url.database
             connection.execute("DROP DATABASE IF EXISTS %s" % db_name)
@@ -79,6 +82,7 @@ class MigrationTest(unittest.TestCase):
             connection.invalidate()  # can't reuse this one
 
     def tearDown(self):
+        self.migration_session.close()
         # If this assertion fails, it means the previous test (or some code
         # called during the test) leaked a database connection. This can cause
         # deadlocks with other tests in case the leaked connection was holding
@@ -645,6 +649,7 @@ class MigrationTest(unittest.TestCase):
             self.assertEqual(s.custom_access_policy_id, expected_system_policy_map[s.fqdn])
             self.assertEqual(s.active_access_policy_id, expected_system_policy_map[s.fqdn])
 
+        self.migration_session.close()
         # downgrade test
         downgrade_db(self.migration_metadata, "1c444555ea3d")
         # XXX self.metadata.reflect() isn't for some reason detecting
@@ -1074,6 +1079,7 @@ class MigrationTest(unittest.TestCase):
         )
         # old activity row should be gone
         self.assertIsNone(self.migration_session.query(Activity).filter_by(id=1).first())
+        self.migration_session.close()
         # insert a new command after upgrade, as if Beaker has been running for a while
         # (the downgrade has to cope with this properly:
         # https://bugzilla.redhat.com/show_bug.cgi?id=1376650)
