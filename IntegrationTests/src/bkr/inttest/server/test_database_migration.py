@@ -9,7 +9,7 @@ import unittest
 
 import pkg_resources
 import sqlalchemy
-from sqlalchemy import UnicodeText
+from sqlalchemy import UnicodeText, text
 from sqlalchemy.orm import Session
 from sqlalchemy.sql import func
 
@@ -77,8 +77,8 @@ class MigrationTest(DatabaseTestCase):
         )
         with self.migration_engine.connect() as connection:
             db_name = self.migration_engine.url.database
-            connection.execute("DROP DATABASE IF EXISTS %s" % db_name)
-            connection.execute("CREATE DATABASE %s" % db_name)
+            connection.execute(text("DROP DATABASE IF EXISTS %s" % db_name))
+            connection.execute(text("CREATE DATABASE %s" % db_name))
             connection.invalidate()  # can't reuse this one
 
     def tearDown(self):
@@ -91,8 +91,8 @@ class MigrationTest(DatabaseTestCase):
         self.assertEqual(self.migration_engine.pool.checkedout(), 0)
 
     def test_check_db(self):
-        with self.migration_engine.connect() as connection:
-            connection.execute(sql_dump("database-dumps/21.sql"))
+        with self.migration_engine.begin() as connection:
+            connection.exec_driver_sql(sql_dump("database-dumps/21.sql"))
         self.assertTrue(check_db(self.migration_metadata, "171c07fb4970"))
         self.assertFalse(check_db(self.migration_metadata, "head"))
         upgrade_db(self.migration_metadata)
@@ -120,8 +120,8 @@ class MigrationTest(DatabaseTestCase):
         # figure out the matching schema version we want.
         # The downgrade process itself will do nothing in this case because we
         # are already on the right version.
-        with self.migration_engine.connect() as connection:
-            connection.execute(sql_dump("database-dumps/21.sql"))
+        with self.migration_engine.begin() as connection:
+            connection.exec_driver_sql(sql_dump("database-dumps/21.sql"))
         downgrade_db(self.migration_metadata, "21")
         self.assertTrue(check_db(self.migration_metadata, "171c07fb4970"))
         # Should also accept minor versions
@@ -165,8 +165,8 @@ class MigrationTest(DatabaseTestCase):
                 "Schema dump for version %s not found "
                 "in IntegrationTests/src/bkr/inttest/server/database-dumps" % major_version_to_test
             )
-        with self.migration_engine.connect() as connection:
-            connection.execute(sql_dump(dump_filename))
+        with self.migration_engine.begin() as connection:
+            connection.exec_driver_sql(sql_dump(dump_filename))
         downgrade_db(self.migration_metadata, major_version_to_test)
         # The dump is frozen at its release revision, so the schema only
         # matches the model once the later migrations have been applied.
@@ -174,114 +174,114 @@ class MigrationTest(DatabaseTestCase):
         self.check_migrated_schema()
 
     def test_full_upgrade(self):
-        with self.migration_engine.connect() as connection:
-            connection.execute(sql_dump("database-dumps/0.11.sql"))
+        with self.migration_engine.begin() as connection:
+            connection.exec_driver_sql(sql_dump("database-dumps/0.11.sql"))
         upgrade_db(self.migration_metadata)
         self.check_migrated_schema()
 
     def test_full_downgrade_then_upgrade(self):
         # The point is to test that the complete *downgrade* sequence is valid,
         # by then upgrading again and making sure we still have a correct schema.
-        with self.migration_engine.connect() as connection:
-            connection.execute(sql_dump("database-dumps/0.11.sql"))
+        with self.migration_engine.begin() as connection:
+            connection.exec_driver_sql(sql_dump("database-dumps/0.11.sql"))
         upgrade_db(self.migration_metadata)
         downgrade_db(self.migration_metadata, "base")
         upgrade_db(self.migration_metadata)
         self.check_migrated_schema()
 
     def test_from_012(self):
-        with self.migration_engine.connect() as connection:
-            connection.execute(sql_dump("database-dumps/0.12.sql"))
+        with self.migration_engine.begin() as connection:
+            connection.exec_driver_sql(sql_dump("database-dumps/0.12.sql"))
         upgrade_db(self.migration_metadata)
         self.check_migrated_schema()
 
     def test_from_013(self):
-        with self.migration_engine.connect() as connection:
-            connection.execute(sql_dump("database-dumps/0.13.sql"))
+        with self.migration_engine.begin() as connection:
+            connection.exec_driver_sql(sql_dump("database-dumps/0.13.sql"))
         upgrade_db(self.migration_metadata)
         self.check_migrated_schema()
 
     def test_from_014(self):
-        with self.migration_engine.connect() as connection:
-            connection.execute(sql_dump("database-dumps/0.14.sql"))
+        with self.migration_engine.begin() as connection:
+            connection.exec_driver_sql(sql_dump("database-dumps/0.14.sql"))
         upgrade_db(self.migration_metadata)
         self.check_migrated_schema()
 
     def test_from_015(self):
-        with self.migration_engine.connect() as connection:
-            connection.execute(sql_dump("database-dumps/0.15.sql"))
+        with self.migration_engine.begin() as connection:
+            connection.exec_driver_sql(sql_dump("database-dumps/0.15.sql"))
         upgrade_db(self.migration_metadata)
         self.check_migrated_schema()
 
     def test_from_016(self):
-        with self.migration_engine.connect() as connection:
-            connection.execute(sql_dump("database-dumps/0.16.sql"))
+        with self.migration_engine.begin() as connection:
+            connection.exec_driver_sql(sql_dump("database-dumps/0.16.sql"))
         upgrade_db(self.migration_metadata)
         self.check_migrated_schema()
 
     def test_from_017(self):
-        with self.migration_engine.connect() as connection:
-            connection.execute(sql_dump("database-dumps/0.17.sql"))
+        with self.migration_engine.begin() as connection:
+            connection.exec_driver_sql(sql_dump("database-dumps/0.17.sql"))
         upgrade_db(self.migration_metadata)
         self.check_migrated_schema()
 
     def test_from_19(self):
-        with self.migration_engine.connect() as connection:
-            connection.execute(sql_dump("database-dumps/19.sql"))
+        with self.migration_engine.begin() as connection:
+            connection.exec_driver_sql(sql_dump("database-dumps/19.sql"))
         upgrade_db(self.migration_metadata)
         self.check_migrated_schema()
 
     def test_from_20(self):
-        with self.migration_engine.connect() as connection:
-            connection.execute(sql_dump("database-dumps/20.sql"))
+        with self.migration_engine.begin() as connection:
+            connection.exec_driver_sql(sql_dump("database-dumps/20.sql"))
         upgrade_db(self.migration_metadata)
         self.check_migrated_schema()
 
     def test_from_21(self):
-        with self.migration_engine.connect() as connection:
-            connection.execute(sql_dump("database-dumps/21.sql"))
+        with self.migration_engine.begin() as connection:
+            connection.exec_driver_sql(sql_dump("database-dumps/21.sql"))
         upgrade_db(self.migration_metadata)
         self.check_migrated_schema()
 
     def test_from_22(self):
-        with self.migration_engine.connect() as connection:
-            connection.execute(sql_dump("database-dumps/22.sql"))
+        with self.migration_engine.begin() as connection:
+            connection.exec_driver_sql(sql_dump("database-dumps/22.sql"))
         upgrade_db(self.migration_metadata)
         self.check_migrated_schema()
 
     def test_from_23(self):
-        with self.migration_engine.connect() as connection:
-            connection.execute(sql_dump("database-dumps/23.sql"))
+        with self.migration_engine.begin() as connection:
+            connection.exec_driver_sql(sql_dump("database-dumps/23.sql"))
         upgrade_db(self.migration_metadata)
         self.check_migrated_schema()
 
     def test_from_24(self):
-        with self.migration_engine.connect() as connection:
-            connection.execute(sql_dump("database-dumps/24.sql"))
+        with self.migration_engine.begin() as connection:
+            connection.exec_driver_sql(sql_dump("database-dumps/24.sql"))
         upgrade_db(self.migration_metadata)
         self.check_migrated_schema()
 
     def test_from_25(self):
-        with self.migration_engine.connect() as connection:
-            connection.execute(sql_dump("database-dumps/25.sql"))
+        with self.migration_engine.begin() as connection:
+            connection.exec_driver_sql(sql_dump("database-dumps/25.sql"))
         upgrade_db(self.migration_metadata)
         self.check_migrated_schema()
 
     def test_from_26(self):
-        with self.migration_engine.connect() as connection:
-            connection.execute(sql_dump("database-dumps/26.sql"))
+        with self.migration_engine.begin() as connection:
+            connection.exec_driver_sql(sql_dump("database-dumps/26.sql"))
         upgrade_db(self.migration_metadata)
         self.check_migrated_schema()
 
     def test_from_27(self):
-        with self.migration_engine.connect() as connection:
-            connection.execute(sql_dump("database-dumps/27.sql"))
+        with self.migration_engine.begin() as connection:
+            connection.exec_driver_sql(sql_dump("database-dumps/27.sql"))
         upgrade_db(self.migration_metadata)
         self.check_migrated_schema()
 
     def test_already_upgraded(self):
-        with self.migration_engine.connect() as connection:
-            connection.execute(sql_dump("database-dumps/0.17.sql"))
+        with self.migration_engine.begin() as connection:
+            connection.exec_driver_sql(sql_dump("database-dumps/0.17.sql"))
         upgrade_db(self.migration_metadata)
         # Upgrading an already-upgraded database should be a no-op.
         upgrade_db(self.migration_metadata)
@@ -293,29 +293,29 @@ class MigrationTest(DatabaseTestCase):
     # schemas used in the cases above.
 
     def test_redhat_production_20160120(self):
-        with self.migration_engine.connect() as connection:
-            connection.execute(sql_dump("database-dumps/redhat-production-20160120.sql"))
+        with self.migration_engine.begin() as connection:
+            connection.exec_driver_sql(sql_dump("database-dumps/redhat-production-20160120.sql"))
         upgrade_db(self.migration_metadata)
         self.check_migrated_schema()
         downgrade_db(self.migration_metadata, "base")
 
     def test_redhat_production_20140820(self):
-        with self.migration_engine.connect() as connection:
-            connection.execute(sql_dump("database-dumps/redhat-production-20140820.sql"))
+        with self.migration_engine.begin() as connection:
+            connection.exec_driver_sql(sql_dump("database-dumps/redhat-production-20140820.sql"))
         upgrade_db(self.migration_metadata)
         self.check_migrated_schema()
         downgrade_db(self.migration_metadata, "base")
 
     def test_redhat_production_20130304(self):
-        with self.migration_engine.connect() as connection:
-            connection.execute(sql_dump("database-dumps/redhat-production-20130304.sql"))
+        with self.migration_engine.begin() as connection:
+            connection.exec_driver_sql(sql_dump("database-dumps/redhat-production-20130304.sql"))
         upgrade_db(self.migration_metadata)
         self.check_migrated_schema()
         downgrade_db(self.migration_metadata, "base")
 
     def test_redhat_production_20120216(self):
-        with self.migration_metadata.bind.connect() as connection:
-            connection.execute(sql_dump("database-dumps/redhat-production-20120216.sql"))
+        with self.migration_engine.begin() as connection:
+            connection.exec_driver_sql(sql_dump("database-dumps/redhat-production-20120216.sql"))
         raise unittest.SkipTest(
             "Database migrations are not implemented far enough into the past yet"
         )
@@ -555,29 +555,35 @@ class MigrationTest(DatabaseTestCase):
         self.assertEqual(expected.unique, actual.unique)
 
     def test_migrate_system_groups_to_pools(self):
-        with self.migration_metadata.bind.connect() as connection:
+        with self.migration_engine.begin() as connection:
             # create the DB schema for beaker 19
-            connection.execute(sql_dump("database-dumps/19.sql"))
+            connection.exec_driver_sql(sql_dump("database-dumps/19.sql"))
             # populate synthetic data into relevant tables
             connection.execute(
-                'INSERT INTO system(id, fqdn, date_added, owner_id, type, status, kernel_type_id) VALUES (1, "test.fqdn.name", "2015-01-01", 1, 1, 1, 1)'
+                text(
+                    'INSERT INTO system(id, fqdn, date_added, owner_id, type, status, kernel_type_id) VALUES (1, "test.fqdn.name", "2015-01-01", 1, 1, 1, 1)'
+                )
             )
             connection.execute(
-                'INSERT INTO system(id, fqdn, date_added, owner_id, type, status, kernel_type_id) VALUES (2, "test1.fqdn.name", "2015-01-01", 1, 1, 1, 1)'
+                text(
+                    'INSERT INTO system(id, fqdn, date_added, owner_id, type, status, kernel_type_id) VALUES (2, "test1.fqdn.name", "2015-01-01", 1, 1, 1, 1)'
+                )
             )
             connection.execute(
-                'INSERT INTO system(id, fqdn, date_added, owner_id, type, status, kernel_type_id) VALUES (3, "test2.fqdn.name", "2015-01-01", 1, 1, 1, 1)'
+                text(
+                    'INSERT INTO system(id, fqdn, date_added, owner_id, type, status, kernel_type_id) VALUES (3, "test2.fqdn.name", "2015-01-01", 1, 1, 1, 1)'
+                )
             )
             connection.execute(
-                'INSERT INTO tg_group(group_id, group_name, ldap) VALUES (3, "group1", FALSE)'
+                text('INSERT INTO tg_group(group_id, group_name, ldap) VALUES (3, "group1", FALSE)')
             )
             connection.execute(
-                'INSERT INTO tg_group(group_id, group_name, ldap) VALUES (4, "group2", FALSE)'
+                text('INSERT INTO tg_group(group_id, group_name, ldap) VALUES (4, "group2", FALSE)')
             )
-            connection.execute("INSERT INTO system_group(system_id, group_id) VALUES (1, 3)")
-            connection.execute("INSERT INTO system_group(system_id, group_id) VALUES (2, 3)")
-            connection.execute("INSERT INTO system_group(system_id, group_id) VALUES (1, 4)")
-            connection.execute("INSERT INTO system_group(system_id, group_id) VALUES (3, 4)")
+            connection.execute(text("INSERT INTO system_group(system_id, group_id) VALUES (1, 3)"))
+            connection.execute(text("INSERT INTO system_group(system_id, group_id) VALUES (2, 3)"))
+            connection.execute(text("INSERT INTO system_group(system_id, group_id) VALUES (1, 4)"))
+            connection.execute(text("INSERT INTO system_group(system_id, group_id) VALUES (3, 4)"))
 
         # Migrate to system pools
         upgrade_db(self.migration_metadata)
@@ -618,22 +624,34 @@ class MigrationTest(DatabaseTestCase):
             self.assertEqual(pool.activity[-1].service, "Migration")
 
     def test_migrate_system_access_policies_to_custom_access_policies(self):
-        with self.migration_metadata.bind.connect() as connection:
+        with self.migration_engine.begin() as connection:
             # create the DB schema for beaker 19
-            connection.execute(sql_dump("database-dumps/19.sql"))
+            connection.exec_driver_sql(sql_dump("database-dumps/19.sql"))
             # populate synthetic data into relevant tables
             connection.execute(
-                'INSERT INTO system(id, fqdn, date_added, owner_id, type, status, kernel_type_id) VALUES (1, "test.fqdn.name", "2015-01-01", 1, 1, 1, 1)'
+                text(
+                    'INSERT INTO system(id, fqdn, date_added, owner_id, type, status, kernel_type_id) VALUES (1, "test.fqdn.name", "2015-01-01", 1, 1, 1, 1)'
+                )
             )
             connection.execute(
-                'INSERT INTO system(id, fqdn, date_added, owner_id, type, status, kernel_type_id) VALUES (2, "test1.fqdn.name", "2015-01-01", 1, 1, 1, 1)'
+                text(
+                    'INSERT INTO system(id, fqdn, date_added, owner_id, type, status, kernel_type_id) VALUES (2, "test1.fqdn.name", "2015-01-01", 1, 1, 1, 1)'
+                )
             )
             connection.execute(
-                'INSERT INTO system(id, fqdn, date_added, owner_id, type, status, kernel_type_id) VALUES (3, "test2.fqdn.name", "2015-01-01", 1, 1, 1, 1)'
+                text(
+                    'INSERT INTO system(id, fqdn, date_added, owner_id, type, status, kernel_type_id) VALUES (3, "test2.fqdn.name", "2015-01-01", 1, 1, 1, 1)'
+                )
             )
-            connection.execute("INSERT INTO system_access_policy(id, system_id) VALUES (1, 2)")
-            connection.execute("INSERT INTO system_access_policy(id, system_id) VALUES (2, 1)")
-            connection.execute("INSERT INTO system_access_policy(id, system_id) VALUES (3, 3)")
+            connection.execute(
+                text("INSERT INTO system_access_policy(id, system_id) VALUES (1, 2)")
+            )
+            connection.execute(
+                text("INSERT INTO system_access_policy(id, system_id) VALUES (2, 1)")
+            )
+            connection.execute(
+                text("INSERT INTO system_access_policy(id, system_id) VALUES (3, 3)")
+            )
 
         # Migrate
         upgrade_db(self.migration_metadata)
@@ -663,27 +681,33 @@ class MigrationTest(DatabaseTestCase):
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1198914
     def test_delete_orphaned_system_access_policies(self):
-        with self.migration_metadata.bind.connect() as connection:
+        with self.migration_engine.begin() as connection:
             # populate empty database
-            connection.execute(sql_dump("database-dumps/20.sql"))
+            connection.exec_driver_sql(sql_dump("database-dumps/20.sql"))
             # access policy 1 is referenced, access policy 2 is an orphan
-            connection.execute("INSERT INTO system_access_policy (id) VALUES (1)")
+            connection.execute(text("INSERT INTO system_access_policy (id) VALUES (1)"))
             connection.execute(
-                "INSERT INTO system_access_policy_rule "
-                "(policy_id, user_id, group_id, permission) "
-                "VALUES (1, NULL, NULL, 'view')"
+                text(
+                    "INSERT INTO system_access_policy_rule "
+                    "(policy_id, user_id, group_id, permission) "
+                    "VALUES (1, NULL, NULL, 'view')"
+                )
             )
             connection.execute(
-                "INSERT INTO system "
-                "(fqdn, date_added, owner_id, type, status, kernel_type_id, "
-                " custom_access_policy_id, active_access_policy_id) "
-                "VALUES ('test.example.invalid', '2015-01-01', 1, 1, 1, 1, 1, 1)"
+                text(
+                    "INSERT INTO system "
+                    "(fqdn, date_added, owner_id, type, status, kernel_type_id, "
+                    " custom_access_policy_id, active_access_policy_id) "
+                    "VALUES ('test.example.invalid', '2015-01-01', 1, 1, 1, 1, 1, 1)"
+                )
             )
-            connection.execute("INSERT INTO system_access_policy (id) VALUES (2)")
+            connection.execute(text("INSERT INTO system_access_policy (id) VALUES (2)"))
             connection.execute(
-                "INSERT INTO system_access_policy_rule "
-                "(policy_id, user_id, group_id, permission) "
-                "VALUES (2, NULL, NULL, 'view')"
+                text(
+                    "INSERT INTO system_access_policy_rule "
+                    "(policy_id, user_id, group_id, permission) "
+                    "VALUES (2, NULL, NULL, 'view')"
+                )
             )
         # run migration
         upgrade_db(self.migration_metadata)
@@ -694,24 +718,28 @@ class MigrationTest(DatabaseTestCase):
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1244996
     def test_delete_duplicate_osmajor_install_options(self):
-        with self.migration_metadata.bind.connect() as connection:
+        with self.migration_engine.begin() as connection:
             # populate empty database
-            connection.execute(sql_dump("database-dumps/20.sql"))
+            connection.exec_driver_sql(sql_dump("database-dumps/20.sql"))
             # RedHatEnterpriseLinux6 has duplicate rows in osmajor_install_options,
             # RedHatEnterpriseLinux7 just has one row
             connection.execute(
-                "INSERT INTO osmajor (id, osmajor) VALUES (1, 'RedHatEnterpriseLinux6')"
+                text("INSERT INTO osmajor (id, osmajor) VALUES (1, 'RedHatEnterpriseLinux6')")
             )
             connection.execute(
-                "INSERT INTO osmajor_install_options (osmajor_id, arch_id, ks_meta) "
-                "VALUES (1, NULL, 'testone'), (1, NULL, 'testtwo')"
+                text(
+                    "INSERT INTO osmajor_install_options (osmajor_id, arch_id, ks_meta) "
+                    "VALUES (1, NULL, 'testone'), (1, NULL, 'testtwo')"
+                )
             )
             connection.execute(
-                "INSERT INTO osmajor (id, osmajor) VALUES (2, 'RedHatEnterpriseLinux7')"
+                text("INSERT INTO osmajor (id, osmajor) VALUES (2, 'RedHatEnterpriseLinux7')")
             )
             connection.execute(
-                "INSERT INTO osmajor_install_options (osmajor_id, arch_id, ks_meta) "
-                "VALUES (2, NULL, 'testthree')"
+                text(
+                    "INSERT INTO osmajor_install_options (osmajor_id, arch_id, ks_meta) "
+                    "VALUES (2, NULL, 'testthree')"
+                )
             )
         # run migration
         upgrade_db(self.migration_metadata)
@@ -737,20 +765,24 @@ class MigrationTest(DatabaseTestCase):
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1257020
     def test_clear_removed_users_from_groups(self):
-        with self.migration_metadata.bind.connect() as connection:
+        with self.migration_engine.begin() as connection:
             # populate empty database
-            connection.execute(sql_dump("database-dumps/21.sql"))
+            connection.exec_driver_sql(sql_dump("database-dumps/21.sql"))
             # bob is in the colonel group
             connection.execute(
-                "INSERT INTO tg_user (user_id, user_name, display_name, email_address, disabled, removed) "
-                "VALUES (2, 'bob', 'Bob', 'bob@example.com', 1, '2015-12-01 15:43:28')"
+                text(
+                    "INSERT INTO tg_user (user_id, user_name, display_name, email_address, disabled, removed) "
+                    "VALUES (2, 'bob', 'Bob', 'bob@example.com', 1, '2015-12-01 15:43:28')"
+                )
             )
             connection.execute(
-                "INSERT INTO tg_group (group_id, group_name, display_name, ldap) "
-                "VALUES (3, 'colonel', 'Colonel', 0)"
+                text(
+                    "INSERT INTO tg_group (group_id, group_name, display_name, ldap) "
+                    "VALUES (3, 'colonel', 'Colonel', 0)"
+                )
             )
             connection.execute(
-                "INSERT INTO user_group (user_id, group_id, is_owner) VALUES (2, 3, 1)"
+                text("INSERT INTO user_group (user_id, group_id, is_owner) VALUES (2, 3, 1)")
             )
         # run migration
         upgrade_db(self.migration_metadata)
@@ -767,33 +799,43 @@ class MigrationTest(DatabaseTestCase):
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1257020
     def test_clear_removed_users_from_access_policies(self):
-        with self.migration_metadata.bind.connect() as connection:
+        with self.migration_engine.begin() as connection:
             # populate empty database
-            connection.execute(sql_dump("database-dumps/21.sql"))
+            connection.exec_driver_sql(sql_dump("database-dumps/21.sql"))
             # fred is in a custom access policy (1) and a pool access policy (2)
             connection.execute(
-                "INSERT INTO tg_user (user_id, user_name, display_name, email_address, disabled, removed) "
-                "VALUES (2, 'fred', 'Fred', 'fred@example.com', 1, '2015-12-01 17:18:56')"
+                text(
+                    "INSERT INTO tg_user (user_id, user_name, display_name, email_address, disabled, removed) "
+                    "VALUES (2, 'fred', 'Fred', 'fred@example.com', 1, '2015-12-01 17:18:56')"
+                )
             )
-            connection.execute("INSERT INTO system_access_policy (id) VALUES (1)")
+            connection.execute(text("INSERT INTO system_access_policy (id) VALUES (1)"))
             connection.execute(
-                "INSERT INTO system_access_policy_rule (policy_id, user_id, group_id, permission) "
-                "VALUES (1, 2, NULL, 'reserve')"
-            )
-            connection.execute(
-                "INSERT INTO system "
-                "(id, fqdn, date_added, owner_id, type, status, kernel_type_id, "
-                " custom_access_policy_id, active_access_policy_id) "
-                "VALUES (1, 'test.example.invalid', '2015-01-01', 1, 'Machine', 'Automated', 1, 1, 1)"
-            )
-            connection.execute("INSERT INTO system_access_policy (id) VALUES (2)")
-            connection.execute(
-                "INSERT INTO system_access_policy_rule (policy_id, user_id, group_id, permission) "
-                "VALUES (2, 2, NULL, 'loan_self')"
+                text(
+                    "INSERT INTO system_access_policy_rule (policy_id, user_id, group_id, permission) "
+                    "VALUES (1, 2, NULL, 'reserve')"
+                )
             )
             connection.execute(
-                "INSERT INTO system_pool (id, name, owning_user_id, access_policy_id) "
-                "VALUES (1, 'colonel-hard-wear', 1, 2)"
+                text(
+                    "INSERT INTO system "
+                    "(id, fqdn, date_added, owner_id, type, status, kernel_type_id, "
+                    " custom_access_policy_id, active_access_policy_id) "
+                    "VALUES (1, 'test.example.invalid', '2015-01-01', 1, 'Machine', 'Automated', 1, 1, 1)"
+                )
+            )
+            connection.execute(text("INSERT INTO system_access_policy (id) VALUES (2)"))
+            connection.execute(
+                text(
+                    "INSERT INTO system_access_policy_rule (policy_id, user_id, group_id, permission) "
+                    "VALUES (2, 2, NULL, 'loan_self')"
+                )
+            )
+            connection.execute(
+                text(
+                    "INSERT INTO system_pool (id, name, owning_user_id, access_policy_id) "
+                    "VALUES (1, 'colonel-hard-wear', 1, 2)"
+                )
             )
         # run migration
         upgrade_db(self.migration_metadata)
@@ -817,11 +859,11 @@ class MigrationTest(DatabaseTestCase):
     # https://bugzilla.redhat.com/show_bug.cgi?id=1220610
     def test_migrate_ldap_groups(self):
         group_name = "my_ldap_group"
-        with self.migration_metadata.bind.connect() as connection:
+        with self.migration_engine.begin() as connection:
             # populate empty database
-            connection.execute(sql_dump("database-dumps/21.sql"))
+            connection.exec_driver_sql(sql_dump("database-dumps/21.sql"))
             connection.execute(
-                "INSERT INTO tg_group (group_name, ldap) VALUES ('%s', 1)" % group_name
+                text("INSERT INTO tg_group (group_name, ldap) VALUES ('%s', 1)" % group_name)
             )
         # run migration
         upgrade_db(self.migration_metadata)
@@ -832,39 +874,49 @@ class MigrationTest(DatabaseTestCase):
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1290273
     def test_clear_meaningless_system_activities(self):
-        with self.migration_metadata.bind.connect() as connection:
+        with self.migration_engine.begin() as connection:
             # populate empty database
-            connection.execute(sql_dump("database-dumps/20.sql"))
+            connection.exec_driver_sql(sql_dump("database-dumps/20.sql"))
             connection.execute(
-                'INSERT INTO system(id, fqdn, date_added, owner_id, type, status, kernel_type_id) VALUES (1, "test.fqdn.name", "2015-12-15", 1, 1, 1, 1)'
+                text(
+                    'INSERT INTO system(id, fqdn, date_added, owner_id, type, status, kernel_type_id) VALUES (1, "test.fqdn.name", "2015-12-15", 1, 1, 1, 1)'
+                )
             )
             connection.execute(
-                "INSERT INTO activity "
-                "(id, user_id, created, type, field_name, service, action, old_value, new_value) "
-                "VALUES (1, NULL, '2015-12-15 01:11:56', 'system_activity', 'System Acess Policy', "
-                "'HTTP', 'changed', 'Custom Access Policy', 'Custom access policy')"
+                text(
+                    "INSERT INTO activity "
+                    "(id, user_id, created, type, field_name, service, action, old_value, new_value) "
+                    "VALUES (1, NULL, '2015-12-15 01:11:56', 'system_activity', 'System Acess Policy', "
+                    "'HTTP', 'changed', 'Custom Access Policy', 'Custom access policy')"
+                )
             )
-            connection.execute("INSERT INTO system_activity (id, system_id) VALUES (1, 1)")
+            connection.execute(text("INSERT INTO system_activity (id, system_id) VALUES (1, 1)"))
         # run migration
         upgrade_db(self.migration_metadata)
         # check that systtem activity and activity have been deleted
         self.assertEqual(self.migration_session.query(SystemActivity).filter_by(id=1).count(), 0)
 
     def test_migrate_recipe_set_comments_and_waived_from_nacked(self):
-        with self.migration_metadata.bind.connect() as connection:
+        with self.migration_engine.begin() as connection:
             # populate empty database
-            connection.execute(sql_dump("database-dumps/21.sql"))
+            connection.exec_driver_sql(sql_dump("database-dumps/21.sql"))
             # job owned by admin, with a recipe set which has been nacked and commented
             connection.execute(
-                "INSERT INTO job (owner_id, retention_tag_id, dirty_version, clean_version) "
-                "VALUES (1, 1, '', '')"
+                text(
+                    "INSERT INTO job (owner_id, retention_tag_id, dirty_version, clean_version) "
+                    "VALUES (1, 1, '', '')"
+                )
             )
             connection.execute(
-                "INSERT INTO recipe_set (job_id, queue_time) VALUES (1, '2015-11-05 16:31:01')"
+                text(
+                    "INSERT INTO recipe_set (job_id, queue_time) VALUES (1, '2015-11-05 16:31:01')"
+                )
             )
             connection.execute(
-                "INSERT INTO recipe_set_nacked (recipe_set_id, response_id, comment, created) "
-                "VALUES (1, 2, 'it broke', '2015-11-05 16:32:40')"
+                text(
+                    "INSERT INTO recipe_set_nacked (recipe_set_id, response_id, comment, created) "
+                    "VALUES (1, 2, 'it broke', '2015-11-05 16:32:40')"
+                )
             )
         # run migration
         upgrade_db(self.migration_metadata)
@@ -880,24 +932,32 @@ class MigrationTest(DatabaseTestCase):
         self.assertEqual(recipeset.waived, True)
 
     def test_migrate_recipe_reviewed_status_from_nacked(self):
-        with self.migration_metadata.bind.connect() as connection:
+        with self.migration_engine.begin() as connection:
             # populate empty database
-            connection.execute(sql_dump("database-dumps/21.sql"))
+            connection.exec_driver_sql(sql_dump("database-dumps/21.sql"))
             # job owned by admin, with a recipe set which has been acked
             connection.execute(
-                "INSERT INTO job (owner_id, retention_tag_id, dirty_version, clean_version) "
-                "VALUES (1, 1, '', '')"
+                text(
+                    "INSERT INTO job (owner_id, retention_tag_id, dirty_version, clean_version) "
+                    "VALUES (1, 1, '', '')"
+                )
             )
             connection.execute(
-                "INSERT INTO recipe_set (job_id, queue_time) VALUES (1, '2015-11-09 17:03:04')"
+                text(
+                    "INSERT INTO recipe_set (job_id, queue_time) VALUES (1, '2015-11-09 17:03:04')"
+                )
             )
             connection.execute(
-                "INSERT INTO recipe (type, recipe_set_id, autopick_random) "
-                "VALUES ('machine_recipe', 1, FALSE)"
+                text(
+                    "INSERT INTO recipe (type, recipe_set_id, autopick_random) "
+                    "VALUES ('machine_recipe', 1, FALSE)"
+                )
             )
             connection.execute(
-                "INSERT INTO recipe_set_nacked (recipe_set_id, response_id, comment, created) "
-                "VALUES (1, 1, NULL, '2015-11-09 17:32:03')"
+                text(
+                    "INSERT INTO recipe_set_nacked (recipe_set_id, response_id, comment, created) "
+                    "VALUES (1, 1, NULL, '2015-11-09 17:32:03')"
+                )
             )
         # run migration
         upgrade_db(self.migration_metadata)
@@ -907,11 +967,11 @@ class MigrationTest(DatabaseTestCase):
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=991245
     def test_populate_installation_from_recipe_resource(self):
-        with self.migration_metadata.bind.connect() as connection:
+        with self.migration_engine.begin() as connection:
             # Populate empty database
-            connection.execute(sql_dump("database-dumps/22.sql"))
+            connection.exec_driver_sql(sql_dump("database-dumps/22.sql"))
             # Populate test data for migration
-            connection.execute(sql_dump("bz991245-migration-setup.sql"))
+            connection.exec_driver_sql(sql_dump("bz991245-migration-setup.sql"))
         # Run migration
         upgrade_db(self.migration_metadata)
         # Check that installation has been populated for recipe 1 (system_resource)
@@ -974,11 +1034,11 @@ class MigrationTest(DatabaseTestCase):
     # https://bugzilla.redhat.com/show_bug.cgi?id=1322700
     # https://bugzilla.redhat.com/show_bug.cgi?id=1337790
     def test_delete_recipe_task_results_for_deleted_job(self):
-        with self.migration_metadata.bind.connect() as connection:
+        with self.migration_engine.begin() as connection:
             # populate empty database
-            connection.execute(sql_dump("database-dumps/22.sql"))
+            connection.exec_driver_sql(sql_dump("database-dumps/22.sql"))
             # populate test jobs
-            connection.execute(sql_dump("bz1322700-and-bz1337790-migration-setup.sql"))
+            connection.exec_driver_sql(sql_dump("bz1322700-and-bz1337790-migration-setup.sql"))
         # run migration
         upgrade_db(self.migration_metadata)
         # Job one's recipe task results should not be deleted
@@ -1006,62 +1066,81 @@ class MigrationTest(DatabaseTestCase):
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1346586
     def test_Installing_status_is_mapped_on_downgrade(self):
-        with self.migration_metadata.bind.connect() as connection:
+        with self.migration_engine.begin() as connection:
             # populate empty database
-            connection.execute(sql_dump("database-dumps/22.sql"))
-            upgrade_db(self.migration_metadata)
+            connection.exec_driver_sql(sql_dump("database-dumps/22.sql"))
+        upgrade_db(self.migration_metadata)
+        with self.migration_engine.begin() as connection:
             # create a job in Installing state
             connection.execute(
-                "INSERT INTO job (owner_id, retention_tag_id, is_dirty, status) "
-                "VALUES (1, 1, FALSE, 'Installing')"
+                text(
+                    "INSERT INTO job (owner_id, retention_tag_id, is_dirty, status) "
+                    "VALUES (1, 1, FALSE, 'Installing')"
+                )
             )
             connection.execute(
-                "INSERT INTO recipe_set (job_id, queue_time, waived, status) "
-                "VALUES (1, '2015-11-09 17:03:04', FALSE, 'Installing')"
+                text(
+                    "INSERT INTO recipe_set (job_id, queue_time, waived, status) "
+                    "VALUES (1, '2015-11-09 17:03:04', FALSE, 'Installing')"
+                )
             )
             connection.execute(
-                "INSERT INTO recipe (type, recipe_set_id, autopick_random, status) "
-                "VALUES ('machine_recipe', 1, FALSE, 'Installing')"
+                text(
+                    "INSERT INTO recipe (type, recipe_set_id, autopick_random, status) "
+                    "VALUES ('machine_recipe', 1, FALSE, 'Installing')"
+                )
             )
         # run the downgrade
         downgrade_db(self.migration_metadata, "22")
         # status should be Running so that it works with 22.x
-        with self.migration_metadata.bind.connect() as connection:
-            self.assertEqual(connection.scalar("SELECT status FROM job WHERE id = 1"), "Running")
+        with self.migration_engine.begin() as connection:
             self.assertEqual(
-                connection.scalar("SELECT status FROM recipe_set WHERE id = 1"), "Running"
+                connection.scalar(text("SELECT status FROM job WHERE id = 1")), "Running"
             )
-            self.assertEqual(connection.scalar("SELECT status FROM recipe WHERE id = 1"), "Running")
+            self.assertEqual(
+                connection.scalar(text("SELECT status FROM recipe_set WHERE id = 1")), "Running"
+            )
+            self.assertEqual(
+                connection.scalar(text("SELECT status FROM recipe WHERE id = 1")), "Running"
+            )
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1318524
     def test_command_queue_separated_from_activity(self):
-        with self.migration_metadata.bind.connect() as connection:
+        with self.migration_engine.begin() as connection:
             # populate empty database
-            connection.execute(sql_dump("database-dumps/23.sql"))
+            connection.exec_driver_sql(sql_dump("database-dumps/23.sql"))
             # set up a test command
             connection.execute(
-                "INSERT INTO system (id, fqdn, date_added, owner_id, type, status, kernel_type_id) "
-                "VALUES (1, 'example.invalid', '2016-01-01 00:00:00', 1, 'Machine', 'Manual', 1)"
+                text(
+                    "INSERT INTO system (id, fqdn, date_added, owner_id, type, status, kernel_type_id) "
+                    "VALUES (1, 'example.invalid', '2016-01-01 00:00:00', 1, 'Machine', 'Manual', 1)"
+                )
             )
             connection.execute(
-                "INSERT INTO activity (id, user_id, created, type, field_name, "
-                "   service, action, old_value, new_value) "
-                "VALUES (1, 1, '2016-08-11 16:47:56', 'command_activity', 'Command', "
-                "   'Scheduler', 'on', '', "
-                "   'ValueError: Power script /usr/lib/python2.7/site-packages/bk')"
+                text(
+                    "INSERT INTO activity (id, user_id, created, type, field_name, "
+                    "   service, action, old_value, new_value) "
+                    "VALUES (1, 1, '2016-08-11 16:47:56', 'command_activity', 'Command', "
+                    "   'Scheduler', 'on', '', "
+                    "   'ValueError: Power script /usr/lib/python2.7/site-packages/bk')"
+                )
             )
             connection.execute(
-                "INSERT INTO command_queue (id, system_id, status, updated, quiescent_period) "
-                "VALUES (1, 1, 'Failed', '2016-08-11 16:47:56', 5)"
+                text(
+                    "INSERT INTO command_queue (id, system_id, status, updated, quiescent_period) "
+                    "VALUES (1, 1, 'Failed', '2016-08-11 16:47:56', 5)"
+                )
             )
             # add an unrelated system activity (id 2 will conflict with the new command below)
             connection.execute(
-                "INSERT INTO activity (id, user_id, created, type, field_name, "
-                "   service, action, old_value, new_value) "
-                "VALUES (2, 1, '2016-08-31 00:00:00', 'system_activity', 'Loaned', "
-                "   'HTTP', 'Changed', 'bob', 'fred')"
+                text(
+                    "INSERT INTO activity (id, user_id, created, type, field_name, "
+                    "   service, action, old_value, new_value) "
+                    "VALUES (2, 1, '2016-08-31 00:00:00', 'system_activity', 'Loaned', "
+                    "   'HTTP', 'Changed', 'bob', 'fred')"
+                )
             )
-            connection.execute("INSERT INTO system_activity (id, system_id) VALUES (2, 1)")
+            connection.execute(text("INSERT INTO system_activity (id, system_id) VALUES (2, 1)"))
         # run migration
         upgrade_db(self.migration_metadata)
         # command should be correctly populated
@@ -1100,8 +1179,10 @@ class MigrationTest(DatabaseTestCase):
         # downgrade back to 23
         downgrade_db(self.migration_metadata, "23")
         # old activity and command_queue should be correctly populated
-        with self.migration_metadata.bind.connect() as connection:
-            activity_rows = connection.execute("SELECT * FROM activity ORDER BY id").fetchall()
+        with self.migration_engine.begin() as connection:
+            activity_rows = connection.execute(
+                text("SELECT * FROM activity ORDER BY id")
+            ).fetchall()
             self.assertEqual(len(activity_rows), 3)
             self.assertEqual(activity_rows[0].id, 1)
             self.assertEqual(activity_rows[0].user_id, 1)
@@ -1124,7 +1205,9 @@ class MigrationTest(DatabaseTestCase):
             self.assertEqual(activity_rows[2].action, "off")
             self.assertEqual(activity_rows[2].old_value, "")
             self.assertEqual(activity_rows[2].new_value, "")
-            command_rows = connection.execute("SELECT * FROM command_queue ORDER BY id").fetchall()
+            command_rows = connection.execute(
+                text("SELECT * FROM command_queue ORDER BY id")
+            ).fetchall()
             self.assertEqual(len(command_rows), 2)
             self.assertEqual(command_rows[0].id, 1)
             self.assertEqual(command_rows[0].system_id, 1)
@@ -1143,14 +1226,16 @@ class MigrationTest(DatabaseTestCase):
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1136748
     def test_email_prefs_set_for_current_users(self):
-        with self.migration_metadata.bind.connect() as connection:
+        with self.migration_engine.begin() as connection:
             # create the DB schema for beaker 23
-            connection.execute(sql_dump("database-dumps/23.sql"))
+            connection.exec_driver_sql(sql_dump("database-dumps/23.sql"))
 
             # insert synthetic data into tg_user
             connection.execute(
-                "INSERT INTO tg_user (user_id, user_name, display_name, email_address, disabled, removed, use_old_job_page) "
-                "VALUES (2, 'bob', 'Bob', 'bob@example.com', 1, '2015-12-01 15:43:28', 0)"
+                text(
+                    "INSERT INTO tg_user (user_id, user_name, display_name, email_address, disabled, removed, use_old_job_page) "
+                    "VALUES (2, 'bob', 'Bob', 'bob@example.com', 1, '2015-12-01 15:43:28', 0)"
+                )
             )
 
         # run migration
@@ -1167,70 +1252,87 @@ class MigrationTest(DatabaseTestCase):
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1100593
     def test_reserve_condition_is_set_to_always_for_existing_rows(self):
-        with self.migration_metadata.bind.connect() as connection:
+        with self.migration_engine.begin() as connection:
             # create the DB schema for beaker 23
-            connection.execute(sql_dump("database-dumps/23.sql"))
+            connection.exec_driver_sql(sql_dump("database-dumps/23.sql"))
             # existing job with a reservation request
             connection.execute(
-                "INSERT INTO job (id, owner_id, retention_tag_id, dirty_version, clean_version) "
-                "VALUES (1, 1, 1, '', '')"
+                text(
+                    "INSERT INTO job (id, owner_id, retention_tag_id, dirty_version, clean_version) "
+                    "VALUES (1, 1, 1, '', '')"
+                )
             )
             connection.execute(
-                "INSERT INTO recipe_set (id, job_id, queue_time, waived) "
-                "VALUES (1, 1, '2016-10-19 01:09:36', FALSE)"
+                text(
+                    "INSERT INTO recipe_set (id, job_id, queue_time, waived) "
+                    "VALUES (1, 1, '2016-10-19 01:09:36', FALSE)"
+                )
             )
             connection.execute(
-                "INSERT INTO recipe (id, type, recipe_set_id, autopick_random) "
-                "VALUES (1, 'machine_recipe', 1, FALSE)"
+                text(
+                    "INSERT INTO recipe (id, type, recipe_set_id, autopick_random) "
+                    "VALUES (1, 'machine_recipe', 1, FALSE)"
+                )
             )
             connection.execute(
-                "INSERT INTO recipe_reservation (id, recipe_id, duration) VALUES (1, 1, 300)"
+                text("INSERT INTO recipe_reservation (id, recipe_id, duration) VALUES (1, 1, 300)")
             )
         # run migration
         upgrade_db(self.migration_metadata)
         # condition should be set to 'always' by default
-        with self.migration_metadata.bind.connect() as connection:
+        with self.migration_engine.begin() as connection:
             self.assertEqual(
-                connection.scalar("SELECT `when` FROM recipe_reservation WHERE id = 1"), "always"
+                connection.scalar(text("SELECT `when` FROM recipe_reservation WHERE id = 1")),
+                "always",
             )
 
     def test_remove_task_arch_and_osmajor_exclude_orphans_duplicates(self):
-        with self.migration_metadata.bind.connect() as connection:
-            connection.execute(sql_dump("database-dumps/23.sql"))
+        with self.migration_engine.begin() as connection:
+            connection.exec_driver_sql(sql_dump("database-dumps/23.sql"))
             # The idea to test all the combinations of orphans
             # that either side of arch, task, osmajor is NULL hence orphaned.
             # as well as duplicates.
             # uses the arch for ppc64
             connection.execute(
-                "INSERT INTO task (id, name, rpm, path, valid, description, avg_time, "
-                "creation_date, update_date, owner, version, license) "
-                "VALUES (1, 'task1', 'rpm1', '/task1', 1, 'task1', 1, "
-                "'2017-12-13 00:00:00', '2017-12-13 00:00:00', 'owner1', '1.1-1', 'GPLv99+')"
-            )
-            connection.execute("INSERT INTO osmajor(id, osmajor) VALUES (1, 'redhat loonix');")
-            connection.execute(
-                "INSERT INTO task_exclude_arch(task_id, arch_id)"
-                "VALUES (1, 5), (NULL, 5), (1, NULL), (1, 5);"
+                text(
+                    "INSERT INTO task (id, name, rpm, path, valid, description, avg_time, "
+                    "creation_date, update_date, owner, version, license) "
+                    "VALUES (1, 'task1', 'rpm1', '/task1', 1, 'task1', 1, "
+                    "'2017-12-13 00:00:00', '2017-12-13 00:00:00', 'owner1', '1.1-1', 'GPLv99+')"
+                )
             )
             connection.execute(
-                "INSERT INTO task_exclude_osmajor(task_id, osmajor_id)"
-                "VALUES (1, 1), (NULL, 1), (1, NULL), (1, 1);"
+                text("INSERT INTO osmajor(id, osmajor) VALUES (1, 'redhat loonix');")
+            )
+            connection.execute(
+                text(
+                    "INSERT INTO task_exclude_arch(task_id, arch_id)"
+                    "VALUES (1, 5), (NULL, 5), (1, NULL), (1, 5);"
+                )
+            )
+            connection.execute(
+                text(
+                    "INSERT INTO task_exclude_osmajor(task_id, osmajor_id)"
+                    "VALUES (1, 1), (NULL, 1), (1, NULL), (1, 1);"
+                )
             )
 
         upgrade_db(self.migration_metadata)
 
-        with self.migration_metadata.bind.connect() as connection:
+        with self.migration_engine.begin() as connection:
             # we test the case of orphaned on both sides, non-orphaned preserved
             # and duplicates removed
-            self.assertEqual(connection.scalar("SELECT count(*) FROM task_exclude_osmajor"), 1)
-            self.assertEqual(connection.scalar("SELECT count(*) FROM task_exclude_arch"), 1)
+            self.assertEqual(
+                connection.scalar(text("SELECT count(*) FROM task_exclude_osmajor")), 1
+            )
+            self.assertEqual(connection.scalar(text("SELECT count(*) FROM task_exclude_arch")), 1)
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1362371
     def test_abort_commands_without_lab_controller(self):
-        with self.migration_metadata.bind.connect() as connection:
+        with self.migration_engine.begin() as connection:
             # populate empty database
-            connection.execute(sql_dump("database-dumps/23.sql"))
-            connection.execute(sql_dump("bz1362371-migration-setup.sql"))
+            connection.exec_driver_sql(sql_dump("database-dumps/23.sql"))
+            connection.exec_driver_sql(sql_dump("bz1362371-migration-setup.sql"))
 
         upgrade_db(self.migration_metadata)
 
@@ -1268,25 +1370,29 @@ class MigrationTest(DatabaseTestCase):
                 self.assertEqual(migration.is_finished, True)
 
     def test_values_are_preserved_after_migration(self):
-        with self.migration_metadata.bind.connect() as connection:
-            connection.execute(sql_dump("database-dumps/24.sql"))
+        with self.migration_engine.begin() as connection:
+            connection.exec_driver_sql(sql_dump("database-dumps/24.sql"))
             # inserting data into openstack_region requires a lab controller
             connection.execute(
-                "INSERT INTO lab_controller(id, fqdn, disabled, user_id) "
-                "VALUES(1, 'lab.controller', 0, 1);"
+                text(
+                    "INSERT INTO lab_controller(id, fqdn, disabled, user_id) "
+                    "VALUES(1, 'lab.controller', 0, 1);"
+                )
             )
             connection.execute(
-                "INSERT INTO openstack_region (lab_controller_id, ipxe_image_id) VALUES "
-                "(1, 'deadbeef-dead-beef-dead-beefdeadbeef');"
+                text(
+                    "INSERT INTO openstack_region (lab_controller_id, ipxe_image_id) VALUES "
+                    "(1, 'deadbeef-dead-beef-dead-beefdeadbeef');"
+                )
             )
 
         upgrade_db(self.migration_metadata)
 
         # check ipxe_image_id binary value after upgrade
-        with self.migration_metadata.bind.connect() as connection:
+        with self.migration_engine.begin() as connection:
             self.assertEqual(
                 connection.scalar(
-                    "SELECT ipxe_image_id FROM openstack_region WHERE lab_controller_id = 1"
+                    text("SELECT ipxe_image_id FROM openstack_region WHERE lab_controller_id = 1")
                 ),
                 b"\xde\xad\xbe\xef\xde\xad\xbe\xef\xde\xad\xbe\xef\xde\xad\xbe\xef",
             )
@@ -1294,10 +1400,10 @@ class MigrationTest(DatabaseTestCase):
         downgrade_db(self.migration_metadata, "f18df089261")
 
         # check ipxe_image_id varchar value after downgrade
-        with self.migration_metadata.bind.connect() as connection:
+        with self.migration_engine.begin() as connection:
             self.assertEqual(
                 connection.scalar(
-                    "SELECT ipxe_image_id FROM openstack_region WHERE lab_controller_id = 1"
+                    text("SELECT ipxe_image_id FROM openstack_region WHERE lab_controller_id = 1")
                 ),
                 "deadbeef-dead-beef-dead-beefdeadbeef",
             )
@@ -1307,11 +1413,13 @@ class MigrationTest(DatabaseTestCase):
         # The new invariant is that a job is always deleted *before* it is
         # purged (not one or the other) so any existing purged jobs must also
         # be marked as deleted.
-        with self.migration_metadata.bind.connect() as connection:
-            connection.execute(sql_dump("database-dumps/24.sql"))
+        with self.migration_engine.begin() as connection:
+            connection.exec_driver_sql(sql_dump("database-dumps/24.sql"))
             connection.execute(
-                "INSERT INTO job (owner_id, retention_tag_id, dirty_version, clean_version, deleted) "
-                "VALUES (1, 1, '', '', '2017-07-27 14:28:20')"
+                text(
+                    "INSERT INTO job (owner_id, retention_tag_id, dirty_version, clean_version, deleted) "
+                    "VALUES (1, 1, '', '', '2017-07-27 14:28:20')"
+                )
             )
         upgrade_db(self.migration_metadata)
         job = self.migration_session.query(Job).get(1)
@@ -1320,27 +1428,33 @@ class MigrationTest(DatabaseTestCase):
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1337789
     def test_deleted_jobs_with_logs_are_not_purged(self):
-        with self.migration_metadata.bind.connect() as connection:
-            connection.execute(sql_dump("database-dumps/24.sql"))
+        with self.migration_engine.begin() as connection:
+            connection.exec_driver_sql(sql_dump("database-dumps/24.sql"))
             # We have a job which beaker-log-delete claims to have purged the
             # logs for (deleted timestamp is set) but there are actually still
             # logs left in it.
             # Note that we are setting the 'deleted' column here which becomes
             # 'purged' after the migration.
             connection.execute(
-                "INSERT INTO job (owner_id, retention_tag_id, dirty_version, clean_version, deleted) "
-                "VALUES (1, 1, '', '', '2017-07-27 14:28:20')"
+                text(
+                    "INSERT INTO job (owner_id, retention_tag_id, dirty_version, clean_version, deleted) "
+                    "VALUES (1, 1, '', '', '2017-07-27 14:28:20')"
+                )
             )
             connection.execute(
-                "INSERT INTO recipe_set (job_id, queue_time, waived) "
-                "VALUES (1, '2015-11-09 17:03:04', 0)"
+                text(
+                    "INSERT INTO recipe_set (job_id, queue_time, waived) "
+                    "VALUES (1, '2015-11-09 17:03:04', 0)"
+                )
             )
             connection.execute(
-                "INSERT INTO recipe (type, recipe_set_id, autopick_random) "
-                "VALUES ('machine_recipe', 1, FALSE)"
+                text(
+                    "INSERT INTO recipe (type, recipe_set_id, autopick_random) "
+                    "VALUES ('machine_recipe', 1, FALSE)"
+                )
             )
             connection.execute(
-                "INSERT INTO log_recipe (recipe_id, filename) VALUES (1, 'console.log')"
+                text("INSERT INTO log_recipe (recipe_id, filename) VALUES (1, 'console.log')")
             )
         # Do the schema upgrades
         upgrade_db(self.migration_metadata)
@@ -1355,58 +1469,66 @@ class MigrationTest(DatabaseTestCase):
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=800455
     def test_downgrading_task_exclusive_osmajors_converts_to_excluded_osmajors(self):
-        with self.migration_metadata.bind.connect() as connection:
-            connection.execute(sql_dump("database-dumps/24.sql"))
+        with self.migration_engine.begin() as connection:
+            connection.exec_driver_sql(sql_dump("database-dumps/24.sql"))
             connection.execute(
-                "INSERT INTO osmajor (osmajor) VALUES ('Fedora26'), ('Fedora27'), ('CentOS7')"
+                text("INSERT INTO osmajor (osmajor) VALUES ('Fedora26'), ('Fedora27'), ('CentOS7')")
             )
         # Upgrade to 25
         upgrade_db(self.migration_metadata)
         # We have a task which is exclusive to Fedora26
-        with self.migration_metadata.bind.connect() as connection:
+        with self.migration_engine.begin() as connection:
             connection.execute(
-                "INSERT INTO task (id, name, rpm, path, valid, description, avg_time, "
-                "creation_date, update_date, owner, version, license) "
-                "VALUES (1, '/a', 'a.rpm', '/a', 1, 'task1', 1, "
-                "'2017-12-13 00:00:00', '2017-12-13 00:00:00', 'owner1', '1.1-1', 'GPLv99+')"
+                text(
+                    "INSERT INTO task (id, name, rpm, path, valid, description, avg_time, "
+                    "creation_date, update_date, owner, version, license) "
+                    "VALUES (1, '/a', 'a.rpm', '/a', 1, 'task1', 1, "
+                    "'2017-12-13 00:00:00', '2017-12-13 00:00:00', 'owner1', '1.1-1', 'GPLv99+')"
+                )
             )
             connection.execute(
-                "INSERT INTO task_exclusive_osmajor (task_id, osmajor_id) VALUES (1, 1)"
+                text("INSERT INTO task_exclusive_osmajor (task_id, osmajor_id) VALUES (1, 1)")
             )
         # Downgrade back to 24
         downgrade_db(self.migration_metadata, "24")
         # Now the task should have excluded all other releases
-        with self.migration_metadata.bind.connect() as connection:
+        with self.migration_engine.begin() as connection:
             osmajor_ids = connection.execute(
-                "SELECT osmajor_id FROM task_exclude_osmajor WHERE task_id = 1"
+                text("SELECT osmajor_id FROM task_exclude_osmajor WHERE task_id = 1")
             ).fetchall()
             self.assertItemsEqual(osmajor_ids, [(2,), (3,)])
 
     def test_downgrading_task_exclusive_arches_converts_to_excluded_arches(self):
-        with self.migration_metadata.bind.connect() as connection:
-            connection.execute(sql_dump("database-dumps/24.sql"))
+        with self.migration_engine.begin() as connection:
+            connection.exec_driver_sql(sql_dump("database-dumps/24.sql"))
         # Upgrade to 25
         upgrade_db(self.migration_metadata)
         # We have a task which is exclusive to s390(x)
-        with self.migration_metadata.bind.connect() as connection:
+        with self.migration_engine.begin() as connection:
             connection.execute(
-                "INSERT INTO task (id, name, rpm, path, valid, description, avg_time, "
-                "creation_date, update_date, owner, version, license) "
-                "VALUES (1, '/a', 'a.rpm', '/a', 1, 'task1', 1, "
-                "'2017-12-13 00:00:00', '2017-12-13 00:00:00', 'owner1', '1.1-1', 'GPLv99+')"
+                text(
+                    "INSERT INTO task (id, name, rpm, path, valid, description, avg_time, "
+                    "creation_date, update_date, owner, version, license) "
+                    "VALUES (1, '/a', 'a.rpm', '/a', 1, 'task1', 1, "
+                    "'2017-12-13 00:00:00', '2017-12-13 00:00:00', 'owner1', '1.1-1', 'GPLv99+')"
+                )
             )
             connection.execute(
-                "INSERT INTO task_exclusive_arch (task_id, arch_id) "
-                "SELECT 1, arch.id FROM arch WHERE arch.arch IN ('s390', 's390x')"
+                text(
+                    "INSERT INTO task_exclusive_arch (task_id, arch_id) "
+                    "SELECT 1, arch.id FROM arch WHERE arch.arch IN ('s390', 's390x')"
+                )
             )
         # Downgrade back to 24
         downgrade_db(self.migration_metadata, "24")
         # Now the task should have excluded all other arches
-        with self.migration_metadata.bind.connect() as connection:
+        with self.migration_engine.begin() as connection:
             arches = connection.execute(
-                "SELECT arch.arch FROM task_exclude_arch "
-                "INNER JOIN arch ON task_exclude_arch.arch_id = arch.id "
-                "WHERE task_id = 1"
+                text(
+                    "SELECT arch.arch FROM task_exclude_arch "
+                    "INNER JOIN arch ON task_exclude_arch.arch_id = arch.id "
+                    "WHERE task_id = 1"
+                )
             ).fetchall()
             self.assertItemsEqual(
                 arches,
@@ -1425,36 +1547,48 @@ class MigrationTest(DatabaseTestCase):
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1519589
     def test_system_scheduler_status(self):
-        with self.migration_metadata.bind.connect() as connection:
-            connection.execute(sql_dump("database-dumps/24.sql"))
+        with self.migration_engine.begin() as connection:
+            connection.exec_driver_sql(sql_dump("database-dumps/24.sql"))
             # System 1 is removed
             connection.execute(
-                "INSERT INTO system (id, fqdn, date_added, owner_id, type, status, kernel_type_id) "
-                "VALUES (1, 'removed.example.com', '2017-12-06', 1, 'Machine', 'Removed', 1)"
+                text(
+                    "INSERT INTO system (id, fqdn, date_added, owner_id, type, status, kernel_type_id) "
+                    "VALUES (1, 'removed.example.com', '2017-12-06', 1, 'Machine', 'Removed', 1)"
+                )
             )
             # System 2 is idle with Automated status
             connection.execute(
-                "INSERT INTO system (id, fqdn, date_added, owner_id, type, status, kernel_type_id) "
-                "VALUES (2, 'automated.example.com', '2017-12-06', 1, 'Machine', 'Automated', 1)"
+                text(
+                    "INSERT INTO system (id, fqdn, date_added, owner_id, type, status, kernel_type_id) "
+                    "VALUES (2, 'automated.example.com', '2017-12-06', 1, 'Machine', 'Automated', 1)"
+                )
             )
             # System 3 is idle with Manual status
             connection.execute(
-                "INSERT INTO system (id, fqdn, date_added, owner_id, type, status, kernel_type_id) "
-                "VALUES (3, 'manual.example.com', '2017-12-06', 1, 'Machine', 'Manual', 1)"
+                text(
+                    "INSERT INTO system (id, fqdn, date_added, owner_id, type, status, kernel_type_id) "
+                    "VALUES (3, 'manual.example.com', '2017-12-06', 1, 'Machine', 'Manual', 1)"
+                )
             )
             # System 4 is idle with Broken status
             connection.execute(
-                "INSERT INTO system (id, fqdn, date_added, owner_id, type, status, kernel_type_id) "
-                "VALUES (4, 'broken.example.com', '2017-12-06', 1, 'Machine', 'Broken', 1)"
+                text(
+                    "INSERT INTO system (id, fqdn, date_added, owner_id, type, status, kernel_type_id) "
+                    "VALUES (4, 'broken.example.com', '2017-12-06', 1, 'Machine', 'Broken', 1)"
+                )
             )
             # System 5 is reserved by the scheduler
             connection.execute(
-                "INSERT INTO system (id, fqdn, date_added, owner_id, type, status, kernel_type_id, user_id) "
-                "VALUES (5, 'reserved.example.com', '2017-12-06', 1, 'Machine', 'Automated', 1, 1)"
+                text(
+                    "INSERT INTO system (id, fqdn, date_added, owner_id, type, status, kernel_type_id, user_id) "
+                    "VALUES (5, 'reserved.example.com', '2017-12-06', 1, 'Machine', 'Automated', 1, 1)"
+                )
             )
             connection.execute(
-                "INSERT INTO reservation (id, system_id, user_id, start_time, type) "
-                "VALUES (1, 5, 1, '2017-12-06 00:00:00', 'recipe')"
+                text(
+                    "INSERT INTO reservation (id, system_id, user_id, start_time, type) "
+                    "VALUES (1, 5, 1, '2017-12-06 00:00:00', 'recipe')"
+                )
             )
         # Do the schema upgrades
         upgrade_db(self.migration_metadata)
@@ -1473,42 +1607,58 @@ class MigrationTest(DatabaseTestCase):
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=911515
     def test_queued_recipe_has_installation_column_after_upgrade(self):
-        with self.migration_metadata.bind.connect() as connection:
-            connection.execute(sql_dump("database-dumps/24.sql"))
+        with self.migration_engine.begin() as connection:
+            connection.exec_driver_sql(sql_dump("database-dumps/24.sql"))
             # add a queued job
-            connection.execute("INSERT INTO osmajor (osmajor) VALUES ('Tiara9')")
-            connection.execute("INSERT INTO osversion (osmajor_id, osminor) VALUES (1, 9)")
+            connection.execute(text("INSERT INTO osmajor (osmajor) VALUES ('Tiara9')"))
+            connection.execute(text("INSERT INTO osversion (osmajor_id, osminor) VALUES (1, 9)"))
             connection.execute(
-                "INSERT INTO distro (name, osversion_id, date_created) "
-                "VALUES ('Tiara9.9', 1, '2017-07-27 14:28:20')"
+                text(
+                    "INSERT INTO distro (name, osversion_id, date_created) "
+                    "VALUES ('Tiara9.9', 1, '2017-07-27 14:28:20')"
+                )
             )
             connection.execute(
-                "INSERT INTO distro_tree (distro_id, arch_id, variant, date_created) "
-                "VALUES (1, 1, 'Server', '2017-07-27 14:28:20')"
+                text(
+                    "INSERT INTO distro_tree (distro_id, arch_id, variant, date_created) "
+                    "VALUES (1, 1, 'Server', '2017-07-27 14:28:20')"
+                )
             )
             connection.execute(
-                "INSERT INTO job (owner_id, retention_tag_id, status, dirty_version, clean_version) "
-                "VALUES (1, 1, 'Queued', '', '')"
+                text(
+                    "INSERT INTO job (owner_id, retention_tag_id, status, dirty_version, clean_version) "
+                    "VALUES (1, 1, 'Queued', '', '')"
+                )
             )
             connection.execute(
-                "INSERT INTO recipe_set (job_id, status, queue_time, waived) "
-                "VALUES (1, 'Queued', '2015-11-05 16:31:01', 0)"
+                text(
+                    "INSERT INTO recipe_set (job_id, status, queue_time, waived) "
+                    "VALUES (1, 'Queued', '2015-11-05 16:31:01', 0)"
+                )
             )
             connection.execute(
-                "INSERT INTO recipe (type, recipe_set_id, distro_tree_id, status, autopick_random) "
-                "VALUES ('machine_recipe', 1, 1, 'New', FALSE)"
+                text(
+                    "INSERT INTO recipe (type, recipe_set_id, distro_tree_id, status, autopick_random) "
+                    "VALUES ('machine_recipe', 1, 1, 'New', FALSE)"
+                )
             )
             connection.execute(
-                "INSERT INTO recipe (type, recipe_set_id, distro_tree_id, status, autopick_random) "
-                "VALUES ('machine_recipe', 1, 1, 'Processed', FALSE)"
+                text(
+                    "INSERT INTO recipe (type, recipe_set_id, distro_tree_id, status, autopick_random) "
+                    "VALUES ('machine_recipe', 1, 1, 'Processed', FALSE)"
+                )
             )
             connection.execute(
-                "INSERT INTO recipe (type, recipe_set_id, distro_tree_id, status, autopick_random) "
-                "VALUES ('machine_recipe', 1, 1, 'Queued', FALSE)"
+                text(
+                    "INSERT INTO recipe (type, recipe_set_id, distro_tree_id, status, autopick_random) "
+                    "VALUES ('machine_recipe', 1, 1, 'Queued', FALSE)"
+                )
             )
             connection.execute(
-                "INSERT INTO recipe (type, recipe_set_id, distro_tree_id, status, autopick_random) "
-                "VALUES ('machine_recipe', 1, 1, 'Scheduled', FALSE)"
+                text(
+                    "INSERT INTO recipe (type, recipe_set_id, distro_tree_id, status, autopick_random) "
+                    "VALUES ('machine_recipe', 1, 1, 'Scheduled', FALSE)"
+                )
             )
         # Do the schema upgrades
         upgrade_db(self.migration_metadata)
@@ -1521,16 +1671,18 @@ class MigrationTest(DatabaseTestCase):
             self.assertEqual(recipe.installation.distro_name, "Tiara9.9")
             self.assertEqual(recipe.installation.osmajor, "Tiara9")
             self.assertEqual(recipe.installation.osminor, "9")
-        with self.migration_metadata.bind.connect() as connection:
-            self.assertEqual(4, connection.scalar("SELECT count(*) FROM installation;"))
+        with self.migration_engine.begin() as connection:
+            self.assertEqual(4, connection.scalar(text("SELECT count(*) FROM installation;")))
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1159105
     def test_queue_admin_group_is_granted_permission(self):
-        with self.migration_metadata.bind.connect() as connection:
-            connection.execute(sql_dump("database-dumps/24.sql"))
+        with self.migration_engine.begin() as connection:
+            connection.exec_driver_sql(sql_dump("database-dumps/24.sql"))
             connection.execute(
-                "INSERT INTO tg_group (group_id, group_name, display_name, membership_type, created) "
-                "VALUES (41, 'queue_admin', 'queue_admin', 'normal', '2010-05-17 17:23:47')"
+                text(
+                    "INSERT INTO tg_group (group_id, group_name, display_name, membership_type, created) "
+                    "VALUES (41, 'queue_admin', 'queue_admin', 'normal', '2010-05-17 17:23:47')"
+                )
             )
         upgrade_db(self.migration_metadata)
         group = self.migration_session.query(Group).get(41)
@@ -1542,44 +1694,60 @@ class MigrationTest(DatabaseTestCase):
     # https://bugzilla.redhat.com/show_bug.cgi?id=1550361
     def test_downgrading_upgrading_distro_element_will_not_leave_NULL_columns(self):
         init_db(self.migration_metadata)
-        with self.migration_metadata.bind.connect() as connection:
+        with self.migration_engine.begin() as connection:
             connection.execute(
-                "INSERT INTO beaker_tag (id, tag, type) VALUES (1, 'scratch', 'retention_tag')"
+                text(
+                    "INSERT INTO beaker_tag (id, tag, type) VALUES (1, 'scratch', 'retention_tag')"
+                )
             )
             connection.execute(
-                "INSERT INTO retention_tag (id, expire_in_days, needs_product) VALUES (1, 0, 0)"
+                text(
+                    "INSERT INTO retention_tag (id, expire_in_days, needs_product) VALUES (1, 0, 0)"
+                )
             )
             connection.execute(
-                "INSERT INTO tg_user (user_id, user_name, display_name, email_address, disabled, removed, use_old_job_page, notify_job_completion, notify_broken_system, notify_system_loan, notify_group_membership, notify_reservesys) "
-                "VALUES (1, 'bob', 'Bob', 'bob@example.com', 1, '2015-12-01 15:43:28', 0, 0, 0, 0, 0, 0)"
+                text(
+                    "INSERT INTO tg_user (user_id, user_name, display_name, email_address, disabled, removed, use_old_job_page, notify_job_completion, notify_broken_system, notify_system_loan, notify_group_membership, notify_reservesys) "
+                    "VALUES (1, 'bob', 'Bob', 'bob@example.com', 1, '2015-12-01 15:43:28', 0, 0, 0, 0, 0, 0)"
+                )
             )
             connection.execute(
-                "INSERT INTO job (owner_id, retention_tag_id, is_dirty) VALUES (1, 1, FALSE)"
+                text("INSERT INTO job (owner_id, retention_tag_id, is_dirty) VALUES (1, 1, FALSE)")
             )
-            connection.execute("INSERT INTO arch (id, arch) VALUES (2, 'i386')")
+            connection.execute(text("INSERT INTO arch (id, arch) VALUES (2, 'i386')"))
             connection.execute(
-                "INSERT INTO recipe_set (job_id, queue_time, waived) "
-                "VALUES (1, '2015-11-05 16:31:01', 0)"
-            )
-            connection.execute(
-                "INSERT INTO recipe (type, recipe_set_id, autopick_random) "
-                "VALUES ('machine_recipe', 1, FALSE)"
+                text(
+                    "INSERT INTO recipe_set (job_id, queue_time, waived) "
+                    "VALUES (1, '2015-11-05 16:31:01', 0)"
+                )
             )
             connection.execute(
-                "INSERT INTO osmajor (id, osmajor) VALUES (1, 'RedHatEnterpriseLinux6')"
-            )
-            connection.execute("INSERT INTO osversion (osmajor_id, osminor) VALUES (1, 9)")
-            connection.execute(
-                "INSERT INTO distro (name, osversion_id, date_created) "
-                "VALUES ('RHEL6', 1, '2015-12-01 15:43:28')"
+                text(
+                    "INSERT INTO recipe (type, recipe_set_id, autopick_random) "
+                    "VALUES ('machine_recipe', 1, FALSE)"
+                )
             )
             connection.execute(
-                "INSERT INTO distro_tree (distro_id, arch_id, variant, date_created) "
-                "VALUES (1, 2, 'Server', '2015-12-01 15:43:28')"
+                text("INSERT INTO osmajor (id, osmajor) VALUES (1, 'RedHatEnterpriseLinux6')")
+            )
+            connection.execute(text("INSERT INTO osversion (osmajor_id, osminor) VALUES (1, 9)"))
+            connection.execute(
+                text(
+                    "INSERT INTO distro (name, osversion_id, date_created) "
+                    "VALUES ('RHEL6', 1, '2015-12-01 15:43:28')"
+                )
             )
             connection.execute(
-                "INSERT INTO installation (id, created, recipe_id, tree_url, initrd_path, kernel_path, osmajor, arch_id) "
-                "VALUES (1, '2018-03-02 05:21:45', 1, 'http://download.test/Fedora-27/os', 'initrd.img', 'vmlinuz', 'Fedora27', 2)"
+                text(
+                    "INSERT INTO distro_tree (distro_id, arch_id, variant, date_created) "
+                    "VALUES (1, 2, 'Server', '2015-12-01 15:43:28')"
+                )
+            )
+            connection.execute(
+                text(
+                    "INSERT INTO installation (id, created, recipe_id, tree_url, initrd_path, kernel_path, osmajor, arch_id) "
+                    "VALUES (1, '2018-03-02 05:21:45', 1, 'http://download.test/Fedora-27/os', 'initrd.img', 'vmlinuz', 'Fedora27', 2)"
+                )
             )
         downgrade_db(self.migration_metadata, "24.5")
         upgrade_db(self.migration_metadata)
@@ -1593,38 +1761,52 @@ class MigrationTest(DatabaseTestCase):
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1550361
     def test_upgrade_will_not_insert_duplicate_installation_rows(self):
-        with self.migration_metadata.bind.connect() as connection:
-            connection.execute(sql_dump("database-dumps/24.sql"))
+        with self.migration_engine.begin() as connection:
+            connection.exec_driver_sql(sql_dump("database-dumps/24.sql"))
             # add a queued job
-            connection.execute("INSERT INTO osmajor (osmajor) VALUES ('Tiara9')")
-            connection.execute("INSERT INTO osversion (osmajor_id, osminor) VALUES (1, 9)")
+            connection.execute(text("INSERT INTO osmajor (osmajor) VALUES ('Tiara9')"))
+            connection.execute(text("INSERT INTO osversion (osmajor_id, osminor) VALUES (1, 9)"))
             connection.execute(
-                "INSERT INTO distro (name, osversion_id, date_created) "
-                "VALUES ('Tiara9.9', 1, '2017-07-27 14:28:20')"
+                text(
+                    "INSERT INTO distro (name, osversion_id, date_created) "
+                    "VALUES ('Tiara9.9', 1, '2017-07-27 14:28:20')"
+                )
             )
             connection.execute(
-                "INSERT INTO distro_tree (distro_id, arch_id, variant, date_created) "
-                "VALUES (1, 1, 'Server', '2017-07-27 14:28:20')"
+                text(
+                    "INSERT INTO distro_tree (distro_id, arch_id, variant, date_created) "
+                    "VALUES (1, 1, 'Server', '2017-07-27 14:28:20')"
+                )
             )
             connection.execute(
-                "INSERT INTO job (owner_id, retention_tag_id, status, dirty_version, clean_version) "
-                "VALUES (1, 1, 'Queued', '', '')"
+                text(
+                    "INSERT INTO job (owner_id, retention_tag_id, status, dirty_version, clean_version) "
+                    "VALUES (1, 1, 'Queued', '', '')"
+                )
             )
             connection.execute(
-                "INSERT INTO recipe_set (job_id, status, queue_time, waived) "
-                "VALUES (1, 'Queued', '2015-11-05 16:31:01', 0)"
+                text(
+                    "INSERT INTO recipe_set (job_id, status, queue_time, waived) "
+                    "VALUES (1, 'Queued', '2015-11-05 16:31:01', 0)"
+                )
             )
             connection.execute(
-                "INSERT INTO recipe (type, recipe_set_id, distro_tree_id, status, autopick_random) "
-                "VALUES ('machine_recipe', 1, 1, 'Queued', FALSE)"
+                text(
+                    "INSERT INTO recipe (type, recipe_set_id, distro_tree_id, status, autopick_random) "
+                    "VALUES ('machine_recipe', 1, 1, 'Queued', FALSE)"
+                )
             )
             connection.execute(
-                "INSERT INTO recipe (type, recipe_set_id, distro_tree_id, status, autopick_random) "
-                "VALUES ('machine_recipe', 1, 1, 'Processed', FALSE)"
+                text(
+                    "INSERT INTO recipe (type, recipe_set_id, distro_tree_id, status, autopick_random) "
+                    "VALUES ('machine_recipe', 1, 1, 'Processed', FALSE)"
+                )
             )
             connection.execute(
-                "INSERT INTO recipe (type, recipe_set_id, distro_tree_id, status, autopick_random) "
-                "VALUES ('machine_recipe', 1, 1, 'Aborted', FALSE)"
+                text(
+                    "INSERT INTO recipe (type, recipe_set_id, distro_tree_id, status, autopick_random) "
+                    "VALUES ('machine_recipe', 1, 1, 'Aborted', FALSE)"
+                )
             )
         # Do the schema upgrades
         upgrade_db(self.migration_metadata)
@@ -1632,42 +1814,52 @@ class MigrationTest(DatabaseTestCase):
         downgrade_db(self.migration_metadata, "24.5")
         # All is fixed upgrade again
         upgrade_db(self.migration_metadata)
-        with self.migration_metadata.bind.connect() as connection:
-            self.assertEqual(3, connection.scalar("SELECT count(*) FROM installation;"))
+        with self.migration_engine.begin() as connection:
+            self.assertEqual(3, connection.scalar(text("SELECT count(*) FROM installation;")))
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1568224
     def test_scheduled_recipe_has_installation_column_after_upgrade(self):
-        with self.migration_metadata.bind.connect() as connection:
-            connection.execute(sql_dump("database-dumps/25.sql"))
+        with self.migration_engine.begin() as connection:
+            connection.exec_driver_sql(sql_dump("database-dumps/25.sql"))
             # add a queued job
             connection.execute(
-                "INSERT INTO osmajor (id, osmajor) VALUES (1, 'RedHatEnterpriseLinux6')"
+                text("INSERT INTO osmajor (id, osmajor) VALUES (1, 'RedHatEnterpriseLinux6')")
             )
-            connection.execute("INSERT INTO osversion (osmajor_id, osminor) VALUES (1, 9)")
+            connection.execute(text("INSERT INTO osversion (osmajor_id, osminor) VALUES (1, 9)"))
             connection.execute(
-                "INSERT INTO distro (name, osversion_id, date_created) "
-                "VALUES ('RHEL6', 1, '2017-07-27 14:28:20')"
-            )
-            connection.execute(
-                "INSERT INTO distro_tree (distro_id, arch_id, variant, date_created) "
-                "VALUES (1, 1, 'Server', '2017-07-27 14:28:20')"
+                text(
+                    "INSERT INTO distro (name, osversion_id, date_created) "
+                    "VALUES ('RHEL6', 1, '2017-07-27 14:28:20')"
+                )
             )
             connection.execute(
-                "INSERT INTO job (owner_id, retention_tag_id, status, dirty_version, clean_version) "
-                "VALUES (1, 1, 'Scheduled', '', '')"
+                text(
+                    "INSERT INTO distro_tree (distro_id, arch_id, variant, date_created) "
+                    "VALUES (1, 1, 'Server', '2017-07-27 14:28:20')"
+                )
             )
             connection.execute(
-                "INSERT INTO recipe_set (job_id, status, queue_time, waived) "
-                "VALUES (1, 'Scheduled', '2015-11-05 16:31:01', 0)"
+                text(
+                    "INSERT INTO job (owner_id, retention_tag_id, status, dirty_version, clean_version) "
+                    "VALUES (1, 1, 'Scheduled', '', '')"
+                )
             )
             connection.execute(
-                "INSERT INTO recipe (type, recipe_set_id, distro_tree_id, status, autopick_random) "
-                "VALUES ('machine_recipe', 1, 1, 'Scheduled', FALSE)"
+                text(
+                    "INSERT INTO recipe_set (job_id, status, queue_time, waived) "
+                    "VALUES (1, 'Scheduled', '2015-11-05 16:31:01', 0)"
+                )
+            )
+            connection.execute(
+                text(
+                    "INSERT INTO recipe (type, recipe_set_id, distro_tree_id, status, autopick_random) "
+                    "VALUES ('machine_recipe', 1, 1, 'Scheduled', FALSE)"
+                )
             )
         recipe = self.migration_session.query(Recipe).get(1)
         # Recipe has been missed by past migration and has no installation row
         row_count = self.migration_session.execute(
-            "SELECT COUNT(*) FROM installation WHERE recipe_id = :recipe_id",
+            text("SELECT COUNT(*) FROM installation WHERE recipe_id = :recipe_id"),
             {"recipe_id": recipe.id},
         ).scalar()
         self.assertEqual(0, row_count)
@@ -1685,7 +1877,7 @@ class MigrationTest(DatabaseTestCase):
 
         recipe = self.migration_session.query(Recipe).get(1)
         row = self.migration_session.execute(
-            """SELECT
+            text("""SELECT
             i.distro_tree_id,
             i.variant,
             i.distro_name,
@@ -1695,7 +1887,7 @@ class MigrationTest(DatabaseTestCase):
             FROM installation i
             JOIN arch a ON i.arch_id = a.id
             WHERE i.recipe_id = :recipe_id
-            """,
+            """),
             {"recipe_id": recipe.id},
         ).fetchone()
 
@@ -1706,72 +1898,95 @@ class MigrationTest(DatabaseTestCase):
         self.assertEqual(row["distro_name"], "RHEL6")
         self.assertEqual(row["osmajor"], "RedHatEnterpriseLinux6")
         self.assertEqual(row["osminor"], "9")
-        with self.migration_metadata.bind.connect() as connection:
-            self.assertEqual(1, connection.scalar("SELECT count(*) FROM installation;"))
+        with self.migration_engine.begin() as connection:
+            self.assertEqual(1, connection.scalar(text("SELECT count(*) FROM installation;")))
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1568224
     def test_scheduled_recipe_has_installation_column_after_upgrade_when_cancelled(self):
-        with self.migration_metadata.bind.connect() as connection:
-            connection.execute(sql_dump("database-dumps/25.sql"))
+        with self.migration_engine.begin() as connection:
+            connection.exec_driver_sql(sql_dump("database-dumps/25.sql"))
             # add a queued job
             connection.execute(
-                "INSERT INTO osmajor (id, osmajor) VALUES (1, 'RedHatEnterpriseLinux6')"
+                text("INSERT INTO osmajor (id, osmajor) VALUES (1, 'RedHatEnterpriseLinux6')")
             )
-            connection.execute("INSERT INTO osversion (osmajor_id, osminor) VALUES (1, 9)")
+            connection.execute(text("INSERT INTO osversion (osmajor_id, osminor) VALUES (1, 9)"))
             connection.execute(
-                "INSERT INTO distro (name, osversion_id, date_created) "
-                "VALUES ('RHEL6', 1, '2017-07-27 14:28:20')"
-            )
-            connection.execute(
-                "INSERT INTO distro_tree (distro_id, arch_id, variant, date_created) "
-                "VALUES (1, 1, 'Server', '2017-07-27 14:28:20')"
+                text(
+                    "INSERT INTO distro (name, osversion_id, date_created) "
+                    "VALUES ('RHEL6', 1, '2017-07-27 14:28:20')"
+                )
             )
             connection.execute(
-                "INSERT INTO job (owner_id, retention_tag_id, status, dirty_version, clean_version) "
-                "VALUES (1, 1, 'Installing', '', '')"
+                text(
+                    "INSERT INTO distro_tree (distro_id, arch_id, variant, date_created) "
+                    "VALUES (1, 1, 'Server', '2017-07-27 14:28:20')"
+                )
             )
             connection.execute(
-                "INSERT INTO recipe_set (job_id, status, queue_time, waived) "
-                "VALUES (1, 'Aborted', '2015-11-05 16:31:01', 0)"
+                text(
+                    "INSERT INTO job (owner_id, retention_tag_id, status, dirty_version, clean_version) "
+                    "VALUES (1, 1, 'Installing', '', '')"
+                )
             )
             connection.execute(
-                "INSERT INTO recipe (id, type, recipe_set_id, distro_tree_id, status, autopick_random) "
-                "VALUES (1, 'machine_recipe', 1, 1, 'Cancelled', FALSE)"
+                text(
+                    "INSERT INTO recipe_set (job_id, status, queue_time, waived) "
+                    "VALUES (1, 'Aborted', '2015-11-05 16:31:01', 0)"
+                )
             )
             connection.execute(
-                "INSERT INTO recipe (id, type, recipe_set_id, distro_tree_id, status, autopick_random) "
-                "VALUES (2, 'machine_recipe', 1, 1, 'Aborted', FALSE)"
+                text(
+                    "INSERT INTO recipe (id, type, recipe_set_id, distro_tree_id, status, autopick_random) "
+                    "VALUES (1, 'machine_recipe', 1, 1, 'Cancelled', FALSE)"
+                )
             )
             connection.execute(
-                "INSERT INTO recipe (id, type, recipe_set_id, distro_tree_id, status, autopick_random) "
-                "VALUES (3, 'machine_recipe', 1, 1, 'Installing', FALSE)"
+                text(
+                    "INSERT INTO recipe (id, type, recipe_set_id, distro_tree_id, status, autopick_random) "
+                    "VALUES (2, 'machine_recipe', 1, 1, 'Aborted', FALSE)"
+                )
             )
             connection.execute(
-                "INSERT INTO installation (created, recipe_id, distro_tree_id, variant, distro_name, initrd_path, kernel_path, osminor, osmajor, arch_id) "
-                "VALUES ('2018-03-02 05:21:45', 3, 1, 'Server', 'RHEL6', 'initrd.img', 'vmlinuz', '9', 'RedHatEnterpriseLinux6', 1)"
+                text(
+                    "INSERT INTO recipe (id, type, recipe_set_id, distro_tree_id, status, autopick_random) "
+                    "VALUES (3, 'machine_recipe', 1, 1, 'Installing', FALSE)"
+                )
             )
             connection.execute(
-                "INSERT INTO recipe (id, type, recipe_set_id, distro_tree_id, status, autopick_random) "
-                "VALUES (4, 'machine_recipe', 1, 1, 'Waiting', FALSE)"
+                text(
+                    "INSERT INTO installation (created, recipe_id, distro_tree_id, variant, distro_name, initrd_path, kernel_path, osminor, osmajor, arch_id) "
+                    "VALUES ('2018-03-02 05:21:45', 3, 1, 'Server', 'RHEL6', 'initrd.img', 'vmlinuz', '9', 'RedHatEnterpriseLinux6', 1)"
+                )
             )
             connection.execute(
-                "INSERT INTO recipe (id, type, recipe_set_id, distro_tree_id, status, autopick_random) "
-                "VALUES (5, 'machine_recipe', 1, 1, 'Running', FALSE)"
+                text(
+                    "INSERT INTO recipe (id, type, recipe_set_id, distro_tree_id, status, autopick_random) "
+                    "VALUES (4, 'machine_recipe', 1, 1, 'Waiting', FALSE)"
+                )
             )
             connection.execute(
-                "INSERT INTO recipe (id, type, recipe_set_id, distro_tree_id, status, autopick_random) "
-                "VALUES (6, 'machine_recipe', 1, 1, 'Scheduled', FALSE)"
+                text(
+                    "INSERT INTO recipe (id, type, recipe_set_id, distro_tree_id, status, autopick_random) "
+                    "VALUES (5, 'machine_recipe', 1, 1, 'Running', FALSE)"
+                )
+            )
+            connection.execute(
+                text(
+                    "INSERT INTO recipe (id, type, recipe_set_id, distro_tree_id, status, autopick_random) "
+                    "VALUES (6, 'machine_recipe', 1, 1, 'Scheduled', FALSE)"
+                )
             )
         r1, r2, r3, r4, r5, r6 = self.migration_session.query(Recipe).all()
         for recipe in [r1, r2, r4, r5, r6]:
             row_count = self.migration_session.execute(
-                "SELECT COUNT(*) FROM installation WHERE recipe_id = :recipe_id",
+                text("SELECT COUNT(*) FROM installation WHERE recipe_id = :recipe_id"),
                 {"recipe_id": recipe.id},
             ).scalar()
             self.assertEqual(0, row_count)
 
         row_count = self.migration_session.execute(
-            "SELECT COUNT(*) FROM installation WHERE recipe_id = :recipe_id", {"recipe_id": r3.id}
+            text("SELECT COUNT(*) FROM installation WHERE recipe_id = :recipe_id"),
+            {"recipe_id": r3.id},
         ).scalar()
         self.assertEqual(1, row_count)
         self.migration_session.close()
@@ -1782,7 +1997,7 @@ class MigrationTest(DatabaseTestCase):
 
         for recipe in self.migration_session.query(Recipe).all():
             row = self.migration_session.execute(
-                """SELECT
+                text("""SELECT
                 i.distro_tree_id,
                 i.variant,
                 i.distro_name,
@@ -1792,7 +2007,7 @@ class MigrationTest(DatabaseTestCase):
                 FROM installation i
                 JOIN arch a ON i.arch_id = a.id
                 WHERE i.recipe_id = :recipe_id
-                """,
+                """),
                 {"recipe_id": recipe.id},
             ).fetchone()
             self.assertIsNotNone(
@@ -1805,5 +2020,5 @@ class MigrationTest(DatabaseTestCase):
             self.assertEqual(row["distro_name"], "RHEL6")
             self.assertEqual(row["osmajor"], "RedHatEnterpriseLinux6")
             self.assertEqual(row["osminor"], "9")
-        with self.migration_metadata.bind.connect() as connection:
-            self.assertEqual(6, connection.scalar("SELECT count(*) FROM installation;"))
+        with self.migration_engine.begin() as connection:
+            self.assertEqual(6, connection.scalar(text("SELECT count(*) FROM installation;")))

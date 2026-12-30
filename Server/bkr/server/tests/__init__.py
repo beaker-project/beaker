@@ -29,7 +29,7 @@ def workaround_sqlite_begin():
     @event.listens_for(engine, "begin")
     def do_begin(conn):
         # emit our own BEGIN
-        conn.execute("BEGIN")
+        conn.exec_driver_sql("BEGIN")
 
 
 _config_file = os.environ.get("BEAKER_CONFIG_FILE")
