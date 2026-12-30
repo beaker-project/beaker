@@ -91,7 +91,7 @@ class TestRecipesDataGrid(WebDriverTestCase):
             "Cancelled",
             "Aborted",
         ]
-        self.check_column_sort(7, sort_key=lambda status: order.index(status))
+        self.check_column_sort(7, sort_key=order.index)
 
     def test_can_sort_by_result(self):
         self.check_column_sort(8)

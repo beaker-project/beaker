@@ -37,7 +37,7 @@ def _unparse(d, quote=True):
     if quote:
         quoted_value = lambda value: shlex.quote(str(value))
     else:
-        quoted_value = lambda value: str(value)
+        quoted_value = str
     items = []
     for key, value in sorted(d.items()):
         if value is None:

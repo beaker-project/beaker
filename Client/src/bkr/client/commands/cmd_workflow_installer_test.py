@@ -223,9 +223,9 @@ class Workflow_Installer_Test(BeakerWorkflow):
 
             # this will return info about all arches and variants
             # but the family string is the same so break after the first iteration
-            for distro in self.hub.distrotrees.filter({"name": distro, "family": family}):
-                family = distro["distro_osmajor"]  # e.g. RedHatEnterpriseLinux6
-                os_version = distro["distro_osversion"]  # e.g. RedHatEnterpriseLinux6.3
+            for tree in self.hub.distrotrees.filter({"name": distro, "family": family}):
+                family = tree["distro_osmajor"]  # e.g. RedHatEnterpriseLinux6
+                os_version = tree["distro_osversion"]  # e.g. RedHatEnterpriseLinux6.3
                 kwargs["os_major"] = int(self._get_os_major_version(family))
                 kwargs["family"] = family
                 kwargs["os_minor"] = int(os_version.replace(family, "").replace(".", ""))

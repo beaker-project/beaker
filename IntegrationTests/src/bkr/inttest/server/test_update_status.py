@@ -553,7 +553,7 @@ class ConcurrentUpdateTest(DatabaseTestCase):
                 self.continue_evt.wait()
                 try:
                     beakerd.queue_processed_recipeset(recipeset.id)
-                    assert False, "should raise"
+                    self.fail("should raise")
                 except StaleTaskStatusException:
                     pass  # expected
                 session.rollback()
