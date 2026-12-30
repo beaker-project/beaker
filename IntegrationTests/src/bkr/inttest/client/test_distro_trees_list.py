@@ -41,7 +41,7 @@ class DistroTreesListTest(DatabaseTestCase):
     def test_exits_with_error_if_none_match(self):
         try:
             run_client(['bkr', 'distro-trees-list', '--name', 'NOTEXIST'])
-            fail('should raise')
+            self.fail('should raise')
         except ClientError as e:
             self.assertEqual(e.status, 1)
             self.assertEqual(e.stderr_output, 'Nothing Matches\n')
