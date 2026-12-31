@@ -16,22 +16,16 @@ jobs:
   lint:
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v7
-    - uses: astral-sh/ruff-action@v4.1.0
-      with:
-        version: "0.17.8"
-    - run: ruff format --check
-
-  types:
-    runs-on: ubuntu-latest
-    container:
-      image: ghcr.io/beaker-project/beaker/test-py3:latest
-    steps:
-    - uses: actions/checkout@v7
-    - uses: astral-sh/setup-uv@v10.4.2
-    - run: dnf install -y python3-bugzilla
-    - run: uv pip install --target /tmp/stubs types-lxml==2026.2.16
-    - run: uvx ty@1.5.0 check --python /usr --extra-search-path /tmp/stubs
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          python-version: "3.15"
+      - run: sudo apt-get update
+      - run: sudo apt-get install -y libkrb5-dev libldap-dev libmariadb-dev libsasl2-dev
+      - run: uv sync --locked
+      - run: uv run ruff check
+      - run: uv run ruff format --check
+      - run: uv run ty check
 
   validate-docs:
     runs-on: ubuntu-latest
@@ -120,41 +114,16 @@ jobs:
 
   unit-tests:
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        component: ["Common", "Client", "LabController"]
-        python: ["3.12", "3.13", "3.14", "3.15"]
-    defaults:
-      run:
-        working-directory: ${{ matrix.component }}
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.4.2
         with:
-          python-version: ${{ matrix.python }}
-      - run: sudo apt-get update && sudo apt-get install -y gcc libkrb5-dev
+          python-version: "3.15"
+      - run: sudo apt-get update
+      - run: sudo apt-get install -y libkrb5-dev libldap-dev libmariadb-dev libsasl2-dev
       - run: uv sync --locked
       - run: uv run pytest
-      - run: uv build
-
-  server-unit-tests:
-    runs-on: ubuntu-latest
-    container:
-      image: ghcr.io/beaker-project/beaker/test-py3:latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10.4.2
-      - name: Install the locked Python packages
-        run: |
-          dnf install -y gcc krb5-devel mariadb-connector-c-devel openldap-devel python3-devel
-          uv venv --system-site-packages --python /usr/bin/python3
-          cd Server
-          uv sync --locked
-      - run: uv run pytest
-        working-directory: Server
-      - run: uv build
-        working-directory: Server
+      - run: uv build --all-packages
 
   selenium-integration-tests:
     runs-on: ubuntu-latest
