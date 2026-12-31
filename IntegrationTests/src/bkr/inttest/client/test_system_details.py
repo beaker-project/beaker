@@ -5,8 +5,6 @@
 
 import json
 
-import rdflib
-
 from bkr.inttest import data_setup, with_transaction
 from bkr.inttest.client import ClientTestCase, run_client
 
@@ -16,11 +14,9 @@ class SystemDetailsTest(ClientTestCase):
     def setUp(self):
         self.system = data_setup.create_system()
 
-    def test_system_details_xml(self):
+    def test_system_details_prints_json_by_default(self):
         out = run_client(["bkr", "system-details", self.system.fqdn])
-        g = rdflib.Graph()
-        g.parse(data=out, format="xml")
-        self.assertTrue(len(g) > 0)
+        self.assertEqual(json.loads(out)["fqdn"], self.system.fqdn)
 
     def test_system_details_json(self):
         out = run_client(["bkr", "system-details", "--format", "json", self.system.fqdn])
