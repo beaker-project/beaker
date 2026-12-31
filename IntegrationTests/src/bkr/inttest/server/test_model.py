@@ -5,10 +5,7 @@
 
 import datetime
 import inspect
-import os
 import re
-import shutil
-import tempfile
 import time
 import unittest
 import urllib.parse
@@ -16,10 +13,10 @@ from decimal import Decimal
 from importlib.resources import files
 from unittest.mock import patch
 
-import dnf
 import lxml.etree
 import netaddr
 import sqlalchemy
+from rpmrepo_metadata import RepositoryReader
 from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.sql import not_, text
 
@@ -2664,18 +2661,12 @@ class TaskLibraryTest(DatabaseTestCase):
         session.rollback()
 
     def query_task_repo(self, task_name):
-
-        task_dir = config.get("basepath.rpms")
-        base = dnf.Base()
-        cachedir = tempfile.mkdtemp()
-        self.addCleanup(shutil.rmtree, cachedir)
-        base.conf.cachedir = cachedir
-        base.repos.add_new_repo(
-            "myrepo", base.conf, baseurl=["file://" + os.path.abspath(task_dir)]
-        )
-        base.fill_sack(load_system_repo=False)
-        packages = base.sack.query().filter(name=task_name).run()
-        return ["".join([pkg.version, "-", pkg.release]) for pkg in packages]
+        packages = RepositoryReader(config.get("basepath.rpms")).iter_packages()
+        return [
+            "%s-%s" % (package.version, package.release)
+            for package in packages
+            if package.name == task_name
+        ]
 
     def write_data_file(self, rpm):
         rpm_data = open(rpm, "rb")
