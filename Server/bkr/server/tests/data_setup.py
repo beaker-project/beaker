@@ -267,8 +267,9 @@ def create_distro(
     distro = Distro.lazy_create(name=name, osversion=osversion)
     if date_created is not None:
         distro.date_created = date_created
-    for tag in tags or []:
-        distro.add_tag(tag)
+    if tags:
+        distro.add_imported_tags(create_distro_tag(tag) for tag in tags)
+        session.flush()
     # add distro wide install options, if any
     if osmajor_installopts:
         for arch in arches or []:

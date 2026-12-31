@@ -14,7 +14,7 @@ from bkr.inttest.server.rpc import XmlRpcTestCase
 from bkr.labcontroller.distro_tree import ImportedTree
 from bkr.server import identity
 from bkr.server.app import app
-from bkr.server.database import session
+from bkr.server.database import get_engine, session
 from bkr.server.model import (
     Arch,
     Command,
@@ -31,6 +31,8 @@ from bkr.server.model import (
     TaskStatus,
     User,
 )
+from bkr.server.model.distrolibrary import distro_tag_map
+from bkr.server.rpc.labcontroller import LabControllers
 
 
 class AddDistroTreeXmlRpcTest(XmlRpcTestCase):
@@ -183,8 +185,6 @@ class AddDistroTreeXmlRpcTest(XmlRpcTestCase):
         # This doesn't actually call through XML-RPC, it calls the
         # controller directly in two separate threads, in order to simulate two
         # lab controllers importing the same distro tree at the same instant.
-        from bkr.server.rpc.labcontroller import LabControllers
-
         controller = LabControllers()
 
         class DistroImportThread(Thread):
@@ -240,6 +240,23 @@ class AddDistroTreeXmlRpcTest(XmlRpcTestCase):
         thread2.join()
         self.assertTrue(thread1.success)
         self.assertTrue(thread2.success)
+
+    # https://bugzilla.redhat.com/show_bug.cgi?id=874386
+    def test_tag_which_another_import_adds_after_the_transaction_started(self):
+        distro_data = dict(self.distro_data, name="concurrent-tag", tags=["CONCURRENT"])
+        with session.begin():
+            distro = data_setup.create_distro(name="concurrent-tag")
+            distro_tag = data_setup.create_distro_tag("CONCURRENT")
+        with app.test_request_context("/RPC2"), session.begin():
+            identity.set_authentication(User.by_user_name(self.lc.user.user_name))
+            with get_engine().begin() as other_import:
+                other_import.execute(
+                    distro_tag_map.insert().values(distro_id=distro.id, distro_tag_id=distro_tag.id)
+                )
+            LabControllers().add_distro_tree(distro_data)
+        with session.begin():
+            session.refresh(distro)
+            self.assertEqual(["CONCURRENT"], distro.tags)
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=874386
     def test_concurrent_different_trees(self):
