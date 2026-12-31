@@ -31,7 +31,11 @@ classifiers = [
 ]
 
 [project.optional-dependencies]
+bugzilla = ["python-bugzilla"]
 kerberos = ["beaker-common[kerberos]"]
+
+[dependency-groups]
+dev = ["pytest"]
 
 [project.scripts]
 bkr = "bkr.client.main:main"
