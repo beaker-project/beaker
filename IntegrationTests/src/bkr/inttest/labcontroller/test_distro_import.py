@@ -7,7 +7,6 @@ import json
 import os
 import subprocess
 import sys
-import urllib.parse
 from copy import deepcopy
 from importlib.resources import files
 
@@ -1303,43 +1302,6 @@ class DistroImportTest(LabControllerTestCase):
             "variant": "BaseOS",
         }
 
-        self.x86_64_rhvh43 = {
-            "arch": "x86_64",
-            "arches": [],
-            "images": [
-                {"path": "images/pxeboot/vmlinuz", "type": "kernel"},
-                {"path": "images/pxeboot/initrd.img", "type": "initrd"},
-            ],
-            "kernel_options": " inst.stage2={}".format(
-                urllib.parse.urljoin(
-                    self.distro_url, "RHVH4/RHVH-4.3-20200323.0/compose/RHVH/x86_64/os"
-                )
-            ),
-            "kernel_options_post": None,
-            "ks_meta": " autopart_type=thinp liveimg=Packages/redhat-virtualization-host-image-update-1.0.0-1.noarch.rpm ks_keyword=inst.ks",
-            "name": "RHVH-4.3-20200323.0",
-            "osmajor": "RHVH4",
-            "osminor": "3",
-            "repos": [
-                {"path": "../../../RHVH/x86_64/os", "repoid": "RHVH", "type": "variant"},
-                {
-                    "path": "../../../RHVH/x86_64/debug/tree",
-                    "repoid": "RHVH-debuginfo",
-                    "type": "debug",
-                },
-            ],
-            "tags": ["RC-20200323.0"],
-            "tree_build_time": "1584961599",
-            "urls": [
-                "{}".format(
-                    urllib.parse.urljoin(
-                        self.distro_url, "RHVH4/RHVH-4.3-20200323.0/compose/RHVH/x86_64/os/"
-                    )
-                )
-            ],
-            "variant": "RHVH",
-        }
-
     def _run_import(self, import_args):
         p = subprocess.Popen(
             import_args,
@@ -1738,13 +1700,3 @@ class DistroImportTest(LabControllerTestCase):
             ["%sRHEL8Alpha/Partners/RHEL-8.0-20180531.2/compose" % self.distro_url]
         )
         self.assertItemsEqual(trees, [self.x86_64_rhel8_partner])
-
-    def test_rhvh43_import(self):
-        trees = self.dry_run_import_trees(
-            [
-                "{}".format(
-                    urllib.parse.urljoin(self.distro_url, "RHVH4/RHVH-4.3-20200323.0/compose")
-                )
-            ]
-        )
-        self.assertItemsEqual(trees, [self.x86_64_rhvh43])

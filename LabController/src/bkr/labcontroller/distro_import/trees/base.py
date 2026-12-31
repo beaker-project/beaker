@@ -67,6 +67,3 @@ class TreeStrategy:
             {"type": "kernel", "path": treeinfo.get(section, "kernel")},
             {"type": "initrd", "path": treeinfo.get(section, "initrd")},
         ]
-
-    def extend_tree(self, treeinfo: Tparser, tree: ImportedTree) -> None:
-        """Change the tree before it is sent to the server"""
