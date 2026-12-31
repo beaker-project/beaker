@@ -1,3 +1,12 @@
+[dependency-groups]
+dev = [
+    "pytest",
+    "python-bugzilla",
+    "ruff",
+    "ty",
+    "types-lxml",
+]
+
 [tool.uv]
 exclude-newer = "7 days"
 build-constraint-dependencies = [
@@ -40,10 +49,45 @@ ignore = ["F403", "F405", "F841", "PIE810", "UP028", "UP030", "UP031"]
 [tool.ruff.lint.isort]
 known-first-party = ["bkr"]
 
+[tool.pytest.ini_options]
+testpaths = ["Client", "Common", "LabController", "Server"]
+
 [tool.ty.src]
-include = ["Client", "Common", "LabController"]
+include = ["Client", "Common", "IntegrationTests", "LabController", "Server"]
 
 [tool.ty.environment]
 python-version = "3.12"
 python-platform = "linux"
-extra-paths = ["Client/src", "Common", "LabController/src"]
+
+[tool.ty.analysis]
+allowed-unresolved-imports = [
+    "coverage",
+    "dnf",
+    "glanceclient.**",
+    "keystoneauth1.**",
+    "keystoneclient.**",
+    "neutronclient.**",
+    "novaclient.**",
+    "proton.**",
+    "requests_kerberos",
+]
+
+[[tool.ty.overrides]]
+include = ["IntegrationTests", "Server"]
+
+[tool.ty.overrides.rules]
+deprecated = "ignore"
+incompatible-method-override = "ignore"
+incompatible-mutable-override = "ignore"
+invalid-argument-type = "ignore"
+invalid-assignment = "ignore"
+lost-keyword-for-regular-parameter = "ignore"
+missing-attribute = "ignore"
+missing-module-member = "ignore"
+missing-union-attribute = "ignore"
+no-matching-overload = "ignore"
+not-iterable = "ignore"
+not-subscriptable = "ignore"
+possibly-missing-submodule = "ignore"
+unresolved-global = "ignore"
+unsupported-operator = "ignore"
