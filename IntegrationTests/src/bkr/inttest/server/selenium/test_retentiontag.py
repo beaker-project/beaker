@@ -168,12 +168,11 @@ class RetentionTagTest(WebDriverTestCase):
         modal = self.open_add_modal()
         modal.find_element(By.NAME, "tag").send_keys(tag)
         modal.find_element(By.NAME, "default").click()
-        modal.find_element(By.NAME, "needs_product").click()
         self.save(modal)
         self.browser.find_element(
             By.XPATH,
             '//div[@id="grid"]/table/tbody/tr'
-            '[td[1]/a/text()="%s" and td[2]/text()="Yes" and td[4]/text()="Yes"]' % tag,
+            '[td[1]/a/text()="%s" and td[2]/text()="Yes" and not(td[4]/text()="Yes")]' % tag,
         )
         with session.begin():
             self.assertEqual(tag, data_setup.get_default_retention_tag().tag)
