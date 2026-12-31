@@ -42,9 +42,10 @@ from .types import ImageType
 
 
 def split_osmajor_name_version(osmajor):
-    match = re.match(r"(.*?)(rawhide|\d*)$", osmajor)
+    match = re.match(r"(.*?)(rawhide|\d*)$", osmajor, re.IGNORECASE)
     assert match is not None
-    return match.groups()
+    name, version = match.groups()
+    return name, version.lower()
 
 
 def default_install_options_for_distro(osmajor_name, osminor, variant, arch):

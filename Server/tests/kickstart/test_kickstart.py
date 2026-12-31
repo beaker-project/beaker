@@ -7,7 +7,7 @@ from unittest.mock import Mock
 
 import pytest
 from pykickstart.parser import KickstartParser
-from pykickstart.version import makeVersion
+from pykickstart.version import DEVEL, makeVersion
 from sqlalchemy.orm.attributes import set_committed_value
 
 from bkr.server import kickstart
@@ -45,7 +45,8 @@ RHEL9 = ("RedHatEnterpriseLinux9", "9")
 RHEL10 = ("RedHatEnterpriseLinux10", "3")
 CENTOS_STREAM10 = ("CentOSStream10", "0")
 FEDORA = ("Fedora45", "0")
-DISTROS = [RHEL8, RHEL9, RHEL10, CENTOS_STREAM10, FEDORA]
+RAWHIDE = ("FedoraRawhide", "0")
+DISTROS = [RHEL8, RHEL9, RHEL10, CENTOS_STREAM10, FEDORA, RAWHIDE]
 
 
 class Render(Protocol):
@@ -89,7 +90,10 @@ def create_distro_tree(osmajor: str, osminor: str, arch: str) -> DistroTree:
 def validate(osmajor: str, content: str) -> None:
     """Parse the kickstart like Anaconda of this distro does"""
     name, number = split_osmajor_name_version(osmajor)
-    version = f"F{number}" if name == "Fedora" else f"RHEL{number}"
+    if number == "rawhide":
+        version = DEVEL
+    else:
+        version = f"F{number}" if name == "Fedora" else f"RHEL{number}"
     KickstartParser(makeVersion(version)).readKickstartFromString(content)
 
 
@@ -324,7 +328,7 @@ chmod go-w /root /root/.ssh /root/.ssh/authorized_keys
 """ in render(RHEL10)
 
 
-@pytest.mark.parametrize("distro", [RHEL9, RHEL10, CENTOS_STREAM10, FEDORA])
+@pytest.mark.parametrize("distro", [RHEL9, RHEL10, CENTOS_STREAM10, FEDORA, RAWHIDE])
 def test_root_can_log_in_with_password(render: Render, distro: tuple[str, str]) -> None:
     lines = render(distro).splitlines()
     assert "sed -i 's|PermitRootLogin .*|PermitRootLogin yes|' /etc/ssh/sshd_config" in lines
@@ -418,6 +422,12 @@ def test_custom_repo_with_yum_variable(render: Render) -> None:
     assert "repo --name=custom" not in content
     assert "# skipping custom" in content
     assert "baseurl=http://example.com/$releasever/\n" in content
+
+
+def test_rawhide_repos(render: Render) -> None:
+    content = render(RAWHIDE)
+    assert "repo --name=fedora-updates " not in content
+    assert r"sed -i -e '/\[fedora\]/,/^\[/s/enabled=1/enabled=0/'" in content
 
 
 def test_fedora_repos(render: Render) -> None:
