@@ -10,7 +10,13 @@ license = {text = "GPL-2.0-or-later"}
 authors = [{name = "Red Hat, Inc.", email = "beaker-devel@lists.fedorahosted.org"}]
 requires-python = ">=3.12"
 dependencies = [
+    "beaker-common",
     "Flask",
+    "gevent",
+    "Jinja2",
+    "lxml",
+    "python-daemon",
+    "Werkzeug",
 ]
 classifiers = [
     "Development Status :: 5 - Production/Stable",
@@ -24,6 +30,12 @@ classifiers = [
     "Programming Language :: Python :: 3.15",
     "License :: OSI Approved :: GNU General Public License v2 or later (GPLv2+)",
 ]
+
+[project.optional-dependencies]
+kerberos = ["beaker-common[kerberos]"]
+
+[dependency-groups]
+dev = ["pytest"]
 
 [project.scripts]
 beaker-proxy = "bkr.labcontroller.main:main"
