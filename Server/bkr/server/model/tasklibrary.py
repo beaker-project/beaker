@@ -28,8 +28,8 @@ from bkr.server.database import session
 from bkr.server.util import (
     absolute_url,
     convert_db_lookup_error,
+    create_repo,
     rpm_version_key,
-    run_createrepo,
 )
 
 from .base import DeclarativeMappedObject
@@ -147,28 +147,7 @@ class TaskLibrary:
 
     def _update_locked_repo(self):
         # Internal call that assumes the flock is already held
-        # If the createrepo command crashes for some reason it may leave behind
-        # its work directories. createrepo_c refuses to run if .repodata exists.
-        workdirs = [os.path.join(self.rpmspath, dirname) for dirname in [".repodata", ".olddata"]]
-        for workdir in workdirs:
-            if os.path.exists(workdir):
-                log.warning("Removing stale createrepo directory %s", workdir)
-                shutil.rmtree(workdir, ignore_errors=True)
-        # Removed --baseurl, if upgrading you will need to manually
-        # delete repodata directory before this will work correctly.
-        command, returncode, out, err = run_createrepo(cwd=self.rpmspath, update=True)
-        if out:
-            log.debug("stdout from %s: %s", command, out)
-        if err:
-            log.warning("stderr from %s: %s", command, err)
-        if returncode != 0:
-            if returncode < 0:
-                msg = "%s killed with signal %s" % (command, -returncode)
-            else:
-                msg = "%s failed with exit status %s" % (command, returncode)
-            if err:
-                msg = "%s\n%s" % (msg, err)
-            raise RuntimeError(msg)
+        create_repo(self.rpmspath)
 
     def update_repo(self):
         """Update the task library yum repo metadata"""
@@ -292,7 +271,7 @@ class TaskLibrary:
                 # referenced by name rather than requesting specific
                 # versions, and thus will always grab the latest.
                 self._unlink_locked_rpms(old_rpms)
-                # if this is a downgrade, we run createrepo once more
+                # if this is a downgrade, we update the repo once more
                 # so that the metadata doesn't contain the record for the
                 # now unlinked newer version of the task
                 if downgrade:

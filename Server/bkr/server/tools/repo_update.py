@@ -18,7 +18,7 @@ from bkr.common.helpers import ensure_str
 from bkr.log import log_to_stream
 from bkr.server.config import get
 from bkr.server.model import OSMajor
-from bkr.server.util import load_config_or_exit, run_createrepo
+from bkr.server.util import create_repo, load_config_or_exit
 
 __description__ = "Script to update harness repos"
 
@@ -153,14 +153,7 @@ def update_repos(baseurl, basepath):
             continue
         flag_path = os.path.join(dest, ".new_files")
         if os.path.exists(flag_path):
-            createrepo_results = run_createrepo(cwd=dest)
-            returncode = createrepo_results.returncode
-            if returncode != 0:
-                err = createrepo_results.err
-                command = createrepo_results.command
-                raise RuntimeError(
-                    "Createrepo failed.\nreturncode:%s cmd:%s err:%s" % (returncode, command, err)
-                )
+            create_repo(dest)
             os.unlink(flag_path)
 
 

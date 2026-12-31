@@ -33,6 +33,7 @@ dependencies = [
     "rdflib",
     "requests",
     "rpmfile[zstd]",
+    "rpmrepo-metadata",
     "SQLAlchemy >= 2.0, < 2.1",
     "Werkzeug",
     "zxcvbn",
