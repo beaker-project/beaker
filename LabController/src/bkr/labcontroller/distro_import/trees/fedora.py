@@ -3,7 +3,7 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-from bkr.labcontroller.distro_import.parser import Tparser
+from bkr.labcontroller.distro_import.treeinfo import TreeMetadata
 from bkr.labcontroller.distro_import.trees.base import TreeStrategy, find_known_repos
 from bkr.labcontroller.distro_tree import ImportedTree
 
@@ -11,10 +11,9 @@ from bkr.labcontroller.distro_tree import ImportedTree
 class FedoraTree(TreeStrategy):
     """Fedora, with `Fedora` in the repoids"""
 
-    def matches(self, treeinfo: Tparser) -> bool:
-        return super().matches(treeinfo) and treeinfo.get("general", "family").startswith("Fedora")
+    uses_compose_repos = False
 
-    def find_repos(self, treeinfo: Tparser, tree: ImportedTree) -> list[dict[str, str]]:
+    def find_repos(self, treeinfo: TreeMetadata, tree: ImportedTree) -> list[dict[str, str]]:
         return find_known_repos(
             treeinfo.url,
             [
@@ -23,5 +22,5 @@ class FedoraTree(TreeStrategy):
             ],
         )
 
-    def find_common_repos(self, treeinfo: Tparser, tree: ImportedTree) -> list[dict[str, str]]:
+    def find_common_repos(self, treeinfo: TreeMetadata, tree: ImportedTree) -> list[dict[str, str]]:
         return find_known_repos(treeinfo.url, [("Fedora-debuginfo", "debug", "../debug")])

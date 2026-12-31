@@ -283,7 +283,7 @@ def test_discinfo_without_minor_version(
     mirror: Mirror, run_import: RunImport, release: bytes
 ) -> None:
     add_tree(mirror, "x86_64/os", "almalinux-10-baseos-x86_64.treeinfo")
-    add_file(mirror, "x86_64/os/.discinfo", b"1794585444.928826\n" + release)
+    add_file(mirror, "x86_64/os/.discinfo", b"1794585444.928826\n" + release + b"\nx86_64\nALL\n")
     (tree,) = run_import(f"{MIRROR}/x86_64/os/")
     assert (tree["name"], tree["osmajor"], tree["osminor"]) == ("AlmaLinux 10", "AlmaLinux10", "0")
 
@@ -309,6 +309,94 @@ def test_compose_with_arch_and_variant(fedora_compose: str, run_import: RunImpor
 def test_compose_ignores_unknown_arch(fedora_compose: str, run_import: RunImport) -> None:
     trees = run_import("--arch", "CISC", "--arch", "x86_64", fedora_compose)
     assert trees == [fedora_tree("Everything", "x86_64"), fedora_tree("Server", "x86_64")]
+
+
+def test_fedora_compose_with_json(
+    mirror: Mirror, fedora_compose: str, run_import: RunImport
+) -> None:
+    add_file(
+        mirror,
+        "fedora/metadata/composeinfo.json",
+        (DATA / "fedora-45.composeinfo.json").read_bytes(),
+    )
+    trees = run_import("--arch", "x86_64", fedora_compose)
+    expected = [fedora_tree(variant, "x86_64") for variant in ("Everything", "Server")]
+    for tree in expected:
+        tree["name"] = "Fedora-45-20261028.1"
+        tree["tags"] = ["RC-1.4"]
+    assert trees == expected
+
+
+def test_rocky_compose(mirror: Mirror, run_import: RunImport) -> None:
+    add_file(
+        mirror,
+        "rocky/metadata/composeinfo.json",
+        (DATA / "rocky-10.composeinfo.json").read_bytes(),
+    )
+    add_tree(mirror, "rocky/BaseOS/x86_64/os", "rocky-10-baseos-x86_64.treeinfo")
+    add_file(mirror, "rocky/BaseOS/x86_64/debug/tree/repodata")
+    variants = ["AppStream", "CRB", "HighAvailability", "NFV", "RT", "SAP", "SAPHANA"]
+    for variant in variants:
+        add_tree(mirror, f"rocky/{variant}/x86_64/os", "rocky-10-appstream-x86_64.treeinfo")
+    (tree,) = run_import("--arch", "x86_64", f"{MIRROR}/rocky/")
+    assert tree["name"] == "Rocky-10.3-20261112.0"
+    assert (tree["osmajor"], tree["osminor"]) == ("RockyLinux10", "3")
+    assert (tree["variant"], tree["arch"]) == ("BaseOS", "x86_64")
+    assert tree["urls"] == [f"{MIRROR}/rocky/BaseOS/x86_64/os/"]
+    assert tree["images"] == IMAGES["x86_64"]
+    assert tree["repos"] == [
+        {
+            "repoid": "AppStream",
+            "type": "variant",
+            "path": "../../../AppStream/x86_64/os",
+        },
+        {"repoid": "BaseOS", "type": "variant", "path": "../../../BaseOS/x86_64/os"},
+        {
+            "repoid": "BaseOS-debuginfo",
+            "type": "debug",
+            "path": "../../../BaseOS/x86_64/debug/tree",
+        },
+        *(
+            {"repoid": variant, "type": "variant", "path": f"../../../{variant}/x86_64/os"}
+            for variant in variants[1:]
+        ),
+    ]
+
+
+def test_compose_without_installable_tree(
+    mirror: Mirror, run_import: RunImport, caplog: pytest.LogCaptureFixture
+) -> None:
+    add_file(
+        mirror,
+        "rocky/metadata/composeinfo.json",
+        (DATA / "rocky-8-devel.composeinfo.json").read_bytes(),
+    )
+    add_tree(mirror, "rocky/devel/x86_64/os", "rocky-8-devel-x86_64.treeinfo")
+    with pytest.raises(SystemExit) as raised:
+        run_import("--arch", "x86_64", f"{MIRROR}/rocky/")
+    assert raised.value.code == 127
+    assert f"No installable tree found in {MIRROR}/rocky/" in caplog.text
+
+
+def test_tree_without_install_images(
+    mirror: Mirror, run_import: RunImport, caplog: pytest.LogCaptureFixture
+) -> None:
+    add_tree(mirror, "AppStream/x86_64/os", "rocky-10-appstream-x86_64.treeinfo")
+    with pytest.raises(SystemExit) as raised:
+        run_import(f"{MIRROR}/AppStream/x86_64/os/")
+    assert raised.value.code == 127
+    assert "has no install images" in caplog.text
+
+
+@pytest.mark.parametrize("path", ["metadata/composeinfo.json", ".composeinfo", ".treeinfo"])
+def test_broken_file(
+    mirror: Mirror, run_import: RunImport, caplog: pytest.LogCaptureFixture, path: str
+) -> None:
+    add_file(mirror, f"broken/{path}", b"<html>Not Found</html>")
+    with pytest.raises(SystemExit) as raised:
+        run_import(f"{MIRROR}/broken/")
+    assert raised.value.code == 127
+    assert f"{path} is not parsable" in caplog.text
 
 
 # https://bugzilla.redhat.com/show_bug.cgi?id=1140995

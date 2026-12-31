@@ -9,6 +9,15 @@ import urllib.request
 from bkr.common.bexceptions import BX
 
 
+def read_url(url: str) -> str | None:
+    """Return the content of the file, or None if it does not exist"""
+    try:
+        with urllib.request.urlopen(url) as response:
+            return response.read().decode("utf-8", errors="replace")
+    except urllib.error.URLError:
+        return None
+
+
 def url_exists(url):
     try:
         urllib.request.urlopen(url)

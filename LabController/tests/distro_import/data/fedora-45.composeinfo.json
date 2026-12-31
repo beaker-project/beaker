@@ -1,0 +1,393 @@
+{
+    "header": {
+        "type": "productmd.composeinfo",
+        "version": "1.2"
+    },
+    "payload": {
+        "compose": {
+            "date": "20261028",
+            "final": true,
+            "id": "Fedora-45-20261028.1",
+            "label": "RC-1.4",
+            "respin": 1,
+            "type": "production"
+        },
+        "release": {
+            "internal": false,
+            "name": "Fedora",
+            "short": "Fedora",
+            "type": "ga",
+            "version": "45"
+        },
+        "variants": {
+            "Budgie-Atomic": {
+                "arches": [
+                    "x86_64"
+                ],
+                "id": "BudgieAtomic",
+                "name": "Budgie-Atomic",
+                "paths": {
+                    "images": {
+                        "x86_64": "Budgie-Atomic/x86_64/images"
+                    },
+                    "isos": {
+                        "x86_64": "Budgie-Atomic/x86_64/iso"
+                    }
+                },
+                "type": "variant",
+                "uid": "Budgie-Atomic"
+            },
+            "COSMIC-Atomic": {
+                "arches": [
+                    "aarch64",
+                    "x86_64"
+                ],
+                "id": "COSMICAtomic",
+                "name": "COSMIC-Atomic",
+                "paths": {
+                    "images": {
+                        "aarch64": "COSMIC-Atomic/aarch64/images",
+                        "x86_64": "COSMIC-Atomic/x86_64/images"
+                    },
+                    "isos": {
+                        "aarch64": "COSMIC-Atomic/aarch64/iso",
+                        "x86_64": "COSMIC-Atomic/x86_64/iso"
+                    }
+                },
+                "type": "variant",
+                "uid": "COSMIC-Atomic"
+            },
+            "Cloud": {
+                "arches": [
+                    "aarch64",
+                    "ppc64le",
+                    "s390x",
+                    "x86_64"
+                ],
+                "id": "Cloud",
+                "name": "Cloud",
+                "paths": {
+                    "images": {
+                        "aarch64": "Cloud/aarch64/images",
+                        "ppc64le": "Cloud/ppc64le/images",
+                        "s390x": "Cloud/s390x/images",
+                        "x86_64": "Cloud/x86_64/images"
+                    }
+                },
+                "type": "variant",
+                "uid": "Cloud"
+            },
+            "Container": {
+                "arches": [
+                    "aarch64",
+                    "ppc64le",
+                    "s390x",
+                    "x86_64"
+                ],
+                "id": "Container",
+                "name": "Container",
+                "paths": {
+                    "images": {
+                        "aarch64": "Container/aarch64/images",
+                        "ppc64le": "Container/ppc64le/images",
+                        "s390x": "Container/s390x/images",
+                        "x86_64": "Container/x86_64/images"
+                    }
+                },
+                "type": "variant",
+                "uid": "Container"
+            },
+            "Everything": {
+                "arches": [
+                    "aarch64",
+                    "ppc64le",
+                    "s390x",
+                    "x86_64"
+                ],
+                "id": "Everything",
+                "name": "Everything",
+                "paths": {
+                    "debug_packages": {
+                        "aarch64": "Everything/aarch64/debug/tree/Packages",
+                        "ppc64le": "Everything/ppc64le/debug/tree/Packages",
+                        "s390x": "Everything/s390x/debug/tree/Packages",
+                        "x86_64": "Everything/x86_64/debug/tree/Packages"
+                    },
+                    "debug_repository": {
+                        "aarch64": "Everything/aarch64/debug/tree",
+                        "ppc64le": "Everything/ppc64le/debug/tree",
+                        "s390x": "Everything/s390x/debug/tree",
+                        "x86_64": "Everything/x86_64/debug/tree"
+                    },
+                    "debug_tree": {
+                        "aarch64": "Everything/aarch64/debug/tree",
+                        "ppc64le": "Everything/ppc64le/debug/tree",
+                        "s390x": "Everything/s390x/debug/tree",
+                        "x86_64": "Everything/x86_64/debug/tree"
+                    },
+                    "isos": {
+                        "aarch64": "Everything/aarch64/iso",
+                        "ppc64le": "Everything/ppc64le/iso",
+                        "s390x": "Everything/s390x/iso",
+                        "x86_64": "Everything/x86_64/iso"
+                    },
+                    "os_tree": {
+                        "aarch64": "Everything/aarch64/os",
+                        "ppc64le": "Everything/ppc64le/os",
+                        "s390x": "Everything/s390x/os",
+                        "x86_64": "Everything/x86_64/os"
+                    },
+                    "packages": {
+                        "aarch64": "Everything/aarch64/os/Packages",
+                        "ppc64le": "Everything/ppc64le/os/Packages",
+                        "s390x": "Everything/s390x/os/Packages",
+                        "x86_64": "Everything/x86_64/os/Packages"
+                    },
+                    "repository": {
+                        "aarch64": "Everything/aarch64/os",
+                        "ppc64le": "Everything/ppc64le/os",
+                        "s390x": "Everything/s390x/os",
+                        "x86_64": "Everything/x86_64/os"
+                    },
+                    "source_packages": {
+                        "aarch64": "Everything/source/tree/Packages",
+                        "ppc64le": "Everything/source/tree/Packages",
+                        "s390x": "Everything/source/tree/Packages",
+                        "x86_64": "Everything/source/tree/Packages"
+                    },
+                    "source_repository": {
+                        "aarch64": "Everything/source/tree",
+                        "ppc64le": "Everything/source/tree",
+                        "s390x": "Everything/source/tree",
+                        "x86_64": "Everything/source/tree"
+                    },
+                    "source_tree": {
+                        "aarch64": "Everything/source/tree",
+                        "ppc64le": "Everything/source/tree",
+                        "s390x": "Everything/source/tree",
+                        "x86_64": "Everything/source/tree"
+                    }
+                },
+                "type": "variant",
+                "uid": "Everything"
+            },
+            "KDE": {
+                "arches": [
+                    "aarch64",
+                    "ppc64le",
+                    "x86_64"
+                ],
+                "id": "KDE",
+                "name": "KDE",
+                "paths": {
+                    "images": {
+                        "aarch64": "KDE/aarch64/images"
+                    },
+                    "isos": {
+                        "aarch64": "KDE/aarch64/iso",
+                        "ppc64le": "KDE/ppc64le/iso",
+                        "x86_64": "KDE/x86_64/iso"
+                    }
+                },
+                "type": "variant",
+                "uid": "KDE"
+            },
+            "Kinoite": {
+                "arches": [
+                    "aarch64",
+                    "x86_64"
+                ],
+                "id": "Kinoite",
+                "name": "Kinoite",
+                "paths": {
+                    "images": {
+                        "aarch64": "Kinoite/aarch64/images",
+                        "x86_64": "Kinoite/x86_64/images"
+                    },
+                    "isos": {
+                        "aarch64": "Kinoite/aarch64/iso",
+                        "x86_64": "Kinoite/x86_64/iso"
+                    }
+                },
+                "type": "variant",
+                "uid": "Kinoite"
+            },
+            "Labs": {
+                "arches": [
+                    "aarch64",
+                    "x86_64"
+                ],
+                "id": "Labs",
+                "name": "Labs",
+                "paths": {
+                    "images": {
+                        "aarch64": "Labs/aarch64/images",
+                        "x86_64": "Labs/x86_64/images"
+                    },
+                    "isos": {
+                        "aarch64": "Labs/aarch64/iso",
+                        "x86_64": "Labs/x86_64/iso"
+                    }
+                },
+                "type": "variant",
+                "uid": "Labs"
+            },
+            "Server": {
+                "arches": [
+                    "aarch64",
+                    "ppc64le",
+                    "s390x",
+                    "x86_64"
+                ],
+                "id": "Server",
+                "name": "Server",
+                "paths": {
+                    "debug_packages": {
+                        "aarch64": "Server/aarch64/debug/tree/Packages",
+                        "ppc64le": "Server/ppc64le/debug/tree/Packages",
+                        "s390x": "Server/s390x/debug/tree/Packages",
+                        "x86_64": "Server/x86_64/debug/tree/Packages"
+                    },
+                    "debug_repository": {
+                        "aarch64": "Server/aarch64/debug/tree",
+                        "ppc64le": "Server/ppc64le/debug/tree",
+                        "s390x": "Server/s390x/debug/tree",
+                        "x86_64": "Server/x86_64/debug/tree"
+                    },
+                    "debug_tree": {
+                        "aarch64": "Server/aarch64/debug/tree",
+                        "ppc64le": "Server/ppc64le/debug/tree",
+                        "s390x": "Server/s390x/debug/tree",
+                        "x86_64": "Server/x86_64/debug/tree"
+                    },
+                    "images": {
+                        "aarch64": "Server/aarch64/images",
+                        "ppc64le": "Server/ppc64le/images",
+                        "x86_64": "Server/x86_64/images"
+                    },
+                    "isos": {
+                        "aarch64": "Server/aarch64/iso",
+                        "ppc64le": "Server/ppc64le/iso",
+                        "s390x": "Server/s390x/iso",
+                        "x86_64": "Server/x86_64/iso"
+                    },
+                    "os_tree": {
+                        "aarch64": "Server/aarch64/os",
+                        "ppc64le": "Server/ppc64le/os",
+                        "s390x": "Server/s390x/os",
+                        "x86_64": "Server/x86_64/os"
+                    },
+                    "packages": {
+                        "aarch64": "Server/aarch64/os/Packages",
+                        "ppc64le": "Server/ppc64le/os/Packages",
+                        "s390x": "Server/s390x/os/Packages",
+                        "x86_64": "Server/x86_64/os/Packages"
+                    },
+                    "repository": {
+                        "aarch64": "Server/aarch64/os",
+                        "ppc64le": "Server/ppc64le/os",
+                        "s390x": "Server/s390x/os",
+                        "x86_64": "Server/x86_64/os"
+                    },
+                    "source_packages": {
+                        "aarch64": "Server/source/tree/Packages",
+                        "ppc64le": "Server/source/tree/Packages",
+                        "s390x": "Server/source/tree/Packages",
+                        "x86_64": "Server/source/tree/Packages"
+                    },
+                    "source_repository": {
+                        "aarch64": "Server/source/tree",
+                        "ppc64le": "Server/source/tree",
+                        "s390x": "Server/source/tree",
+                        "x86_64": "Server/source/tree"
+                    },
+                    "source_tree": {
+                        "aarch64": "Server/source/tree",
+                        "ppc64le": "Server/source/tree",
+                        "s390x": "Server/source/tree",
+                        "x86_64": "Server/source/tree"
+                    }
+                },
+                "type": "variant",
+                "uid": "Server"
+            },
+            "Silverblue": {
+                "arches": [
+                    "aarch64",
+                    "x86_64"
+                ],
+                "id": "Silverblue",
+                "name": "Silverblue",
+                "paths": {
+                    "images": {
+                        "aarch64": "Silverblue/aarch64/images",
+                        "x86_64": "Silverblue/x86_64/images"
+                    },
+                    "isos": {
+                        "aarch64": "Silverblue/aarch64/iso",
+                        "x86_64": "Silverblue/x86_64/iso"
+                    }
+                },
+                "type": "variant",
+                "uid": "Silverblue"
+            },
+            "Spins": {
+                "arches": [
+                    "aarch64",
+                    "x86_64"
+                ],
+                "id": "Spins",
+                "name": "Spins",
+                "paths": {
+                    "images": {
+                        "aarch64": "Spins/aarch64/images"
+                    },
+                    "isos": {
+                        "aarch64": "Spins/aarch64/iso",
+                        "x86_64": "Spins/x86_64/iso"
+                    }
+                },
+                "type": "variant",
+                "uid": "Spins"
+            },
+            "Sway-Atomic": {
+                "arches": [
+                    "aarch64",
+                    "x86_64"
+                ],
+                "id": "SwayAtomic",
+                "name": "Sway-Atomic",
+                "paths": {
+                    "images": {
+                        "aarch64": "Sway-Atomic/aarch64/images",
+                        "x86_64": "Sway-Atomic/x86_64/images"
+                    },
+                    "isos": {
+                        "x86_64": "Sway-Atomic/x86_64/iso"
+                    }
+                },
+                "type": "variant",
+                "uid": "Sway-Atomic"
+            },
+            "Workstation": {
+                "arches": [
+                    "aarch64",
+                    "x86_64"
+                ],
+                "id": "Workstation",
+                "name": "Workstation",
+                "paths": {
+                    "images": {
+                        "aarch64": "Workstation/aarch64/images"
+                    },
+                    "isos": {
+                        "aarch64": "Workstation/aarch64/iso",
+                        "x86_64": "Workstation/x86_64/iso"
+                    }
+                },
+                "type": "variant",
+                "uid": "Workstation"
+            }
+        }
+    }
+}

@@ -11,7 +11,7 @@ resolution-markers = [
 ]
 
 [options]
-exclude-newer = "2026-12-24T17:42:45.087203Z"
+exclude-newer = "2026-12-24T19:03:59.815445Z"
 exclude-newer-span = "P7D"
 
 [manifest]
@@ -238,6 +238,7 @@ dependencies = [
     { name = "gevent" },
     { name = "jinja2" },
     { name = "lxml" },
+    { name = "productmd" },
     { name = "python-daemon" },
     { name = "werkzeug" },
 ]
@@ -260,6 +261,7 @@ requires-dist = [
     { name = "gevent" },
     { name = "jinja2" },
     { name = "lxml" },
+    { name = "productmd" },
     { name = "python-daemon" },
     { name = "werkzeug" },
 ]
@@ -1453,6 +1455,15 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/a5/40/61fccab02f0021d99251c4a34d989a72a1b76da658f84d87541af709773e/prettytable-3.19.0.tar.gz", hash = "sha256:0ecedd6d9a560b330503bef15791b77954fa46b7123203d91e463330b61959ba", size = 78157, upload-time = "2026-11-17T11:11:44.778Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/b8/d0/2d400c99b00d83b6aa7a1e595f1ad48fc62e888d5848e9ecbc70622cf067/prettytable-3.19.0-py3-none-any.whl", hash = "sha256:66d0eaf75f21198e92ce09e59a12c140be76c78b8a89252e7e87ac8994f96383", size = 37554, upload-time = "2026-11-17T11:11:43.342Z" },
+]
+
+[[package]]
+name = "productmd"
+version = "1.51"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/ee/e5/cc5c42e12eb0d44bdc3cb9ba955936f1424c6d49a36eebb656e8bb44cf1f/productmd-1.51.tar.gz", hash = "sha256:792579645193e0d23bb1d02a90210ebf607dfc8b65720741ad1a638491aaa055", size = 125917, upload-time = "2026-10-23T10:43:04.963Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/5e/1f/6e5250bdbca05e38943b52fd2cd448def2523e3932d216cb87b9c0839c7c/productmd-1.51-py2.py3-none-any.whl", hash = "sha256:53df4c3c9c4930d74313786319dbf1f7300640d3819d41f9edd832090d88305e", size = 46579, upload-time = "2026-10-23T10:43:03.441Z" },
 ]
 
 [[package]]

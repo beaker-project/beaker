@@ -15,6 +15,7 @@ dependencies = [
     "gevent",
     "Jinja2",
     "lxml",
+    "productmd",
     "python-daemon",
     "Werkzeug",
 ]
