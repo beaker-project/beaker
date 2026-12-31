@@ -31,6 +31,7 @@ from sqlalchemy.sql import or_, select
 
 from bkr.common.helpers import utcnow
 from bkr.server import identity
+from bkr.server.core.errors import NotFoundError
 from bkr.server.database import session
 from bkr.server.installopts import InstallOptions, global_install_options
 from bkr.server.util import convert_db_lookup_error
@@ -43,6 +44,8 @@ from .types import ImageType
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
+
+    from .identity import User
 
 
 def split_osmajor_name_version(osmajor):
@@ -578,6 +581,21 @@ class Distro(AggregateRoot, DeclarativeMappedObject, ActivityMixin):
         for tag in tags:
             if tag not in self._tags:
                 self._tags.append(tag)
+
+    def add_tag(self, tag: "DistroTag", user: "User", service: str) -> bool:
+        """Add the tag, and return False if the distro already has it."""
+        if tag in self._tags:
+            return False
+        self._tags.append(tag)
+        self.record_activity(user=user, service=service, action="Added", field="Tag", new=tag.tag)
+        return True
+
+    def remove_tag(self, tag: str, user: "User", service: str) -> None:
+        """Remove the tag with the given name."""
+        if tag not in self.tags:
+            raise NotFoundError("Distro %s has no tag %s" % (self.name, tag))
+        self.tags.remove(tag)
+        self.record_activity(user=user, service=service, action="Removed", field="Tag", old=tag)
 
 
 class DistroTree(DeclarativeMappedObject, ActivityMixin):

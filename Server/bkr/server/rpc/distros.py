@@ -8,6 +8,7 @@ from bkr.common.bexceptions import BX
 from bkr.server import identity
 from bkr.server.bexceptions import DatabaseLookupError
 from bkr.server.database import session
+from bkr.server.distro_tags.repository import DistroTagRepository
 from bkr.server.model import Distro, DistroActivity, DistroTag, DistroTree, OSMajor, OSVersion
 from bkr.server.rpc import expose, register
 
@@ -206,19 +207,12 @@ class Distros:
         added = []
         distros = Distro.query.filter(Distro.name.like("%s" % name))
         for distro in distros:
-            if tag not in distro.tags:
+            if tag in distro.tags:
+                continue
+            if distro.add_tag(
+                DistroTagRepository(session).get_or_create(tag), identity.current.user, "XMLRPC"
+            ):
                 added.append("%s" % distro.name)
-                distro.activity.append(
-                    DistroActivity(
-                        user=identity.current.user,
-                        service="XMLRPC",
-                        action="Added",
-                        field_name="Tag",
-                        old_value=None,
-                        new_value=tag,
-                    )
-                )
-                distro.tags.append(tag)
         return added
 
     @expose
@@ -231,16 +225,6 @@ class Distros:
         distros = Distro.query.filter(Distro.name.like("%s" % name))
         for distro in distros:
             if tag in distro.tags:
+                distro.remove_tag(tag, identity.current.user, "XMLRPC")
                 removed.append("%s" % distro.name)
-                distro.activity.append(
-                    DistroActivity(
-                        user=identity.current.user,
-                        service="XMLRPC",
-                        action="Removed",
-                        field_name="Tag",
-                        old_value=tag,
-                        new_value=None,
-                    )
-                )
-                distro.tags.remove(tag)
         return removed
