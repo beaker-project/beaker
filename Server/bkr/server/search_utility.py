@@ -61,6 +61,14 @@ class _LuceneTermQuery:
         return column == value
 
 
+class _LucenePartialQuery:
+    def __init__(self, text):
+        self.text = text
+
+    def apply(self, column):
+        return column.contains(self.text, autoescape=True)
+
+
 class _LuceneRangeQuery:
     def __init__(self, start, end, start_inclusive, end_inclusive):
         self.start = start
@@ -127,7 +135,17 @@ _lucene_query_pattern = re.compile(
 )
 
 
-def lucene_to_sqlalchemy(querystring, search_columns, default_columns):
+def _match_default_columns(lucene_query, default_columns, partial_columns):
+    """Return the queries and columns which match a term without a field name."""
+    matches = [(lucene_query, column) for column in default_columns]
+    is_term = isinstance(lucene_query, _LuceneTermQuery)
+    if is_term and lucene_query.text and "*" not in lucene_query.text:
+        partial_query = _LucenePartialQuery(lucene_query.text)
+        matches.extend((partial_query, column) for column in partial_columns)
+    return matches
+
+
+def lucene_to_sqlalchemy(querystring, search_columns, default_columns, partial_columns=()):
     """
     Parses the given *querystring* using a Lucene-like syntax and converts it
     to a SQLAlchemy filter clause.
@@ -153,6 +171,10 @@ def lucene_to_sqlalchemy(querystring, search_columns, default_columns):
     which will be used for matching terms in the query string which don't have
     an explicit field name.
 
+    The *partial_columns* parameter is a list of text columns which match terms
+    without an explicit field name when the term is any part of the value. Terms
+    with a wildcard are matched only against the *default_columns*.
+
     Maybe one day we will be using Lucene/Solr for real...
     """
     # This only understands the subset of Lucene syntax used by the search
@@ -173,14 +195,11 @@ def lucene_to_sqlalchemy(querystring, search_columns, default_columns):
         else:
             lucene_query = _LuceneTermQuery(match.group("term"))
         if match.group("field") is None:
+            matches = _match_default_columns(lucene_query, default_columns, partial_columns)
             if match.group("negation"):
-                clause = and_(
-                    *[_negate_lucene_query(lucene_query, column) for column in default_columns]
-                )
+                clause = and_(*[_negate_lucene_query(query, column) for query, column in matches])
             else:
-                clause = or_(
-                    *[_apply_lucene_query(lucene_query, column) for column in default_columns]
-                )
+                clause = or_(*[_apply_lucene_query(query, column) for query, column in matches])
         elif match.group("field") in search_columns:
             column = search_columns[match.group("field")]
             if match.group("negation"):

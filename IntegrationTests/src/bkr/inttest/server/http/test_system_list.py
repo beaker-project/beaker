@@ -172,6 +172,11 @@ class SystemListHTTPTest(DatabaseTestCase):
             self.assertIsNone(plain[name], name)
         self.assertEqual(([], []), (plain["pools"], plain["notes"]))
 
+    def test_plain_words_match_any_part_of_the_fqdn(self):
+        text = self.full.fqdn[1:-3]
+        self.assertEqual([self.full.fqdn], self.get_fqdns(text))
+        self.assertEqual([self.plain.fqdn], self.get_fqdns("-" + text))
+
     def test_filters_by_every_field(self):
         for q in (
             "id:%s" % self.full.id,

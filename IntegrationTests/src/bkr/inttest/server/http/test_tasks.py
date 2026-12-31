@@ -113,6 +113,15 @@ class TaskHTTPTest(DatabaseTestCase):
         self.assertEqual(self.my_task.name, data["name"])
         self.assertEqual(self.normal_user.user_name, data["uploader"])
 
+    def test_plain_words_match_any_part_of_the_name(self):
+        response = requests.get(
+            get_server_base() + "tasks",
+            params={"q": self.my_task.name[2:]},
+            headers={"Accept": "application/json"},
+        )
+        response.raise_for_status()
+        self.assertEqual([self.my_task.id], [task["id"] for task in response.json()["entries"]])
+
 
 class TaskUploadHTTPTest(DatabaseTestCase):
     def setUp(self):

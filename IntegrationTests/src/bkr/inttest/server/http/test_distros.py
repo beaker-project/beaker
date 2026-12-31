@@ -83,6 +83,13 @@ class DistrosHTTPTest(DatabaseTestCase):
             self.assertEqual([self.old.id], self.get_ids(q), q)
         self.assertEqual([self.new.id], self.get_ids("-tags:RELEASED"))
 
+    def test_plain_words_match_any_part_of_the_name(self):
+        text = self.old.name[2:]
+        self.assertEqual([self.old.id], self.get_ids(text))
+        self.assertEqual([self.new.id], self.get_ids("-" + text))
+        self.assertEqual([], self.get_ids("name:" + text))
+        self.assertEqual([], self.get_ids(text.replace("t", "_")))
+
     def test_sorts_by_every_field(self):
         ids = [self.old.id, self.new.id]
         for name in ("id", "name", "osmajor", "osminor", "created_at"):
