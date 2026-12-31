@@ -3,7 +3,6 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-import re
 from unittest import SkipTest
 
 import requests
@@ -354,11 +353,7 @@ class UserHTTPTest(DatabaseTestCase):
             session=s,
         )
         self.assertEqual(response.status_code, 400)
-        # The required length depends on the libpwquality version
-        self.assertTrue(
-            re.search("The root password is shorter than . characters", response.text),
-            response.text,
-        )
+        self.assertIn("The root password is shorter than 8 characters", response.text)
         response = patch_json(
             get_server_base() + "users/%s" % user.user_name,
             data={"root_password": "s3cr3tive"},
@@ -366,7 +361,7 @@ class UserHTTPTest(DatabaseTestCase):
         )
         self.assertEqual(response.status_code, 400)
         self.assertIn(
-            "The root password fails the dictionary check - it is based on a dictionary word",
+            "The root password is easy to guess",
             response.text,
         )
 

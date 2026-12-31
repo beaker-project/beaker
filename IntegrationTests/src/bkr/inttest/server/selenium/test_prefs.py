@@ -117,7 +117,7 @@ class UserPrefs(WebDriverTestCase):
         e.send_keys("s3cr3tive")
         pane.find_element(By.TAG_NAME, "form").submit()
         self.assertIn(
-            "The root password fails the dictionary check - it is based on a dictionary word",
+            "The root password is easy to guess",
             pane.find_element(By.CLASS_NAME, "alert-error").text,
         )
 

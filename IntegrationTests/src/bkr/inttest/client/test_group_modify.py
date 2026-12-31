@@ -4,7 +4,6 @@
 # (at your option) any later version.
 
 import email
-import re
 
 from bkr.common.helpers import ensure_text
 from bkr.inttest import data_setup, mail_capture_thread
@@ -216,11 +215,7 @@ class GroupModifyTest(ClientTestCase):
             )
             self.fail("Should fail with short password")
         except ClientError as e:
-            # Number of req chars was changed in RPM, however RHEL is using older one
-            # RHEL requires 7, Fedora requires 8 at this moment
-            self.assertTrue(
-                re.search("The group root password is shorter than . characters", str(e))
-            )
+            self.assertIn("The group root password is shorter than 8 characters", str(e))
             session.expire(self.group)
             with session.begin():
                 group = self.group
