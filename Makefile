@@ -4,12 +4,7 @@
 # the Free Software # Foundation, either version 2 of the License, or
 # (at your option) any later version.
 
-SUBDIRS := Common Client documentation LabController
-
-ifeq ($(BKR_SERVER),1)
-	SUBDIRS += Server IntegrationTests
-endif
-
+SUBDIRS := Common Client documentation
 
 .PHONY: build
 build:
@@ -29,9 +24,6 @@ check:
 .PHONY: devel
 devel: build
 	set -e; for i in $(SUBDIRS); do $(MAKE) -C $$i devel; done
-
-deps:
-	sudo dnf builddep -y beaker.spec
 
 submods:
 	git submodules init

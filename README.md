@@ -71,16 +71,9 @@ Repo Layout
       "Anamon", the Anaconda monitoring script. This runs during Anaconda
       installations and periodically uploads Anaconda logs to Beaker.
 
-    + `cron.hourly/`  
-      Anything to be run as a cron job on the lab controller goes in here.
-      Currently contains a single script that expires distros.
-
-    + `systemd/`  
-      Contains the systemd units for the individual lab controller processes.
-
     + `src/bkr/labcontroller/`  
-      Modules that act as entry points for the main processes listed in
-      systemd/, as well as related modules.
+      Modules that act as entry points for the main processes, as well as
+      related modules.
 
     + `src/bkr/labcontroller/power-scripts/`  
       Contains scripts responsible for power cycling test machines.

@@ -54,6 +54,8 @@ man_pages = [
         ["Petr Splichal <psplicha@redhat.com>"],
         1,
     ),
+]
+man_server_pages = [
     (
         "admin-guide/man/beaker-import",
         "beaker-import",
@@ -61,8 +63,6 @@ man_pages = [
         ["The Beaker team <beaker-devel@lists.fedorahosted.org>"],
         8,
     ),
-]
-man_server_pages = [
     (
         "admin-guide/man/beaker-create-kickstart",
         "beaker-create-kickstart",

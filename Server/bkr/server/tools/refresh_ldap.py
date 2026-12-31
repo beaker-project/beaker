@@ -37,8 +37,8 @@ def main():
     load_config_or_exit(options.config)
     log_to_stream(sys.stderr, level=logging.DEBUG if options.debug else logging.WARNING)
 
-    # beaker-server ships a cron job to run this command, so exit silently
-    # and quickly if LDAP is not actually enabled.
+    # This command is run by cron, so exit silently and quickly if LDAP is not
+    # actually enabled.
     if not config.get("identity.ldap.enabled", False):
         return 0
 
