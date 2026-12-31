@@ -7,7 +7,7 @@ extensions = [
     "sphinx.ext.todo",
     "sphinx.ext.extlinks",
 ]
-with_server = os.environ.get("BKR_SERVER") == "1"
+with_server = find_spec("bkr.server") is not None
 with_server_api = with_server and find_spec("sphinxcontrib.httpdomain") is not None
 if with_server_api:
     extensions += ["sphinxcontrib.httpdomain", "sphinxcontrib.autohttp.flask"]
