@@ -40,6 +40,30 @@ class FallbackTokenKeyTest(unittest.TestCase):
         self.assertEqual({"user_name": "mwatney"}, identity._get_serializer().loads(token))
 
 
+class LoginCookieTest(unittest.TestCase):
+    def get_cookie(self, user=None, **settings):
+        values = {"visit.%s" % name: value for name, value in settings.items()}
+        with mock.patch.dict(app.config, values), app.test_request_context():
+            if user:
+                identity.set_authentication(user)
+            response = identity.update_response(app.response_class())
+        return response.headers["Set-Cookie"].split("; ")
+
+    def test_default_attributes(self):
+        for user in (User(user_name="mwatney"), None):
+            cookie = self.get_cookie(user)
+            self.assertEqual(user is None, cookie[0] == "beaker_auth_token=deleted")
+            self.assertIn("HttpOnly", cookie)
+            self.assertIn("SameSite=Lax", cookie)
+            self.assertNotIn("Secure", cookie)
+
+    def test_attributes_from_the_config(self):
+        cookie = self.get_cookie(cookie_httponly=False, cookie_samesite="None", cookie_secure=True)
+        self.assertNotIn("HttpOnly", cookie)
+        self.assertIn("SameSite=None", cookie)
+        self.assertIn("Secure", cookie)
+
+
 class CheckAuthenticationUnitTest(unittest.TestCase):
     def setUp(self):
         session.begin()
