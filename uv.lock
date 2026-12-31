@@ -10,7 +10,7 @@ resolution-markers = [
 ]
 
 [options]
-exclude-newer = "2026-12-24T13:31:11.548509Z"
+exclude-newer = "2026-12-24T14:09:32.844531Z"
 exclude-newer-span = "P7D"
 
 [manifest]
@@ -139,6 +139,9 @@ dev = [{ name = "pytest" }]
 name = "beaker-common"
 version = "29.3"
 source = { editable = "Common" }
+dependencies = [
+    { name = "requests" },
+]
 
 [package.optional-dependencies]
 kerberos = [
@@ -153,7 +156,10 @@ dev = [
 ]
 
 [package.metadata]
-requires-dist = [{ name = "gssapi", marker = "extra == 'kerberos'" }]
+requires-dist = [
+    { name = "gssapi", marker = "extra == 'kerberos'" },
+    { name = "requests" },
+]
 provides-extras = ["kerberos"]
 
 [package.metadata.requires-dev]

@@ -13,6 +13,7 @@ import xmlrpc.client
 import gssapi
 import requests
 
+from bkr.common.auth import AuthenticationError
 from bkr.common.hub import HubProxy
 from bkr.inttest import data_setup, get_server_base, kdc
 from bkr.inttest.server.requests_utils import post_json
@@ -90,7 +91,7 @@ class KerberosLoginTest(XmlRpcTestCase):
     def test_cannot_log_in_as_proxy_user_without_permission(self):
         with session.begin():
             proxied = data_setup.create_user().user_name
-        with self.assertRaisesRegex(xmlrpc.client.Fault, "does not have proxy_auth permission"):
+        with self.assertRaisesRegex(AuthenticationError, "does not have proxy_auth permission"):
             self.hub(PROXY_USER=proxied)
 
     def test_can_log_in_over_rest(self):
@@ -106,12 +107,12 @@ class KerberosLoginTest(XmlRpcTestCase):
     def test_disabled_user_cannot_log_in(self):
         with session.begin():
             self.user.disabled = True
-        with self.assertRaisesRegex(xmlrpc.client.Fault, "Invalid username"):
+        with self.assertRaisesRegex(AuthenticationError, "Invalid username"):
             self.hub()
 
     def test_unknown_user_cannot_log_in(self):
         name = data_setup.unique_name("nobody%s")
-        with self.assertRaisesRegex(xmlrpc.client.Fault, "Invalid username"):
+        with self.assertRaisesRegex(AuthenticationError, "Invalid username"):
             self.hub(principal=name, keytab=kdc.add_principal(name))
 
     def test_replayed_request_is_rejected(self):

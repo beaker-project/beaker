@@ -12,7 +12,6 @@ import gssapi
 from gssapi.exceptions import GSSError
 
 from bkr.common.auth import AuthenticationError, get_strategy, kerberos
-from bkr.common.hub import HubProxy
 from bkr.common.pyconfig import ImproperlyConfigured, PyConfigParser
 
 
@@ -23,11 +22,13 @@ def create_strategy(**settings):
 
 
 def login(**settings):
+    """Log in and return the URL and the JSON object which were sent."""
     strategy = create_strategy(**settings)
     assert strategy is not None
-    hub = Mock()
-    strategy.login(hub)
-    return hub.auth
+    session = Mock()
+    session.post.return_value.status_code = 200
+    strategy.login(session)
+    return session.post.call_args.args[0], session.post.call_args.kwargs["json"]
 
 
 class GetStrategyTest(unittest.TestCase):
@@ -39,16 +40,16 @@ class GetStrategyTest(unittest.TestCase):
         with self.assertRaisesRegex(ImproperlyConfigured, "Unknown authentication method: magic"):
             create_strategy(AUTH_METHOD="magic")
 
-    def test_hub_logs_in_with_the_strategy(self):
-        with patch("bkr.common.hub.get_strategy") as strategy:
-            hub = HubProxy(conf={"HUB_URL": "https://beaker.example.invalid"})
-        strategy.return_value.login.assert_called_once_with(hub._hub)
-
 
 class PasswordAuthTest(unittest.TestCase):
     def test_login(self):
-        auth = login(AUTH_METHOD="password", USERNAME="u", PASSWORD="p", PROXY_USER="x")
-        auth.login_password.assert_called_once_with("u", "p", "x")
+        self.assertEqual(
+            (
+                "https://beaker.example.com:8080/bkr/auth/login_password",
+                {"username": "u", "password": "p", "proxy_user": "x"},
+            ),
+            login(AUTH_METHOD="password", USERNAME="u", PASSWORD="p", PROXY_USER="x"),
+        )
 
     def test_username_is_required(self):
         with self.assertRaisesRegex(AuthenticationError, "USERNAME is not set"):
@@ -57,8 +58,10 @@ class PasswordAuthTest(unittest.TestCase):
 
 class OAuth2AuthTest(unittest.TestCase):
     def test_login(self):
-        auth = login(AUTH_METHOD="oauth2", ACCESS_TOKEN="t")
-        auth.login_oauth2.assert_called_once_with("t")
+        self.assertEqual(
+            ("https://beaker.example.com:8080/bkr/auth/login_oauth2", {"access_token": "t"}),
+            login(AUTH_METHOD="oauth2", ACCESS_TOKEN="t"),
+        )
 
     def test_token_is_required(self):
         with self.assertRaisesRegex(AuthenticationError, "ACCESS_TOKEN is not set"):
@@ -83,10 +86,14 @@ class KerberosAuthTest(unittest.TestCase):
         return str(self.context.call_args.kwargs["name"])
 
     def test_login(self):
-        auth = login(AUTH_METHOD="krbv", PROXY_USER="x")
-        request, proxy_user = auth.login_krbv.call_args.args
-        self.assertEqual(b"token", base64.b64decode(request))
-        self.assertEqual("x", proxy_user)
+        token = base64.b64encode(b"token").decode("ascii")
+        self.assertEqual(
+            (
+                "https://beaker.example.com:8080/bkr/auth/login_krbv",
+                {"krb_request": token, "proxy_user": "x"},
+            ),
+            login(AUTH_METHOD="krbv", PROXY_USER="x"),
+        )
         self.assertIsNone(self.store())
         self.assertEqual("HTTP/beaker.example.com@EXAMPLE.COM", self.target())
 
@@ -134,4 +141,5 @@ class KerberosImportTest(unittest.TestCase):
 
     def test_password_login_works_without_gssapi(self):
         self.block_import("gssapi")
-        login(AUTH_METHOD="password", USERNAME="u").login_password.assert_called_once()
+        url, _ = login(AUTH_METHOD="password", USERNAME="u")
+        self.assertTrue(url.endswith("/auth/login_password"))

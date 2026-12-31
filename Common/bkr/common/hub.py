@@ -7,11 +7,29 @@ import os
 import ssl
 import xmlrpc.client
 
+import requests
+from requests.adapters import HTTPAdapter
+
 from bkr.common.auth import AuthenticationError, get_strategy
 from bkr.common.pyconfig import ImproperlyConfigured, PyConfigParser
 from bkr.common.xmlrpc3 import CookieTransport, SafeCookieTransport, retry_request_decorator
 
 __all__ = ["AuthenticationError", "HubProxy"]
+
+
+class SSLContextAdapter(HTTPAdapter):
+    """Send requests with the given SSL context.
+
+    The context which requests creates itself fails with RecursionError after
+    gevent patches the ssl module.
+    """
+
+    def __init__(self, ssl_context: ssl.SSLContext) -> None:
+        self._ssl_context = ssl_context
+        super().__init__()
+
+    def init_poolmanager(self, *args, **kwargs):
+        super().init_poolmanager(*args, ssl_context=self._ssl_context, **kwargs)
 
 
 class HubProxy:
@@ -101,9 +119,9 @@ class HubProxy:
         self._transport.context = self._create_ssl_context()
 
     def _login(self, force=False):
-        """Login to the hub.
-        - self._hub instance is created in this method
-        - session information is stored in a cookie in self._transport
+        """Log in to the hub.
+
+        XML-RPC and JSON requests share the login cookie in self._transport.
         """
         strategy = get_strategy(self._conf)
         if strategy is None:
@@ -111,7 +129,12 @@ class HubProxy:
 
         self._logger and self._logger.info("Creating new session...")
         try:
-            strategy.login(self._hub)
+            ssl_context = self._create_ssl_context() or ssl.create_default_context()
+            with requests.Session() as session:
+                session.mount("https://", SSLContextAdapter(ssl_context))
+                session.cookies = self._transport.cookiejar
+                session.verify = self._conf.get("CA_CERT") or self._conf.get("SSL_VERIFY", True)
+                strategy.login(session)
             self._logged_in = True
         except KeyboardInterrupt:
             raise

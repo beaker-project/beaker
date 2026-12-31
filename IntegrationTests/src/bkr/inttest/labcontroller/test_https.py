@@ -34,13 +34,24 @@ CA_CERT = "{directory}/cert.pem"
 
 class RequestHandler(SimpleXMLRPCRequestHandler):
     rpc_paths = ("/client/",)
+    server: "HTTPSHub"
+
+    def do_POST(self):
+        if self.path != "/auth/login_password":
+            return super().do_POST()
+        self.rfile.read(int(self.headers["Content-Length"]))
+        self.server.calls.append(self.path)
+        self.send_response(200)
+        self.send_header("Content-Length", "2")
+        self.end_headers()
+        self.wfile.write(b"{}")
 
     def log_message(self, *args):
         pass
 
 
 class HTTPSHub(SimpleXMLRPCServer):
-    """Fake Beaker server which records the XML-RPC methods called over HTTPS."""
+    """Fake Beaker server which records the XML-RPC methods and login requests."""
 
     def __init__(self, certificate, key):
         SimpleXMLRPCServer.__init__(
@@ -80,6 +91,8 @@ class HTTPSTest(unittest.TestCase):
                 "1",
                 "-subj",
                 "/CN=localhost",
+                "-addext",
+                "subjectAltName=DNS:localhost",
                 "-keyout",
                 key,
                 "-out",
@@ -123,7 +136,7 @@ class HTTPSTest(unittest.TestCase):
             if process.name == "beaker-proxy":
                 process.stop()
                 self.addCleanup(process.start)
-        self.check_daemon("main.py", "auth.login_password", calls=2)
+        self.check_daemon("main.py", "/auth/login_password", calls=2)
 
     def test_provision(self):
         self.check_daemon("provision.py", "labcontrollers.get_queued_command_details")

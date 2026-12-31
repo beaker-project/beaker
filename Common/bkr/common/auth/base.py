@@ -4,7 +4,8 @@
 # (at your option) any later version.
 
 from abc import ABC, abstractmethod
-from xmlrpc.client import ServerProxy
+
+import requests
 
 from bkr.common.pyconfig import PyConfigParser
 
@@ -20,5 +21,8 @@ class AuthStrategy(ABC):
         self._conf = conf
 
     @abstractmethod
-    def login(self, hub: ServerProxy) -> None:
-        """Create a session on the hub or raise AuthenticationError."""
+    def login(self, session: requests.Session) -> None:
+        """Log in to the hub or raise AuthenticationError.
+
+        The login is stored in a cookie of the session.
+        """

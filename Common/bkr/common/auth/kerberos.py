@@ -6,12 +6,13 @@
 import base64
 import tempfile
 from urllib.parse import urlparse
-from xmlrpc.client import ServerProxy
 
 import gssapi
 import gssapi.exceptions
+import requests
 
 from bkr.common.auth.base import AuthenticationError, AuthStrategy
+from bkr.common.auth.request import send_login
 
 SERVER_NOT_FOUND = 2529638919
 TICKET_EXPIRED = 2529638944
@@ -28,13 +29,19 @@ MESSAGES = {
 class KerberosAuth(AuthStrategy):
     """Log in with a Kerberos ticket or KRB_KEYTAB, using gssapi."""
 
-    def login(self, hub: ServerProxy) -> None:
+    def login(self, session: requests.Session) -> None:
         try:
             token = self._create_token()
         except gssapi.exceptions.GSSError as e:
             raise AuthenticationError(self._error_message(e)) from e
-        request = base64.encodebytes(token or b"").decode("ascii")
-        hub.auth.login_krbv(request, self._conf.get("PROXY_USER"))
+        send_login(
+            session,
+            f"{self._conf['HUB_URL']}/auth/login_krbv",
+            {
+                "krb_request": base64.b64encode(token or b"").decode("ascii"),
+                "proxy_user": self._conf.get("PROXY_USER"),
+            },
+        )
 
     def _create_token(self) -> bytes | None:
         principal = self._conf.get("KRB_PRINCIPAL")
