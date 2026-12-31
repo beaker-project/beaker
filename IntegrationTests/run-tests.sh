@@ -10,7 +10,7 @@
 
 if [ $(pwd) != $(readlink -f $(dirname "$0") ) ] ; then
     # Unfortunately there is at least one place in tests where we are sensitive 
-    # to cwd (beaker.motd in server-test.cfg) :-(
+    # to cwd (basepath.assets in server-test.cfg) :-(
     echo "Run this script from the IntegrationTests directory" >&2
     exit 1
 fi

@@ -8,12 +8,11 @@ import urllib.parse
 from flask import after_this_request, request
 
 import bkr.common
-from bkr.common.helpers import ensure_str, ensure_text
+from bkr.common.helpers import ensure_str
 from bkr.server import identity, model
 from bkr.server.app import app
 from bkr.server.assets import get_asset_urls
 from bkr.server.flask_util import delete_flash_cookie
-from bkr.server.motd import get_motd
 from bkr.server.util import url
 
 
@@ -41,7 +40,6 @@ def page_context():
     if "tg_flash" in request.cookies:
         after_this_request(delete_flash_cookie)
     assets = get_asset_urls()
-    motd = get_motd()
     return {
         "beaker_version": beaker_version(),
         "css_urls": [url(css_url) for css_url in assets["css"]],
@@ -51,6 +49,5 @@ def page_context():
         "js_urls": [url("/static/javascript/jquery-2.0.2.min.js")]
         + [url(js_url) for js_url in assets["js"]],
         "login_url": login_url,
-        "motd": ensure_text(motd) if motd else None,
         "url": url,
     }
