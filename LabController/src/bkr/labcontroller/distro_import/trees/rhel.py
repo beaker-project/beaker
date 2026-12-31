@@ -3,18 +3,29 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-import configparser
-import logging
-
 from bkr.labcontroller.distro_import.parser import Tparser
-from bkr.labcontroller.distro_import.trees.base import TreeInfoMixin
+from bkr.labcontroller.distro_import.trees.arm import ARM_ARCHES, get_arm_images
+from bkr.labcontroller.distro_import.trees.base import TreeStrategy, get_addon_repos
+from bkr.labcontroller.distro_tree import ImportedTree
 
 
-class TreeInfoRhel(TreeInfoMixin):
+def has_general_repository(treeinfo: Tparser) -> bool:
+    """Return whether .treeinfo has the images and the repository, but no variants"""
+    images = f"images-{treeinfo.get('general', 'arch')}"
+    return bool(
+        treeinfo.get(images, "kernel", "")
+        and treeinfo.get(images, "initrd", "")
+        and treeinfo.has_option("general", "repository")
+        and not treeinfo.has_section_startswith("variant-")
+    )
+
+
+class RhelTree(TreeStrategy):
     # Only used in RHEL7 prior to GA?!?
     # No variant-* sections, general has repository key, and addons key
     # pointing at addon-* sections.
-    """
+    """RHEL, with the repository in `[general]`
+
     [addon-HighAvailability]
     id = HighAvailability
     name = High Availability
@@ -60,64 +71,22 @@ class TreeInfoRhel(TreeInfoMixin):
 
     """
 
-    @classmethod
-    def is_importer_for(cls, url, options=None):
-        parser = Tparser()
-        if not parser.parse(url):
-            return False
-        for r in cls.required:
-            if parser.get(r["section"], r["key"], "") == "":
-                return False
-        for e in cls.excluded:
-            if parser.get(e["section"], e["key"], "") != "":
-                return False
-        if parser.get("images-%s" % parser.get("general", "arch"), "kernel", "") == "":
-            return False
-        if parser.get("images-%s" % parser.get("general", "arch"), "initrd", "") == "":
-            return False
-        if not parser.has_option("general", "repository") or parser.has_section_startswith(
-            "variant-"
-        ):
-            return False
-        # Arm uses a different importer because of all the kernel types.
-        if parser.get("general", "arch") in ["arm", "armhfp"]:
-            return False
-        return parser
-
-    def find_repos(self):
-        """
-        using info from .treeinfo find addon repos
-        """
-        repos = []
-        repos.append(
-            dict(repoid="distro", type="distro", path=self.parser.get("general", "repository"))
+    def matches(self, treeinfo: Tparser) -> bool:
+        return (
+            super().matches(treeinfo)
+            and has_general_repository(treeinfo)
+            and treeinfo.get("general", "arch") not in ARM_ARCHES
         )
-        try:
-            addons = self.parser.get("general", "addons")
-            addons = (addons and addons.split(",")) or []
-            for addon in addons:
-                repopath = self.parser.get("addon-%s" % addon, "repository", "")
-                if repopath:
-                    repos.append(
-                        dict(
-                            repoid=addon,
-                            type="addon",
-                            path=repopath,
-                        )
-                    )
-        except (configparser.NoSectionError, configparser.NoOptionError) as e:
-            logging.debug("no addon repos for %s, %s" % (self.parser.url, e))
-        return repos
 
-    def get_kernel_path(self):
-        return self.parser.get("images-%s" % self.tree["arch"], "kernel")
-
-    def get_initrd_path(self):
-        return self.parser.get("images-%s" % self.tree["arch"], "initrd")
+    def find_repos(self, treeinfo: Tparser, tree: ImportedTree) -> list[dict[str, str]]:
+        path = treeinfo.get("general", "repository")
+        distro_repo = {"repoid": "distro", "type": "distro", "path": path}
+        return [distro_repo, *get_addon_repos(treeinfo, "general")]
 
 
-class TreeInfoRhelArm(TreeInfoRhel):
-    """
+class RhelArmTree(RhelTree):
+    """RHEL on ARM, with images for several kernel types
+
     [addon-HighAvailability]
     id = HighAvailability
     name = High Availability
@@ -163,99 +132,12 @@ class TreeInfoRhelArm(TreeInfoRhel):
 
     """
 
-    @classmethod
-    def is_importer_for(cls, url, options=None):
-        parser = Tparser()
-        if not parser.parse(url):
-            return False
-        for r in cls.required:
-            if parser.get(r["section"], r["key"], "") == "":
-                return False
-        for e in cls.excluded:
-            if parser.get(e["section"], e["key"], "") != "":
-                return False
-        if parser.get("images-%s" % parser.get("general", "arch"), "kernel", "") == "":
-            return False
-        if parser.get("images-%s" % parser.get("general", "arch"), "initrd", "") == "":
-            return False
-        if not parser.has_option("general", "repository") or parser.has_section_startswith(
-            "variant-"
-        ):
-            return False
-        # Arm uses a different importer because of all the kernel types.
-        if parser.get("general", "arch") not in ["arm", "armhfp"]:
-            return False
-        return parser
-
-    def get_kernel_path(self, kernel_type=None):
-        if kernel_type:
-            kernel_type = "%s-" % kernel_type
-        else:
-            kernel_type = ""
-        return self.parser.get("images-%s%s" % (kernel_type, self.tree["arch"]), "kernel")
-
-    def get_initrd_path(self, kernel_type=None):
-        if kernel_type:
-            kernel_type = "%s-" % kernel_type
-        else:
-            kernel_type = ""
-        return self.parser.get("images-%s%s" % (kernel_type, self.tree["arch"]), "initrd")
-
-    def get_uimage_path(self, kernel_type=None):
-        if kernel_type:
-            kernel_type = "%s-" % kernel_type
-        else:
-            kernel_type = ""
-        return self.parser.get("images-%s%s" % (kernel_type, self.tree["arch"]), "uimage", "")
-
-    def get_uinitrd_path(self, kernel_type=None):
-        if kernel_type:
-            kernel_type = "%s-" % kernel_type
-        else:
-            kernel_type = ""
-        return self.parser.get("images-%s%s" % (kernel_type, self.tree["arch"]), "uinitrd", "")
-
-    def get_images(self):
-        images = []
-        images.append(dict(type="kernel", path=self.get_kernel_path()))
-        images.append(dict(type="initrd", path=self.get_initrd_path()))
-        uimage = self.get_uimage_path()
-        if uimage:
-            images.append(dict(type="uimage", path=uimage))
-        uinitrd = self.get_uinitrd_path()
-        if uinitrd:
-            images.append(dict(type="uinitrd", path=uinitrd))
-        kernel_type_string = self.parser.get(self.tree["arch"], "platforms", "")
-        kernel_types = map(
-            lambda item: item.strip(), (kernel_type_string and kernel_type_string.split(",")) or []
+    def matches(self, treeinfo: Tparser) -> bool:
+        return (
+            TreeStrategy.matches(self, treeinfo)
+            and has_general_repository(treeinfo)
+            and treeinfo.get("general", "arch") in ARM_ARCHES
         )
-        for kernel_type in kernel_types:
-            images.append(
-                dict(
-                    type="kernel",
-                    kernel_type=kernel_type,
-                    path=self.get_kernel_path(kernel_type=kernel_type),
-                )
-            )
-            images.append(
-                dict(
-                    type="uimage",
-                    kernel_type=kernel_type,
-                    path=self.get_uimage_path(kernel_type=kernel_type),
-                )
-            )
-            images.append(
-                dict(
-                    type="initrd",
-                    kernel_type=kernel_type,
-                    path=self.get_initrd_path(kernel_type=kernel_type),
-                )
-            )
-            images.append(
-                dict(
-                    type="uinitrd",
-                    kernel_type=kernel_type,
-                    path=self.get_uinitrd_path(kernel_type=kernel_type),
-                )
-            )
-        return images
+
+    def get_images(self, treeinfo: Tparser, tree: ImportedTree) -> list[dict[str, str]]:
+        return get_arm_images(treeinfo, tree["arch"])

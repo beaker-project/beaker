@@ -6,39 +6,18 @@
 import logging
 
 from bkr.common.bexceptions import BX
-from bkr.labcontroller.distro_import.compose import ComposeInfo, ComposeInfoLegacy
+from bkr.labcontroller.distro_import.base import Importer
+from bkr.labcontroller.distro_import.compose import find_compose_importer
 from bkr.labcontroller.distro_import.naked import NakedTree
-from bkr.labcontroller.distro_import.trees.fedora import TreeInfoFedora, TreeInfoFedoraArm
-from bkr.labcontroller.distro_import.trees.legacy import TreeInfoLegacy
-from bkr.labcontroller.distro_import.trees.rhel import TreeInfoRhel, TreeInfoRhelArm
-from bkr.labcontroller.distro_import.trees.rhel5 import TreeInfoRhel5
-from bkr.labcontroller.distro_import.trees.rhel6 import TreeInfoRhel6
-from bkr.labcontroller.distro_import.trees.rhel7 import TreeInfoRhel7
-from bkr.labcontroller.distro_import.trees.rhvh import TreeInfoRHVH4
-
-# NakedTree has to be the last one
-IMPORTERS = [
-    ComposeInfoLegacy,
-    ComposeInfo,
-    TreeInfoLegacy,
-    TreeInfoRhel5,
-    TreeInfoFedora,
-    TreeInfoFedoraArm,
-    TreeInfoRhel6,
-    TreeInfoRHVH4,
-    TreeInfoRhel7,
-    TreeInfoRhel,
-    TreeInfoRhelArm,
-    NakedTree,
-]
+from bkr.labcontroller.distro_import.trees.importer import find_tree_importer
 
 
-def Build(url, options=None):
-    for cls in IMPORTERS:
-        parser = cls.is_importer_for(url, options)
-        if parser != False:
-            logging.debug("\tImporter %s Matches", cls.__name__)
-            logging.info("Attempting to import: %s", url)
-            return cls(parser)
-        logging.debug("\tImporter %s does not match", cls.__name__)
+def get_importer(url: str, options) -> Importer:
+    """Return the importer for .composeinfo, .treeinfo or the command line options"""
+    importer = find_compose_importer(url) or find_tree_importer(url)
+    if importer:
+        return importer
+    if NakedTree.matches(options):
+        logging.info("Attempting to import: %s", url)
+        return NakedTree()
     raise BX("No valid importer found for %s" % url)

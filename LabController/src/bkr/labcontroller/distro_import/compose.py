@@ -9,10 +9,10 @@ import logging
 import os
 
 from bkr.common.bexceptions import BX
-from bkr.labcontroller.distro_import import importers
 from bkr.labcontroller.distro_import.base import Importer, url_exists
 from bkr.labcontroller.distro_import.parser import Cparser
 from bkr.labcontroller.distro_import.scheduler import SchedulerProxy
+from bkr.labcontroller.distro_import.trees.importer import TreeInfo, find_tree_importer
 from bkr.labcontroller.distro_tree import ImportedTree
 
 
@@ -39,24 +39,26 @@ def is_rhel8_alpha(parser):
     return result
 
 
-class ComposeInfoMixin(Importer):
-    required: list
-    excluded: list
+class ComposeImporter(Importer):
+    """Import all trees listed in .composeinfo"""
+
     distro_trees: list[ImportedTree]
     scheduler: SchedulerProxy
 
+    def __init__(self, parser: Cparser):
+        self.parser = parser
+
     @classmethod
-    def is_importer_for(cls, url, options=None):
-        parser = Cparser()
-        if not parser.parse(url):
-            return False
-        for r in cls.required:
-            if parser.get(r["section"], r["key"], "") == "":
-                return False
-        for e in cls.excluded:
-            if parser.get(e["section"], e["key"], "") != "":
-                return False
-        return parser
+    def matches(cls, composeinfo: Cparser) -> bool:
+        """Return whether this class can import the compose"""
+        raise NotImplementedError
+
+    def get_tree_importer(self, url: str) -> TreeInfo:
+        """Return the importer for one tree of the compose"""
+        importer = find_tree_importer(url)
+        if importer is None:
+            raise BX("No valid importer found for %s" % url)
+        return importer
 
     def run_jobs(self):
         """
@@ -79,21 +81,21 @@ class ComposeInfoMixin(Importer):
         )
 
 
-class ComposeInfoLegacy(ComposeInfoMixin):
+class ComposeInfoLegacy(ComposeImporter):
     """
     [tree]
     arches = i386,x86_64,ia64,ppc64,s390,s390x
     name = RHEL4-U8
     """
 
-    required = [
-        dict(section="tree", key="name"),
-    ]
-    excluded = [
-        dict(section="product", key="variants"),
-    ]
     arches = ["i386", "x86_64", "ia64", "ppc", "ppc64", "s390", "s390x"]
     os_dirs = ["os", "tree"]
+
+    @classmethod
+    def matches(cls, composeinfo: Cparser) -> bool:
+        return bool(composeinfo.get("tree", "name", "")) and not composeinfo.get(
+            "product", "variants", ""
+        )
 
     def get_arches(self):
         """Return a list of arches"""
@@ -142,7 +144,7 @@ class ComposeInfoLegacy(ComposeInfoMixin):
                 urls_arch = [os.path.join(url, os_dir) for url in urls]
                 # find our repos, but relative from os_dir
                 # repos = self.find_repos(full_os_dir, arch)
-                build = importers.Build(full_os_dir)
+                build = self.get_tree_importer(full_os_dir)
                 build.process(urls_arch, options)
                 self.distro_trees.append(build.tree)
             except BX as err:
@@ -153,7 +155,7 @@ class ComposeInfoLegacy(ComposeInfoMixin):
         return exit_status
 
 
-class ComposeInfo(ComposeInfoMixin):
+class ComposeInfo(ComposeImporter):
     """
     [product]
     family = RHEL
@@ -435,10 +437,9 @@ class ComposeInfo(ComposeInfoMixin):
 
     """
 
-    required = [
-        dict(section="product", key="variants"),
-    ]
-    excluded = []
+    @classmethod
+    def matches(cls, composeinfo: Cparser) -> bool:
+        return bool(composeinfo.get("product", "variants", ""))
 
     def get_arches(self, variant):
         """Return a list of arches for variant"""
@@ -596,7 +597,7 @@ class ComposeInfo(ComposeInfoMixin):
                 try:
                     options.variant = [variant]
                     options.arch = [arch]
-                    build = importers.Build(os.path.join(self.parser.url, os_dir))
+                    build = self.get_tree_importer(os.path.join(self.parser.url, os_dir))
                     labels = self.parser.get("compose", "label", "")
                     tags = [label.strip() for label in ((labels and labels.split()) or [])]
                     try:
@@ -613,3 +614,17 @@ class ComposeInfo(ComposeInfoMixin):
                         exit_status = 1
                         logging.warning(err)
         return exit_status
+
+
+def find_compose_importer(url: str) -> ComposeImporter | None:
+    """Return the first importer which matches .composeinfo"""
+    composeinfo = Cparser()
+    if not composeinfo.parse(url):
+        return None
+    for cls in (ComposeInfoLegacy, ComposeInfo):
+        if cls.matches(composeinfo):
+            logging.debug("\tImporter %s matches", cls.__name__)
+            logging.info("Attempting to import: %s", url)
+            return cls(composeinfo)
+        logging.debug("\tImporter %s does not match", cls.__name__)
+    return None
