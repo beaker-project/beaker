@@ -4,6 +4,7 @@
 import threading
 import time
 
+import pytest
 import requests
 
 from bkr.inttest import DatabaseTestCase, data_setup, get_server_base
@@ -54,6 +55,7 @@ class ErrorsHTTPTest(DatabaseTestCase):
         self.assertEqual(404, response.status_code)
         self.assertEqual("Retention tag missing does not exist", response.text)
 
+    @pytest.mark.real_commits
     def test_duplicate_saved_by_another_request(self):
         login(self.s)
         name = data_setup.unique_name("KEY%s")

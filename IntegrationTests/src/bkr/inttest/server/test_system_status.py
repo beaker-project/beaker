@@ -6,6 +6,8 @@
 import logging
 from threading import Event, Thread
 
+import pytest
+
 from bkr.inttest import DatabaseTestCase, data_setup
 from bkr.server.database import session
 from bkr.server.model import CommandStatus, System, SystemStatus
@@ -48,6 +50,7 @@ class SystemStatusTest(DatabaseTestCase):
         return system
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=903902
+    @pytest.mark.real_commits
     def test_concurrent_updates(self):
         # This bug was originally caused by beaker-provision running the same
         # command twice concurrently, which would typically cause them both to

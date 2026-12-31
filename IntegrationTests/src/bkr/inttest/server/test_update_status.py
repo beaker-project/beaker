@@ -8,6 +8,7 @@ from importlib.resources import files
 from threading import Event, Thread
 
 import lxml.etree
+import pytest
 
 from bkr.inttest import DatabaseTestCase, data_setup, fix_beakerd_repodata_perms
 from bkr.server.bexceptions import StaleTaskStatusException
@@ -438,6 +439,7 @@ class TestUpdateStatusReserved(DatabaseTestCase):
         self.assertEqual(self.recipe.status, TaskStatus.completed)
 
 
+@pytest.mark.real_commits
 class ConcurrentUpdateTest(DatabaseTestCase):
     @classmethod
     def tearDownClass(cls):
