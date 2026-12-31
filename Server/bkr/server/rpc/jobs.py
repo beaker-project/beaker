@@ -16,6 +16,7 @@ from bkr.common.helpers import utcnow
 from bkr.server import identity, metrics
 from bkr.server.database import session
 from bkr.server.installopts import InstallOptions
+from bkr.server.jobs import repository as job_repository
 from bkr.server.jobs.submission import create_job
 from bkr.server.model import (
     Arch,
@@ -419,7 +420,7 @@ class Jobs:
                     job.cc.append(addr)
             except ValueError as e:
                 raise BX("Invalid e-mail address %r in <cc/>: %s" % (addr, str(e)))
-        session.add(job)
+        job_repository.add(session, job)
         metrics.measure("counters.recipes_submitted", len(list(job.all_recipes)))
         return job
 

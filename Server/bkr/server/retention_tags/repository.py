@@ -30,3 +30,15 @@ def has_jobs(session: AnySession, retention_tag: RetentionTag) -> bool:
     """Return True if a job uses the retention tag."""
     jobs = select(Job.id).where(Job.retention_tag == retention_tag).limit(1)
     return session.scalar(jobs) is not None
+
+
+def add(session: AnySession, retention_tag: RetentionTag) -> None:
+    """Save a new retention tag."""
+    session.add(retention_tag)
+    session.flush()
+
+
+def remove(session: AnySession, retention_tag: RetentionTag) -> None:
+    """Delete the retention tag."""
+    session.delete(retention_tag)
+    session.flush()
