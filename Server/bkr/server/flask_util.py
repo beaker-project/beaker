@@ -13,6 +13,7 @@ import json
 from collections.abc import Mapping, Sequence
 
 from flask import redirect, request
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm.exc import NoResultFound
 from werkzeug.exceptions import HTTPException
 from werkzeug.wrappers import Response
@@ -26,6 +27,7 @@ from bkr.server.bexceptions import (
     StaleTaskStatusException,
 )
 from bkr.server.core.errors import DomainError, NotFoundError
+from bkr.server.database import is_duplicate_error, session
 from bkr.server.search_utility import lucene_to_sqlalchemy
 from bkr.server.util import absolute_url, strip_webpath
 
@@ -236,6 +238,16 @@ def handle_domain_error(error: DomainError) -> Response:
     if isinstance(error, NotFoundError):
         return handle_http_exception(NotFound404(str(error)))
     return handle_http_exception(BadRequest400(str(error)))
+
+
+def handle_integrity_error(error: IntegrityError) -> Response:
+    """Return 409 for a duplicate which another request saved first."""
+    if not is_duplicate_error(error):
+        raise error
+    session.rollback()
+    return handle_http_exception(
+        Conflict409("The request conflicts with an object which already exists")
+    )
 
 
 @contextlib.contextmanager

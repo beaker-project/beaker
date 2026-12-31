@@ -3,7 +3,9 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
+from MySQLdb.constants import ER
 from sqlalchemy import MetaData, create_engine
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, scoped_session, sessionmaker
 
 metadata = MetaData()
@@ -36,6 +38,11 @@ session = scoped_session(
 
 
 type AnySession = Session | scoped_session[BeakerSession]
+
+
+def is_duplicate_error(error: IntegrityError) -> bool:
+    """Return True if the row breaks a unique constraint."""
+    return error.orig is not None and error.orig.args[0] == ER.DUP_ENTRY
 
 
 def query_with_lockmode(query, mode):
