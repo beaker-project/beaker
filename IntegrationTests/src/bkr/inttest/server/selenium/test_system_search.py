@@ -60,9 +60,11 @@ class SystemSearchTest(WebDriverTestCase):
     def test_builds_query_by_multiple_key_values(self):
         with session.begin():
             self.system.key_values_string.append(
-                Key_Value_String(Key.by_name("CPUMODEL"), "foocodename")
+                Key_Value_String(data_setup.get_key_type("CPUMODEL"), "foocodename")
             )
-            self.system.key_values_int.append(Key_Value_Int(Key.by_name("DISKSPACE"), 1024))
+            self.system.key_values_int.append(
+                Key_Value_Int(data_setup.get_key_type("DISKSPACE"), 1024)
+            )
         modal = self.open_query_builder()
         self.fill_row(modal, 0, "Key CPUMODEL", "=", "foocodename")
         modal.find_element(By.CLASS_NAME, "add").click()

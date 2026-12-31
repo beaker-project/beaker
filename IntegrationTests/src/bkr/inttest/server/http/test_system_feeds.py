@@ -11,7 +11,7 @@ import requests
 
 from bkr.inttest import DatabaseTestCase, data_setup, get_server_base
 from bkr.server.database import session
-from bkr.server.model import Hypervisor, Key, Key_Value_String, System, SystemStatus
+from bkr.server.model import Hypervisor, Key_Value_String, System, SystemStatus
 
 
 def atom_xpath(expr):
@@ -173,7 +173,7 @@ class TestSystemsAtomFeed(DatabaseTestCase):
     # https://bugzilla.redhat.com/show_bug.cgi?id=690063
     def test_xml_filter(self):
         with session.begin():
-            module_key = Key.by_name("MODULE")
+            module_key = data_setup.get_key_type("MODULE")
             with_module = data_setup.create_system()
             with_module.key_values_string.extend(
                 [Key_Value_String(module_key, "cciss"), Key_Value_String(module_key, "kvm")]

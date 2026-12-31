@@ -216,7 +216,7 @@ def populate_db(user_name=None, password=None, user_display_name=None, user_emai
             session.add(PowerType(power_type))
 
     # Setup key types
-    if Key.query.count() == 0:
+    if session.scalar(select(func.count(Key.id))) == 0:
         session.add(Key("DISKSPACE", True))
         session.add(Key("COMMENT"))
         session.add(Key("CPUFAMILY", True))

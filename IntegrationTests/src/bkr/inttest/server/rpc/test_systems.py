@@ -15,7 +15,6 @@ from bkr.server.model import (
     Arch,
     ConfigItem,
     Hypervisor,
-    Key,
     Key_Value_String,
     Provision,
     ReleaseAction,
@@ -433,8 +432,8 @@ class LegacyPushXmlRpcTest(XmlRpcTestCase):
             system = data_setup.create_system()
             system.key_values_string.extend(
                 [
-                    Key_Value_String(Key.by_name("PCIID"), "1022:2000"),
-                    Key_Value_String(Key.by_name("PCIID"), "80ee:beef"),
+                    Key_Value_String(data_setup.get_key_type("PCIID"), "1022:2000"),
+                    Key_Value_String(data_setup.get_key_type("PCIID"), "80ee:beef"),
                 ]
             )
         self.server.legacypush(system.fqdn, {"PCIID": ["80ee:cafe", "80ee:beef"]})
@@ -454,7 +453,7 @@ class LegacyPushXmlRpcTest(XmlRpcTestCase):
     def test_bools_are_coerced_to_ints(self):
         with session.begin():
             system = data_setup.create_system()
-            system.key_values_string.append(Key_Value_String(Key.by_name("HVM"), "0"))
+            system.key_values_string.append(Key_Value_String(data_setup.get_key_type("HVM"), "0"))
 
         self.server.legacypush(system.fqdn, {"HVM": False})
         with session.begin():
@@ -476,10 +475,12 @@ class LegacyPushXmlRpcTest(XmlRpcTestCase):
             system = data_setup.create_system()
             system.key_values_string.extend(
                 [
-                    Key_Value_String(Key.by_name("PCIID"), "1022:2000"),  # this one gets deleted
-                    Key_Value_String(Key.by_name("HVM"), "0"),  # this one gets updated
                     Key_Value_String(
-                        Key.by_name("VENDOR"), "Bob"
+                        data_setup.get_key_type("PCIID"), "1022:2000"
+                    ),  # this one gets deleted
+                    Key_Value_String(data_setup.get_key_type("HVM"), "0"),  # this one gets updated
+                    Key_Value_String(
+                        data_setup.get_key_type("VENDOR"), "Bob"
                     ),  # this one should not be touched
                 ]
             )

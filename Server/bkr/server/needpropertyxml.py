@@ -12,6 +12,8 @@ from sqlalchemy.orm import aliased
 from sqlalchemy.orm.exc import NoResultFound
 from sqlalchemy.sql import false
 
+from bkr.server.database import session
+from bkr.server.key_types import repository as key_types
 from bkr.server.model import (
     Arch,
     Cpu,
@@ -23,7 +25,6 @@ from bkr.server.model import (
     DistroTag,
     DistroTree,
     Hypervisor,
-    Key,
     Key_Value_Int,
     Key_Value_String,
     LabController,
@@ -405,9 +406,8 @@ class XmlKeyValue(ElementWrapper):
         key = self.get_xml_attr("key", str, None)
         op = self.op_table[self.get_xml_attr("op", str, "==")]
         value = self.get_xml_attr("value", str, None)
-        try:
-            _key = Key.by_name(key)
-        except NoResultFound:
+        _key = key_types.get_by_name(session, key)
+        if _key is None:
             return (joins, None)
         if op not in ("__eq__", "__ne__") and not value:
             # makes no sense, discard

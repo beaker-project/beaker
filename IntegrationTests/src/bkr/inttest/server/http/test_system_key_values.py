@@ -11,7 +11,7 @@ from bkr.inttest import DatabaseTestCase, data_setup, get_server_base
 from bkr.inttest.server.requests_utils import login as requests_login
 from bkr.inttest.server.requests_utils import post_json
 from bkr.server.database import session
-from bkr.server.model import Key, Key_Value_Int, Key_Value_String
+from bkr.server.model import Key_Value_Int, Key_Value_String
 
 
 class SystemKeyValuesHTTPTest(DatabaseTestCase):
@@ -21,9 +21,14 @@ class SystemKeyValuesHTTPTest(DatabaseTestCase):
             self.system = data_setup.create_system(owner=self.owner)
             self.system.date_modified = datetime(2020, 1, 1)
             self.system.key_values_string.extend(
-                [Key_Value_String(Key.by_name("MODULE"), value) for value in ("kvm", "cciss")]
+                [
+                    Key_Value_String(data_setup.get_key_type("MODULE"), value)
+                    for value in ("kvm", "cciss")
+                ]
             )
-            self.system.key_values_int.append(Key_Value_Int(Key.by_name("NR_DISKS"), 100))
+            self.system.key_values_int.append(
+                Key_Value_Int(data_setup.get_key_type("NR_DISKS"), 100)
+            )
         self.url = get_server_base() + "systems/%s/key-values/" % self.system.fqdn
         self.s = requests.Session()
 

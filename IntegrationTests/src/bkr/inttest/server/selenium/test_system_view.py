@@ -22,7 +22,6 @@ from bkr.server.database import session
 from bkr.server.model import (
     Arch,
     Hypervisor,
-    Key,
     Key_Value_Int,
     LabInfo,
     Provision,
@@ -253,7 +252,9 @@ class SystemViewTestWD(WebDriverTestCase):
 
     def test_remove_key_value(self):
         with session.begin():
-            self.system.key_values_int.append(Key_Value_Int(Key.by_name("NR_DISKS"), 100))
+            self.system.key_values_int.append(
+                Key_Value_Int(data_setup.get_key_type("NR_DISKS"), 100)
+            )
         orig_date_modified = self.system.date_modified
         b = self.browser
         login(b)
@@ -295,7 +296,9 @@ class SystemViewTestWD(WebDriverTestCase):
 
     def test_keys_and_labinfo_are_read_only_without_permission(self):
         with session.begin():
-            self.system.key_values_int.append(Key_Value_Int(Key.by_name("NR_DISKS"), 100))
+            self.system.key_values_int.append(
+                Key_Value_Int(data_setup.get_key_type("NR_DISKS"), 100)
+            )
             self.system.labinfo = LabInfo(weight=100)
         b = self.browser
         login(b, user=self.unprivileged_user.user_name, password="password")

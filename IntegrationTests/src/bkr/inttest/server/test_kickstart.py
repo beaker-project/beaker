@@ -32,7 +32,6 @@ from bkr.server.kickstart import template_env
 from bkr.server.model import (
     Arch,
     DistroTreeRepo,
-    Key,
     Key_Value_String,
     OSMajor,
     OSMajorInstallOptions,
@@ -2498,7 +2497,7 @@ part /mnt/testarea2 --size=10240 --fstype btrfs
             arch="x86_64", status="Automated", lab_controller=self.lab_controller
         )
         efi_system.key_values_string.append(
-            Key_Value_String(key=Key.by_name("NETBOOT_METHOD"), key_value="efigrub")
+            Key_Value_String(key=data_setup.get_key_type("NETBOOT_METHOD"), key_value="efigrub")
         )
         recipe = self.provision_recipe(
             """
@@ -2558,7 +2557,7 @@ part /mnt/testarea2 --size=10240 --fstype btrfs
             arch="x86_64", status="Automated", lab_controller=self.lab_controller
         )
         newer_efi_system.key_values_string.append(
-            Key_Value_String(key=Key.by_name("NETBOOT_METHOD"), key_value="grub2")
+            Key_Value_String(key=data_setup.get_key_type("NETBOOT_METHOD"), key_value="grub2")
         )
         recipe = self.provision_recipe(
             """

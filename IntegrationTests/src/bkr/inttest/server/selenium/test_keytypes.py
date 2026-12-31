@@ -9,6 +9,7 @@ from bkr.inttest import get_server_base
 from bkr.inttest.server.selenium import WebDriverTestCase
 from bkr.inttest.server.webdriver_utils import click_menu_item, login
 from bkr.server.database import session
+from bkr.server.key_types import repository as key_types
 from bkr.server.model import Key
 from bkr.server.tests import data_setup
 
@@ -72,7 +73,7 @@ class KeyTypesTest(WebDriverTestCase):
         )
 
         with session.begin():
-            keytype = Key.query.filter_by(key_name=new_key_name).one()
+            keytype = data_setup.get_key_type(new_key_name)
             self.assertEqual(keytype.numeric, True)
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=647563
@@ -150,7 +151,7 @@ class KeyTypesTest(WebDriverTestCase):
         )
 
         with session.begin():
-            self.assertEqual(0, Key.query.filter_by(key_name=key_name).count())
+            self.assertIsNone(key_types.get_by_name(session, key_name))
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=979270
     def test_no_error_with_duplicate_key_type(self):
