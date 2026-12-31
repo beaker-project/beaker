@@ -3,7 +3,6 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-import logging
 import os
 
 from sqlalchemy import or_
@@ -12,11 +11,8 @@ from sqlalchemy.exc import InvalidRequestError
 from bkr.common.bexceptions import BX
 from bkr.common.helpers import ensure_str
 from bkr.server import identity
-from bkr.server.database import session
 from bkr.server.model import Arch, Distro, OSMajor, Task, TaskPackage, TaskType
 from bkr.server.rpc import expose, register
-
-log = logging.getLogger(__name__)
 
 
 @register("tasks")
@@ -157,29 +153,6 @@ class Tasks:
 
         Task.update_task(task_rpm_name, write_data)
         return "Success"
-
-    @identity.require(identity.in_group("admin"))
-    @expose
-    def disable_from_ui(self, t_id, *args, **kw):
-        to_return = dict(t_id=t_id)
-        try:
-            self._disable(t_id)
-            to_return["success"] = True
-        except Exception as e:
-            log.exception("Unable to disable task:%s" % t_id)
-            to_return["success"] = False
-            to_return["err_msg"] = str(e)
-            session.rollback()
-        return to_return
-
-    def _disable(self, t_id, *args, **kw):
-        """
-        disable task
-         task.valid=False
-         remove task rpms from filesystem
-        """
-        task = Task.by_id(t_id)
-        return task.disable()
 
     @expose
     def to_xml(self, name, pretty, valid=True):
