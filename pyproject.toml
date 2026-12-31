@@ -70,23 +70,4 @@ allowed-unresolved-imports = [
     "proton.**",
     "requests_kerberos",
 ]
-
-[[tool.ty.overrides]]
-include = ["IntegrationTests", "Server"]
-
-[tool.ty.overrides.rules]
-deprecated = "ignore"
-incompatible-method-override = "ignore"
-incompatible-mutable-override = "ignore"
-invalid-argument-type = "ignore"
-invalid-assignment = "ignore"
-lost-keyword-for-regular-parameter = "ignore"
-missing-attribute = "ignore"
-missing-module-member = "ignore"
-missing-union-attribute = "ignore"
-no-matching-overload = "ignore"
-not-iterable = "ignore"
-not-subscriptable = "ignore"
-possibly-missing-submodule = "ignore"
-unresolved-global = "ignore"
-unsupported-operator = "ignore"
+replace-imports-with-any = ["ldap.**", "rpmrepo_metadata.**"]
