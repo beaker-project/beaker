@@ -9,6 +9,7 @@ import requests
 
 from bkr.common.helpers import utcnow
 from bkr.inttest import DatabaseTestCase, data_setup, get_server_base, mail_capture_thread
+from bkr.inttest.mail_capture import get_mail_body
 from bkr.inttest.server.requests_utils import login as requests_login
 from bkr.inttest.server.requests_utils import patch_json, post_json
 from bkr.server.database import session
@@ -57,7 +58,7 @@ class SystemLoanHTTPTest(DatabaseTestCase):
         self.assertEqual(
             "Beaker system lya3.aemo.com.au <%sview/lya3.aemo.com.au>\n"
             "has been loaned to bshorten by admin." % get_server_base(),
-            msg.get_payload(decode=True).decode("utf8"),
+            get_mail_body(msg),
         )
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=996165
@@ -86,7 +87,7 @@ class SystemLoanHTTPTest(DatabaseTestCase):
         self.assertEqual(
             "Beaker system lya4.aemo.com.au <%sview/lya4.aemo.com.au>\n"
             "loan has been returned by admin." % get_server_base(),
-            msg.get_payload(decode=True).decode("utf8"),
+            get_mail_body(msg),
         )
 
 

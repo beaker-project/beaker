@@ -58,7 +58,7 @@ class HarnessTest(ClientTestCase):
         out = run_client(["bkr", "harness-test"])
         self.assertIn("Submitted:", out)
         with session.begin():
-            new_job = Job.query.order_by(Job.id.desc()).first()
+            new_job = Job.query.order_by(Job.id.desc()).limit(1).one()
             # There will be one recipe per OS major that exists in the database,
             # which is potentially a large number left from earlier tests.
             # What we care about is that every recipe must have one task,

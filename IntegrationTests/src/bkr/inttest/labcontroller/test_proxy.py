@@ -20,6 +20,7 @@ from urllib.parse import urljoin
 import lxml.etree
 import lxml.html
 import requests
+from sqlalchemy import insert
 
 from bkr.common.helpers import ensure_binary, utcnow
 from bkr.inttest import data_setup
@@ -66,7 +67,7 @@ class GetRecipeGuestXML(LabControllerTestCase):
         # Call through our API
         # Check the results are what we expect
         root = lxml.etree.fromstring(response.content)
-        reported_host_fqdn = root.find("./recipeSet/recipe").get("system")
+        reported_host_fqdn = root.xpath("string(recipeSet/recipe/@system)")
         self.assertEqual(self.system_recipe.resource.fqdn, reported_host_fqdn)
 
 
@@ -80,7 +81,7 @@ class GetRecipeTest(LabControllerTestCase):
     def check_recipe_xml(self, xml):
         root = lxml.etree.fromstring(ensure_binary(xml))
         self.assertEqual(root.tag, "job")
-        self.assertEqual(root.find("./recipeSet/recipe").get("id"), str(self.recipe.id))
+        self.assertEqual(root.xpath("string(recipeSet/recipe/@id)"), str(self.recipe.id))
         # add more assertions here...
 
     def test_xmlrpc_get_my_recipe(self):
@@ -309,7 +310,7 @@ class TaskResultTest(LabControllerTestCase):
     def test_max_results_per_recipe_limit_is_enforced(self):
         with session.begin():
             session.execute(
-                RecipeTaskResult.__table__.insert().values(
+                insert(RecipeTaskResult).values(
                     [
                         {
                             "recipe_task_id": self.recipe.tasks[0].id,
@@ -1328,7 +1329,7 @@ class LogUploadTest(LabControllerTestCase):
             result = task.results[0]
             # 4000 task logs, 3500 result logs
             session.execute(
-                LogRecipeTask.__table__.insert().values(
+                insert(LogRecipeTask).values(
                     [
                         {
                             "recipe_task_id": task.id,
@@ -1343,7 +1344,7 @@ class LogUploadTest(LabControllerTestCase):
             session.expire(task)
             self.assertEqual(len(task.logs), 4000)
             session.execute(
-                LogRecipeTaskResult.__table__.insert().values(
+                insert(LogRecipeTaskResult).values(
                     [
                         {
                             "recipe_task_result_id": result.id,
@@ -1428,8 +1429,7 @@ class LogIndexTest(LabControllerTestCase):
     def check_atom_index(self, response, logs):
         self.assertEqual(response.headers["Content-Type"], "application/atom+xml")
         tree = lxml.etree.fromstring(response.content)
-        entries = tree.findall("{http://www.w3.org/2005/Atom}entry")
-        hrefs = [entry.find("{http://www.w3.org/2005/Atom}link").get("href") for entry in entries]
+        hrefs = tree.xpath("a:entry/a:link/@href", namespaces={"a": "http://www.w3.org/2005/Atom"})
         self.assertEqual(hrefs, logs)
 
     def test_recipe_log_index_html(self):
@@ -1503,7 +1503,8 @@ class GetInstallationForSystemTest(LabControllerTestCase):
     def test_can_get_last_installation_info(self):
         s = xmlrpc.client.ServerProxy(self.get_proxy_url())
         installinfo = s.get_installation_for_system(self.recipe.resource.fqdn)
-        self.assertItemsEqual(installinfo["distro_tree_urls"], self.tree_urls)
+        assert isinstance(installinfo, dict)
+        self.assertCountEqual(installinfo["distro_tree_urls"], self.tree_urls)
         self.assertEqual(
             installinfo["kernel_url"],
             "http://example.invalid/installationforsystem/pxeboot/vmlinuz",

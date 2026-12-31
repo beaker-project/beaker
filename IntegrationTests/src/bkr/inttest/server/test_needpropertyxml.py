@@ -34,11 +34,11 @@ class SystemFilteringTest(DatabaseTestCase):
         session.flush()
         query = XmlHost.from_string(filterxml).apply_filter(System.query)
         if present:
-            self.assertItemsEqual(
+            self.assertCountEqual(
                 present, query.filter(System.id.in_([s.id for s in present])).all()
             )
         if absent:
-            self.assertItemsEqual([], query.filter(System.id.in_([s.id for s in absent])).all())
+            self.assertCountEqual([], query.filter(System.id.in_([s.id for s in absent])).all())
 
     def test_autoprov(self):
         no_power = data_setup.create_system()
@@ -1501,7 +1501,7 @@ class OpenstackFlavorFilteringTest(DatabaseTestCase):
         matched_flavors = XmlHost.from_string(filterxml).filter_openstack_flavors(
             present + absent, lab_controller
         )
-        self.assertItemsEqual(present, matched_flavors)
+        self.assertCountEqual(present, matched_flavors)
 
     def test_flavors_with_no_disk_are_always_excluded(self):
         # We always unconditionally exclude flavors with 0 disk because they

@@ -34,7 +34,7 @@ class TestPowerTypeEdit(WebDriverTestCase):
         b.get(get_server_base() + "powertypes/")
 
         with session.begin():
-            powertype = PowerType.query.first()
+            powertype = PowerType.query.limit(1).one()
         self.assertTrue(powertype.name)
         form = b.find_element(By.CLASS_NAME, "add-power-type")
         form.find_element(By.NAME, "power_type_name").send_keys(powertype.name)

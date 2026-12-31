@@ -4,7 +4,7 @@
 # (at your option) any later version.
 
 from bkr.inttest import data_setup, with_transaction
-from bkr.inttest.client import ClientTestCase, run_client
+from bkr.inttest.client import ClientError, ClientTestCase, run_client
 from bkr.server.database import session
 from bkr.server.model import Arch, ExcludeOSMajor, Job, OSMajor, SystemStatus
 
@@ -33,7 +33,7 @@ class MachineTestTest(ClientTestCase):
         self.assertTrue(out.startswith("Submitted:"), out)
 
         with session.begin():
-            new_job = Job.query.order_by(Job.id.desc()).first()
+            new_job = Job.query.order_by(Job.id.desc()).limit(1).one()
             self.assertEqual(new_job.whiteboard, "Test " + self.system.fqdn)
             tasks = new_job.recipesets[0].recipes[0].tasks
             self.assertEqual(len(tasks), 2)
@@ -45,7 +45,7 @@ class MachineTestTest(ClientTestCase):
             out = run_client(
                 ["bkr", "machine-test", "--machine", self.system.fqdn, "--tag", "aTAG"]
             )
-        except Exception as ex:
+        except ClientError as ex:
             self.assertEqual(
                 ex.stderr_output.rstrip("\n"),
                 "Could not find an appropriate distro to provision system with.",
@@ -83,7 +83,7 @@ class MachineTestTest(ClientTestCase):
         out = run_client(["bkr", "machine-test", "--machine", system.fqdn])
         self.assertTrue(out.startswith("Submitted:"), out)
         with session.begin():
-            new_job = Job.query.order_by(Job.id.desc()).first()
+            new_job = Job.query.order_by(Job.id.desc()).limit(1).one()
             distro_trees = [recipe.distro_tree for recipe in new_job.all_recipes]
             self.assertTrue(rhel3_i386 in distro_trees, distro_trees)
             self.assertTrue(rhel3_x86_64 not in distro_trees, distro_trees)
@@ -130,7 +130,7 @@ class MachineTestTest(ClientTestCase):
         )
         self.assertIn("Submitted:", out)
         with session.begin():
-            new_job = Job.query.order_by(Job.id.desc()).first()
+            new_job = Job.query.order_by(Job.id.desc()).limit(1).one()
             self.assertEqual(new_job.whiteboard, "Test " + self.system.fqdn)
             # It produces one recipe set per family
             for recipeset in new_job.recipesets:
@@ -164,7 +164,7 @@ class MachineTestTest(ClientTestCase):
         )
         self.assertIn("Submitted:", out)
         with session.begin():
-            new_job = Job.query.order_by(Job.id.desc()).first()
+            new_job = Job.query.order_by(Job.id.desc()).limit(1).one()
             rawhide_recipe = new_job.recipesets[0].recipes[0]
             self.assertEqual(rawhide_recipe.installation.osmajor, "Fedorarawhide")
             self.assertEqual(len(rawhide_recipe.tasks), 1)

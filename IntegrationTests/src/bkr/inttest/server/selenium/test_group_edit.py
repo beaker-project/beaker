@@ -8,6 +8,7 @@ import email
 from selenium.webdriver.common.by import By
 
 from bkr.inttest import data_setup, get_server_base, mail_capture_thread
+from bkr.inttest.mail_capture import get_mail_body
 from bkr.inttest.server.selenium import WebDriverTestCase
 from bkr.inttest.server.webdriver_utils import (
     BootstrapSelect,
@@ -154,7 +155,7 @@ class TestGroupsWD(WebDriverTestCase):
             self.assertTrue(keyword in msg["Subject"], msg["Subject"])
 
         # body
-        msg_payload = msg.get_payload(decode=True).decode("utf8")
+        msg_payload = get_mail_body(msg)
         action = action.lower()
         for keyword in [action, group.group_name]:
             self.assertTrue(keyword in msg_payload, (keyword, msg_payload))

@@ -6,7 +6,7 @@
 from unittest import SkipTest
 
 import requests
-from passlib.hash import md5_crypt
+from passlib.handlers.md5_crypt import md5_crypt
 
 from bkr.common.helpers import utcnow
 from bkr.inttest import DatabaseTestCase, data_setup, get_server_base

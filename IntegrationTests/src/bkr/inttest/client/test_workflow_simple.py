@@ -14,6 +14,7 @@ from bkr.inttest.client import (
     ClientError,
     ClientTestCase,
     create_client_config,
+    find_job_id,
     run_client,
     start_client,
 )
@@ -100,8 +101,7 @@ class WorkflowSimpleTest(ClientTestCase):
             config=config1,
         )
         self.assertTrue(out.startswith("Submitted:"), out)
-        m = re.search(r"J:(\d+)", out)
-        job_id = m.group(1)
+        job_id = find_job_id(out)
         with session.begin():
             job = Job.by_id(job_id)
         self.assertEqual(group, job.group)
@@ -156,8 +156,7 @@ class WorkflowSimpleTest(ClientTestCase):
             config=config,
         )
         self.assertTrue(out.startswith("Submitted:"), out)
-        m = re.search(r"J:(\d+)", out)
-        job_id = m.group(1)
+        job_id = find_job_id(out)
         with session.begin():
             job = Job.by_id(job_id)
             self.assertEqual(job.owner, user)
@@ -194,8 +193,7 @@ class WorkflowSimpleTest(ClientTestCase):
         proc = start_client(args)
         out = proc.stdout.readline().rstrip()
         self.assertTrue(out.startswith("Submitted:"), out)
-        m = re.search(r"J:(\d+)", out)
-        job_id = m.group(1)
+        job_id = find_job_id(out)
 
         out = proc.stdout.readline().rstrip()
         self.assertTrue(out == "Watching tasks (this may be safely interrupted)...")
@@ -565,8 +563,7 @@ class WorkflowSimpleTest(ClientTestCase):
             ]
         )
         self.assertTrue(out.startswith("Submitted:"), out)
-        m = re.search(r"J:(\d+)", out)
-        job_id = m.group(1)
+        job_id = find_job_id(out)
         with session.begin():
             job = Job.by_id(job_id)
             self.assertEqual(len(job.recipesets), 1)
@@ -589,8 +586,7 @@ class WorkflowSimpleTest(ClientTestCase):
             ]
         )
         self.assertTrue(out.startswith("Submitted:"), out)
-        m = re.search(r"J:(\d+)", out)
-        job_id = m.group(1)
+        job_id = find_job_id(out)
         with session.begin():
             job = Job.by_id(job_id)
             self.assertEqual(len(job.recipesets), 1)
@@ -601,13 +597,12 @@ class WorkflowSimpleTest(ClientTestCase):
     def submit_job_and_check_arches(self, workflow_options, expected_arches):
         out = run_client(["bkr", "workflow-simple", "--task", self.task.name] + workflow_options)
         self.assertTrue(out.startswith("Submitted:"), out)
-        m = re.search(r"J:(\d+)", out)
-        job_id = m.group(1)
+        job_id = find_job_id(out)
         with session.begin():
             job = Job.by_id(job_id)
             self.assertEqual(len(job.recipesets), len(expected_arches))
             actual_arches = [rs.recipes[0].distro_tree.arch.arch for rs in job.recipesets]
-            self.assertItemsEqual(actual_arches, expected_arches)
+            self.assertCountEqual(actual_arches, expected_arches)
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1078941
     def test_lookup_arches_by_family(self):
@@ -686,8 +681,7 @@ class WorkflowSimpleTest(ClientTestCase):
             ]
         )
         self.assertTrue(out.startswith("Submitted:"), out)
-        m = re.search(r"J:(\d+)", out)
-        job_id = m.group(1)
+        job_id = find_job_id(out)
         with session.begin():
             job = Job.by_id(job_id)
             self.assertEqual(job.recipesets[0].recipes[0].kickstart, template_contents)
@@ -715,8 +709,7 @@ install
             ]
         )
         self.assertTrue(out.startswith("Submitted:"), out)
-        m = re.search(r"J:(\d+)", out)
-        job_id = m.group(1)
+        job_id = find_job_id(out)
         with session.begin():
             job = Job.by_id(job_id)
             self.assertEqual(job.recipesets[0].recipes[0].kernel_options, "sshd=1")
@@ -760,8 +753,7 @@ install
             ["bkr", "workflow-simple", "--distro", self.distro.name, "--task", self.task.name]
         )
         self.assertTrue(out.startswith("Submitted:"), out)
-        m = re.search(r"J:(\d+)", out)
-        job_id = m.group(1)
+        job_id = find_job_id(out)
         with session.begin():
             job = Job.by_id(job_id)
             self.assertEqual(job.recipesets[0].recipes[0].ks_meta, "")
@@ -873,8 +865,7 @@ install
             ["bkr", "workflow-simple", "--distro", distro.name, "--task", self.task.name]
         )
         self.assertIn("Submitted:", out)
-        m = re.search(r"J:(\d+)", out)
-        job_id = m.group(1)
+        job_id = find_job_id(out)
         with session.begin():
             job = Job.by_id(job_id)
             tasks = job.recipesets[0].recipes[0].tasks

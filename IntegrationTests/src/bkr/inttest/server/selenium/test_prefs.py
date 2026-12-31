@@ -5,7 +5,7 @@
 
 from unittest import SkipTest
 
-from passlib.hash import md5_crypt
+from passlib.handlers.md5_crypt import md5_crypt
 from selenium.webdriver.common.by import By
 
 from bkr.inttest import data_setup, get_server_base

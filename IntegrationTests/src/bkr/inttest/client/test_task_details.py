@@ -33,9 +33,9 @@ class TaskDetailsTest(ClientTestCase):
         self.assertTrue(task_elem.get("nda") == task.nda or "False")
         self.assertTrue(task_elem.get("name") == task.name)
         self.assertTrue(task_elem.get("destructive") == task.destructive or "False")
-        self.assertTrue(task_elem.find("description").text == task.description)
-        self.assertTrue(task_elem.find("owner").text == task.owner)
-        self.assertTrue(task_elem.find("path").text == task.path)
+        self.assertTrue(task_elem.findtext("description") == task.description)
+        self.assertTrue(task_elem.findtext("owner") == task.owner)
+        self.assertTrue(task_elem.findtext("path") == task.path)
 
         self.assertTrue(len(task_elem.xpath("types/type[text()='type3']")) == 1)
         self.assertTrue(len(task_elem.xpath("types/type[text()='type4']")) == 1)

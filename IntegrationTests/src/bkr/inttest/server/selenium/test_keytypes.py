@@ -72,7 +72,7 @@ class KeyTypesTest(WebDriverTestCase):
         )
 
         with session.begin():
-            keytype = Key.query.filter_by(key_name=new_key_name).first()
+            keytype = Key.query.filter_by(key_name=new_key_name).one()
             self.assertEqual(keytype.numeric, True)
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=647563

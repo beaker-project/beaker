@@ -533,7 +533,7 @@ class ConcurrentUpdateTest(DatabaseTestCase):
         beakerd.update_dirty_jobs()
         with session.begin():
             job = Job.by_id(job.id)
-            system = session.get(System, system.id)
+            system = session.get_one(System, system.id)
             self.assertEqual(job.status, TaskStatus.processed)
             self.assertEqual(job.recipesets[0].recipes[0].systems, [system])
 
@@ -553,7 +553,7 @@ class ConcurrentUpdateTest(DatabaseTestCase):
                 self.continue_evt.wait()
                 try:
                     beakerd.queue_processed_recipeset(recipeset.id)
-                    self.fail("should raise")
+                    raise AssertionError("should raise")
                 except StaleTaskStatusException:
                     pass  # expected
                 session.rollback()

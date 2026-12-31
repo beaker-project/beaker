@@ -547,7 +547,7 @@ class RecipeSetHTTPTest(DatabaseTestCase):
         response.raise_for_status()
         job_xml = lxml.etree.fromstring(response.content)
         self.assertEqual(len(job_xml.findall("recipeSet")), 1)
-        self.assertNotIn("id", job_xml.find("recipeSet").attrib)
+        self.assertEqual(job_xml.xpath("recipeSet/@id"), [])
 
         s = requests.Session()
         requests_login(s, user=self.owner, password="theowner")
