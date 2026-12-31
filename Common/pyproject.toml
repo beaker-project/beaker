@@ -26,6 +26,9 @@ classifiers = [
 [project.optional-dependencies]
 kerberos = ["gssapi"]
 
+[dependency-groups]
+dev = ["gssapi", "lxml", "pytest"]
+
 [project.urls]
 Homepage = "https://beaker-project.org/"
 

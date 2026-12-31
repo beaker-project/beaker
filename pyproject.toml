@@ -1,3 +1,21 @@
+[tool.uv]
+exclude-newer = "7 days"
+build-constraint-dependencies = [
+    "hatchling == 1.33.0",
+    "packaging == 26.4",
+    "pathspec == 1.1.1",
+    "pluggy == 1.7.0",
+    "setuptools == 84.2.1",
+    "tomlkit == 0.15.3",
+    "trove-classifiers == 2026.9.21.13",
+]
+
+[tool.uv.workspace]
+members = ["Client", "Common"]
+
+[tool.uv.sources]
+beaker-common = { workspace = true }
+
 [tool.ruff]
 target-version = "py312"
 line-length = 100
