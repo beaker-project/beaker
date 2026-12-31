@@ -48,7 +48,7 @@ classifiers = [
 kerberos = ["requests-kerberos"]
 
 [dependency-groups]
-dev = ["pytest"]
+dev = ["pykickstart", "pytest"]
 
 [project.scripts]
 beaker-init = "bkr.server.tools.init:main"
@@ -76,4 +76,4 @@ exclude = [
 ]
 
 [tool.pytest.ini_options]
-testpaths = ["bkr/server/tests"]
+testpaths = ["bkr/server/tests", "tests"]
