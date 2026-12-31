@@ -84,7 +84,9 @@ class SystemAccessPolicyHTTPTest(DatabaseTestCase):
             get_server_base() + "systems/%s/access-policy?mine=1" % self.system.fqdn
         )
         self.assertEqual(response.status_code, 401)
-        self.assertEqual(response.text, "The 'mine' access policy filter requires authentication")
+        self.assertEqual(
+            response.json()["detail"], "The 'mine' access policy filter requires authentication"
+        )
 
     def test_anonymous_cannot_save_policy(self):
         response = put_json(
@@ -188,7 +190,8 @@ class SystemAccessPolicyHTTPTest(DatabaseTestCase):
         )
         self.assertEqual(response.status_code, 400)
         self.assertEqual(
-            response.text, "Cannot add deleted user %s to access policy" % deleted_user.user_name
+            response.json()["detail"],
+            "Cannot add deleted user %s to access policy" % deleted_user.user_name,
         )
         response = post_json(
             get_server_base() + "systems/%s/access-policy/rules/" % self.system.fqdn,
@@ -197,7 +200,8 @@ class SystemAccessPolicyHTTPTest(DatabaseTestCase):
         )
         self.assertEqual(response.status_code, 400)
         self.assertEqual(
-            response.text, "Cannot add deleted user %s to access policy" % deleted_user.user_name
+            response.json()["detail"],
+            "Cannot add deleted user %s to access policy" % deleted_user.user_name,
         )
 
     def test_get_active_access_policy(self):

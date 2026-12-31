@@ -81,7 +81,9 @@ class YumConfigHTTPTest(DatabaseTestCase):
     def test_unknown_lab_controller(self):
         response = self.get_yum_config(self.distro_tree.id, lab="missing.example.invalid")
         self.assertEqual(response.status_code, 400)
-        self.assertEqual(response.text, "No such lab controller missing.example.invalid")
+        self.assertEqual(
+            response.json()["detail"], "No such lab controller missing.example.invalid"
+        )
 
     def test_distro_tree_not_in_given_lab(self):
         response = self.get_yum_config(self.distro_tree.id, lab=self.other_lc.fqdn)

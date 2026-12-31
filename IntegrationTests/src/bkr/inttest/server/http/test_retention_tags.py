@@ -95,7 +95,7 @@ class RetentionTagsHTTPTest(DatabaseTestCase):
         login(self.s)
         response = post_json(self.url, session=self.s, data={"tag": self.tag})
         self.assertEqual(400, response.status_code)
-        self.assertEqual("Retention tag %s already exists" % self.tag, response.text)
+        self.assertEqual("Retention tag %s already exists" % self.tag, response.json()["detail"])
 
     def test_cannot_create_retention_tag_with_invalid_values(self):
         login(self.s)
@@ -146,7 +146,7 @@ class RetentionTagsHTTPTest(DatabaseTestCase):
         login(self.s)
         response = patch_json(self.url + "/" + self.tag, session=self.s, data={"tag": "scratch"})
         self.assertEqual(400, response.status_code)
-        self.assertEqual("Retention tag scratch already exists", response.text)
+        self.assertEqual("Retention tag scratch already exists", response.json()["detail"])
 
     def test_changes_default_retention_tag(self):
         login(self.s)
@@ -177,7 +177,9 @@ class RetentionTagsHTTPTest(DatabaseTestCase):
         login(self.s)
         response = self.s.delete(self.url + "/" + self.original_default)
         self.assertEqual(400, response.status_code)
-        self.assertEqual("Retention tag %s is the default" % self.original_default, response.text)
+        self.assertEqual(
+            "Retention tag %s is the default" % self.original_default, response.json()["detail"]
+        )
 
     def test_cannot_delete_used_retention_tag(self):
         with session.begin():
@@ -185,7 +187,7 @@ class RetentionTagsHTTPTest(DatabaseTestCase):
         login(self.s)
         response = self.s.delete(self.url + "/" + self.tag)
         self.assertEqual(400, response.status_code)
-        self.assertEqual("Retention tag %s is used by jobs" % self.tag, response.text)
+        self.assertEqual("Retention tag %s is used by jobs" % self.tag, response.json()["detail"])
 
     def assert_cannot_write(self, status_code):
         url = self.url + "/" + self.tag

@@ -106,7 +106,7 @@ class SystemRenameHTTPTest(DatabaseTestCase):
             get_server_base() + "systems/%s/" % self.system.fqdn, session=s, data=dict(fqdn=fqdn)
         )
         self.assertEqual(response.status_code, 400)
-        self.assertEqual(response.text, "Invalid FQDN for system: %s" % fqdn)
+        self.assertEqual(response.json()["detail"], "Invalid FQDN for system: %s" % fqdn)
 
     def test_rejects_malformed_fqdn(self):
         self.check_rejects_fqdn("lol...?")

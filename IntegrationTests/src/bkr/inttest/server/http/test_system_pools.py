@@ -62,7 +62,8 @@ class SystemPoolHTTPTest(DatabaseTestCase):
         )
         self.assertEqual(response.status_code, 400)
         self.assertEqual(
-            response.text, "System pool cannot be owned by deleted user %s" % self.owner.user_name
+            response.json()["detail"],
+            "System pool cannot be owned by deleted user %s" % self.owner.user_name,
         )
 
     def test_get_system_pool(self):
@@ -122,7 +123,7 @@ class SystemPoolHTTPTest(DatabaseTestCase):
             get_server_base() + "pools/%s/" % self.pool.name, session=s, data={"name": ""}
         )
         self.assertEqual(400, response.status_code)
-        self.assertEqual("Pool name cannot be empty", response.text)
+        self.assertEqual("Pool name cannot be empty", response.json()["detail"])
         with session.begin():
             session.refresh(self.pool)
             self.assertTrue(self.pool.name)
@@ -140,7 +141,8 @@ class SystemPoolHTTPTest(DatabaseTestCase):
         )
         self.assertEqual(response.status_code, 400)
         self.assertEqual(
-            response.text, "System pool cannot be owned by deleted user %s" % self.user.user_name
+            response.json()["detail"],
+            "System pool cannot be owned by deleted user %s" % self.user.user_name,
         )
 
     def test_add_system_to_pool(self):
@@ -171,7 +173,7 @@ class SystemPoolHTTPTest(DatabaseTestCase):
             data={"fqdn": other_system.fqdn},
         )
         self.assertEqual(response.status_code, 404)
-        self.assertEqual(response.text, "System pool nosuchpool does not exist")
+        self.assertEqual(response.json()["detail"], "System pool nosuchpool does not exist")
 
         # adding a system that doesn't exist is a 400
         response = post_json(
@@ -180,7 +182,7 @@ class SystemPoolHTTPTest(DatabaseTestCase):
             data={"fqdn": "nosuchsystem"},
         )
         self.assertEqual(response.status_code, 400)
-        self.assertEqual(response.text, "System 'nosuchsystem' does not exist")
+        self.assertEqual(response.json()["detail"], "System 'nosuchsystem' does not exist")
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=917745
     def test_add_system_to_pool_twice(self):
@@ -477,7 +479,8 @@ class SystemPoolAccessPolicyHTTPTest(DatabaseTestCase):
         )
         self.assertEqual(response.status_code, 400)
         self.assertEqual(
-            response.text, "Cannot add deleted user %s to access policy" % deleted_user.user_name
+            response.json()["detail"],
+            "Cannot add deleted user %s to access policy" % deleted_user.user_name,
         )
         response = post_json(
             get_server_base() + "pools/%s/access-policy/rules/" % self.pool.name,
@@ -486,5 +489,6 @@ class SystemPoolAccessPolicyHTTPTest(DatabaseTestCase):
         )
         self.assertEqual(response.status_code, 400)
         self.assertEqual(
-            response.text, "Cannot add deleted user %s to access policy" % deleted_user.user_name
+            response.json()["detail"],
+            "Cannot add deleted user %s to access policy" % deleted_user.user_name,
         )

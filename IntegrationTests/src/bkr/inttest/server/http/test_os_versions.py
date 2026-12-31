@@ -161,7 +161,8 @@ class OSMajorsTest(OSVersionsHTTPTestCase):
             response = patch_json(self.major_url, session=self.s, data={"alias": alias})
             self.assertEqual(400, response.status_code)
             self.assertEqual(
-                "Cannot save alias %s, it is already used by %s" % (alias, other), response.text
+                "Cannot save alias %s, it is already used by %s" % (alias, other),
+                response.json()["detail"],
             )
 
     def test_rejects_invalid_alias(self):

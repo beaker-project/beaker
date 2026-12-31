@@ -157,7 +157,7 @@ class SystemActionsHTTPTest(DatabaseTestCase):
                 data={"message": "testing problem", "recipe_id": recipe_id},
             )
             self.assertEqual(response.status_code, 400)
-            self.assertEqual(response.text, error)
+            self.assertEqual(response.json()["detail"], error)
 
     def test_loan_request(self):
         rcpts, raw_msg = self.post_and_capture_mail("loan-requests", "request loan")

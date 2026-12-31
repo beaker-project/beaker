@@ -31,7 +31,9 @@ class SystemLoanHTTPTest(DatabaseTestCase):
             data={"recipient": {"user_name": deleted_user.user_name}},
         )
         self.assertEqual(response.status_code, 400)
-        self.assertEqual(response.text, "Cannot lend to deleted user %s" % deleted_user.user_name)
+        self.assertEqual(
+            response.json()["detail"], "Cannot lend to deleted user %s" % deleted_user.user_name
+        )
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=996165
     def test_sends_mail_notification_for_loan(self):

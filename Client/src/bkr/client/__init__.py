@@ -77,12 +77,22 @@ def host_filter_presets():
     return _host_filter_presets
 
 
+def get_problem_text(response):
+    """Return the reason from an application/problem+json response, or an empty string."""
+    content_type = parse_content_type(response.headers.get("Content-Type", ""))
+    if content_type != "application/problem+json":
+        return ""
+    problem = response.json()
+    lines = [problem.get("detail", "")]
+    for error in problem.get("errors", []):
+        field = error.get("field")
+        lines.append("%s: %s" % (field, error["message"]) if field else error["message"])
+    return "\n".join(lines).strip()
+
+
 def get_http_error_message(error):
     """Return the HTTP error with the reason from the server, if it gave one."""
-    content_type = parse_content_type(error.response.headers.get("Content-Type", ""))
-    if content_type == "text/plain":
-        return "%s\n%s" % (error, error.response.content.decode("utf-8").rstrip("\n"))
-    return str(error)
+    return "\n".join(filter(None, [str(error), get_problem_text(error.response)]))
 
 
 class BeakerCommand(Command):

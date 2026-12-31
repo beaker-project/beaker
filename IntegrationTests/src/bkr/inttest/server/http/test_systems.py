@@ -66,7 +66,7 @@ class IpxeScriptHTTPTest(DatabaseTestCase):
         )
         self.assertEqual(response.status_code, 404)
         self.assertMultiLineEqual(
-            response.text,
+            response.json()["detail"],
             "Lab lab.ipxescript.httptest does not provide HTTP or FTP URLs for distro tree: %s"
             % distro_tree.id,
         )
@@ -104,7 +104,8 @@ boot
         )
         self.assertEqual(response.status_code, 404)
         self.assertMultiLineEqual(
-            response.text, "Given tree URL nfs://mydistro.dummylab.test:/os/ incompatible with iPXE"
+            response.json()["detail"],
+            "Given tree URL nfs://mydistro.dummylab.test:/os/ incompatible with iPXE",
         )
 
     def test_recipe_provisioned(self):
@@ -283,7 +284,7 @@ class SystemHTTPTest(DatabaseTestCase):
         )
         self.assertEqual(response.status_code, 400)
         self.assertEqual(
-            response.text, "To use a pool policy, the system must be in the pool first"
+            response.json()["detail"], "To use a pool policy, the system must be in the pool first"
         )
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1206034
@@ -361,7 +362,9 @@ class SystemHTTPTest(DatabaseTestCase):
             data={"status": "Broken", "status_reason": "reallylong" * 500},
         )
         self.assertEqual(response.status_code, 400)
-        self.assertEqual(response.text, "System condition report is longer than 4000 characters")
+        self.assertEqual(
+            response.json()["detail"], "System condition report is longer than 4000 characters"
+        )
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1290273
     def test_can_update_active_access_policy_with_edit_policy_permission(self):
@@ -508,7 +511,7 @@ class SystemHTTPTest(DatabaseTestCase):
         )
         self.assertEqual(response.status_code, 409)
         self.assertEqual(
-            response.text,
+            response.json()["detail"],
             "Unable to change lab controller while system is in use (return the system first)",
         )
 
@@ -543,7 +546,8 @@ class SystemHTTPTest(DatabaseTestCase):
         )
         self.assertEqual(response.status_code, 400)
         self.assertEqual(
-            response.text, "Cannot change owner to deleted user %s" % deleted_user.user_name
+            response.json()["detail"],
+            "Cannot change owner to deleted user %s" % deleted_user.user_name,
         )
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1591391
@@ -590,7 +594,7 @@ class SystemHTTPTest(DatabaseTestCase):
             existing = data_setup.create_system(fqdn="existingsystem.test-systems")
         response = self.patch_system({"fqdn": existing.fqdn})
         self.assertEqual(response.status_code, 409)
-        self.assertEqual(response.text, "System %s already exists" % existing.fqdn)
+        self.assertEqual(response.json()["detail"], "System %s already exists" % existing.fqdn)
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=683003
     def test_forces_fqdn_to_lowercase(self):
@@ -687,7 +691,7 @@ class SystemHTTPTest(DatabaseTestCase):
     def test_cannot_set_owner_to_invalid_user(self):
         response = self.patch_system({"owner": {"user_name": "$!7676"}})
         self.assertEqual(response.status_code, 400)
-        self.assertEqual(response.text, "No such user $!7676")
+        self.assertEqual(response.json()["detail"], "No such user $!7676")
 
     def test_unprivileged_user_cannot_see_power_settings(self):
         with session.begin():

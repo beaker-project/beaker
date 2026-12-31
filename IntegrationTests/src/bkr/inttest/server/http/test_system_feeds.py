@@ -147,7 +147,7 @@ class TestSystemsAtomFeed(DatabaseTestCase):
             },
         )
         self.assertEqual(response.status_code, 400)
-        self.assertEqual("Invalid search: System/Nonsense is", response.text)
+        self.assertEqual("Invalid search: System/Nonsense is", response.json()["detail"])
 
     def test_search_box_and_form_searches_are_combined(self):
         with session.begin():

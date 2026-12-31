@@ -32,7 +32,7 @@ class LabControllerHTTPTest(DatabaseTestCase):
             headers={"Accept": "application/json"},
         )
         self.assertEqual(response.status_code, 404)
-        self.assertTrue(response.text.endswith("does not exist"))
+        self.assertTrue(response.json()["detail"].endswith("does not exist"))
 
     def test_creates_labcontroller_with_new_user(self):
         """Verify that we can create a new lab controller."""

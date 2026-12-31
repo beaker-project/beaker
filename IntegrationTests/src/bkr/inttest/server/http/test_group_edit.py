@@ -255,7 +255,9 @@ class GroupHTTPTest(DatabaseTestCase):
     def test_edit_group_name_duplicate(self):
         response = self.patch_group(self.group, {"group_name": self.inverted_group.group_name})
         self.assertEqual(response.status_code, 409)
-        self.assertEqual(response.text, "Group %s already exists" % self.inverted_group.group_name)
+        self.assertEqual(
+            response.json()["detail"], "Group %s already exists" % self.inverted_group.group_name
+        )
 
     def test_cannot_rename_protected_group(self):
         with session.begin():
@@ -331,7 +333,7 @@ class GroupHTTPTest(DatabaseTestCase):
             data={"group_name": ""},
         )
         self.assertEqual(400, response.status_code)
-        self.assertEqual("Group name cannot be empty", response.text)
+        self.assertEqual("Group name cannot be empty", response.json()["detail"])
         s = requests.Session()
         requests_login(s, user=self.user.user_name, password="password")
         response = patch_json(
@@ -340,7 +342,7 @@ class GroupHTTPTest(DatabaseTestCase):
             data={"display_name": ""},
         )
         self.assertEqual(400, response.status_code)
-        self.assertEqual("Group display name cannot be empty", response.text)
+        self.assertEqual("Group display name cannot be empty", response.json()["detail"])
 
     def test_cannot_update_group_with_leading_space_or_trailing_space(self):
         s = requests.Session()
@@ -352,7 +354,7 @@ class GroupHTTPTest(DatabaseTestCase):
         )
         self.assertEqual(400, response.status_code)
         self.assertEqual(
-            "Group name must not contain leading or trailing whitespace", response.text
+            "Group name must not contain leading or trailing whitespace", response.json()["detail"]
         )
 
         s = requests.Session()
@@ -364,7 +366,8 @@ class GroupHTTPTest(DatabaseTestCase):
         )
         self.assertEqual(400, response.status_code)
         self.assertEqual(
-            "Group display name must not contain leading or trailing whitespace", response.text
+            "Group display name must not contain leading or trailing whitespace",
+            response.json()["detail"],
         )
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1263921
@@ -377,7 +380,7 @@ class GroupHTTPTest(DatabaseTestCase):
             data={"group_name": "notanother/"},
         )
         self.assertEqual(400, response.status_code)
-        self.assertEqual("Group name cannot contain '/'", response.text)
+        self.assertEqual("Group name cannot contain '/'", response.json()["detail"])
 
     def test_unauthenticated_user_cannot_add_permission(self):
         with session.begin():
@@ -389,7 +392,7 @@ class GroupHTTPTest(DatabaseTestCase):
             data={"permission_name": permission.permission_name},
         )
         self.assertEqual(response.status_code, 401)
-        self.assertEqual(response.text, "Authenticated user required")
+        self.assertEqual(response.json()["detail"], "Authenticated user required")
 
     def test_non_admin_cannot_add_permission(self):
         with session.begin():
@@ -433,7 +436,7 @@ class GroupHTTPTest(DatabaseTestCase):
             data={"permission_name": permission.permission_name},
         )
         self.assertEqual(response.status_code, 404)
-        self.assertEqual(response.text, "Group nosuchgroup does not exist")
+        self.assertEqual(response.json()["detail"], "Group nosuchgroup does not exist")
 
     def test_adding_nonexistent_permission_raises_an_error(self):
         s = requests.Session()
@@ -444,7 +447,7 @@ class GroupHTTPTest(DatabaseTestCase):
             data={"permission_name": "nosuchpermission"},
         )
         self.assertEqual(response.status_code, 400)
-        self.assertEqual(response.text, "Permission 'nosuchpermission' does not exist")
+        self.assertEqual(response.json()["detail"], "Permission 'nosuchpermission' does not exist")
 
     def test_unauthenticated_user_cannot_remove_permission(self):
         with session.begin():
@@ -457,7 +460,7 @@ class GroupHTTPTest(DatabaseTestCase):
             % (self.group.group_name, permission.permission_name)
         )
         self.assertEqual(response.status_code, 401)
-        self.assertEqual(response.text, "Authenticated user required")
+        self.assertEqual(response.json()["detail"], "Authenticated user required")
 
     def test_can_remove_permission(self):
         with session.begin():
@@ -520,7 +523,8 @@ class GroupHTTPTest(DatabaseTestCase):
         )
         self.assertEqual(response.status_code, 400)
         self.assertEqual(
-            response.text, "Cannot add deleted user %s to group" % deleted_user.user_name
+            response.json()["detail"],
+            "Cannot add deleted user %s to group" % deleted_user.user_name,
         )
 
     def test_can_add_member(self):
@@ -742,7 +746,9 @@ class GroupHTTPTest(DatabaseTestCase):
         requests_login(s)
         response = s.delete(get_server_base() + "groups/admin")
         self.assertEqual(response.status_code, 400)
-        self.assertEqual(response.text, "Group 'admin' is predefined and cannot be deleted")
+        self.assertEqual(
+            response.json()["detail"], "Group 'admin' is predefined and cannot be deleted"
+        )
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=968843
     def test_cannot_delete_group_which_has_submitted_jobs(self):
@@ -752,7 +758,9 @@ class GroupHTTPTest(DatabaseTestCase):
         requests_login(s, user=self.user.user_name, password="password")
         response = s.delete(get_server_base() + "groups/%s" % self.group.group_name)
         self.assertEqual(response.status_code, 400)
-        self.assertEqual(response.text, "Cannot delete a group which has associated jobs")
+        self.assertEqual(
+            response.json()["detail"], "Cannot delete a group which has associated jobs"
+        )
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1085703
     # https://bugzilla.redhat.com/show_bug.cgi?id=1132730
