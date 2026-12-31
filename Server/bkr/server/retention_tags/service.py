@@ -55,11 +55,11 @@ def update(session: AnySession, tag: str, changes: UpdateRetentionTagRequest) ->
         existing = RetentionTagRepository(session).get_by_tag(changes.tag)
         if existing not in (None, retention_tag):
             raise InvalidError("Retention tag %s already exists" % changes.tag)
-        retention_tag.tag = changes.tag
+        retention_tag.rename(changes.tag)
     if changes.expire_in_days is not MISSING:
-        retention_tag.expire_in_days = changes.expire_in_days
+        retention_tag.set_expire_in_days(changes.expire_in_days)
     if changes.needs_product is not MISSING:
-        retention_tag.needs_product = changes.needs_product
+        retention_tag.set_needs_product(changes.needs_product)
     if changes.default is not MISSING:
         if changes.default:
             set_default(session, retention_tag)
