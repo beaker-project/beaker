@@ -36,13 +36,6 @@ subsequent requests which belong with this session.
 
 .. automethod:: Auth.who_am_i
 
-User Preferences
-----------------
-
-.. currentmodule:: bkr.server.rpc.prefs
-
-.. automethod:: Preferences.update
-
 User Accounts
 -------------
 
