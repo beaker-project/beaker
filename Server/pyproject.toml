@@ -105,5 +105,8 @@ source_modules = [
     "bkr.server.jobs.submission",
 ]
 forbidden_modules = ["sqlalchemy"]
-ignored_imports = ["bkr.server.jobs.pages -> sqlalchemy"]
+ignored_imports = [
+    "bkr.server.distros.api -> sqlalchemy",
+    "bkr.server.jobs.pages -> sqlalchemy",
+]
 allow_indirect_imports = true

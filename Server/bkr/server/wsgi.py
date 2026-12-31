@@ -61,7 +61,6 @@ import bkr.server.api.cpu_architectures
 import bkr.server.api.csv_exports
 import bkr.server.api.csv_imports
 import bkr.server.api.devices
-import bkr.server.api.distros
 import bkr.server.api.distrotrees
 import bkr.server.api.job_matrix
 import bkr.server.api.jobs
@@ -84,7 +83,8 @@ import bkr.server.configuration.pages
 import bkr.server.csv_export
 import bkr.server.csv_import
 import bkr.server.devices
-import bkr.server.distros
+import bkr.server.distros.api
+import bkr.server.distros.pages
 import bkr.server.group
 import bkr.server.job_matrix
 import bkr.server.jobs.pages

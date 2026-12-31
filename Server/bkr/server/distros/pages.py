@@ -5,8 +5,8 @@
 
 from flask import redirect, render_template, request
 
-from bkr.server.api.distros import describe_distro, list_distros
 from bkr.server.app import app
+from bkr.server.distros.api import describe_distro, list_distros
 from bkr.server.flask_util import (
     NotFound404,
     convert_internal_errors,
