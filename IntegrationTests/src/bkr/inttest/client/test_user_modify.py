@@ -21,7 +21,8 @@ class UserModifyTest(ClientTestCase):
             self.fail("Added an invalid submission delegate")
         except ClientError as e:
             self.assertTrue(
-                "1thatdoesnotexist is not a valid user" in e.stderr_output, e.stderr_output
+                "Submission delegate 1thatdoesnotexist does not exist" in e.stderr_output,
+                e.stderr_output,
             )
 
     def test_add_submission_delegate(self):
@@ -51,7 +52,7 @@ class UserModifyTest(ClientTestCase):
             self.fail("Does not throw error when removing non delegate")
         except ClientError as e:
             self.assertTrue(
-                "%s is not a submission delegate of %s" % (notadelegate.user_name, user)
+                "User %s is not a submission delegate for %s" % (notadelegate.user_name, user)
                 in e.stderr_output,
                 e.stderr_output,
             )

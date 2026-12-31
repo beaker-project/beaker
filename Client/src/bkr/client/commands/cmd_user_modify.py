@@ -62,6 +62,7 @@ See also
 """
 
 from sys import exit
+from urllib.parse import quote
 
 from bkr.client import BeakerCommand
 
@@ -87,10 +88,16 @@ class User_Modify(BeakerCommand):
         delegate_to_add = kwargs.get("add_submission_delegate")
         delegate_to_remove = kwargs.get("remove_submission_delegate")
         self.set_hub(**kwargs)
+        requests_session = self.requests_session()
+        response = requests_session.get("users/+self", headers={"Accept": "application/json"})
+        response.raise_for_status()
+        url = "users/%s/submission-delegates/" % quote(response.json()["user_name"])
         if delegate_to_remove:
-            self.hub.prefs.remove_submission_delegate_by_name(delegate_to_remove)
+            response = requests_session.delete(url, params={"user_name": delegate_to_remove})
+            response.raise_for_status()
             print("Removed submission delegate %s" % delegate_to_remove)
         if delegate_to_add:
-            self.hub.prefs.add_submission_delegate_by_name(delegate_to_add)
+            response = requests_session.post(url, json={"user_name": delegate_to_add})
+            response.raise_for_status()
             print("Added submission delegate %s" % delegate_to_add)
         exit(0)
