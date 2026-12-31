@@ -6,8 +6,8 @@ requires-python = ">=3.12"
 dependencies = [
     "beaker-client",
     "beaker-server",
-    "sphinx",
-    "sphinxcontrib-httpdomain == 2.0.0",
+    "sphinx; python_version >= '3.15'",
+    "sphinxcontrib-httpdomain == 2.0.0; python_version >= '3.15'",
 ]
 
 [tool.uv]

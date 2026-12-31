@@ -35,28 +35,24 @@ jobs:
 
   validate-docs:
     runs-on: ubuntu-latest
-    container:
-      image: ghcr.io/beaker-project/beaker/test-py3:latest
+    defaults:
+      run:
+        working-directory: documentation
     env:
       BKR_SERVER: 1
     steps:
     - uses: actions/checkout@v7
     - uses: astral-sh/setup-uv@v10.4.2
-    - name: Install the locked Python packages
-      run: |
-        dnf install -y gcc krb5-devel mariadb-connector-c-devel openldap-devel python3-devel
-        uv venv --system-site-packages --python /usr/bin/python3
-        cd documentation
-        uv sync --locked
-    - name: Build documentation
-      run: |
-        cd documentation
-        uv run sphinx-build -M html . _build -W
-        mv _build/html /__w
+      with:
+        python-version: "3.15"
+    - run: sudo apt-get update
+    - run: sudo apt-get install -y libkrb5-dev libldap-dev libmariadb-dev libsasl2-dev
+    - run: uv sync --locked
+    - run: uv run sphinx-build -M html . _build -W
     - uses: actions/upload-artifact@v7
       with:
         name: beaker-docs
-        path: /home/runner/work/html
+        path: documentation/_build/html
 
   integration-tests:
     runs-on: ubuntu-latest
