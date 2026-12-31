@@ -171,10 +171,15 @@ def clear_authentication():
 def update_response(response):
     # visit.timeout (from TG) is in minutes, max_age is in seconds
     max_age = int(config.get("visit.timeout")) * 60
-    if hasattr(flask.g, "_beaker_validated_user"):
-        response.set_cookie(_token_cookie_name, _generate_token(), max_age=max_age)
-    else:
-        response.set_cookie(_token_cookie_name, "deleted", max_age=max_age)
+    authenticated = hasattr(flask.g, "_beaker_validated_user")
+    response.set_cookie(
+        _token_cookie_name,
+        _generate_token() if authenticated else "deleted",
+        max_age=max_age,
+        httponly=config.get("visit.cookie_httponly"),
+        samesite=config.get("visit.cookie_samesite"),
+        secure=config.get("visit.cookie_secure"),
+    )
     return response
 
 
