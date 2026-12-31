@@ -3168,6 +3168,14 @@ class Key(AggregateRoot, DeclarativeMappedObject):
         self.key_name = key_name
         self.numeric = numeric
 
+    def rename(self, key_name: str) -> None:
+        """Change the name."""
+        self.key_name = key_name
+
+    def set_numeric(self, numeric: bool) -> None:
+        """Change if the values on systems are numbers."""
+        self.numeric = numeric
+
     def __repr__(self):
         return "%s" % self.key_name
 

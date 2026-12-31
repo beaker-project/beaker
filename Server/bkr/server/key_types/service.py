@@ -30,9 +30,9 @@ def update(session: AnySession, key_name: str, changes: UpdateKeyTypeRequest) ->
     if changes.key_name is not MISSING:
         if KeyRepository(session).get_by_name(changes.key_name) not in (None, key):
             raise InvalidError("Key type %s already exists" % changes.key_name)
-        key.key_name = changes.key_name
+        key.rename(changes.key_name)
     if changes.numeric is not MISSING:
-        key.numeric = changes.numeric
+        key.set_numeric(changes.numeric)
     session.flush()
     return key.key_name
 
