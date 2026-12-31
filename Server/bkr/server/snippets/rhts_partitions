@@ -9,54 +9,7 @@ clearpart --all --initlabel
 
 {% if partitions or ondisk or rootfstype or fstype or swapsize %}
 
-{#
-## Arch Specific Boot requirements
-#}
-{% if has_reqpart is defined %}
 reqpart --add-boot
-{% else %}
-{% if distro_tree is arch('ia64') %}
-part /boot/efi --fstype vfat
-{%- if boot_partition_size %} --size {{ boot_partition_size }}{% endif %} --recommended
-{%- if ondisk %} --ondisk={{ ondisk }}{% endif %}
-{% elif distro_tree is arch('ppc', 'ppc64', 'ppc64le') %}
-part None --fstype 'PPC PReP Boot' --size 8
-{%- if ondisk %} --ondisk={{ ondisk }}{% endif %}
-
-part /boot
-{%- if boot_partition_size %} --size {{ boot_partition_size }}{% endif %} --recommended --asprimary
-{%- if fstype %} --fstype {{ fstype }}{% endif %}
-{%- if ondisk %} --ondisk={{ ondisk }}{% endif %}
-{% elif distro_tree is arch('i386', 'x86_64') %}
-{% if system and system.has_efi %}
-{# x86 EFI #}
-part /boot/efi --fstype vfat
-{%- if boot_partition_size %} --size {{ boot_partition_size }}{% endif %} --recommended
-{%- if ondisk %} --ondisk={{ ondisk }}{% endif %}
-{% else %}
-{# x86 BIOS #}
-{% if has_gpt_bios_support is defined %}
-{# biosboot partition is needed in case Anaconda uses GPT (when the disk is >2TB) #}
-part biosboot --size 1 --fstype biosboot
-{%- if ondisk %} --ondisk={{ ondisk }}{% endif %}
-
-{% endif %}
-part /boot
-{%- if boot_partition_size %} --size {{ boot_partition_size }}{% endif %} --recommended --asprimary
-{%- if fstype %} --fstype {{ fstype }}{% endif %}
-{%- if ondisk %} --ondisk={{ ondisk }}{% endif %}
-{% endif %}
-{% elif distro_tree is arch('aarch64') %}
-part /boot/efi --fstype vfat
-{%- if boot_partition_size %} --size {{ boot_partition_size }}{% endif %} --recommended
-{%- if ondisk %} --ondisk={{ ondisk }}{% endif %}
-{% else %}
-part /boot
-{%- if boot_partition_size %} --size {{ boot_partition_size }}{% endif %} --recommended --asprimary
-{%- if fstype %} --fstype {{ fstype }}{% endif %}
-{%- if ondisk %} --ondisk={{ ondisk }}{% endif %}
-{% endif %}
-{% endif %}
 
 {#
 ## Basic root Filesystem plus Swap
@@ -91,9 +44,7 @@ part swap
 {% set partname = partition[0].lstrip('/') %}
 {% if partition[1] == 'part' %}
 {% if myfstype %} 
-{% if myfstype == 'btrfs' and
-      distro is not osmajor('RedHatEnterpriseLinux6') %}
-{# Recent anaconda versions need a custom command for btrfs #}
+{% if myfstype == 'btrfs' %}
 {% set btrfs_vol_label = partname.replace('/', '_') %}
 part btrfs.{{ btrfs_vol_label }} --size={{ size }}
 btrfs /{{ partname }} --label={{ btrfs_vol_label}} btrfs.{{ btrfs_vol_label }}
@@ -119,10 +70,9 @@ logvol /{{ partname }} --name={{ lvmname }} --vgname=TestVolume00{{ is_lvm }} --
 {% elif no_autopart is undefined%}
 {#
 ## No special partitions requested. Let Anaconda do what it thinks is right.
-## If autopart_type is specified and a compatible distro is being used
-## use it.
+## If autopart_type is specified use it.
 #}
-{% if autopart_type and has_autopart_type is defined %}
+{% if autopart_type %}
 autopart --type {{ autopart_type }}
 {% else %}
 autopart

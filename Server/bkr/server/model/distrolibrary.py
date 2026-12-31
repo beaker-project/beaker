@@ -59,16 +59,6 @@ def default_install_options_for_distro(osmajor_name, osminor, variant, arch):
     rhel_like = ["RedHatEnterpriseLinux", "CentOS", "OracleLinux"]
     if any(distro in name for distro in rhel_like):
         rhel = version
-    if osmajor_name in (
-        "RedHatStorage2",
-        "RedHatStorageSoftwareAppliance3",
-        "RedHatGlusterStorage3",
-    ):
-        rhel = "6"
-    if osmajor_name in ("RHVH4",):
-        # Due to great semver RHVH4 changed underlying operating system
-        # in minor version - RHVH4.4+ => EL8
-        rhel = "7" if int(osminor) <= 3 else "8"
     if name == "Fedora":
         fedora = version
 
@@ -84,75 +74,16 @@ def default_install_options_for_distro(osmajor_name, osminor, variant, arch):
 
     # %end
     ks_meta["end"] = "%end"
-    if rhel == "5":
-        ks_meta["end"] = ""
-    # key option for RHEL 5
-    if rhel and int(rhel) == 5:
-        ks_meta["has_key"] = True
-    # autopart --type
-    ks_meta["has_autopart_type"] = True
-    if rhel in ("5", "6") or (fedora and fedora != "rawhide" and int(fedora) < 18):
-        del ks_meta["has_autopart_type"]
-    # chrony
-    ks_meta["has_chrony"] = True
-    if rhel in ("5", "6"):
-        del ks_meta["has_chrony"]
     # DHCP option 26
     ks_meta["has_dhcp_mtu_support"] = True
-    # GPT on BIOS
-    ks_meta["has_gpt_bios_support"] = True
-    if rhel in ("5", "6"):
-        del ks_meta["has_gpt_bios_support"]
-    # bootloader --leavebootorder
-    ks_meta["has_leavebootorder"] = True
-    if rhel in ("5", "6") or (fedora and fedora != "rawhide" and int(fedora) < 18):
-        del ks_meta["has_leavebootorder"]
-    # repo --cost
-    ks_meta["has_repo_cost"] = True
-    if rhel == "5":
-        del ks_meta["has_repo_cost"]
-    # reqpart
-    ks_meta["has_reqpart"] = True
-    if rhel == "7" and osminor in ("0", "1"):  # added in RHEL7.2
-        del ks_meta["has_reqpart"]
-    if rhel in ("5", "6") or (fedora and fedora != "rawhide" and int(fedora) < 23):
-        del ks_meta["has_reqpart"]
-    # systemd vs. SysV init
-    ks_meta["has_systemd"] = True
-    if rhel in ("5", "6") or (fedora and fedora != "rawhide" and int(fedora) < 15):
-        del ks_meta["has_systemd"]
     # unsupported_hardware
     ks_meta["has_unsupported_hardware"] = True
-    if rhel == "5":
-        del ks_meta["has_unsupported_hardware"]
-    # support for %onerror
-    ks_meta["has_onerror"] = True
-    if rhel in ("5", "6") or (rhel == "7" and int(osminor) <= 3):
-        del ks_meta["has_onerror"]
-
-    # mode
-    if rhel == "6":
-        ks_meta["mode"] = "cmdline"
-    if rhel == "5":
-        ks_meta["mode"] = ""
     # docker package name
     ks_meta["docker_package"] = "docker"
-    if (fedora and fedora != "rawhide" and int(fedora) < 22) or (rhel and int(rhel) <= 6):
-        ks_meta["docker_package"] = "docker-io"
-    # recommended boot partition size
-    if rhel in ("5", "6"):
-        ks_meta["boot_partition_size"] = 250
     # names of package groups containing conflicts
-    if name in (
-        "RedHatEnterpriseLinux",
-        "RedHatEnterpriseLinuxServer",
-        "RedHatEnterpriseLinuxClient",
-    ):
-        if int(rhel) >= 5:
-            ks_meta["conflicts_groups"] = ["conflicts"]
-        if (int(rhel) >= 6) and variant:
-            ks_meta["conflicts_groups"] = ["conflicts-%s" % variant.lower()]
-    elif name == "CentOS" and int(rhel) >= 6:
+    if name == "RedHatEnterpriseLinux" and variant:
+        ks_meta["conflicts_groups"] = ["conflicts-%s" % variant.lower()]
+    elif name == "CentOS":
         ks_meta["conflicts_groups"] = [
             "conflicts-client",
             "conflicts-server",
@@ -162,18 +93,12 @@ def default_install_options_for_distro(osmajor_name, osminor, variant, arch):
         ks_meta["conflicts_groups"] = []
 
     # clearpart --cdl
-    if arch.arch == "s390x" and (
-        (rhel == "7" and int(osminor) >= 6) or (rhel == "8" and int(osminor) >= 0)
-    ):
+    if arch.arch == "s390x" and rhel == "8":
         ks_meta["has_clearpart_cdl"] = True
-
-    ks_meta["has_ignoredisk_interactive"] = False  # --interactive is deprecated
-    if (rhel and int(rhel) < 8) or (fedora and fedora != "rawhide" and int(fedora) < 29):
-        ks_meta["has_ignoredisk_interactive"] = True
 
     # Remove Fedora disabled root/password ssh combination
     # introduced in Fedora 31
-    if (fedora and (fedora == "rawhide" or int(fedora) > 30)) or (rhel and int(rhel) >= 9):
+    if fedora or (rhel and int(rhel) >= 9):
         ks_meta["disabled_root_access"] = True
 
     kernel_options = {}

@@ -1,11 +1,5 @@
 {% if grubport %}
-# set --port for GRUB (0.9)
-for file in /boot/grub/grub.conf /boot/efi/EFI/redhat/grub.conf /boot/grub/menu.lst ; do
-    if [ -f "$file" ] && [ ! -L "$file" ] ; then
-        sed --in-place=.orig -e 's/^\(serial.*\)--unit=\S\+\(.*\)$/\1--port={{ grubport }}\2/' "$file"
-    fi
-done
-# set --port for GRUB2
+# set --port for GRUB
 if [ -e "/etc/default/grub" ] ; then
     sed --in-place=.orig -e '/^GRUB_SERIAL_COMMAND="serial/ {s/--unit=[0-9]\+//; s/"$/ --port={{ grubport }}"/}' /etc/default/grub
 {% if distro.osversion.osmajor.name == 'RedHatEnterpriseLinux' and distro.osversion.osmajor.number | int >= 9 %}
