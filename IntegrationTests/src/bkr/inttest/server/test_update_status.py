@@ -169,9 +169,6 @@ class TestUpdateStatus(DatabaseTestCase):
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=991245#c12
     def test_status_is_Waiting_when_installation_is_finished_but_tasks_have_not_started(self):
-        # Beah <= 0.7.9 will consider 'Installing' to mean that the recipe is
-        # finished, so we want the status to go back to 'Waiting' once the
-        # installation is finished.
         job = data_setup.create_job()
         recipe = job.recipesets[0].recipes[0]
         data_setup.mark_recipe_installing(recipe)
