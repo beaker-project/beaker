@@ -79,7 +79,7 @@ def list_distros():
 def get_distros():
     if request_wants_json():
         return jsonify(list_distros())
-    from bkr.server.distros import render_distros_page
+    from bkr.server.distros.pages import render_distros_page
 
     return render_distros_page()
 
@@ -116,7 +116,7 @@ def get_distro(distro_id):
     distro = _get_distro(distro_id)
     if request_wants_json():
         return jsonify(describe_distro(distro))
-    from bkr.server.distros import render_distro_page
+    from bkr.server.distros.pages import render_distro_page
 
     return render_distro_page(distro)
 
