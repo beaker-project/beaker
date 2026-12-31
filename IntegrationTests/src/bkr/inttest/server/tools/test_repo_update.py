@@ -16,7 +16,7 @@ from bkr.inttest import DatabaseTestCase, Process
 from bkr.inttest.server.tools import run_command
 from bkr.server.model import OSMajor, session
 from bkr.server.tests import data_setup
-from bkr.server.util import run_createrepo
+from bkr.server.util import create_repo
 
 
 class RepoUpdate(DatabaseTestCase):
@@ -49,8 +49,7 @@ class RepoUpdate(DatabaseTestCase):
             files("bkr.server.tests").joinpath("tmp-distribution-beaker-task_test-2.0-5.noarch.rpm")
         )
         shutil.copy(rpm_file, repo_dir)
-        result = run_createrepo(cwd=repo_dir)
-        self.assertEqual(result.returncode, 0, result.err)
+        create_repo(repo_dir)
 
     def test_version(self):
         out = run_command("repo_update.py", "beaker-repo-update", ["--version"])

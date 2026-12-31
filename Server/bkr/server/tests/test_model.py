@@ -6,23 +6,23 @@
 # These are unit tests which don't need a MySQL database. Tests which need to
 # talk to external services belong in the IntegrationTests subdir.
 
-import errno
-import gzip
 import os
 import unittest
+from hashlib import sha256
 from importlib.resources import files
 from io import BytesIO
+from pathlib import Path
 from shutil import copy, rmtree
 from tempfile import mkdtemp
+from unittest.mock import patch
 
-from lxml import etree
+from rpmrepo_metadata import RepositoryReader
 from sqlalchemy.dialects.mysql.base import MySQLDialect
 from sqlalchemy.dialects.sqlite.base import SQLiteDialect
 from sqlalchemy.schema import Column, MetaData, Table
 from sqlalchemy.types import Integer, Unicode
 
 from bkr.server.bexceptions import BX
-from bkr.server.config import update
 from bkr.server.model.sql import conditional_insert
 from bkr.server.model.tasklibrary import Task, TaskLibrary
 
@@ -114,70 +114,48 @@ class TaskLibraryTest(unittest.TestCase):
         self.tasklibrary = TestTaskLibrary()
         self.assertEqual(self.tasklibrary.rpmspath, test_rpmspath)
 
-    def tearDown(self):
-        # Make sure sane value is left after test run
-        update({"beaker.createrepo_command": "createrepo_c"})
+    def _add_rpm(self):
+        name = "tmp-distribution-beaker-task_test-2.0-5.noarch.rpm"
+        copy(str(files("bkr.server.tests").joinpath(name)), self.tasklibrary.rpmspath)
+        return Path(self.tasklibrary.rpmspath, name)
 
-    def _hash_repodata_file(self, content, total=0):
-        """Returns an int type representation of the XML contents.
-
-        Ordering is not important, as the int representations (returned
-        via the hash() function) are all just added together.
-        """
-        for child in content.getchildren():
-            for pck in child.keys():
-                pck_k_v_text = "%s%s" % (pck.strip(), child.get(pck).strip())
-                total += hash(pck_k_v_text)
-            if child.text is not None:
-                child_text = child.text.strip()
-                if child_text:
-                    total += hash(child_text)
-            total += hash(child.tag.strip())
-            total += self._hash_repodata_file(child, total)
-        return total
-
-    def _assert_xml_equivalence(self, file1, file2):
-        file1_content = etree.fromstring(file1.read().strip())
-        file2_content = etree.fromstring(file2.read().strip())
-        hashed_file1 = self._hash_repodata_file(file1_content)
-        hashed_file2 = self._hash_repodata_file(file2_content)
-        # Assert the contents of the files are indeed the same
-        self.assertEqual(hashed_file2, hashed_file1)
-
-    def test_createrepo_c_command(self):
-        update({"beaker.createrepo_command": "createrepo_c"})
-        rpm_file = str(
-            files("bkr.server.tests").joinpath("tmp-distribution-beaker-task_test-2.0-5.noarch.rpm")
-        )
-        copy(rpm_file, self.tasklibrary.rpmspath)
-        try:
-            self.tasklibrary.update_repo()
-        except OSError as e:
-            if e.errno is errno.ENOENT:
-                raise unittest.SkipTest("Could not find createrepo_c")
-
-    def test_invalid_createrepo_command_fail(self):
-        update({"beaker.createrepo_command": "iamnotarealcommand"})
-        rpm_file = str(
-            files("bkr.server.tests").joinpath("tmp-distribution-beaker-task_test-2.0-5.noarch.rpm")
-        )
-        copy(rpm_file, self.tasklibrary.rpmspath)
-        with self.assertRaises(OSError):
-            self.tasklibrary.update_repo()
+    def _repo_packages(self):
+        return list(RepositoryReader(self.tasklibrary.rpmspath).iter_packages())
 
     def test_update_repo(self):
-        rpm_file = str(
-            files("bkr.server.tests").joinpath("tmp-distribution-beaker-task_test-2.0-5.noarch.rpm")
-        )
-        copy(rpm_file, self.tasklibrary.rpmspath)
+        rpm = self._add_rpm()
         self.tasklibrary.update_repo()
+        (package,) = self._repo_packages()
+        self.assertEqual(package.location_href, rpm.name)
+        self.assertEqual(package.version, "2.0")
+        self.assertEqual(package.checksum, ("sha256", sha256(rpm.read_bytes()).hexdigest()))
+
+    def test_update_repo_reads_only_changed_packages(self):
+        self._add_rpm()
+        self.tasklibrary.update_repo()
+        with patch("bkr.server.util.Package.from_file") as from_file:
+            self.tasklibrary.update_repo()
+        from_file.assert_not_called()
+        self.assertEqual(len(self._repo_packages()), 1)
+
+    def test_update_repo_removes_deleted_packages(self):
+        rpm = self._add_rpm()
+        self.tasklibrary.update_repo()
+        rpm.unlink()
+        self.tasklibrary.update_repo()
+        self.assertEqual(self._repo_packages(), [])
+
+    def test_update_repo_skips_invalid_rpm(self):
+        self._add_rpm()
+        Path(self.tasklibrary.rpmspath, "invalid.rpm").write_bytes(b"not an rpm")
+        self.tasklibrary.update_repo()
+        self.assertEqual(len(self._repo_packages()), 1)
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1101402
     def test_update_repo_cleans_stale_dot_repodata(self):
-        # createrepo_c refuses to run if .repodata exists
-        update({"beaker.createrepo_command": "createrepo_c"})
         os.mkdir(os.path.join(self.tasklibrary.rpmspath, ".repodata"))
         self.tasklibrary.update_repo()
+        self.assertEqual(os.listdir(self.tasklibrary.rpmspath), ["repodata"])
 
     def test_read_taskinfo(self):
         rpm_file = files("bkr.server.tests").joinpath(
@@ -236,17 +214,9 @@ class TaskLibraryTest(unittest.TestCase):
         self.assertCountEqual(recipe_repo_dir_list, repo_dir_list)
         # Now test the actual content
         for filename in repo_dir_list:
-            if filename.endswith(".gz"):
-                open_file = gzip.open
-            elif filename.endswith(".xml"):
-                open_file = open
-            else:
-                raise AssertionError("Expected gzip or xml, not %r" % filename)
-            repo_filename = os.path.join(repo_dir, filename)
-            recipe_repo_filename = os.path.join(recipe_repo_dir, filename)
-            repo_file = open_file(repo_filename, "rb")
-            recipe_repo_file = open_file(recipe_repo_filename, "rb")
-            self._assert_xml_equivalence(repo_file, recipe_repo_file)
+            self.assertEqual(
+                Path(repo_dir, filename).read_bytes(), Path(recipe_repo_dir, filename).read_bytes()
+            )
 
 
 class TaskExpectedTimeTest(unittest.TestCase):

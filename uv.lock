@@ -10,7 +10,7 @@ resolution-markers = [
 ]
 
 [options]
-exclude-newer = "2026-12-24T12:52:56.321874Z"
+exclude-newer = "2026-12-24T13:31:11.548509Z"
 exclude-newer-span = "P7D"
 
 [manifest]
@@ -275,6 +275,7 @@ dependencies = [
     { name = "rdflib" },
     { name = "requests" },
     { name = "rpmfile", extra = ["zstd"] },
+    { name = "rpmrepo-metadata" },
     { name = "sqlalchemy" },
     { name = "werkzeug" },
     { name = "zxcvbn" },
@@ -315,6 +316,7 @@ requires-dist = [
     { name = "requests" },
     { name = "requests-kerberos", marker = "extra == 'kerberos'" },
     { name = "rpmfile", extras = ["zstd"] },
+    { name = "rpmrepo-metadata" },
     { name = "sqlalchemy", specifier = ">=2.0,<2.1" },
     { name = "werkzeug" },
     { name = "zxcvbn" },
@@ -1538,6 +1540,18 @@ wheels = [
 [package.optional-dependencies]
 zstd = [
     { name = "zstandard" },
+]
+
+[[package]]
+name = "rpmrepo-metadata"
+version = "0.9.1"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/60/a6/3e832f60c2519852a921d2c9fdbcc6f6eb1232f35d0cca05ee2d610775a7/rpmrepo_metadata-0.9.1.tar.gz", hash = "sha256:00db9972d4f7281cc15e4d2ea20edb70786780b90e0c5763ae91cd19cdc76a3d", size = 110083, upload-time = "2026-10-14T20:04:59.818Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/9d/be/3b8cbdc34d7be2b4db960e780edf01e83828e11c7425b6a7be1d3ef5c935/rpmrepo_metadata-0.9.1-cp310-abi3-macosx_11_0_arm64.whl", hash = "sha256:8d8c8a3c35bf05f36165701f70ac2013f579ac56b9b7e9ef756728c553dc0fae", size = 1299932, upload-time = "2026-10-14T20:04:52.077Z" },
+    { url = "https://files.pythonhosted.org/packages/c2/d7/3f9c8bb93b0d83a11ac1416a1f807805aea5586069ab2f00500cd2f95d46/rpmrepo_metadata-0.9.1-cp310-abi3-manylinux_2_28_aarch64.whl", hash = "sha256:160f700de0dbe6d8562f7f94c54669cc075701daf9276c8fcd50d3c1f57d2d4c", size = 6431326, upload-time = "2026-10-14T20:04:54.035Z" },
+    { url = "https://files.pythonhosted.org/packages/b5/e4/f5178ebb4df4d056f5291a91531ad4c9b4370bf30950764bf22f6df81c1a/rpmrepo_metadata-0.9.1-cp310-abi3-manylinux_2_28_x86_64.whl", hash = "sha256:bbcb3eda3f2709b31339f7aa546e7628b40358621d602e42f9847d3f5937a32d", size = 7149719, upload-time = "2026-10-14T20:04:56.588Z" },
+    { url = "https://files.pythonhosted.org/packages/b8/d6/6c10a07aa0682b13883274af1730eb6db055b30b0a96379863f07c85d8fd/rpmrepo_metadata-0.9.1-cp310-abi3-win_amd64.whl", hash = "sha256:027d5286c19c0d969de69603f3df99aee8d7a6753582cfeee18590e9969878f5", size = 1189403, upload-time = "2026-10-14T20:04:58.201Z" },
 ]
 
 [[package]]

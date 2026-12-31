@@ -11,20 +11,20 @@ import contextlib
 import logging
 import os
 import re
+import shutil
 import socket
-import subprocess
 import sys
-from collections import namedtuple
+from pathlib import Path
 from urllib.parse import urlencode
 
 import email_validator
 import lxml.etree
 from email_validator import validate_email
+from rpmrepo_metadata import MetadataError, Package, RepositoryReader, RepositoryWriter
 from sqlalchemy import create_engine
 from sqlalchemy.orm.exc import NoResultFound
 from zxcvbn import zxcvbn
 
-from bkr.common.helpers import ensure_str
 from bkr.server import config
 from bkr.server.app import app
 from bkr.server.bexceptions import DatabaseLookupError
@@ -228,28 +228,51 @@ def rpm_version_key(version):
     return key
 
 
-def run_createrepo(cwd=None, update=False):
-    createrepo_command = config.get("beaker.createrepo_command", "createrepo_c")
-    args = [
-        createrepo_command,
-        "-q",
-        "--no-database",
-        "--checksum",
-        "sha256",
-        "--general-compress-type",
-        "gz",
-    ]
-    if update:
-        args.append("--update")
-    args.append(".")
-    log.debug("Running createrepo as %r in %s", args, cwd)
-    p = subprocess.Popen(args, cwd=cwd, stderr=subprocess.PIPE, stdout=subprocess.PIPE)
-    out, err = p.communicate()
-    out = ensure_str(out)
-    err = ensure_str(err)
+def _read_cached_packages(path):
+    try:
+        packages = list(RepositoryReader(path).iter_packages())
+    except MetadataError:
+        return {}
+    return {
+        (package.location_href, package.size_package, package.time_file): package
+        for package in packages
+    }
 
-    RepoCreate = namedtuple("RepoCreate", "command returncode out err")
-    return RepoCreate(createrepo_command, p.returncode, out, err)
+
+def create_repo(path):
+    """Write the RPM repository metadata for the packages in a directory.
+
+    Packages which did not change since the last run are not read again.
+    """
+    path = Path(path)
+    workdir = path / ".repodata"
+    if workdir.exists():
+        log.warning("Removing stale createrepo directory %s", workdir)
+        shutil.rmtree(workdir)
+
+    cached = _read_cached_packages(path)
+    packages = []
+    for filename in sorted(path.glob("*.rpm")):
+        stat = filename.stat()
+        package = cached.get((filename.name, stat.st_size, int(stat.st_mtime)))
+        if package is None:
+            try:
+                package = Package.from_file(filename, location_href=filename.name)
+            except MetadataError:
+                log.warning("Skipping unreadable package %s", filename, exc_info=True)
+                continue
+        packages.append(package)
+
+    writer = RepositoryWriter(workdir, num_pkgs=len(packages))
+    for package in packages:
+        writer.add_package(package)
+    writer.finish()
+
+    repodata = path / "repodata"
+    if repodata.exists():
+        repodata.rename(workdir / "old")
+    (workdir / "repodata").rename(repodata)
+    shutil.rmtree(workdir)
 
 
 # Validate FQDN for a system

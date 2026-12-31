@@ -75,7 +75,6 @@ Requires:       python3-jinja2
 Conflicts:      rhts-devel < 4.52
 
 %if 0%{?rhel} >= 10
-BuildRequires:  createrepo_c
 BuildRequires:  ipxe-bootimgs
 BuildRequires:  syslinux
 BuildRequires:  mtools
@@ -106,11 +105,9 @@ Requires:       %{name}-common = %{version}-%{release}
 # These runtime dependencies are needed at build time as well, because
 # the unit tests and Sphinx autodoc import the server code as part of the
 # build process.
-BuildRequires:  createrepo_c
 BuildRequires:  ipxe-bootimgs
 BuildRequires:  syslinux
 BuildRequires:  mtools
-Requires:       createrepo_c
 Requires:       ipxe-bootimgs
 Requires:       mtools
 Requires:       intltool
