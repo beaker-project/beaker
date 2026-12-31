@@ -1,9 +1,12 @@
 # Copyright Contributors to the Beaker project.
 # SPDX-License-Identifier: GPL-2.0-or-later
 
+from datetime import datetime, timedelta
+
 import pytest
 from passlib.handlers.sha2_crypt import sha512_crypt
 
+from bkr.common.helpers import utcnow
 from bkr.server.model import User
 
 
@@ -40,6 +43,41 @@ def test_root_password_hash_is_not_changed(password_hash):
     user.root_password = password_hash
 
     assert user.root_password == password_hash
+
+
+@pytest.mark.parametrize(
+    ("validity_days", "expected"),
+    [
+        pytest.param(90, datetime(2026, 4, 1), id="valid-for-90-days"),
+        pytest.param(0, None, id="zero"),
+        pytest.param(None, None, id="not-set"),
+    ],
+)
+def test_root_password_expiry(validity_days, expected):
+    user = User(user_name="user")
+    user.root_password = "gyfrinachol"
+    user.rootpw_changed = datetime(2026, 1, 1)
+
+    assert user.root_password_expiry(validity_days) == expected
+
+
+@pytest.mark.parametrize(
+    ("age", "expired"),
+    [
+        pytest.param(timedelta(days=89), False, id="valid"),
+        pytest.param(timedelta(days=91), True, id="expired"),
+    ],
+)
+def test_is_root_password_expired(age, expired):
+    user = User(user_name="user")
+    user.root_password = "gyfrinachol"
+    user.rootpw_changed = utcnow() - age
+
+    assert user.is_root_password_expired(90) is expired
+
+
+def test_user_without_root_password_has_no_expiry():
+    assert User(user_name="user").root_password_expiry(90) is None
 
 
 # https://bugzilla.redhat.com/show_bug.cgi?id=1121748

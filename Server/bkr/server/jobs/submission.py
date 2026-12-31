@@ -22,6 +22,7 @@ from bkr.server.model import (
     User,
 )
 from bkr.server.retention_tags import service as retention_tags
+from bkr.server.users import service as users
 
 
 @dataclass(frozen=True)
@@ -48,7 +49,7 @@ def create_job(
     product: Product | None = None,
 ) -> Job:
     """Return a new job, or raise if the submitter's root password has expired."""
-    if submitter.rootpw_expired:
+    if users.is_root_password_expired(session, submitter):
         raise InvalidError(
             "Your root password has expired, please change or clear it in order to submit jobs."
         )
