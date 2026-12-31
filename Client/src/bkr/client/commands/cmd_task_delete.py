@@ -51,11 +51,13 @@ See also
 :manpage:`bkr(1)`
 """
 
-import json
+import re
 import sys
-from xmlrpc import client as xmlrpc_client
+from urllib.parse import quote
 
-from bkr.client import BeakerCommand
+import requests
+
+from bkr.client import BeakerCommand, get_http_error_message
 
 
 class Task_Delete(BeakerCommand):
@@ -69,22 +71,32 @@ class Task_Delete(BeakerCommand):
         self.parser.usage = "%%prog %s [options] <task_name>..." % self.normalized_name
 
     def run(self, *args, **kwargs):
-        tasks = args
-
         self.set_hub(**kwargs)
+        requests_session = self.requests_session()
         failed = False
-        for task in tasks:
+        for name in args:
             try:
-                task_id = self.hub.tasks.to_dict(task)["id"]
-                output = json.loads(self.hub.tasks.disable_from_ui(task_id))
-                print("{}: {}".format("success" if output["success"] else "failed", task))
-                failed = not output["success"]
-            except (KeyboardInterrupt, SystemExit):
-                raise
-            except xmlrpc_client.Fault as ex:
+                task_id = self.get_task_id(requests_session, name)
+                if task_id is None:
+                    failed = True
+                    sys.stderr.write("No such task: %s\n" % name)
+                    continue
+                response = requests_session.patch("tasks/%s" % task_id, json={"disabled": True})
+                response.raise_for_status()
+                print("success: %s" % name)
+            except requests.HTTPError as e:
                 failed = True
-                sys.stderr.write(ex.faultString + "\n")
-            except Exception as ex:
-                failed = True
-                sys.stderr.write("Exception: %s\n" % ex)
-        exit(failed)
+                sys.stderr.write("Failed to delete %s: %s\n" % (name, get_http_error_message(e)))
+        sys.exit(failed)
+
+    def get_task_id(self, requests_session, name):
+        """Return the id of the task with exactly this name, or None."""
+        path = name.strip("/")
+        if name != "/" + path:
+            return None
+        response = requests_session.get("tasks/%s" % quote(path), allow_redirects=False)
+        if response.status_code == 404:
+            return None
+        response.raise_for_status()
+        match = re.search(r"/tasks/(\d+)$", response.headers.get("Location", ""))
+        return match.group(1) if match else None
