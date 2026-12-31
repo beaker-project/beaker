@@ -7,7 +7,7 @@ import requests
 
 from bkr.inttest import DatabaseTestCase, data_setup, get_server_base
 from bkr.inttest.server.requests_utils import login, patch_json, put_json
-from bkr.server.model import OSMajor, OSMajorInstallOptions, OSVersion, session
+from bkr.server.model import Arch, OSMajor, OSMajorInstallOptions, OSVersion, session
 
 
 class OSVersionsHTTPTestCase(DatabaseTestCase):
@@ -70,6 +70,21 @@ class OSVersionsTest(OSVersionsHTTPTestCase):
     def test_filters_os_versions_by_alias(self):
         entries = self.search("alias:%s" % self.alias)
         self.assertEqual([self.id], [entry["id"] for entry in entries])
+
+    # https://bugzilla.redhat.com/show_bug.cgi?id=972397
+    def test_sorts_os_versions_by_alias(self):
+        first, last = data_setup.unique_name("aaa%s"), data_setup.unique_name("zzz%s")
+        prefix = data_setup.unique_name("Sorted%sLinux")
+        with session.begin():
+            data_setup.create_distro(osmajor=prefix + "1").osversion.osmajor.alias = last
+            data_setup.create_distro(osmajor=prefix + "2").osversion.osmajor.alias = first
+        for order, expected in [("asc", [first, last]), ("desc", [last, first])]:
+            response = self.s.get(
+                get_server_base() + "os-versions",
+                params={"q": "osmajor:%s*" % prefix, "sort_by": "alias", "order": order},
+            )
+            response.raise_for_status()
+            self.assertEqual(expected, [entry["alias"] for entry in response.json()["entries"]])
 
     def test_gets_one_os_version(self):
         response = self.s.get(self.version_url)
@@ -212,6 +227,26 @@ class OSMajorInstallOptionsTest(OSVersionsHTTPTestCase):
                 2, OSMajorInstallOptions.query.filter_by(osmajor_id=osmajor.id).count()
             )
             self.assertEqual("five", osmajor.install_options_by_arch[None].ks_meta)
+
+    def test_returns_install_options_of_arch_without_trees(self):
+        with session.begin():
+            osmajor = OSMajor.by_name(self.osmajor)
+            arch = Arch.by_name("s390x")
+            session.add(OSMajorInstallOptions(osmajor=osmajor, arch=arch, ks_meta="kept"))
+        self.assertEqual(["ppc64"], self.s.get(self.major_url).json()["arches"])
+        self.assertEqual(
+            {
+                "entries": [
+                    {
+                        "arch": "s390x",
+                        "ks_meta": "kept",
+                        "kernel_options": "",
+                        "kernel_options_post": "",
+                    }
+                ]
+            },
+            self.s.get(self.options_url).json(),
+        )
 
     def test_null_and_missing_install_options_are_the_same(self):
         expected = {
