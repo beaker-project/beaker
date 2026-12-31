@@ -27,6 +27,20 @@ OTHER_MODULES = sorted(
 )
 
 
+FILE_NAMES = {
+    "__init__.py",
+    "api.py",
+    "pages.py",
+    "queries.py",
+    "repository.py",
+    "rpc.py",
+    "schemas.py",
+    "service.py",
+}
+DOMAIN_SERVICES = {"jobs/submission.py"}
+SERVICES = sorted([*SERVER.glob("*/service.py"), *(SERVER / name for name in DOMAIN_SERVICES)])
+
+
 def module_name(path: Path) -> str:
     return ".".join(("bkr.server", *path.relative_to(SERVER).with_suffix("").parts))
 
@@ -44,6 +58,15 @@ def session_writes(source: str) -> list[int]:
     ]
 
 
+def field_changes(source: str) -> list[int]:
+    """Return the lines which set a field of an object."""
+    return [
+        node.lineno
+        for node in ast.walk(ast.parse(source))
+        if isinstance(node, ast.Attribute) and isinstance(node.ctx, ast.Store)
+    ]
+
+
 def models_in(annotation: object) -> Iterator[type]:
     """Yield the models used in a type annotation."""
     if isinstance(annotation, type) and issubclass(annotation, DeclarativeMappedObject):
@@ -55,6 +78,27 @@ def models_in(annotation: object) -> Iterator[type]:
 @pytest.mark.parametrize("path", OTHER_MODULES, ids=module_name)
 def test_only_repositories_add_and_delete(path):
     assert session_writes(path.read_text()) == []
+
+
+@pytest.mark.parametrize("path", SERVICES, ids=module_name)
+def test_services_change_models_with_methods(path):
+    assert field_changes(path.read_text()) == []
+
+
+def test_feature_packages_have_the_same_file_names():
+    paths = {path for package in FEATURE_PACKAGES for path in package.rglob("*.py")}
+    unknown = {str(path.relative_to(SERVER)) for path in paths if path.name not in FILE_NAMES}
+    assert unknown == DOMAIN_SERVICES
+
+
+@pytest.mark.parametrize("path", REPOSITORIES, ids=module_name)
+def test_repositories_do_not_write_sql(path):
+    names = {
+        node.attr
+        for node in ast.walk(ast.parse(path.read_text()))
+        if isinstance(node, ast.Attribute)
+    }
+    assert names.isdisjoint({"connection", "values"})
 
 
 @pytest.mark.parametrize("path", REPOSITORIES, ids=module_name)
