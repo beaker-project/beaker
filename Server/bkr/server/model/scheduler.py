@@ -1344,7 +1344,7 @@ class JobCc(DeclarativeMappedObject):
         self.email_address = email_address
 
 
-class Product(DeclarativeMappedObject):
+class Product(AggregateRoot, DeclarativeMappedObject):
     __tablename__ = "product"
     __table_args__ = {"mysql_engine": "InnoDB"}
     id: Mapped[int] = mapped_column(Integer, autoincrement=True, primary_key=True)

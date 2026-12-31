@@ -12,10 +12,11 @@ from sqlalchemy.exc import InvalidRequestError
 from sqlalchemy.orm.exc import NoResultFound
 
 from bkr.common.bexceptions import BX, BeakerException
-from bkr.common.helpers import utcnow
 from bkr.server import identity, metrics
+from bkr.server.core.errors import ConflictError, ForbiddenError, InvalidError
 from bkr.server.database import session
 from bkr.server.installopts import InstallOptions
+from bkr.server.jobs import service
 from bkr.server.jobs.repository import JobRepository
 from bkr.server.jobs.submission import create_job
 from bkr.server.model import (
@@ -26,7 +27,6 @@ from bkr.server.model import (
     Installation,
     Job,
     MachineRecipe,
-    Product,
     RecipeKSAppend,
     RecipeRepo,
     RecipeReservationCondition,
@@ -42,6 +42,7 @@ from bkr.server.model import (
     User,
 )
 from bkr.server.needpropertyxml import XmlHost
+from bkr.server.products.repository import ProductRepository
 from bkr.server.retention_tags.repository import RetentionTagRepository
 from bkr.server.rpc import expose, register
 from bkr.server.util import parse_untrusted_xml, validate_email_address
@@ -232,13 +233,12 @@ class Jobs:
                 job = TaskBase.get_by_t_id(j_id)
                 if not isinstance(job, Job):
                     raise BeakerException("Incorrect task type passed %s" % j_id)
-                if not job.can_delete(identity.current.user):
+                try:
+                    service.delete_job(session, job.id, user=identity.current.user)
+                except ForbiddenError:
                     raise BeakerException("You don't have permission to delete job %s" % j_id)
-                if not job.is_finished():
-                    continue  # skip it
-                if job.is_deleted:
-                    continue  # skip it
-                job.deleted = utcnow()
+                except (InvalidError, ConflictError):
+                    continue
                 deleted_jobs.append(job)
         else:
             # only allow people to delete their own jobs while using these kwargs
@@ -251,7 +251,7 @@ class Jobs:
             )
             query = query.filter(Job.is_finished()).filter(not_(Job.is_deleted))
             for job in query:
-                job.deleted = utcnow()
+                job.delete()
                 deleted_jobs.append(job)
 
         msg = "Jobs deleted"
@@ -335,42 +335,12 @@ class Jobs:
                     retention_tag,
                 )
             )
-        if product is None and tag.requires_product():
-            raise BX(
-                "You've selected a tag which needs a product associated with it, \
-            alternatively you could use one of the following tags %s"
-                % ",".join(
-                    [
-                        x.tag
-                        for x in RetentionTagRepository(session).list_all()
-                        if not x.requires_product()
-                    ]
-                )
-            )
-        if product is not None and not tag.requires_product():
-            raise BX(
-                "Cannot specify a product with tag %s, please use %s as a tag "
-                % (
-                    tag.tag,
-                    ",".join(
-                        [
-                            x.tag
-                            for x in RetentionTagRepository(session).list_all()
-                            if x.requires_product()
-                        ]
-                    ),
-                )
-            )
-
-        if tag.requires_product():
-            try:
-                product = Product.by_name(product)
-
-                return (tag, product)
-            except ValueError:
-                raise BX("You entered an invalid product name: %s" % product)
-        else:
+        if product is None:
             return tag, None
+        found = ProductRepository(session).get_by_name(product)
+        if found is None:
+            raise BX("You entered an invalid product name: %s" % product)
+        return tag, found
 
     def process_xmljob(self, xmljob, user, ignore_missing_tasks=False):
         # We start with the assumption that the owner == 'submitting user', until

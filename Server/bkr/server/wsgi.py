@@ -87,6 +87,7 @@ import bkr.server.distros.api
 import bkr.server.distros.pages
 import bkr.server.group
 import bkr.server.job_matrix
+import bkr.server.jobs.api
 import bkr.server.jobs.pages
 import bkr.server.key_types.api
 import bkr.server.key_types.pages
