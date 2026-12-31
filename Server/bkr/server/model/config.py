@@ -5,14 +5,23 @@
 
 
 from datetime import datetime
+from typing import TYPE_CHECKING
 
 from sqlalchemy import TEXT, Boolean, DateTime, ForeignKey, Integer, Unicode
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.sql import and_
 
 from bkr.common.helpers import utcnow
+from bkr.server.core.errors import InvalidError
 
 from .base import DeclarativeMappedObject
+
+if TYPE_CHECKING:
+    from .identity import User
+
+
+_MAX_INT = 2**31 - 1
+_MAX_TEXT_BYTES = 2**16 - 1
 
 
 class ConfigItem(DeclarativeMappedObject):
@@ -23,6 +32,13 @@ class ConfigItem(DeclarativeMappedObject):
     description: Mapped[str | None] = mapped_column(Unicode(255))
     numeric: Mapped[bool | None] = mapped_column(Boolean, default=False)
     readonly: Mapped[bool | None] = mapped_column(Boolean, default=False)
+
+    int_values: Mapped[list["ConfigValueInt"]] = relationship(
+        back_populates="config_item", cascade="all, delete-orphan", passive_deletes=True
+    )
+    string_values: Mapped[list["ConfigValueString"]] = relationship(
+        back_populates="config_item", cascade="all, delete-orphan", passive_deletes=True
+    )
 
     @classmethod
     def lazy_create(cls, name, description, numeric):
@@ -35,6 +51,46 @@ class ConfigItem(DeclarativeMappedObject):
         if self.numeric:
             return ConfigValueInt
         return ConfigValueString
+
+    def set_value(
+        self, value: int | str | None, user: "User", valid_from: datetime | None = None
+    ) -> "ConfigValueInt | ConfigValueString":
+        """Set the value from now on, or from the given time, and return it."""
+        self._require_writable()
+        self._require_valid(value)
+        if valid_from is not None and valid_from < utcnow():
+            raise InvalidError("valid_from_at is in the past")
+        return self.value_class(self, value, user, valid_from)
+
+    def remove_value(self, value: "ConfigValueInt | ConfigValueString") -> None:
+        """Remove a value which is not in effect yet."""
+        self._require_writable()
+        if value.valid_from <= utcnow():
+            raise InvalidError("Cannot delete a value of %s which is already in effect" % self.name)
+        if isinstance(value, ConfigValueInt):
+            self.int_values.remove(value)
+        else:
+            self.string_values.remove(value)
+
+    def _require_writable(self) -> None:
+        if self.readonly:
+            raise InvalidError("Setting %s is read-only" % self.name)
+
+    def _require_valid(self, value: int | str | None) -> None:
+        if value is None:
+            return
+        if self.numeric:
+            if not isinstance(value, int) or abs(value) > _MAX_INT:
+                raise InvalidError(
+                    "Value of %s must be an integer between %s and %s"
+                    % (self.name, -_MAX_INT, _MAX_INT)
+                )
+        elif not isinstance(value, str):
+            raise InvalidError("Value of %s must be a string" % self.name)
+        elif len(value.encode("utf8")) > _MAX_TEXT_BYTES:
+            raise InvalidError(
+                "Value of %s must be at most %s bytes" % (self.name, _MAX_TEXT_BYTES)
+            )
 
     def values(self):
         return self.value_class.query.filter(self.value_class.config_item_id == self.id)
@@ -73,7 +129,7 @@ class ConfigValueString(DeclarativeMappedObject):
         ForeignKey("config_item.id", onupdate="CASCADE", ondelete="CASCADE"),
         nullable=False,
     )
-    config_item = relationship(ConfigItem)
+    config_item = relationship(ConfigItem, back_populates="string_values")
     modified: Mapped[datetime] = mapped_column(DateTime, nullable=True, default=utcnow)
     user_id: Mapped[int] = mapped_column(Integer, ForeignKey("tg_user.user_id"), nullable=False)
     user = relationship("User", back_populates="config_values_string")
@@ -98,7 +154,7 @@ class ConfigValueInt(DeclarativeMappedObject):
         ForeignKey("config_item.id", onupdate="CASCADE", ondelete="CASCADE"),
         nullable=False,
     )
-    config_item = relationship(ConfigItem)
+    config_item = relationship(ConfigItem, back_populates="int_values")
     modified: Mapped[datetime] = mapped_column(DateTime, nullable=True, default=utcnow)
     user_id: Mapped[int] = mapped_column(Integer, ForeignKey("tg_user.user_id"), nullable=False)
     user = relationship("User", back_populates="config_values_int")
