@@ -761,7 +761,7 @@ class Job(TaskBase, ActivityMixin):
             u = identity.current.user
             data["can_change_retention_tag"] = self.can_change_retention_tag(u)
             if data["can_change_retention_tag"]:
-                data["possible_retention_tags"] = RetentionTag.query.all()
+                data["possible_retention_tags"] = session.scalars(select(RetentionTag)).all()
             data["can_change_product"] = self.can_change_product(u)
             if data["can_change_product"]:
                 data["possible_products"] = Product.query.all()
@@ -896,7 +896,12 @@ class Job(TaskBase, ActivityMixin):
             query = cls.query
         if isinstance(tag, str):
             tag = [tag]
-        tag_query = cls.retention_tag_id.in_([RetentionTag.by_tag(str(t)).id for t in tag])
+        tag_query = cls.retention_tag_id.in_(
+            [
+                session.scalars(select(RetentionTag.id).where(RetentionTag.tag == str(t))).one()
+                for t in tag
+            ]
+        )
 
         return query.filter(tag_query)
 
@@ -953,7 +958,7 @@ class Job(TaskBase, ActivityMixin):
     @classmethod
     def provision_system_job(cls, distro_trees, pick="auto", **kw):
         """Create a new reserve job, if system_id is defined schedule it too"""
-        job = Job(ttasks=0, owner=identity.current.user, retention_tag=RetentionTag.get_default())
+        job = Job(ttasks=0, owner=identity.current.user, retention_tag=_default_retention_tag())
         if kw.get("whiteboard"):
             job.whiteboard = kw.get("whiteboard")
         if job.owner.rootpw_expired:
@@ -1043,7 +1048,7 @@ class Job(TaskBase, ActivityMixin):
             owner = identity.current.user
         else:
             owner = kw.get("owner")
-        job = Job(ttasks=0, owner=owner, retention_tag=RetentionTag.get_default())
+        job = Job(ttasks=0, owner=owner, retention_tag=_default_retention_tag())
         if kw.get("whiteboard"):
             job.whiteboard = kw.get("whiteboard")
         if job.owner.rootpw_expired:
@@ -1460,21 +1465,6 @@ class BeakerTag(DeclarativeMappedObject):
     type: Mapped[str] = mapped_column(Unicode(40), nullable=False)
     __mapper_args__ = {"polymorphic_on": type, "polymorphic_identity": "tag"}
 
-    def can_delete(self):
-        raise NotImplementedError("Please implement 'can_delete'  on %s" % self.__class__.__name__)
-
-    @classmethod
-    def by_id(cls, id, *args, **kw):
-        return cls.query.filter(cls.id == id).one()
-
-    @classmethod
-    def by_tag(cls, tag, *args, **kw):
-        return cls.query.filter(cls.tag == tag).one()
-
-    @classmethod
-    def get_all(cls, *args, **kw):
-        return cls.query
-
 
 class RetentionTag(BeakerTag):
     __tablename__ = "retention_tag"
@@ -1484,66 +1474,16 @@ class RetentionTag(BeakerTag):
         ForeignKey("beaker_tag.id", onupdate="CASCADE", ondelete="CASCADE"),
         primary_key=True,
     )
-    is_default: Mapped[bool | None] = mapped_column("default_", Boolean(create_constraint=False))
+    is_default: Mapped[bool | None] = mapped_column(
+        "default_", Boolean(create_constraint=False), default=False
+    )
     expire_in_days: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     needs_product: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     __mapper_args__ = {"polymorphic_identity": "retention_tag"}
     jobs = relationship(Job, back_populates="retention_tag")
 
-    def __init__(self, tag, is_default=False, **kwargs):
-        super().__init__(tag=tag, **kwargs)
-        self.set_default_val(is_default)
-
-    @classmethod
-    def by_name(cls, tag):
-        try:
-            return cls.query.filter_by(tag=tag).one()
-        except NoResultFound:
-            raise ValueError("No such retention tag %r" % tag)
-
-    def can_delete(self):
-        if self.is_default:
-            return False
-        # At the moment only jobs use this tag, update this if that ever changes
-        # Only remove tags that haven't been used
-        return not bool(Job.query.filter(Job.retention_tag == self).count())
-
     def requires_product(self):
         return self.needs_product
-
-    def get_default_val(self):
-        return self.is_default
-
-    def set_default_val(self, is_default):
-        if is_default:
-            try:
-                current_default = self.get_default()
-                current_default.is_default = False
-            except InvalidRequestError:
-                pass
-        self.is_default = is_default
-
-    default = property(get_default_val, set_default_val)
-
-    @classmethod
-    def get_default(cls, *args, **kw):
-        return cls.query.filter(cls.is_default == True).one()
-
-    @classmethod
-    def list_by_requires_product(cls, requires=True, *args, **kw):
-        return cls.query.filter(cls.needs_product == requires).all()
-
-    @classmethod
-    def list_by_tag(cls, tag, anywhere=True, *args, **kw):
-        if anywhere is True:
-            q = cls.query.filter(cls.tag.like("%%%s%%" % tag))
-        else:
-            q = cls.query.filter(cls.tag.like("%s%%" % tag))
-        return q
-
-    @classmethod
-    def get_transient(cls):
-        return cls.query.filter(cls.expire_in_days != 0).all()
 
     def __repr__(self):
         return "%s(tag=%r, needs_product=%r, expire_in_days=%r)" % (
@@ -1561,6 +1501,10 @@ class RetentionTag(BeakerTag):
             "tag": self.tag,
             "needs_product": self.needs_product,
         }
+
+
+def _default_retention_tag() -> RetentionTag:
+    return session.scalars(select(RetentionTag).where(RetentionTag.is_default.is_(True))).one()
 
 
 class RecipeSet(TaskBase, ActivityMixin):

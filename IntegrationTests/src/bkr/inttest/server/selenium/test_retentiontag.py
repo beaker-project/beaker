@@ -9,20 +9,23 @@ from bkr.inttest import data_setup, get_server_base
 from bkr.inttest.server.selenium import WebDriverTestCase
 from bkr.inttest.server.webdriver_utils import click_menu_item, login
 from bkr.server.database import session
-from bkr.server.model import RetentionTag
+from bkr.server.retention_tags import repository as retention_tags
+from bkr.server.retention_tags import service as retention_tag_service
 
 
 class RetentionTagTest(WebDriverTestCase):
     def setUp(self):
         self.browser = self.get_browser()
         with session.begin():
-            self.original_default = RetentionTag.get_default().tag
+            self.original_default = data_setup.get_default_retention_tag().tag
         self.addCleanup(self.restore_default)
 
     def restore_default(self):
         with session.begin():
             session.expire_all()
-            RetentionTag.by_tag(self.original_default).default = True
+            retention_tag_service.set_default(
+                session, data_setup.get_retention_tag(self.original_default)
+            )
 
     def open_page(self, search=None):
         b = self.browser
@@ -119,7 +122,7 @@ class RetentionTagTest(WebDriverTestCase):
         with session.begin():
             session.refresh(tag)
             self.assertEqual(tag.expire_in_days, 45)
-            self.assertTrue(tag.default)
+            self.assertTrue(tag.is_default)
 
     def test_cannot_delete_default_tag(self):
         with session.begin():
@@ -145,7 +148,7 @@ class RetentionTagTest(WebDriverTestCase):
             'contains(string(.), "Retention tag %s is used by jobs")]' % tag.tag,
         )
         with session.begin():
-            self.assertEqual(1, RetentionTag.query.filter_by(tag=tag.tag).count())
+            self.assertIsNotNone(retention_tags.get_by_tag(session, tag.tag))
 
     def test_delete_tag(self):
         with session.begin():
@@ -156,7 +159,7 @@ class RetentionTagTest(WebDriverTestCase):
             By.XPATH, '//div[@id="grid"]/table/tbody[not(tr/td[1]/a/text()="%s")]' % tag
         )
         with session.begin():
-            self.assertEqual(0, RetentionTag.query.filter_by(tag=tag).count())
+            self.assertIsNone(retention_tags.get_by_tag(session, tag))
 
     def test_add_default_tag(self):
         login(self.browser)
@@ -173,7 +176,7 @@ class RetentionTagTest(WebDriverTestCase):
             '[td[1]/a/text()="%s" and td[2]/text()="Yes" and td[4]/text()="Yes"]' % tag,
         )
         with session.begin():
-            self.assertEqual(tag, RetentionTag.get_default().tag)
+            self.assertEqual(tag, data_setup.get_default_retention_tag().tag)
 
     def test_add_tag(self):
         login(self.browser)

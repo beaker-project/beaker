@@ -32,7 +32,6 @@ from bkr.server.model import (
     RecipeSet,
     RecipeTask,
     RecipeTaskParam,
-    RetentionTag,
     System,
     Task,
     TaskBase,
@@ -41,6 +40,7 @@ from bkr.server.model import (
     User,
 )
 from bkr.server.needpropertyxml import XmlHost
+from bkr.server.retention_tags import repository as retention_tags
 from bkr.server.rpc import expose, register
 from bkr.server.util import parse_untrusted_xml, validate_email_address
 
@@ -334,26 +334,31 @@ class Jobs:
         """
         Process job retention_tag and product
         """
-        retention_tag = retention_tag or RetentionTag.get_default().tag
-        try:
-            tag = RetentionTag.by_tag(retention_tag.lower())
-        except InvalidRequestError:
+        if retention_tag:
+            tag = retention_tags.get_by_tag(session, retention_tag.lower())
+        else:
+            tag = retention_tags.get_default(session)
+        if tag is None:
             raise BX(
                 "Invalid retention_tag attribute passed. Needs to be one of %s. You gave: %s"
-                % (",".join([x.tag for x in RetentionTag.get_all()]), retention_tag)
+                % (",".join([x.tag for x in retention_tags.list_all(session)]), retention_tag)
             )
         if product is None and tag.requires_product():
             raise BX(
                 "You've selected a tag which needs a product associated with it, \
             alternatively you could use one of the following tags %s"
-                % ",".join([x.tag for x in RetentionTag.get_all() if not x.requires_product()])
+                % ",".join(
+                    [x.tag for x in retention_tags.list_all(session) if not x.requires_product()]
+                )
             )
         if product is not None and not tag.requires_product():
             raise BX(
                 "Cannot specify a product with tag %s, please use %s as a tag "
                 % (
-                    retention_tag,
-                    ",".join([x.tag for x in RetentionTag.get_all() if x.requires_product()]),
+                    tag.tag,
+                    ",".join(
+                        [x.tag for x in retention_tags.list_all(session) if x.requires_product()]
+                    ),
                 )
             )
 

@@ -70,7 +70,6 @@ import bkr.server.api.products
 import bkr.server.api.recipes
 import bkr.server.api.reservations
 import bkr.server.api.reserve_workflow
-import bkr.server.api.retention_tags
 import bkr.server.api.settings
 import bkr.server.api.system_excluded_families
 import bkr.server.api.system_install_options
@@ -103,7 +102,8 @@ import bkr.server.recipetasks
 import bkr.server.reports
 import bkr.server.reserve_system
 import bkr.server.reserve_workflow
-import bkr.server.retention_tags
+import bkr.server.retention_tags.api
+import bkr.server.retention_tags.pages
 import bkr.server.rpc.authentication
 import bkr.server.rpc.dispatch
 import bkr.server.rpc.distros

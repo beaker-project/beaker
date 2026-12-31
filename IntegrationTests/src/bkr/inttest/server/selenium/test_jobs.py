@@ -26,7 +26,6 @@ from bkr.server.model import (
     Job,
     Product,
     RecipeSetComment,
-    RetentionTag,
     TaskPriority,
     TaskStatus,
 )
@@ -1151,7 +1150,7 @@ class CloneJobTest(WebDriverTestCase):
     def test_cloning_recipeset_from_job_with_product(self):
         with session.begin():
             job = data_setup.create_job()
-            job.retention_tag = RetentionTag.list_by_requires_product()[0]
+            job.retention_tag = data_setup.get_retention_tag("active")
             job.product = Product("product_name")
         b = self.browser
         login(b)

@@ -18,6 +18,7 @@ from sqlalchemy.exc import InvalidRequestError
 from sqlalchemy.inspection import inspect
 from sqlalchemy.orm import Session
 from sqlalchemy.orm.exc import NoResultFound
+from sqlalchemy.sql import func, select
 
 from bkr.common import __version__
 from bkr.common.helpers import ensure_text, utcnow
@@ -244,8 +245,8 @@ def populate_db(user_name=None, password=None, user_display_name=None, user_emai
         session.add(Key("XENCERT"))
         session.add(Key("NETBOOT_METHOD"))
 
-    if RetentionTag.query.count() == 0:
-        session.add(RetentionTag(tag="scratch", is_default=1, expire_in_days=30))
+    if session.scalar(select(func.count(RetentionTag.id))) == 0:
+        session.add(RetentionTag(tag="scratch", is_default=True, expire_in_days=30))
         session.add(RetentionTag(tag="60days", needs_product=False, expire_in_days=60))
         session.add(RetentionTag(tag="120days", needs_product=False, expire_in_days=120))
         session.add(RetentionTag(tag="active", needs_product=True))
