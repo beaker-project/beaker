@@ -6,9 +6,9 @@
 from flask import render_template
 
 from bkr.server import identity
-from bkr.server.api.os_versions import list_os_versions
 from bkr.server.app import app
 from bkr.server.model import Arch
+from bkr.server.os_versions.api import list_os_versions
 from bkr.server.util import url
 
 

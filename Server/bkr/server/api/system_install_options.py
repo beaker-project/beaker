@@ -8,7 +8,6 @@ from flask import jsonify, request
 
 from bkr.common.helpers import utcnow
 from bkr.server import identity
-from bkr.server.api.os_versions import INSTALL_OPTIONS, validate_install_options
 from bkr.server.api.systems import get_editable_system, get_system_by_fqdn
 from bkr.server.app import app
 from bkr.server.flask_util import NotFound404, auth_required, read_json_request
@@ -19,6 +18,7 @@ from bkr.server.model import (
     ProvisionFamily,
     ProvisionFamilyUpdate,
 )
+from bkr.server.os_versions.api import INSTALL_OPTIONS, validate_install_options
 
 
 def _serialize(options, arch, osmajor=None, osversion=None):
