@@ -1,0 +1,622 @@
+{
+    "header": {
+        "type": "productmd.composeinfo",
+        "version": "1.2"
+    },
+    "payload": {
+        "compose": {
+            "date": "20261112",
+            "id": "Rocky-10.3-20261112.0",
+            "respin": 0,
+            "type": "production"
+        },
+        "release": {
+            "internal": false,
+            "name": "Rocky Linux",
+            "short": "Rocky",
+            "type": "ga",
+            "version": "10.3"
+        },
+        "variants": {
+            "AppStream": {
+                "arches": [
+                    "aarch64",
+                    "ppc64le",
+                    "riscv64",
+                    "s390x",
+                    "x86_64"
+                ],
+                "id": "AppStream",
+                "name": "AppStream",
+                "paths": {
+                    "debug_packages": {
+                        "aarch64": "AppStream/aarch64/debug/tree/Packages",
+                        "ppc64le": "AppStream/ppc64le/debug/tree/Packages",
+                        "riscv64": "AppStream/riscv64/debug/tree/Packages",
+                        "s390x": "AppStream/s390x/debug/tree/Packages",
+                        "x86_64": "AppStream/x86_64/debug/tree/Packages"
+                    },
+                    "debug_repository": {
+                        "aarch64": "AppStream/aarch64/debug/tree",
+                        "ppc64le": "AppStream/ppc64le/debug/tree",
+                        "riscv64": "AppStream/riscv64/debug/tree",
+                        "s390x": "AppStream/s390x/debug/tree",
+                        "x86_64": "AppStream/x86_64/debug/tree"
+                    },
+                    "debug_tree": {
+                        "aarch64": "AppStream/aarch64/debug/tree",
+                        "ppc64le": "AppStream/ppc64le/debug/tree",
+                        "riscv64": "AppStream/riscv64/debug/tree",
+                        "s390x": "AppStream/s390x/debug/tree",
+                        "x86_64": "AppStream/x86_64/debug/tree"
+                    },
+                    "os_tree": {
+                        "aarch64": "AppStream/aarch64/os",
+                        "ppc64le": "AppStream/ppc64le/os",
+                        "riscv64": "AppStream/riscv64/os",
+                        "s390x": "AppStream/s390x/os",
+                        "x86_64": "AppStream/x86_64/os"
+                    },
+                    "packages": {
+                        "aarch64": "AppStream/aarch64/os/Packages",
+                        "ppc64le": "AppStream/ppc64le/os/Packages",
+                        "riscv64": "AppStream/riscv64/os/Packages",
+                        "s390x": "AppStream/s390x/os/Packages",
+                        "x86_64": "AppStream/x86_64/os/Packages"
+                    },
+                    "repository": {
+                        "aarch64": "AppStream/aarch64/os",
+                        "ppc64le": "AppStream/ppc64le/os",
+                        "riscv64": "AppStream/riscv64/os",
+                        "s390x": "AppStream/s390x/os",
+                        "x86_64": "AppStream/x86_64/os"
+                    },
+                    "source_packages": {
+                        "aarch64": "AppStream/source/tree/Packages",
+                        "ppc64le": "AppStream/source/tree/Packages",
+                        "riscv64": "AppStream/source/tree/Packages",
+                        "s390x": "AppStream/source/tree/Packages",
+                        "x86_64": "AppStream/source/tree/Packages"
+                    },
+                    "source_repository": {
+                        "aarch64": "AppStream/source/tree",
+                        "ppc64le": "AppStream/source/tree",
+                        "riscv64": "AppStream/source/tree",
+                        "s390x": "AppStream/source/tree",
+                        "x86_64": "AppStream/source/tree"
+                    },
+                    "source_tree": {
+                        "aarch64": "AppStream/source/tree",
+                        "ppc64le": "AppStream/source/tree",
+                        "riscv64": "AppStream/source/tree",
+                        "s390x": "AppStream/source/tree",
+                        "x86_64": "AppStream/source/tree"
+                    }
+                },
+                "type": "variant",
+                "uid": "AppStream"
+            },
+            "BaseOS": {
+                "arches": [
+                    "aarch64",
+                    "ppc64le",
+                    "riscv64",
+                    "s390x",
+                    "x86_64"
+                ],
+                "id": "BaseOS",
+                "name": "BaseOS",
+                "paths": {
+                    "debug_packages": {
+                        "aarch64": "BaseOS/aarch64/debug/tree/Packages",
+                        "ppc64le": "BaseOS/ppc64le/debug/tree/Packages",
+                        "riscv64": "BaseOS/riscv64/debug/tree/Packages",
+                        "s390x": "BaseOS/s390x/debug/tree/Packages",
+                        "x86_64": "BaseOS/x86_64/debug/tree/Packages"
+                    },
+                    "debug_repository": {
+                        "aarch64": "BaseOS/aarch64/debug/tree",
+                        "ppc64le": "BaseOS/ppc64le/debug/tree",
+                        "riscv64": "BaseOS/riscv64/debug/tree",
+                        "s390x": "BaseOS/s390x/debug/tree",
+                        "x86_64": "BaseOS/x86_64/debug/tree"
+                    },
+                    "debug_tree": {
+                        "aarch64": "BaseOS/aarch64/debug/tree",
+                        "ppc64le": "BaseOS/ppc64le/debug/tree",
+                        "riscv64": "BaseOS/riscv64/debug/tree",
+                        "s390x": "BaseOS/s390x/debug/tree",
+                        "x86_64": "BaseOS/x86_64/debug/tree"
+                    },
+                    "isos": {
+                        "aarch64": "BaseOS/aarch64/iso",
+                        "ppc64le": "BaseOS/ppc64le/iso",
+                        "riscv64": "BaseOS/riscv64/iso",
+                        "s390x": "BaseOS/s390x/iso",
+                        "x86_64": "BaseOS/x86_64/iso"
+                    },
+                    "os_tree": {
+                        "aarch64": "BaseOS/aarch64/os",
+                        "ppc64le": "BaseOS/ppc64le/os",
+                        "riscv64": "BaseOS/riscv64/os",
+                        "s390x": "BaseOS/s390x/os",
+                        "x86_64": "BaseOS/x86_64/os"
+                    },
+                    "packages": {
+                        "aarch64": "BaseOS/aarch64/os/Packages",
+                        "ppc64le": "BaseOS/ppc64le/os/Packages",
+                        "riscv64": "BaseOS/riscv64/os/Packages",
+                        "s390x": "BaseOS/s390x/os/Packages",
+                        "x86_64": "BaseOS/x86_64/os/Packages"
+                    },
+                    "repository": {
+                        "aarch64": "BaseOS/aarch64/os",
+                        "ppc64le": "BaseOS/ppc64le/os",
+                        "riscv64": "BaseOS/riscv64/os",
+                        "s390x": "BaseOS/s390x/os",
+                        "x86_64": "BaseOS/x86_64/os"
+                    },
+                    "source_packages": {
+                        "aarch64": "BaseOS/source/tree/Packages",
+                        "ppc64le": "BaseOS/source/tree/Packages",
+                        "riscv64": "BaseOS/source/tree/Packages",
+                        "s390x": "BaseOS/source/tree/Packages",
+                        "x86_64": "BaseOS/source/tree/Packages"
+                    },
+                    "source_repository": {
+                        "aarch64": "BaseOS/source/tree",
+                        "ppc64le": "BaseOS/source/tree",
+                        "riscv64": "BaseOS/source/tree",
+                        "s390x": "BaseOS/source/tree",
+                        "x86_64": "BaseOS/source/tree"
+                    },
+                    "source_tree": {
+                        "aarch64": "BaseOS/source/tree",
+                        "ppc64le": "BaseOS/source/tree",
+                        "riscv64": "BaseOS/source/tree",
+                        "s390x": "BaseOS/source/tree",
+                        "x86_64": "BaseOS/source/tree"
+                    }
+                },
+                "type": "variant",
+                "uid": "BaseOS"
+            },
+            "CRB": {
+                "arches": [
+                    "aarch64",
+                    "ppc64le",
+                    "riscv64",
+                    "s390x",
+                    "x86_64"
+                ],
+                "id": "CRB",
+                "name": "CodeReady Builder",
+                "paths": {
+                    "debug_packages": {
+                        "aarch64": "CRB/aarch64/debug/tree/Packages",
+                        "ppc64le": "CRB/ppc64le/debug/tree/Packages",
+                        "riscv64": "CRB/riscv64/debug/tree/Packages",
+                        "s390x": "CRB/s390x/debug/tree/Packages",
+                        "x86_64": "CRB/x86_64/debug/tree/Packages"
+                    },
+                    "debug_repository": {
+                        "aarch64": "CRB/aarch64/debug/tree",
+                        "ppc64le": "CRB/ppc64le/debug/tree",
+                        "riscv64": "CRB/riscv64/debug/tree",
+                        "s390x": "CRB/s390x/debug/tree",
+                        "x86_64": "CRB/x86_64/debug/tree"
+                    },
+                    "debug_tree": {
+                        "aarch64": "CRB/aarch64/debug/tree",
+                        "ppc64le": "CRB/ppc64le/debug/tree",
+                        "riscv64": "CRB/riscv64/debug/tree",
+                        "s390x": "CRB/s390x/debug/tree",
+                        "x86_64": "CRB/x86_64/debug/tree"
+                    },
+                    "os_tree": {
+                        "aarch64": "CRB/aarch64/os",
+                        "ppc64le": "CRB/ppc64le/os",
+                        "riscv64": "CRB/riscv64/os",
+                        "s390x": "CRB/s390x/os",
+                        "x86_64": "CRB/x86_64/os"
+                    },
+                    "packages": {
+                        "aarch64": "CRB/aarch64/os/Packages",
+                        "ppc64le": "CRB/ppc64le/os/Packages",
+                        "riscv64": "CRB/riscv64/os/Packages",
+                        "s390x": "CRB/s390x/os/Packages",
+                        "x86_64": "CRB/x86_64/os/Packages"
+                    },
+                    "repository": {
+                        "aarch64": "CRB/aarch64/os",
+                        "ppc64le": "CRB/ppc64le/os",
+                        "riscv64": "CRB/riscv64/os",
+                        "s390x": "CRB/s390x/os",
+                        "x86_64": "CRB/x86_64/os"
+                    },
+                    "source_packages": {
+                        "aarch64": "CRB/source/tree/Packages",
+                        "ppc64le": "CRB/source/tree/Packages",
+                        "riscv64": "CRB/source/tree/Packages",
+                        "s390x": "CRB/source/tree/Packages",
+                        "x86_64": "CRB/source/tree/Packages"
+                    },
+                    "source_repository": {
+                        "aarch64": "CRB/source/tree",
+                        "ppc64le": "CRB/source/tree",
+                        "riscv64": "CRB/source/tree",
+                        "s390x": "CRB/source/tree",
+                        "x86_64": "CRB/source/tree"
+                    },
+                    "source_tree": {
+                        "aarch64": "CRB/source/tree",
+                        "ppc64le": "CRB/source/tree",
+                        "riscv64": "CRB/source/tree",
+                        "s390x": "CRB/source/tree",
+                        "x86_64": "CRB/source/tree"
+                    }
+                },
+                "type": "variant",
+                "uid": "CRB"
+            },
+            "HighAvailability": {
+                "arches": [
+                    "aarch64",
+                    "ppc64le",
+                    "riscv64",
+                    "s390x",
+                    "x86_64"
+                ],
+                "id": "HighAvailability",
+                "name": "High Availability",
+                "paths": {
+                    "debug_packages": {
+                        "aarch64": "HighAvailability/aarch64/debug/tree/Packages",
+                        "ppc64le": "HighAvailability/ppc64le/debug/tree/Packages",
+                        "riscv64": "HighAvailability/riscv64/debug/tree/Packages",
+                        "s390x": "HighAvailability/s390x/debug/tree/Packages",
+                        "x86_64": "HighAvailability/x86_64/debug/tree/Packages"
+                    },
+                    "debug_repository": {
+                        "aarch64": "HighAvailability/aarch64/debug/tree",
+                        "ppc64le": "HighAvailability/ppc64le/debug/tree",
+                        "riscv64": "HighAvailability/riscv64/debug/tree",
+                        "s390x": "HighAvailability/s390x/debug/tree",
+                        "x86_64": "HighAvailability/x86_64/debug/tree"
+                    },
+                    "debug_tree": {
+                        "aarch64": "HighAvailability/aarch64/debug/tree",
+                        "ppc64le": "HighAvailability/ppc64le/debug/tree",
+                        "riscv64": "HighAvailability/riscv64/debug/tree",
+                        "s390x": "HighAvailability/s390x/debug/tree",
+                        "x86_64": "HighAvailability/x86_64/debug/tree"
+                    },
+                    "os_tree": {
+                        "aarch64": "HighAvailability/aarch64/os",
+                        "ppc64le": "HighAvailability/ppc64le/os",
+                        "riscv64": "HighAvailability/riscv64/os",
+                        "s390x": "HighAvailability/s390x/os",
+                        "x86_64": "HighAvailability/x86_64/os"
+                    },
+                    "packages": {
+                        "aarch64": "HighAvailability/aarch64/os/Packages",
+                        "ppc64le": "HighAvailability/ppc64le/os/Packages",
+                        "riscv64": "HighAvailability/riscv64/os/Packages",
+                        "s390x": "HighAvailability/s390x/os/Packages",
+                        "x86_64": "HighAvailability/x86_64/os/Packages"
+                    },
+                    "repository": {
+                        "aarch64": "HighAvailability/aarch64/os",
+                        "ppc64le": "HighAvailability/ppc64le/os",
+                        "riscv64": "HighAvailability/riscv64/os",
+                        "s390x": "HighAvailability/s390x/os",
+                        "x86_64": "HighAvailability/x86_64/os"
+                    },
+                    "source_packages": {
+                        "aarch64": "HighAvailability/source/tree/Packages",
+                        "ppc64le": "HighAvailability/source/tree/Packages",
+                        "riscv64": "HighAvailability/source/tree/Packages",
+                        "s390x": "HighAvailability/source/tree/Packages",
+                        "x86_64": "HighAvailability/source/tree/Packages"
+                    },
+                    "source_repository": {
+                        "aarch64": "HighAvailability/source/tree",
+                        "ppc64le": "HighAvailability/source/tree",
+                        "riscv64": "HighAvailability/source/tree",
+                        "s390x": "HighAvailability/source/tree",
+                        "x86_64": "HighAvailability/source/tree"
+                    },
+                    "source_tree": {
+                        "aarch64": "HighAvailability/source/tree",
+                        "ppc64le": "HighAvailability/source/tree",
+                        "riscv64": "HighAvailability/source/tree",
+                        "s390x": "HighAvailability/source/tree",
+                        "x86_64": "HighAvailability/source/tree"
+                    }
+                },
+                "type": "variant",
+                "uid": "HighAvailability"
+            },
+            "NFV": {
+                "arches": [
+                    "aarch64",
+                    "ppc64le",
+                    "s390x",
+                    "x86_64"
+                ],
+                "id": "NFV",
+                "name": "NFV",
+                "paths": {
+                    "debug_packages": {
+                        "aarch64": "NFV/aarch64/debug/tree/Packages",
+                        "ppc64le": "NFV/ppc64le/debug/tree/Packages",
+                        "s390x": "NFV/s390x/debug/tree/Packages",
+                        "x86_64": "NFV/x86_64/debug/tree/Packages"
+                    },
+                    "debug_repository": {
+                        "aarch64": "NFV/aarch64/debug/tree",
+                        "ppc64le": "NFV/ppc64le/debug/tree",
+                        "s390x": "NFV/s390x/debug/tree",
+                        "x86_64": "NFV/x86_64/debug/tree"
+                    },
+                    "debug_tree": {
+                        "aarch64": "NFV/aarch64/debug/tree",
+                        "ppc64le": "NFV/ppc64le/debug/tree",
+                        "s390x": "NFV/s390x/debug/tree",
+                        "x86_64": "NFV/x86_64/debug/tree"
+                    },
+                    "os_tree": {
+                        "aarch64": "NFV/aarch64/os",
+                        "ppc64le": "NFV/ppc64le/os",
+                        "s390x": "NFV/s390x/os",
+                        "x86_64": "NFV/x86_64/os"
+                    },
+                    "packages": {
+                        "aarch64": "NFV/aarch64/os/Packages",
+                        "ppc64le": "NFV/ppc64le/os/Packages",
+                        "s390x": "NFV/s390x/os/Packages",
+                        "x86_64": "NFV/x86_64/os/Packages"
+                    },
+                    "repository": {
+                        "aarch64": "NFV/aarch64/os",
+                        "ppc64le": "NFV/ppc64le/os",
+                        "s390x": "NFV/s390x/os",
+                        "x86_64": "NFV/x86_64/os"
+                    },
+                    "source_packages": {
+                        "aarch64": "NFV/source/tree/Packages",
+                        "ppc64le": "NFV/source/tree/Packages",
+                        "s390x": "NFV/source/tree/Packages",
+                        "x86_64": "NFV/source/tree/Packages"
+                    },
+                    "source_repository": {
+                        "aarch64": "NFV/source/tree",
+                        "ppc64le": "NFV/source/tree",
+                        "s390x": "NFV/source/tree",
+                        "x86_64": "NFV/source/tree"
+                    },
+                    "source_tree": {
+                        "aarch64": "NFV/source/tree",
+                        "ppc64le": "NFV/source/tree",
+                        "s390x": "NFV/source/tree",
+                        "x86_64": "NFV/source/tree"
+                    }
+                },
+                "type": "variant",
+                "uid": "NFV"
+            },
+            "RT": {
+                "arches": [
+                    "aarch64",
+                    "ppc64le",
+                    "s390x",
+                    "x86_64"
+                ],
+                "id": "RT",
+                "name": "Real Time",
+                "paths": {
+                    "debug_packages": {
+                        "aarch64": "RT/aarch64/debug/tree/Packages",
+                        "ppc64le": "RT/ppc64le/debug/tree/Packages",
+                        "s390x": "RT/s390x/debug/tree/Packages",
+                        "x86_64": "RT/x86_64/debug/tree/Packages"
+                    },
+                    "debug_repository": {
+                        "aarch64": "RT/aarch64/debug/tree",
+                        "ppc64le": "RT/ppc64le/debug/tree",
+                        "s390x": "RT/s390x/debug/tree",
+                        "x86_64": "RT/x86_64/debug/tree"
+                    },
+                    "debug_tree": {
+                        "aarch64": "RT/aarch64/debug/tree",
+                        "ppc64le": "RT/ppc64le/debug/tree",
+                        "s390x": "RT/s390x/debug/tree",
+                        "x86_64": "RT/x86_64/debug/tree"
+                    },
+                    "os_tree": {
+                        "aarch64": "RT/aarch64/os",
+                        "ppc64le": "RT/ppc64le/os",
+                        "s390x": "RT/s390x/os",
+                        "x86_64": "RT/x86_64/os"
+                    },
+                    "packages": {
+                        "aarch64": "RT/aarch64/os/Packages",
+                        "ppc64le": "RT/ppc64le/os/Packages",
+                        "s390x": "RT/s390x/os/Packages",
+                        "x86_64": "RT/x86_64/os/Packages"
+                    },
+                    "repository": {
+                        "aarch64": "RT/aarch64/os",
+                        "ppc64le": "RT/ppc64le/os",
+                        "s390x": "RT/s390x/os",
+                        "x86_64": "RT/x86_64/os"
+                    },
+                    "source_packages": {
+                        "aarch64": "RT/source/tree/Packages",
+                        "ppc64le": "RT/source/tree/Packages",
+                        "s390x": "RT/source/tree/Packages",
+                        "x86_64": "RT/source/tree/Packages"
+                    },
+                    "source_repository": {
+                        "aarch64": "RT/source/tree",
+                        "ppc64le": "RT/source/tree",
+                        "s390x": "RT/source/tree",
+                        "x86_64": "RT/source/tree"
+                    },
+                    "source_tree": {
+                        "aarch64": "RT/source/tree",
+                        "ppc64le": "RT/source/tree",
+                        "s390x": "RT/source/tree",
+                        "x86_64": "RT/source/tree"
+                    }
+                },
+                "type": "variant",
+                "uid": "RT"
+            },
+            "SAP": {
+                "arches": [
+                    "ppc64le",
+                    "s390x",
+                    "x86_64"
+                ],
+                "id": "SAP",
+                "name": "SAP Applications",
+                "paths": {
+                    "debug_packages": {
+                        "ppc64le": "SAP/ppc64le/debug/tree/Packages",
+                        "s390x": "SAP/s390x/debug/tree/Packages",
+                        "x86_64": "SAP/x86_64/debug/tree/Packages"
+                    },
+                    "debug_repository": {
+                        "ppc64le": "SAP/ppc64le/debug/tree",
+                        "s390x": "SAP/s390x/debug/tree",
+                        "x86_64": "SAP/x86_64/debug/tree"
+                    },
+                    "debug_tree": {
+                        "ppc64le": "SAP/ppc64le/debug/tree",
+                        "s390x": "SAP/s390x/debug/tree",
+                        "x86_64": "SAP/x86_64/debug/tree"
+                    },
+                    "os_tree": {
+                        "ppc64le": "SAP/ppc64le/os",
+                        "s390x": "SAP/s390x/os",
+                        "x86_64": "SAP/x86_64/os"
+                    },
+                    "packages": {
+                        "ppc64le": "SAP/ppc64le/os/Packages",
+                        "s390x": "SAP/s390x/os/Packages",
+                        "x86_64": "SAP/x86_64/os/Packages"
+                    },
+                    "repository": {
+                        "ppc64le": "SAP/ppc64le/os",
+                        "s390x": "SAP/s390x/os",
+                        "x86_64": "SAP/x86_64/os"
+                    },
+                    "source_packages": {
+                        "ppc64le": "SAP/source/tree/Packages",
+                        "s390x": "SAP/source/tree/Packages",
+                        "x86_64": "SAP/source/tree/Packages"
+                    },
+                    "source_repository": {
+                        "ppc64le": "SAP/source/tree",
+                        "s390x": "SAP/source/tree",
+                        "x86_64": "SAP/source/tree"
+                    },
+                    "source_tree": {
+                        "ppc64le": "SAP/source/tree",
+                        "s390x": "SAP/source/tree",
+                        "x86_64": "SAP/source/tree"
+                    }
+                },
+                "type": "variant",
+                "uid": "SAP"
+            },
+            "SAPHANA": {
+                "arches": [
+                    "ppc64le",
+                    "x86_64"
+                ],
+                "id": "SAPHANA",
+                "name": "SAP Solutions",
+                "paths": {
+                    "debug_packages": {
+                        "ppc64le": "SAPHANA/ppc64le/debug/tree/Packages",
+                        "x86_64": "SAPHANA/x86_64/debug/tree/Packages"
+                    },
+                    "debug_repository": {
+                        "ppc64le": "SAPHANA/ppc64le/debug/tree",
+                        "x86_64": "SAPHANA/x86_64/debug/tree"
+                    },
+                    "debug_tree": {
+                        "ppc64le": "SAPHANA/ppc64le/debug/tree",
+                        "x86_64": "SAPHANA/x86_64/debug/tree"
+                    },
+                    "os_tree": {
+                        "ppc64le": "SAPHANA/ppc64le/os",
+                        "x86_64": "SAPHANA/x86_64/os"
+                    },
+                    "packages": {
+                        "ppc64le": "SAPHANA/ppc64le/os/Packages",
+                        "x86_64": "SAPHANA/x86_64/os/Packages"
+                    },
+                    "repository": {
+                        "ppc64le": "SAPHANA/ppc64le/os",
+                        "x86_64": "SAPHANA/x86_64/os"
+                    },
+                    "source_packages": {
+                        "ppc64le": "SAPHANA/source/tree/Packages",
+                        "x86_64": "SAPHANA/source/tree/Packages"
+                    },
+                    "source_repository": {
+                        "ppc64le": "SAPHANA/source/tree",
+                        "x86_64": "SAPHANA/source/tree"
+                    },
+                    "source_tree": {
+                        "ppc64le": "SAPHANA/source/tree",
+                        "x86_64": "SAPHANA/source/tree"
+                    }
+                },
+                "type": "variant",
+                "uid": "SAPHANA"
+            },
+            "images": {
+                "arches": [
+                    "aarch64",
+                    "ppc64le",
+                    "riscv64",
+                    "s390x",
+                    "x86_64"
+                ],
+                "id": "images",
+                "name": "images",
+                "paths": {
+                    "images": {
+                        "aarch64": "images/aarch64/images",
+                        "ppc64le": "images/ppc64le/images",
+                        "riscv64": "images/riscv64/images",
+                        "s390x": "images/s390x/images",
+                        "x86_64": "images/x86_64/images"
+                    }
+                },
+                "type": "variant",
+                "uid": "images"
+            },
+            "live": {
+                "arches": [
+                    "aarch64",
+                    "x86_64"
+                ],
+                "id": "live",
+                "name": "live",
+                "paths": {
+                    "isos": {
+                        "aarch64": "live/aarch64/iso",
+                        "x86_64": "live/x86_64/iso"
+                    }
+                },
+                "type": "variant",
+                "uid": "live"
+            }
+        }
+    }
+}

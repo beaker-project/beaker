@@ -1,0 +1,81 @@
+{
+    "header": {
+        "type": "productmd.composeinfo",
+        "version": "1.2"
+    },
+    "payload": {
+        "compose": {
+            "date": "20260901",
+            "id": "Rocky-devel-8.10-20260901.0",
+            "respin": 0,
+            "type": "production"
+        },
+        "release": {
+            "internal": false,
+            "name": "Rocky Development",
+            "short": "Rocky-devel",
+            "type": "ga",
+            "version": "8.10"
+        },
+        "variants": {
+            "devel": {
+                "arches": [
+                    "aarch64",
+                    "i686",
+                    "x86_64"
+                ],
+                "id": "devel",
+                "name": "devel",
+                "paths": {
+                    "debug_packages": {
+                        "aarch64": "devel/aarch64/debug/tree/Packages",
+                        "i686": "devel/i686/debug/tree/Packages",
+                        "x86_64": "devel/x86_64/debug/tree/Packages"
+                    },
+                    "debug_repository": {
+                        "aarch64": "devel/aarch64/debug/tree",
+                        "i686": "devel/i686/debug/tree",
+                        "x86_64": "devel/x86_64/debug/tree"
+                    },
+                    "debug_tree": {
+                        "aarch64": "devel/aarch64/debug/tree",
+                        "i686": "devel/i686/debug/tree",
+                        "x86_64": "devel/x86_64/debug/tree"
+                    },
+                    "os_tree": {
+                        "aarch64": "devel/aarch64/os",
+                        "i686": "devel/i686/os",
+                        "x86_64": "devel/x86_64/os"
+                    },
+                    "packages": {
+                        "aarch64": "devel/aarch64/os/Packages",
+                        "i686": "devel/i686/os/Packages",
+                        "x86_64": "devel/x86_64/os/Packages"
+                    },
+                    "repository": {
+                        "aarch64": "devel/aarch64/os",
+                        "i686": "devel/i686/os",
+                        "x86_64": "devel/x86_64/os"
+                    },
+                    "source_packages": {
+                        "aarch64": "devel/source/tree/Packages",
+                        "i686": "devel/source/tree/Packages",
+                        "x86_64": "devel/source/tree/Packages"
+                    },
+                    "source_repository": {
+                        "aarch64": "devel/source/tree",
+                        "i686": "devel/source/tree",
+                        "x86_64": "devel/source/tree"
+                    },
+                    "source_tree": {
+                        "aarch64": "devel/source/tree",
+                        "i686": "devel/source/tree",
+                        "x86_64": "devel/source/tree"
+                    }
+                },
+                "type": "variant",
+                "uid": "devel"
+            }
+        }
+    }
+}

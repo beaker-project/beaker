@@ -13,7 +13,7 @@ from bkr.labcontroller.distro_import.trees.importer import find_tree_importer
 
 
 def get_importer(url: str, options) -> Importer:
-    """Return the importer for .composeinfo, .treeinfo or the command line options"""
+    """Return the importer for a compose, a tree or the command line options"""
     importer = find_compose_importer(url) or find_tree_importer(url)
     if importer:
         return importer

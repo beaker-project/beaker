@@ -23,7 +23,7 @@ _primary_methods = [
 def _get_primary_url(urls):
     """Return primary method used to import distro
 
-    Primary method is what we use to import the distro, we look for
+    Primary method is what we use to import the distro, we look for metadata/composeinfo.json,
             .composeinfo or .treeinfo at that location.  Because of this
              nfs can't be the primary install method.
     """
@@ -37,7 +37,7 @@ def _get_primary_url(urls):
 
 def main():
     usage = "usage: %prog [options] distro_url [distro_url] [distro_url]"
-    description = """Imports distro(s) from the given distro_url.  Valid distro_urls are nfs://, http:// and ftp://.  A primary distro_url of either http:// or ftp:// must be specified. In order for an import to succeed a .treeinfo or a .composeinfo must be present at the distro_url or you can do what is called a "naked" import if you specify the following arguments: --family, --version, --name, --arch, --kernel, --initrd. Only one tree can be imported at a time when doing a naked import."""
+    description = """Imports distro(s) from the given distro_url.  Valid distro_urls are nfs://, http:// and ftp://.  A primary distro_url of either http:// or ftp:// must be specified. In order for an import to succeed a metadata/composeinfo.json, .composeinfo or .treeinfo must be present at the distro_url or you can do what is called a "naked" import if you specify the following arguments: --family, --version, --name, --arch, --kernel, --initrd. Only one tree can be imported at a time when doing a naked import."""
 
     parser = OptionParser(usage=usage, description=description)
     parser.add_option(
@@ -113,7 +113,7 @@ def main():
     group = OptionGroup(
         parser,
         "Naked Tree Options",
-        "These options only apply when importing without a .treeinfo or .composeinfo",
+        "These options only apply when importing without a composeinfo.json, .composeinfo or .treeinfo",
     )
     group.add_option(
         "--kernel", default=None, help="Specify path to kernel (relative to distro_url)"

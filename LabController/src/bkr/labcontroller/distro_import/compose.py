@@ -3,75 +3,30 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-import configparser
 import copy
 import logging
 import os
 
 from bkr.common.bexceptions import BX
 from bkr.labcontroller.distro_import.base import Importer, url_exists
-from bkr.labcontroller.distro_import.parser import Cparser
+from bkr.labcontroller.distro_import.composeinfo import (
+    ComposeMetadata,
+    ComposeTree,
+    read_composeinfo,
+)
 from bkr.labcontroller.distro_import.scheduler import SchedulerProxy
-from bkr.labcontroller.distro_import.trees.importer import TreeInfo, find_tree_importer
+from bkr.labcontroller.distro_import.trees.importer import find_tree_importer
 from bkr.labcontroller.distro_tree import ImportedTree
 
 
 class ComposeInfo(Importer):
-    """Import all trees listed in .composeinfo
-
-    [compose]
-    label = Alpha-1.2
-
-    [product]
-    family = Red Hat Enterprise Linux
-    name = RHEL-8.0-20180531.2
-    variants = BaseOS
-    version = 8.0
-
-    [variant-BaseOS]
-    arches = x86_64
-    id = BaseOS
-    name = BaseOS
-    type = variant
-    uid = BaseOS
-    variants = AppStream
-
-    [variant-BaseOS.x86_64]
-    debuginfo = BaseOS/x86_64/debug/tree
-    isos = BaseOS/x86_64/iso
-    os_dir = BaseOS/x86_64/os
-    repository = BaseOS/x86_64/os
-
-    [variant-AppStream]
-    arches = x86_64
-    id = AppStream
-    name = AppStream
-    type = variant
-    uid = AppStream
-
-    [variant-AppStream.x86_64]
-    debuginfo = AppStream/x86_64/debug/tree
-    isos = AppStream/x86_64/iso
-    os_dir = AppStream/x86_64/os
-    repository = AppStream/x86_64/os
-    """
+    """Import all installable trees of a compose"""
 
     distro_trees: list[ImportedTree]
     scheduler: SchedulerProxy
 
-    def __init__(self, parser: Cparser):
-        self.parser = parser
-
-    @classmethod
-    def matches(cls, composeinfo: Cparser) -> bool:
-        return bool(composeinfo.get("product", "variants", ""))
-
-    def get_tree_importer(self, url: str) -> TreeInfo:
-        """Return the importer for one tree of the compose"""
-        importer = find_tree_importer(url)
-        if importer is None:
-            raise BX("No valid importer found for %s" % url)
-        return importer
+    def __init__(self, compose: ComposeMetadata):
+        self.compose = compose
 
     def run_jobs(self):
         """
@@ -93,106 +48,64 @@ class ComposeInfo(Importer):
             variants=list(set(variants)),
         )
 
-    def get_arches(self, variant):
-        """Return a list of arches for variant"""
-
-        all_arches = self.parser.get("variant-%s" % variant, "arches").split(",")
-        # Fedora 25+ .composeinfo includes src but it's not a real arch that can be installed
-        if "src" in all_arches:
-            all_arches.remove("src")
-        specific_arches = set(self.options.arch)
-        if specific_arches:
-            applicable_arches = specific_arches.intersection(set(all_arches))
-            return list(applicable_arches)
-        return all_arches
-
-    def get_variants(self):
-        """Return a list of variants"""
-        specific_variants = self.options.variant
-        if specific_variants:
-            return specific_variants
-        return self.parser.get("product", "variants").split(",")
-
-    def find_repos(self, repo_base, rpath, variant, arch):
-        """Find all variant repos"""
+    def find_repos(self, tree: ComposeTree) -> list[dict[str, str]]:
+        """Return the repos of the compose which exist, with paths relative to the tree"""
         repos = []
-        variants = self.parser.get("variant-%s" % variant, "variants", "")
-        if variants:
-            for sub_variant in variants.split(","):
-                repos.extend(self.find_repos(repo_base, rpath, sub_variant, arch))
-
-        repotype = self.parser.get("variant-%s" % variant, "type", "")
-        repopath = self.parser.get("variant-%s.%s" % (variant, arch), "repository", "")
-        if repopath:
-            if url_exists(os.path.join(repo_base, rpath, repopath, "repodata")):
-                repos.append(
-                    dict(repoid=variant, type=repotype, path=os.path.join(rpath, repopath))
-                )
+        for repo in tree.repos:
+            if url_exists(os.path.join(self.compose.url, repo.path, "repodata")):
+                path = os.path.join(tree.path_to_compose, repo.path)
+                repos.append({"repoid": repo.repoid, "type": repo.type, "path": path})
             else:
-                logging.warning("%s repo found in .composeinfo but does not exist", variant)
-
-        debugrepopath = self.parser.get("variant-%s.%s" % (variant, arch), "debuginfo", "")
-        if debugrepopath:
-            if url_exists(os.path.join(repo_base, rpath, debugrepopath, "repodata")):
-                repos.append(
-                    dict(
-                        repoid="%s-debuginfo" % variant,
-                        type="debug",
-                        path=os.path.join(rpath, debugrepopath),
-                    )
-                )
-            else:
-                logging.warning(
-                    "%s-debuginfo repo found in .composeinfo but does not exist", variant
-                )
+                logging.warning("%s repo found in the compose but does not exist", repo.repoid)
         return repos
+
+    def import_tree(self, tree: ComposeTree, urls: list[str]) -> None:
+        """Import one tree, or skip it if it has no install images"""
+        url = os.path.join(self.compose.url, tree.path)
+        importer = find_tree_importer(url)
+        if importer is None:
+            raise BX("No valid importer found for %s" % url)
+        if not importer.treeinfo.images:
+            logging.info("%s has no install images, skipping", url)
+            return
+        options = copy.deepcopy(self.options)
+        options.name = options.name or self.compose.name
+        options.variant = [tree.variant]
+        options.arch = [tree.arch]
+        importer.process(
+            [os.path.join(base, tree.path) for base in urls],
+            options,
+            repos=self.find_repos(tree) if importer.strategy.uses_compose_repos else [],
+            tags=self.compose.tags,
+            isos_path=os.path.join(tree.path_to_compose, tree.isos) if tree.isos else None,
+        )
+        self.distro_trees.append(importer.tree)
 
     def process(self, urls, options):
         exit_status = 0
-
         self.options = options
         self.scheduler = SchedulerProxy(self.options)
         self.distro_trees = []
-        for variant in self.get_variants():
-            for arch in self.get_arches(variant):
-                os_dir = self.parser.get("variant-%s.%s" % (variant, arch), "os_dir")
-                options = copy.deepcopy(self.options)
-                if not options.name:
-                    options.name = self.parser.get("product", "name")
-
-                # our current path relative to the os_dir "../.."
-                rpath = os.path.join(*[".." for i in range(len(os_dir.split("/")))])
-
-                # find our repos, but relative from os_dir
-                repos = self.find_repos(os.path.join(self.parser.url, os_dir), rpath, variant, arch)
-
-                urls_variant_arch = [os.path.join(url, os_dir) for url in urls]
-                try:
-                    options.variant = [variant]
-                    options.arch = [arch]
-                    build = self.get_tree_importer(os.path.join(self.parser.url, os_dir))
-                    labels = self.parser.get("compose", "label", "")
-                    tags = [label.strip() for label in ((labels and labels.split()) or [])]
-                    try:
-                        isos_path = self.parser.get("variant-%s.%s" % (variant, arch), "isos")
-                        isos_path = os.path.join(rpath, isos_path)
-                    except configparser.NoOptionError:
-                        isos_path = None
-                    build.process(
-                        urls_variant_arch, options, repos=repos, tags=tags, isos_path=isos_path
-                    )
-                    self.distro_trees.append(build.tree)
-                except BX as err:
-                    if not options.ignore_missing:
-                        exit_status = 1
-                        logging.warning(err)
+        for tree in self.compose.trees:
+            if options.variant and tree.variant not in options.variant:
+                continue
+            if options.arch and tree.arch not in options.arch:
+                continue
+            try:
+                self.import_tree(tree, urls)
+            except BX as err:
+                if not options.ignore_missing:
+                    exit_status = 1
+                    logging.warning(err)
+        if not self.distro_trees and not exit_status:
+            raise BX("No installable tree found in %s" % self.compose.url)
         return exit_status
 
 
 def find_compose_importer(url: str) -> ComposeInfo | None:
-    """Return the importer if the URL has a .composeinfo with variants"""
-    composeinfo = Cparser()
-    if composeinfo.parse(url) and ComposeInfo.matches(composeinfo):
-        logging.info("Attempting to import: %s", url)
-        return ComposeInfo(composeinfo)
-    return None
+    """Return the importer if the URL is a compose"""
+    compose = read_composeinfo(url)
+    if compose is None:
+        return None
+    logging.info("Attempting to import: %s", url)
+    return ComposeInfo(compose)

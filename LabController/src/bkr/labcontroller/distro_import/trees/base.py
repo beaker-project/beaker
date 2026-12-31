@@ -6,7 +6,7 @@
 import os
 
 from bkr.labcontroller.distro_import.base import url_exists
-from bkr.labcontroller.distro_import.parser import Tparser
+from bkr.labcontroller.distro_import.treeinfo import TreeMetadata
 from bkr.labcontroller.distro_tree import ImportedTree
 
 
@@ -26,22 +26,13 @@ class TreeStrategy:
     # for RHEL and Fedora trees
     isos_path = "../iso/"
 
-    def matches(self, treeinfo: Tparser) -> bool:
-        """Return whether this strategy can import the tree"""
-        return all(treeinfo.get("general", key, "") for key in ("family", "version", "arch"))
+    # Whether the repos of the compose are added to the tree
+    uses_compose_repos = True
 
-    def find_repos(self, treeinfo: Tparser, tree: ImportedTree) -> list[dict[str, str]]:
+    def find_repos(self, treeinfo: TreeMetadata, tree: ImportedTree) -> list[dict[str, str]]:
         """Return the repos of the tree"""
         return []
 
-    def find_common_repos(self, treeinfo: Tparser, tree: ImportedTree) -> list[dict[str, str]]:
-        """Return the repos next to the tree, used when there is no .composeinfo"""
+    def find_common_repos(self, treeinfo: TreeMetadata, tree: ImportedTree) -> list[dict[str, str]]:
+        """Return the repos next to the tree, used when there are no repos from a compose"""
         return find_known_repos(treeinfo.url, [("debuginfo", "debug", "../debug")])
-
-    def get_images(self, treeinfo: Tparser, tree: ImportedTree) -> list[dict[str, str]]:
-        """Return the install images of the tree"""
-        section = f"images-{tree['arch']}"
-        return [
-            {"type": "kernel", "path": treeinfo.get(section, "kernel")},
-            {"type": "initrd", "path": treeinfo.get(section, "initrd")},
-        ]

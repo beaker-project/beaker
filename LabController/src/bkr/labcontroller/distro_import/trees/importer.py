@@ -12,11 +12,10 @@ import xmlrpc.client
 
 from bkr.common.bexceptions import BX
 from bkr.labcontroller.distro_import.base import Importer, IncompleteTree, url_exists
-from bkr.labcontroller.distro_import.parser import Tparser
 from bkr.labcontroller.distro_import.scheduler import SchedulerProxy
+from bkr.labcontroller.distro_import.treeinfo import TreeMetadata, read_treeinfo
 from bkr.labcontroller.distro_import.trees.base import TreeStrategy
 from bkr.labcontroller.distro_import.trees.fedora import FedoraTree
-from bkr.labcontroller.distro_import.trees.rhel import RhelTree
 from bkr.labcontroller.distro_tree import ImportedTree
 
 
@@ -29,16 +28,13 @@ def _get_url_by_scheme(urls, scheme):
     return None
 
 
-STRATEGIES: list[TreeStrategy] = [FedoraTree(), RhelTree()]
-
-
 class TreeInfo(Importer):
     """Import one tree from its .treeinfo"""
 
     tree: ImportedTree
 
-    def __init__(self, parser: Tparser, strategy: TreeStrategy):
-        self.parser = parser
+    def __init__(self, treeinfo: TreeMetadata, strategy: TreeStrategy):
+        self.treeinfo = treeinfo
         self.strategy = strategy
 
     def check_input(self, options):
@@ -55,7 +51,7 @@ class TreeInfo(Importer):
         # Without a path we just guess, based on
         # well known locations for each family
         isos_path = isos_path_from_compose or self.strategy.isos_path
-        http_url_components = list(urllib.parse.urlparse(self.parser.url))
+        http_url_components = list(urllib.parse.urlparse(self.treeinfo.url))
         http_url_path = http_url_components[2]
         normalized_isos_path = os.path.normpath(os.path.join(http_url_path, isos_path))
         if not normalized_isos_path.endswith("/"):
@@ -104,53 +100,36 @@ class TreeInfo(Importer):
                 ])
 
         """
-        if not repos:
-            repos = []
         self.options = options
         self.scheduler = SchedulerProxy(options)
         self.tree = {}
         # Make sure all url's end with /
         urls = [os.path.join(url, "") for url in urls]
         self.tree["urls"] = urls
-        family = self.options.family or self.parser.get("general", "family").replace(" ", "")
-        version = self.options.version or self.parser.get_version()
-        self.tree["name"] = self.options.name or self.parser.get_name("%s-%s" % (family, version))
+        family = self.options.family or self.treeinfo.family
+        version = self.options.version or self.treeinfo.version
+        self.tree["name"] = self.options.name or self.treeinfo.name
 
         try:
             self.tree["variant"] = self.options.variant[0]
         except IndexError:
-            self.tree["variant"] = self.parser.get("general", "variant", "")
-        self.tree["arch"] = self.parser.get("general", "arch")
-        self.tree["tree_build_time"] = self.options.buildtime or self.parser.get(
-            "general", "timestamp", self.parser.last_modified
-        )
-        common_tags = tags or []  # passed in from .composeinfo
-        labels = self.parser.get("general", "label", "")
-        self.tree["tags"] = list(
-            set(self.options.tags)
-            | set(common_tags)
-            | set(map(lambda label: label.strip(), (labels and labels.split(",")) or []))
-        )
+            self.tree["variant"] = self.treeinfo.variant
+        self.tree["arch"] = self.treeinfo.arch
+        self.tree["tree_build_time"] = self.options.buildtime or self.treeinfo.build_time
+        self.tree["tags"] = list(set(self.options.tags) | set(tags or []))
         self.tree["osmajor"] = "%s%s" % (family, version.split(".")[0])
         if version.find(".") != -1:
             self.tree["osminor"] = version.split(".")[1]
         else:
             self.tree["osminor"] = "0"
 
-        arches = self.parser.get("general", "arches", "")
-        self.tree["arches"] = list(
-            map(lambda arch: arch.strip(), (arches and arches.split(",")) or [])
-        )
-        if not url_exists(self.parser.url):
-            raise BX("%s no os_dir found" % self.parser.url)
-        # These would have been passed from the Compose*.process()
-        common_repos = repos
-        if not common_repos:
-            common_repos = self.strategy.find_common_repos(self.parser, self.tree)
-        self.tree["repos"] = self.strategy.find_repos(self.parser, self.tree) + common_repos
-
-        # Add install images
-        self.tree["images"] = self.strategy.get_images(self.parser, self.tree)
+        self.tree["arches"] = []
+        if not self.treeinfo.images:
+            raise BX("%s has no install images" % self.treeinfo.url)
+        if not repos:
+            repos = self.strategy.find_common_repos(self.treeinfo, self.tree)
+        self.tree["repos"] = self.strategy.find_repos(self.treeinfo, self.tree) + repos
+        self.tree["images"] = self.treeinfo.images
 
         if not self.options.preserve_install_options:
             self.tree["kernel_options"] = self.options.kopts
@@ -196,14 +175,10 @@ class TreeInfo(Importer):
 
 
 def find_tree_importer(url: str) -> TreeInfo | None:
-    """Return an importer with the first strategy which matches .treeinfo"""
-    treeinfo = Tparser()
-    if not treeinfo.parse(url):
+    """Return the importer if the URL has a .treeinfo"""
+    treeinfo = read_treeinfo(url)
+    if treeinfo is None:
         return None
-    for strategy in STRATEGIES:
-        if strategy.matches(treeinfo):
-            logging.debug("\tStrategy %s matches", type(strategy).__name__)
-            logging.info("Attempting to import: %s", url)
-            return TreeInfo(treeinfo, strategy)
-        logging.debug("\tStrategy %s does not match", type(strategy).__name__)
-    return None
+    logging.info("Attempting to import: %s", url)
+    strategy = FedoraTree() if treeinfo.family.startswith("Fedora") else TreeStrategy()
+    return TreeInfo(treeinfo, strategy)
