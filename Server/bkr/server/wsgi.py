@@ -20,8 +20,9 @@ from werkzeug.exceptions import HTTPException
 from bkr.common import __version__
 from bkr.server import config, identity
 from bkr.server.app import app
+from bkr.server.core.errors import DomainError
 from bkr.server.database import session
-from bkr.server.flask_util import handle_http_exception
+from bkr.server.flask_util import handle_domain_error, handle_http_exception
 
 log = logging.getLogger(__name__)
 
@@ -183,5 +184,6 @@ def close_session(exception=None):
 
 
 app.register_error_handler(HTTPException, handle_http_exception)
+app.register_error_handler(DomainError, handle_domain_error)
 app.before_request(identity.check_authentication)
 app.after_request(identity.update_response)

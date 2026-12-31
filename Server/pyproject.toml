@@ -33,6 +33,7 @@ dependencies = [
     "requests",
     "rpmfile[zstd]",
     "rpmrepo-metadata",
+    "spectree[pydantic]>=3.0.0",
     "SQLAlchemy >= 2.0, < 2.1",
     "Werkzeug",
     "zxcvbn",
