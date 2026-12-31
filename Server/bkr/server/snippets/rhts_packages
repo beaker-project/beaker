@@ -1,8 +1,8 @@
 {# if running the test in a container
-just install docker-io
+just install podman
 #}
 {% if contained_harness is defined %}
-{{ docker_package }}
+podman
 {% else %}
 {#
 ## If packages variable is set add additional packages to this install
