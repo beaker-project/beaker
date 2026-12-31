@@ -45,8 +45,7 @@ def create(session: AnySession, new: CreateRetentionTagRequest) -> None:
     )
     if new.default:
         set_default(session, retention_tag)
-    session.add(retention_tag)
-    session.flush()
+    repository.add(session, retention_tag)
 
 
 def update(session: AnySession, tag: str, changes: UpdateRetentionTagRequest) -> str:
@@ -79,4 +78,4 @@ def delete(session: AnySession, tag: str) -> None:
         raise InvalidError("Retention tag %s is the default" % tag)
     if repository.has_jobs(session, retention_tag):
         raise InvalidError("Retention tag %s is used by jobs" % tag)
-    session.delete(retention_tag)
+    repository.remove(session, retention_tag)

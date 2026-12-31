@@ -21,8 +21,7 @@ def create(session: AnySession, new: CreateKeyTypeRequest) -> None:
     """Add a key type."""
     if repository.get_by_name(session, new.key_name) is not None:
         raise InvalidError("Key type %s already exists" % new.key_name)
-    session.add(Key(key_name=new.key_name, numeric=new.numeric))
-    session.flush()
+    repository.add(session, Key(key_name=new.key_name, numeric=new.numeric))
 
 
 def update(session: AnySession, key_name: str, changes: UpdateKeyTypeRequest) -> str:
@@ -40,4 +39,4 @@ def update(session: AnySession, key_name: str, changes: UpdateKeyTypeRequest) ->
 
 def delete(session: AnySession, key_name: str) -> None:
     """Delete a key type and its values on all systems."""
-    session.delete(_get(session, key_name))
+    repository.remove(session, _get(session, key_name))
