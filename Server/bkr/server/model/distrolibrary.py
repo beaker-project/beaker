@@ -35,7 +35,7 @@ from bkr.server.installopts import InstallOptions, global_install_options
 from bkr.server.util import convert_db_lookup_error
 
 from .activity import Activity, ActivityMixin
-from .base import DeclarativeMappedObject
+from .base import AggregateRoot, DeclarativeMappedObject
 from .lab import LabController
 from .sql import conditional_insert
 from .types import ImageType
@@ -258,7 +258,7 @@ class KernelType(DeclarativeMappedObject):
             raise ValueError("No such kernel type %r" % kernel_type)
 
 
-class Arch(DeclarativeMappedObject):
+class Arch(AggregateRoot, DeclarativeMappedObject):
     __tablename__ = "arch"
     __table_args__ = {"mysql_engine": "InnoDB"}
     id: Mapped[int] = mapped_column(Integer, autoincrement=True, primary_key=True)
@@ -291,7 +291,7 @@ class Arch(DeclarativeMappedObject):
             raise ValueError("No such arch %r" % arch)
 
 
-class OSMajor(DeclarativeMappedObject):
+class OSMajor(AggregateRoot, DeclarativeMappedObject):
     __tablename__ = "osmajor"
     __table_args__ = {"mysql_engine": "InnoDB"}
     id: Mapped[int] = mapped_column(Integer, autoincrement=True, primary_key=True)
@@ -443,7 +443,7 @@ class OSMajorInstallOptions(DeclarativeMappedObject):
     kernel_options_post: Mapped[str | None] = mapped_column(String(1024))
 
 
-class OSVersion(DeclarativeMappedObject):
+class OSVersion(AggregateRoot, DeclarativeMappedObject):
     __tablename__ = "osversion"
     __table_args__ = (
         UniqueConstraint("osmajor_id", "osminor", name="osversion_uix_1"),
@@ -510,7 +510,7 @@ class LabControllerDistroTree(DeclarativeMappedObject):
     url: Mapped[str] = mapped_column(Unicode(255), nullable=False)
 
 
-class Distro(DeclarativeMappedObject, ActivityMixin):
+class Distro(AggregateRoot, DeclarativeMappedObject, ActivityMixin):
     __tablename__ = "distro"
     __table_args__ = {"mysql_engine": "InnoDB"}
     id: Mapped[int] = mapped_column(Integer, autoincrement=True, primary_key=True)
@@ -817,7 +817,7 @@ class DistroTreeImage(DeclarativeMappedObject):
         )
 
 
-class DistroTag(DeclarativeMappedObject):
+class DistroTag(AggregateRoot, DeclarativeMappedObject):
     __tablename__ = "distro_tag"
     __table_args__ = {"mysql_engine": "InnoDB"}
     id: Mapped[int] = mapped_column(Integer, autoincrement=True, primary_key=True)

@@ -18,10 +18,8 @@ AGGREGATE_ROOTS = {Arch, ConfigItem, Job, Key, OSMajor, OSVersion, RetentionTag}
 WRITE_METHODS = {"add", "add_all", "delete", "merge"}
 
 SERVER = Path(bkr.server.__file__).parent
-REPOSITORIES = sorted(SERVER.glob("*/repository.py"))
-FEATURE_PACKAGES = {
-    path.parent for name in ("repository.py", "service.py") for path in SERVER.glob("*/" + name)
-}
+REPOSITORIES = sorted(set(SERVER.glob("*/repository.py")) - {SERVER / "core/repository.py"})
+FEATURE_PACKAGES = {path.parent for path in [*REPOSITORIES, *SERVER.glob("*/service.py")]}
 OTHER_MODULES = sorted(
     path
     for package in FEATURE_PACKAGES

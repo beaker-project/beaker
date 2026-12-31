@@ -63,7 +63,7 @@ from bkr.server.installopts import InstallOptions
 from bkr.server.util import absolute_url, url
 
 from .activity import Activity, ActivityMixin
-from .base import DeclarativeMappedObject
+from .base import AggregateRoot, DeclarativeMappedObject
 from .distrolibrary import (
     Distro,
     DistroTree,
@@ -667,7 +667,7 @@ class TaskBase(DeclarativeMappedObject):
                 return "%s:%s" % (t, self.id)
 
 
-class Job(TaskBase, ActivityMixin):
+class Job(AggregateRoot, TaskBase, ActivityMixin):
     """
     Container to hold like recipe sets.
     """
