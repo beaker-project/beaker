@@ -30,7 +30,6 @@ dependencies = [
     "python-daemon",
     "python-ldap",
     "rcssmin",
-    "rdflib",
     "requests",
     "rpmfile[zstd]",
     "rpmrepo-metadata",

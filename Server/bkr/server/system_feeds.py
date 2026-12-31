@@ -82,16 +82,6 @@ def _system_entry(system):
         [
             E.title(system.fqdn, type="text"),
             E.link(rel="alternate", type="text/html", href=system_url),
-            E.link(
-                rel="alternate",
-                type="application/rdf+xml",
-                href=absolute_url(system.href + "?tg_format=rdfxml"),
-            ),
-            E.link(
-                rel="alternate",
-                type="application/x-turtle",
-                href=absolute_url(system.href + "?tg_format=turtle"),
-            ),
         ]
     )
     return entry

@@ -3,14 +3,13 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-from urllib.parse import quote, urlencode, urljoin
+from urllib.parse import urlencode, urljoin
 from urllib.request import urlopen
 
 import lxml.etree
-import rdflib.graph
 import requests
 
-from bkr.inttest import DatabaseTestCase, data_setup, get_server_base, with_transaction
+from bkr.inttest import DatabaseTestCase, data_setup, get_server_base
 from bkr.server.database import session
 from bkr.server.model import Hypervisor, Key, Key_Value_String, System, SystemStatus
 
@@ -65,42 +64,6 @@ class TestSystemsAtomFeed(DatabaseTestCase):
         )
         self.assertTrue(self.feed_contains_system(feed, system1.fqdn))
         self.assertFalse(self.feed_contains_system(feed, system2.fqdn))
-
-    def test_link_to_rdfxml(self):
-        with session.begin():
-            system = data_setup.create_system()
-        feed_url = urljoin(
-            get_server_base(),
-            "?"
-            + urlencode(
-                {"tg_format": "atom", "list_tgp_order": "-date_modified", "list_tgp_limit": "0"}
-            ),
-        )
-        feed = lxml.etree.parse(urlopen(feed_url)).getroot()
-        href_xpath = atom_xpath(
-            '/atom:feed/atom:entry[atom:title/text()="%s"]'
-            '/atom:link[@rel="alternate" and @type="application/rdf+xml"]/@href' % system.fqdn
-        )
-        (href,) = href_xpath(feed)
-        self.assertEqual(href, "%sview/%s?tg_format=rdfxml" % (get_server_base(), system.fqdn))
-
-    def test_link_to_turtle(self):
-        with session.begin():
-            system = data_setup.create_system()
-        feed_url = urljoin(
-            get_server_base(),
-            "?"
-            + urlencode(
-                {"tg_format": "atom", "list_tgp_order": "-date_modified", "list_tgp_limit": "0"}
-            ),
-        )
-        feed = lxml.etree.parse(urlopen(feed_url)).getroot()
-        href_xpath = atom_xpath(
-            '/atom:feed/atom:entry[atom:title/text()="%s"]'
-            '/atom:link[@rel="alternate" and @type="application/x-turtle"]/@href' % system.fqdn
-        )
-        (href,) = href_xpath(feed)
-        self.assertEqual(href, "%sview/%s?tg_format=turtle" % (get_server_base(), system.fqdn))
 
     def test_filter_by_pool(self):
         with session.begin():
@@ -258,30 +221,3 @@ class TestSystemsAtomFeed(DatabaseTestCase):
         )
         response.raise_for_status()
         self.assertTrue(response.headers["Content-Type"].startswith("application/atom+xml"))
-
-
-class TestSystemViewRDF(DatabaseTestCase):
-    @with_transaction
-    def setUp(self):
-        self.system_owner = data_setup.create_user()
-        self.system = data_setup.create_system(owner=self.system_owner)
-
-    def test_turtle(self):
-        rdf_url = urljoin(
-            get_server_base(),
-            "view/%s?%s"
-            % (quote(self.system.fqdn.encode("utf8")), urlencode({"tg_format": "turtle"})),
-        )
-        graph = rdflib.graph.Graph()
-        graph.parse(data=urlopen(rdf_url).read(), format="n3")
-        self.assertTrue(len(graph) >= 9)
-
-    def test_rdfxml(self):
-        rdf_url = urljoin(
-            get_server_base(),
-            "view/%s?%s"
-            % (quote(self.system.fqdn.encode("utf8")), urlencode({"tg_format": "rdfxml"})),
-        )
-        graph = rdflib.graph.Graph()
-        graph.parse(data=urlopen(rdf_url).read(), format="xml")
-        self.assertTrue(len(graph) >= 9)
