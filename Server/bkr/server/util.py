@@ -17,7 +17,9 @@ import sys
 from collections import namedtuple
 from urllib.parse import urlencode
 
+import email_validator
 import lxml.etree
+from email_validator import validate_email
 from sqlalchemy import create_engine
 from sqlalchemy.orm.exc import NoResultFound
 
@@ -30,6 +32,8 @@ from bkr.server.database import get_engine
 log = logging.getLogger(__name__)
 
 _config_loaded = None
+
+email_validator.SPECIAL_USE_DOMAIN_NAMES.clear()
 
 
 def load_config_or_exit(configfile=None):
@@ -244,6 +248,11 @@ regex_compiled = re.compile(VALID_FQDN_REGEX)
 
 def is_valid_fqdn(fqdn):
     return regex_compiled.search(fqdn)
+
+
+def validate_email_address(address):
+    """Return the email address without surrounding whitespace, or raise ValueError."""
+    return validate_email(address.strip(), check_deliverability=False).original
 
 
 @contextlib.contextmanager

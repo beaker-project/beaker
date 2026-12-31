@@ -4,7 +4,6 @@
 # (at your option) any later version.
 
 from flask import redirect, request
-from formencode.variabledecode import variable_decode
 from sqlalchemy.orm.exc import NoResultFound
 
 from bkr.server.api.systems import list_systems, search_systems
@@ -22,7 +21,7 @@ def reserve_system_page():
     distro_tree_id = request.args.get("distro_tree_id") or None
     params = {"distro_tree_id": distro_tree_id} if distro_tree_id else {}
     with convert_internal_errors():
-        form_searches = requested_searches(variable_decode(request.args.to_dict()))
+        form_searches = requested_searches(request.args)
     if form_searches:
         return redirect_form_searches(form_searches, **params)
     message = None

@@ -270,7 +270,7 @@ def stringbool(value):
     """
     Conversion function for mapping strings like 'true' and 'false' to Python
     bools. Use this with request.args.get(). Conversion rules match the same
-    ones used by the TG/FormEncode StringBool validator.
+    ones used by the TurboGears StringBool validator.
     """
     if value.lower() in _stringbool_true_values:
         return True

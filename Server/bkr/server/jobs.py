@@ -7,9 +7,6 @@ import logging
 
 import lxml.etree
 from flask import jsonify, make_response, redirect, render_template, request
-from formencode import validators
-from formencode.api import Invalid
-from formencode.variabledecode import variable_decode
 from sqlalchemy.orm.exc import NoResultFound
 
 from bkr.common.helpers import utcnow
@@ -30,8 +27,8 @@ from bkr.server.flask_util import (
 )
 from bkr.server.junitxml import job_to_junit_xml
 from bkr.server.model import Job, Product, RetentionTag, System, TaskStatus
-from bkr.server.search_redirects import redirect_to_search, search_term
-from bkr.server.util import absolute_url
+from bkr.server.search_redirects import indexed_searches, redirect_to_search, search_term
+from bkr.server.util import absolute_url, validate_email_address
 
 log = logging.getLogger(__name__)
 
@@ -49,13 +46,13 @@ _SEARCH_FORM_FIELDS = {
 
 
 def _search_form_terms():
-    args = variable_decode(request.args.to_dict())
-    if args.get("simplesearch"):
-        return [args["simplesearch"]]
-    searches = args.get("jobsearch", [])
-    if "quick_search" in searches:
-        table, operation, value = searches["quick_search"].split("-")
+    if request.args.get("simplesearch"):
+        return [request.args["simplesearch"]]
+    if "jobsearch.quick_search" in request.args:
+        table, operation, value = request.args["jobsearch.quick_search"].split("-")
         searches = [{"table": table, "operation": operation, "value": value}]
+    else:
+        searches = indexed_searches(request.args, "jobsearch")
     return [
         search_term(
             _SEARCH_FORM_FIELDS[search["table"]], search.get("operation"), search.get("value", "")
@@ -210,11 +207,10 @@ def update_job(id):
             if isinstance(data["cc"], str):
                 # Supposed to be a list, fix it up for them.
                 data["cc"] = [data["cc"]]
-            email_validator = validators.Email(not_empty=True)
             for addr in data["cc"]:
                 try:
-                    email_validator.to_python(addr)
-                except Invalid as e:
+                    validate_email_address(addr)
+                except ValueError as e:
                     raise BadRequest400("Invalid email address %r in cc: %s" % (addr, str(e)))
             new_addrs = set(data["cc"])
             existing_addrs = set(job.cc)

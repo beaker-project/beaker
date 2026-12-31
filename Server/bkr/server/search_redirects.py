@@ -51,6 +51,16 @@ def search_term(field, operation, value):
     return None
 
 
+def indexed_searches(args, prefix):
+    """Return the rows of the search form, sent as arguments like prefix-0.table."""
+    searches = {}
+    for key, value in args.items():
+        match = re.fullmatch(r"%s-(\d+)\.(\w+)" % re.escape(prefix), key)
+        if match:
+            searches.setdefault(int(match.group(1)), {})[match.group(2)] = value
+    return [search for _, search in sorted(searches.items())]
+
+
 def redirect_to_search(terms, **params):
     """Redirect to the current page with the given search terms."""
     return redirect(

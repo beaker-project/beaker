@@ -4,7 +4,6 @@
 # (at your option) any later version.
 
 from flask import redirect, render_template, request
-from formencode.variabledecode import variable_decode
 
 from bkr.server.api.distros import describe_distro, list_distros
 from bkr.server.app import app
@@ -12,7 +11,7 @@ from bkr.server.flask_util import (
     NotFound404,
     convert_internal_errors,
 )
-from bkr.server.search_redirects import redirect_to_search, search_term
+from bkr.server.search_redirects import indexed_searches, redirect_to_search, search_term
 from bkr.server.util import absolute_url, url
 
 _SEARCH_FORM_FIELDS = {
@@ -25,14 +24,13 @@ _SEARCH_FORM_FIELDS = {
 
 
 def _search_form_terms():
-    args = variable_decode(request.args.to_dict())
-    if "simplesearch" in args:
-        return [search_term("name", "contains", args["simplesearch"])]
+    if "simplesearch" in request.args:
+        return [search_term("name", "contains", request.args["simplesearch"])]
     return [
         search_term(
             _SEARCH_FORM_FIELDS[search["table"]], search.get("operation"), search.get("value", "")
         )
-        for search in args.get("distrosearch", [])
+        for search in indexed_searches(request.args, "distrosearch")
         if search.get("table") in _SEARCH_FORM_FIELDS
     ]
 

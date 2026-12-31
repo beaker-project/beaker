@@ -46,4 +46,4 @@ class UpdatePrefsTest(ClientTestCase):
     def test_invalid_email_is_rejected(self):
         with self.assertRaises(ClientError) as cm:
             run_client(["bkr", "update-prefs", "--email=not-an-email"], config=self.client_config1)
-        self.assertIn("An email address must contain a single @", cm.exception.stderr_output)
+        self.assertIn("An email address must have an @-sign.", cm.exception.stderr_output)

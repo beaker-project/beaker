@@ -6,7 +6,6 @@
 import lxml.etree
 from flask import jsonify, make_response, render_template, request
 from flask import redirect as flask_redirect
-from formencode.variabledecode import variable_decode
 from sqlalchemy.orm.exc import NoResultFound
 
 from bkr.server import identity
@@ -34,7 +33,7 @@ from bkr.server.model import (
     TaskBase,
     TaskStatus,
 )
-from bkr.server.search_redirects import redirect_to_search, search_term
+from bkr.server.search_redirects import indexed_searches, redirect_to_search, search_term
 from bkr.server.util import absolute_url, url
 
 _SEARCH_FORM_FIELDS = {
@@ -49,13 +48,13 @@ _SEARCH_FORM_FIELDS = {
 
 
 def _search_form_terms():
-    args = variable_decode(request.args.to_dict())
-    if args.get("simplesearch"):
-        return [search_term("id", "is", args["simplesearch"])]
-    searches = args.get("recipesearch", [])
-    if "quick_search" in searches:
-        table, operation, value = searches["quick_search"].split("-")
+    if request.args.get("simplesearch"):
+        return [search_term("id", "is", request.args["simplesearch"])]
+    if "recipesearch.quick_search" in request.args:
+        table, operation, value = request.args["recipesearch.quick_search"].split("-")
         searches = [{"table": table, "operation": operation, "value": value}]
+    else:
+        searches = indexed_searches(request.args, "recipesearch")
     return [
         search_term(
             _SEARCH_FORM_FIELDS[search["table"]], search.get("operation"), search.get("value", "")

@@ -10,7 +10,6 @@ serve the web UI pages.
 
 import lxml.etree
 from flask import Response, request
-from formencode.variabledecode import variable_decode
 from lxml.builder import ElementMaker
 
 from bkr.server.api.systems import search_systems
@@ -18,6 +17,7 @@ from bkr.server.app import app
 from bkr.server.flask_util import BadRequest400, auth_required, convert_internal_errors
 from bkr.server.model import System
 from bkr.server.needpropertyxml import XmlHost
+from bkr.server.search_redirects import indexed_searches
 from bkr.server.system_list import form_search_term, render_systems_page
 from bkr.server.util import absolute_url
 
@@ -39,7 +39,7 @@ def requested_searches(args):
         return [{"table": "System/Name", "operation": "contains", "value": args["simplesearch"]}]
     if "type" in args:
         return [{"table": "System/Type", "operation": "is", "value": args["type"]}]
-    return args.get("systemsearch", [])
+    return indexed_searches(args, "systemsearch")
 
 
 def _search_query(args):
@@ -108,7 +108,7 @@ def _wants_atom():
 
 
 def _systems_response(title, scope):
-    args = variable_decode(request.args.to_dict())
+    args = request.args
     if not _wants_atom():
         with convert_internal_errors():
             searches = requested_searches(args)
