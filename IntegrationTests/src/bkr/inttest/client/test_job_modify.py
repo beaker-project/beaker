@@ -67,6 +67,39 @@ class JobModifyTest(ClientTestCase):
         )
         self.assertIn("Successfully modified", out)
 
+    def test_product_only(self):
+        with session.begin():
+            tag = data_setup.create_retention_tag(needs_product=True)
+            products = [data_setup.create_product(), data_setup.create_product()]
+            job = data_setup.create_job(retention_tag=tag.tag, product=products[0])
+        run_client(["bkr", "job-modify", job.t_id, "--product", products[1].name])
+        with session.begin():
+            session.refresh(job)
+            self.assertEqual(tag, job.retention_tag)
+            self.assertEqual(products[1], job.product)
+
+    def test_shows_the_reason_when_the_change_is_refused(self):
+        with session.begin():
+            tag = data_setup.create_retention_tag(needs_product=True)
+        with self.assertRaises(ClientError) as raised:
+            run_client(["bkr", "job-modify", self.job.t_id, "--retention-tag", tag.tag])
+        self.assertIn("Failed to modify %s" % self.job.t_id, raised.exception.stderr_output)
+        self.assertIn("requires a product", raised.exception.stderr_output)
+
+    def test_other_users_cannot_change_the_job(self):
+        with session.begin():
+            user = data_setup.create_user(password="password")
+        config = create_client_config(username=user.user_name, password="password")
+        for option in (["--response", "nak"], ["--retention-tag", "60days"]):
+            with self.assertRaises(ClientError) as raised:
+                run_client(["bkr", "job-modify", self.job.t_id, *option], config=config)
+            self.assertIn("Insufficient permissions", raised.exception.stderr_output)
+
+    def test_invalid_response(self):
+        with self.assertRaises(ClientError) as raised:
+            run_client(["bkr", "job-modify", self.job.t_id, "--response", "maybe"])
+        self.assertIn("invalid choice", raised.exception.stderr_output)
+
     def test_ack_already_acked_job(self):
         # Is this lazy?
         self.test_ack_job()

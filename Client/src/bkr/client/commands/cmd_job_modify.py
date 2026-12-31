@@ -104,11 +104,10 @@ See also
 """
 
 import sys
-from xmlrpc.client import Fault
 
 import requests
 
-from bkr.client import BeakerCommand
+from bkr.client import BeakerCommand, get_http_error_message
 
 
 class Job_Modify(BeakerCommand):
@@ -123,6 +122,8 @@ class Job_Modify(BeakerCommand):
         self.parser.add_option(
             "-r",
             "--response",
+            type="choice",
+            choices=["ack", "nak"],
             help="Set a job or recipesets response. Valid values are 'ack' or 'nak'",
         )
 
@@ -169,14 +170,21 @@ class Job_Modify(BeakerCommand):
         for taskspec in args:
             try:
                 if response:
-                    self.hub.jobs.set_response(taskspec, response)
+                    res = requests_session.patch(
+                        "recipesets/by-taskspec/%s" % taskspec, json={"waived": response == "nak"}
+                    )
+                    res.raise_for_status()
                     modded.append(taskspec)
                 if retention_tag or product is not None:
-                    self.hub.jobs.set_retention_product(
-                        taskspec,
-                        retention_tag,
-                        product,
+                    attributes = {}
+                    if retention_tag:
+                        attributes["retention_tag"] = retention_tag
+                    if product is not None:
+                        attributes["product"] = product or None
+                    res = requests_session.patch(
+                        "jobs/%s" % taskspec.split(":", 1)[1], json=attributes
                     )
+                    res.raise_for_status()
                     modded.append(taskspec)
                 if priority:
                     res = requests_session.patch(
@@ -197,8 +205,10 @@ class Job_Modify(BeakerCommand):
                         )
                         res.raise_for_status()
                     modded.append(taskspec)
-            except (Fault, requests.HTTPError) as e:
-                sys.stderr.write("Failed to modify %s: %s\n" % (taskspec, e))
+            except requests.HTTPError as e:
+                sys.stderr.write(
+                    "Failed to modify %s: %s\n" % (taskspec, get_http_error_message(e))
+                )
                 error = True
         if modded:
             modded = set(modded)

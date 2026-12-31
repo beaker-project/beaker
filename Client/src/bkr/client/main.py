@@ -18,7 +18,6 @@ from bkr.client.command import (
 )
 from bkr.common import __version__
 from bkr.common.auth import AuthenticationError
-from bkr.common.helpers_six import parse_content_type
 from bkr.common.pyconfig import ImproperlyConfigured
 from bkr.log import log_to_stream
 
@@ -58,7 +57,7 @@ class BeakerOptionParser(CommandOptionParser):
 
 
 BeakerCommandContainer.register_all()
-from bkr.client import BeakerJobTemplateError, conf
+from bkr.client import BeakerJobTemplateError, conf, get_http_error_message
 
 
 def warn_on_version_mismatch(response):
@@ -112,10 +111,7 @@ def main():
         return 1
     except requests.HTTPError as e:
         warn_on_version_mismatch(e.response)
-        sys.stderr.write("HTTP error: %s\n" % e)
-        content_type = parse_content_type(e.response.headers.get("Content-Type", ""))
-        if content_type == "text/plain":
-            sys.stderr.write(e.response.content.decode("utf-8").rstrip("\n") + "\n")
+        sys.stderr.write("HTTP error: %s\n" % get_http_error_message(e))
         return 1
     except BeakerJobTemplateError as e:
         sys.stderr.write("%s\n" % e)

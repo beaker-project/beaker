@@ -15,6 +15,7 @@ from optparse import OptionGroup
 from urllib.parse import urljoin
 
 from bkr.client.command import Command
+from bkr.common.helpers_six import parse_content_type
 from bkr.common.pyconfig import PyConfigParser
 
 user_config_file = os.environ.get("BEAKER_CLIENT_CONF", None)
@@ -74,6 +75,14 @@ def host_filter_presets():
         sys.stderr.write("No presets found for the --host-filter option")
         raise SystemExit(1)
     return _host_filter_presets
+
+
+def get_http_error_message(error):
+    """Return the HTTP error with the reason from the server, if it gave one."""
+    content_type = parse_content_type(error.response.headers.get("Content-Type", ""))
+    if content_type == "text/plain":
+        return "%s\n%s" % (error, error.response.content.decode("utf-8").rstrip("\n"))
+    return str(error)
 
 
 class BeakerCommand(Command):
