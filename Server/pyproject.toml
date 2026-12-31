@@ -78,3 +78,14 @@ exclude = [
 
 [tool.pytest.ini_options]
 testpaths = ["bkr/server/tests", "tests"]
+
+[tool.importlinter]
+root_package = "bkr"
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "Services, repositories and queries do not use Flask or the logged-in user"
+type = "forbidden"
+source_modules = ["bkr.server.*.queries", "bkr.server.*.repository", "bkr.server.*.service"]
+forbidden_modules = ["bkr.server.flask_util", "bkr.server.identity", "flask"]
+allow_indirect_imports = true

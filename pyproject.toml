@@ -1,5 +1,6 @@
 [dependency-groups]
 dev = [
+    "import-linter",
     "pykickstart",
     "pytest",
     "python-bugzilla",
