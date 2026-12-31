@@ -11,7 +11,7 @@ build-constraint-dependencies = [
 ]
 
 [tool.uv.workspace]
-members = ["Client", "Common", "IntegrationTests", "LabController", "Server"]
+members = ["Client", "Common", "IntegrationTests", "LabController", "Server", "documentation"]
 
 [tool.uv.sources]
 beaker-client = { workspace = true }
