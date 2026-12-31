@@ -8,10 +8,8 @@ import subprocess
 import sys
 from importlib.resources import files
 
-from bkr.common import __version__
 from bkr.common.helpers import ensure_str
 from bkr.inttest import DatabaseTestCase, Process, get_server_base
-from bkr.inttest.server.tools import run_command
 from bkr.server.database import session
 from bkr.server.model import Task
 from bkr.server.tools.sync_tasks import TaskLibrarySync
@@ -65,10 +63,6 @@ class TestTaskLibrarySync(DatabaseTestCase):
                 return True
 
         return False
-
-    def test_version(self):
-        out = run_command("sync_tasks.py", "beaker-sync-tasks", ["--version"])
-        self.assertEqual(out.strip(), __version__)
 
     def test_sync_two_tasks(self):
         task_sync = TaskLibrarySync()

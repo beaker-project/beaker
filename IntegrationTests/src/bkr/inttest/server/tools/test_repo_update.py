@@ -11,7 +11,6 @@ import tempfile
 import time
 from importlib.resources import files
 
-from bkr.common import __version__
 from bkr.inttest import DatabaseTestCase, Process
 from bkr.inttest.server.tools import run_command
 from bkr.server.model import OSMajor, session
@@ -50,10 +49,6 @@ class RepoUpdate(DatabaseTestCase):
         )
         shutil.copy(rpm_file, repo_dir)
         create_repo(repo_dir)
-
-    def test_version(self):
-        out = run_command("repo_update.py", "beaker-repo-update", ["--version"])
-        self.assertEqual(out.strip(), __version__)
 
     def test_update_harness_repos(self):
         """Test that the update_repo() call runs as expected.

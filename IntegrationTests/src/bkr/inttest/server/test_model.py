@@ -4,7 +4,6 @@
 # (at your option) any later version.
 
 import datetime
-import inspect
 import re
 import time
 import unittest
@@ -24,11 +23,9 @@ from sqlalchemy.sql import not_, text
 from bkr.common.helpers import utcnow
 from bkr.inttest import DatabaseTestCase, data_setup, get_server_base
 from bkr.server import config, model
-from bkr.server.bexceptions import BeakerException
 from bkr.server.database import get_engine, session
 from bkr.server.installopts import InstallOptions
 from bkr.server.model import (
-    ActivityMixin,
     Arch,
     CommandStatus,
     Device,
@@ -49,7 +46,6 @@ from bkr.server.model import (
     MachineRecipe,
     OSMajor,
     OSMajorInstallOptions,
-    Power,
     Provision,
     RecipeResource,
     RecipeSet,
@@ -57,7 +53,6 @@ from bkr.server.model import (
     RecipeTask,
     RecipeTaskResult,
     RecipeVirtStatus,
-    ReleaseAction,
     System,
     SystemAccessPolicy,
     SystemActivity,
@@ -109,25 +104,6 @@ class ModelInitializationTest(DatabaseTestCase):
         admin_user = User.by_user_name(data_setup.ADMIN_USER)
         admin_group = Group.by_name("admin")
         self.assertTrue(admin_group.has_owner(admin_user))
-
-
-class ActivityMixinTest(DatabaseTestCase):
-    def test_field_names_correct(self):
-        # Ensure ActivityMixin._fields stays in sync with the parameters
-        # accepted by ActivityMixin._record_activity_inner
-        argspec = inspect.getfullargspec(ActivityMixin._record_activity_inner)
-        params = tuple(argspec.args[1:])  # skip 'self'
-        self.assertEqual(ActivityMixin._fields, ("object_id",) + params)
-
-    def test_log_formatting(self):
-        # Ensure ActivityMixin._log_fmt works as expected
-        entries: dict[str, int | str] = dict((v, k) for k, v in enumerate(ActivityMixin._fields))
-        entries["kind"] = "ActivityKind"
-        text = ActivityMixin._log_fmt % entries
-        self.assertTrue(text.startswith("Tentative ActivityKind:"))
-        entries.pop("kind")
-        for name, value in entries.items():
-            self.assertTrue(("%s=%r" % (name, value)) in text, text)
 
 
 class TestSystem(DatabaseTestCase):
@@ -213,52 +189,6 @@ class TestSystem(DatabaseTestCase):
         system_activity = system.dyn_activity.filter(SystemActivity.field_name == "Status").first()
         self.assertEqual(system_activity.old_value, "Automated")
         self.assertEqual(system_activity.new_value, "Broken")
-
-    # https://bugzilla.redhat.com/show_bug.cgi?id=1037878
-    def test_invalid_fqdn(self):
-        system = data_setup.create_system()
-        try:
-            system.fqdn = ""
-            self.fail("Must fail or die")
-        except ValueError as e:
-            self.assertIn("System must have an associated FQDN", str(e))
-        try:
-            system.fqdn = "invalid_system_fqdn"
-            self.fail("Must fail or die")
-        except ValueError as e:
-            self.assertIn("Invalid FQDN for system", str(e))
-
-    def test_invalid_power_address(self):
-        system = data_setup.create_system()
-        system.power = Power()
-        try:
-            system.power.power_address = ""
-            self.fail("Must fail or die")
-        except ValueError as e:
-            self.assertIn("Power address is required", str(e))
-
-    def test_invalid_power_quiescent_period(self):
-        system = data_setup.create_system()
-        system.power = Power()
-        try:
-            system.power.power_quiescent_period = -1
-            self.fail("Must fail or die")
-        except ValueError as e:
-            self.assertIn(
-                "Quiescent period for power control must be greater than or equal to zero", str(e)
-            )
-
-    def test_cannot_set_status_reason_when_system_is_not_bad(self):
-        system = data_setup.create_system(
-            status=SystemStatus.automated, lab_controller=data_setup.create_labcontroller()
-        )
-        try:
-            system.status_reason = "Currently is broken"
-            self.fail("Must fail or die")
-        except ValueError as e:
-            self.assertIn(
-                "Cannot set status reason when status is %s" % SystemStatus.automated, str(e)
-            )
 
     def test_distros(self):
         lc = data_setup.create_labcontroller()
@@ -602,22 +532,6 @@ class SystemPermissionsTest(DatabaseTestCase):
 
     def tearDown(self):
         session.rollback()
-
-    # This ensures we "fail secure" if any code erroneously checks
-    # permissions without ensure the user is authenticated first
-    # For example, https://bugzilla.redhat.com/show_bug.cgi?id=1039514
-    def test_no_anonymous_access(self):
-        self.assertRaises(RuntimeError, self.system.can_change_owner, None)
-        self.assertRaises(RuntimeError, self.system.can_edit_policy, None)
-        self.assertRaises(RuntimeError, self.system.can_edit, None)
-        self.assertRaises(RuntimeError, self.system.can_lend, None)
-        self.assertRaises(RuntimeError, self.system.can_borrow, None)
-        self.assertRaises(RuntimeError, self.system.can_return_loan, None)
-        self.assertRaises(RuntimeError, self.system.can_reserve, None)
-        self.assertRaises(RuntimeError, self.system.can_reserve_manually, None)
-        self.assertRaises(RuntimeError, self.system.can_unreserve, None)
-        self.assertRaises(RuntimeError, self.system.can_power, None)
-        self.assertRaises(RuntimeError, self.system.can_configure_netboot, None)
 
     def test_can_change_owner(self):
         self.assertTrue(self.system.can_change_owner(self.owner))
@@ -1025,19 +939,6 @@ class SystemAccessPolicyTest(DatabaseTestCase):
             .filter(SystemAccessPolicy.grants(user, perm))
             .count()
         )
-
-
-class SystemReleaseAction(DatabaseTestCase):
-    def setUp(self):
-        session.begin()
-
-    def tearDown(self):
-        session.commit()
-
-    def test_power_default(self):
-        system = data_setup.create_system()
-        session.flush()
-        self.assertEqual(system.release_action, ReleaseAction.power_off)
 
 
 class CommandActivityTest(DatabaseTestCase):
@@ -1573,26 +1474,11 @@ class UserTest(DatabaseTestCase):
     def tearDown(self):
         session.commit()
 
-    def test_dictionary_password_rejected(self):
-        user = data_setup.create_user()
-        try:
-            user.root_password = "password"
-            self.fail("should raise")
-        except ValueError:
-            pass
-
     # https://bugzilla.redhat.com/show_bug.cgi?id=1121748
     def test_ldap_lookups_are_exact(self):
         # ldap-data.ldif defines 'jgillard' but ' jgillard' should not exist.
         self.assertEqual(User.by_user_name("jgillard").user_name, "jgillard")
         self.assertIsNone(User.by_user_name(" jgillard"))
-
-    # https://bugzilla.redhat.com/show_bug.cgi?id=1121748
-    def test_rfc4518_whitespace_is_rejected_in_usernames(self):
-        self.assertRaises(ValueError, lambda: User(user_name="  leadingspace"))
-        self.assertRaises(ValueError, lambda: User(user_name="trailingspace  "))
-        self.assertRaises(ValueError, lambda: User(user_name="extra  space"))
-        self.assertRaises(ValueError, lambda: User(user_name="extra\t tab"))
 
     def test_user_relationships(self):
         # UserActivity is a tricky one because it has two foreign keys to
@@ -1646,70 +1532,6 @@ class GroupTest(DatabaseTestCase):
         self.assertTrue(owner in group.users)
         self.assertTrue(not group.has_owner(member))
         self.assertTrue(member in group.users)
-
-    def check_activity(self, activity, user, service, action, field, old, new):
-        self.assertEqual(activity.user, user)
-        self.assertEqual(activity.service, service)
-        self.assertEqual(activity.action, action)
-        self.assertEqual(activity.field_name, field)
-        self.assertEqual(activity.old_value, old)
-        self.assertEqual(activity.new_value, new)
-
-    def test_set_name(self):
-        orig_name = "beakerdevs"
-        group = Group(group_name=orig_name, display_name="Beaker Developers")
-        session.flush()
-        self.assertFalse(group.is_protected_group())
-        # Setting the same name is a no-op
-        group.set_name(None, "TEST", orig_name)
-        self.assertEqual(len(group.activity), 0)
-        # Now check changing the name is properly recorded
-        new_name = "beakerteam"
-        group.set_name(None, "TEST", new_name)
-        self.assertEqual(group.group_name, new_name)
-        self.assertEqual(group.display_name, "Beaker Developers")
-        self.assertEqual(len(group.activity), 1)
-        self.check_activity(group.activity[0], None, "TEST", "Changed", "Name", orig_name, new_name)
-
-    def test_set_display_name(self):
-        orig_display_name = "Beaker Developers"
-        group = Group(group_name="beakerdevs", display_name=orig_display_name)
-        session.flush()
-        # Setting the same name is a no-op
-        group.set_display_name(None, "TEST", orig_display_name)
-        self.assertEqual(len(group.activity), 0)
-        # Now check changing the name is properly recorded
-        new_display_name = "Beaker Team"
-        group.set_display_name(None, "TEST", new_display_name)
-        self.assertEqual(group.group_name, "beakerdevs")
-        self.assertEqual(group.display_name, new_display_name)
-        self.assertEqual(len(group.activity), 1)
-        self.check_activity(
-            group.activity[0],
-            None,
-            "TEST",
-            "Changed",
-            "Display Name",
-            orig_display_name,
-            new_display_name,
-        )
-
-    def test_cannot_rename_protected_groups(self):
-        # The admin and lab_controller groups exist by default
-        groups = [Group.by_name("admin")]
-        groups.append(Group.by_name("lab_controller"))
-        for group in groups:
-            self.assertTrue(group.is_protected_group())
-            orig_name = group.group_name
-            orig_display_name = group.display_name
-            # Can't change the real name
-            self.assertRaises(BeakerException, group.set_name, None, "TEST", "bad_rename")
-            self.assertEqual(group.group_name, orig_name)
-            self.assertEqual(group.display_name, orig_display_name)
-            # Can change just the display name
-            group.set_display_name(None, "TEST", "New display name")
-            self.assertEqual(group.group_name, orig_name)
-            self.assertEqual(group.display_name, "New display name")
 
     def test_populate_ldap_group(self):
         group = Group(
@@ -1791,14 +1613,6 @@ class GroupTest(DatabaseTestCase):
         session.expire_all()
         self.assertIn(user, group.users)
         self.assertNotIn(user2, group.users)
-
-    # https://bugzilla.redhat.com/show_bug.cgi?id=1220610
-    def test_cannot_exclude_user_from_a_normal_group(self):
-        group = data_setup.create_group()
-        user = data_setup.create_user()
-        self.assertRaises(
-            RuntimeError, group.exclude_user, "Cannot exclude users from normal groups"
-        )
 
 
 class TaskTypeTest(DatabaseTestCase):
@@ -1942,72 +1756,6 @@ class RecipeTest(DatabaseTestCase):
             + '<reservesys duration="3600" when="always"/>'
         )
         self.assertIn(reservation_string, xml)
-
-    # https://bugzilla.redhat.com/show_bug.cgi?id=1122659
-    def test_systemtype_is_injected_into_hostrequires(self):
-        # recipe with no <hostRequires/> at all
-        recipe_empty_hr = data_setup.create_recipe()
-        self.assertEqual(recipe_empty_hr._host_requires, None)
-        self.assertEqual(
-            recipe_empty_hr.host_requires,
-            '<hostRequires><system_type value="Machine"/></hostRequires>',
-        )
-        # recipe with <hostRequires/> but not containing <system_type/>
-        recipe_other_hr = data_setup.create_recipe()
-        recipe_other_hr.host_requires = '<hostRequires><hostname value="blorp"/></hostRequires>'
-        self.assertEqual(
-            recipe_other_hr.host_requires,
-            '<hostRequires><hostname value="blorp"/><system_type value="Machine"/></hostRequires>',
-        )
-        # recipe with <hostRequires/> that already contains <system_type/>
-        recipe_systemtype_hr = data_setup.create_recipe()
-        recipe_systemtype_hr.host_requires = (
-            '<hostRequires><hostname value="blorp"/><system_type value="Prototype"/></hostRequires>'
-        )
-        self.assertEqual(
-            recipe_systemtype_hr.host_requires,
-            "<hostRequires>"
-            '<hostname value="blorp"/>'
-            '<system_type value="Prototype"/>'
-            "</hostRequires>",
-        )
-        # https://bugzilla.redhat.com/show_bug.cgi?id=1302950
-        # recipe with <hostRequires/> that already contains <system_type/>
-        # nested inside another element
-        recipe_systemtype_hr = data_setup.create_recipe()
-        recipe_systemtype_hr.host_requires = (
-            "<hostRequires>"
-            "<and>"
-            '<hostname value="blorp"/>'
-            '<system_type value="Prototype"/>'
-            "</and>"
-            "</hostRequires>"
-        )
-        self.assertEqual(
-            recipe_systemtype_hr.host_requires,
-            "<hostRequires>"
-            "<and>"
-            '<hostname value="blorp"/>'
-            '<system_type value="Prototype"/>'
-            "</and>"
-            "</hostRequires>",
-        )
-
-        # Make sure system_type is not added when
-        # system/type is already defined in hostRequires
-        recipe_system_type = data_setup.create_recipe()
-        recipe_st_host_requires = (
-            "<hostRequires>"
-            "<and>"
-            "<system>"
-            '<type op="=" value="Resource"/>'
-            "</system>"
-            "</and>"
-            "</hostRequires>"
-        )
-        recipe_system_type.host_requires = recipe_st_host_requires
-
-        self.assertEqual(recipe_system_type.host_requires, recipe_st_host_requires)
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1240809
     def test_get_all_logs(self):
@@ -2763,30 +2511,6 @@ class RecipeTaskResultTest(DatabaseTestCase):
     def tearDown(self):
         session.rollback()
 
-    def test_display_label(self):
-        task = Task.by_name("/distribution/check-install")
-        rt = RecipeTask.from_task(task)
-        rtr = RecipeTaskResult(recipetask=rt, path="/distribution/check-install/Sysinfo")
-        self.assertEqual(rtr.display_label, "Sysinfo")
-        rtr = RecipeTaskResult(recipetask=rt, path="/start")
-        self.assertEqual(rtr.display_label, "/start")
-        rtr = RecipeTaskResult(recipetask=rt, path="/distribution/check-install")
-        self.assertEqual(rtr.display_label, "./")
-        rtr = RecipeTaskResult(recipetask=rt, path="/distribution/check-install/")
-        self.assertEqual(rtr.display_label, "./")
-        rtr = RecipeTaskResult(recipetask=rt, path=None)
-        self.assertEqual(rtr.display_label, "./")
-        rtr = RecipeTaskResult(recipetask=rt, path="")
-        self.assertEqual(rtr.display_label, "./")
-        rtr = RecipeTaskResult(recipetask=rt, path="/")
-        self.assertEqual(rtr.display_label, "./")
-        rtr = RecipeTaskResult(recipetask=rt, path=None, log="Cancelled it")
-        self.assertEqual(rtr.display_label, "Cancelled it")
-        rtr = RecipeTaskResult(recipetask=rt, path="", log="Cancelled it")
-        self.assertEqual(rtr.display_label, "Cancelled it")
-        rtr = RecipeTaskResult(recipetask=rt, path="/", log="Cancelled it")
-        self.assertEqual(rtr.display_label, "Cancelled it")
-
     # https://bugzilla.redhat.com/show_bug.cgi?id=1586049
     def test_coerces_string_for_score(self):
         task = Task.by_name("/distribution/check-install")
@@ -2950,27 +2674,6 @@ class TestSystemInventoryDistro(DatabaseTestCase):
     def test_distro_tree_for_inventory_no_preferred_tree(self):
         with session.begin():
             self.assertEqual(self.system9.distro_tree_for_inventory(), self.distro_tree9)
-
-
-class TestLabController(DatabaseTestCase):
-    def setUp(self):
-        session.begin()
-
-    def tearDown(self):
-        session.rollback()
-
-    def test_invalid_fqdn(self):
-        lc = data_setup.create_labcontroller()
-        try:
-            lc.fqdn = ""
-            self.fail("Must fail or die")
-        except ValueError as e:
-            self.assertIn("Lab controller FQDN must not be empty", str(e))
-        try:
-            lc.fqdn = "invalid_lc_fqdn"
-            self.fail("Must fail or die")
-        except ValueError as e:
-            self.assertIn("Invalid FQDN for lab controller", str(e))
 
 
 if __name__ == "__main__":

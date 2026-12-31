@@ -105,11 +105,6 @@ def environment(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 @pytest.fixture
-def lab_controller() -> LabController:
-    return LabController(fqdn="lab.example.com")
-
-
-@pytest.fixture
 def lab_urls() -> list[str]:
     """URLs of the distro tree in the lab"""
     return [f"{LAB}/compose/BaseOS/x86_64/os/"]

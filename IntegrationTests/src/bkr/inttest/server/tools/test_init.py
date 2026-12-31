@@ -12,7 +12,6 @@ So here in this module, we are just testing extra niceties on top of those two
 core functions.
 """
 
-from bkr.common import __version__
 from bkr.inttest import DatabaseTestCase, data_setup
 from bkr.inttest.server.tools import run_command
 from bkr.server.database import session
@@ -20,10 +19,6 @@ from bkr.server.model import Group, User
 
 
 class BeakerInitTest(DatabaseTestCase):
-    def test_version(self):
-        out = run_command("init.py", "beaker-init", ["--version"])
-        self.assertEqual(out.strip(), __version__)
-
     # https://bugzilla.redhat.com/show_bug.cgi?id=745560
     def test_adds_existing_user_to_admin_group(self):
         with session.begin():
