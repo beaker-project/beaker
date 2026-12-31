@@ -35,11 +35,10 @@ repo --name=fedora-updates --mirrorlist=https://mirrors.fedoraproject.org/mirror
 ## Firewall configuration
 ## firewall in kickstart metadata will enable the firewall
 ## firewall=22:tcp,80:tcp will enable the firewall with ports 22 and 80 open.
-## always allow port 12432 so that beah harness will support multihost
 #}
 firewall
 {%- if firewall|default('disabled') == 'disabled' %} --disabled
-{%- else %} --enabled --port=12432:tcp{% if firewall is defined %},{{ firewall }}{% endif %}
+{%- else %} --enabled --port={{ firewall }}
 {% endif %}
 
 # Run the Setup Agent on first boot

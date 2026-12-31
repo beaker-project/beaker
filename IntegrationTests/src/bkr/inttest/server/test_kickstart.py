@@ -4007,7 +4007,6 @@ done
             self.system,
         )
         k = recipe.installation.rendered_kickstart.kickstart
-        self.assertTrue("beah" not in k, k)
         self.assertTrue(
             'export BEAKER_LAB_CONTROLLER_URL="http://%s:8000/"' % self.lab_controller.fqdn in k, k
         )
@@ -4617,13 +4616,12 @@ part /boot --recommended --asprimary --fstype ext4 --ondisk=vdb
         ks = guest.installation.rendered_kickstart.kickstart
         self.assertNotIn("efibootmgr", ks)
 
-    # https://bugzilla.redhat.com/show_bug.cgi?id=1063090
-    def test_forcing_beah_version(self):
+    def test_firewall_opens_only_requested_ports(self):
         recipe = self.provision_recipe("""
             <job>
                 <whiteboard/>
                 <recipeSet>
-                    <recipe ks_meta="harness=beah beah_rpm=beah-0.6.48">
+                    <recipe ks_meta="firewall=22:tcp,80:tcp">
                         <distroRequires>
                             <distro_name op="=" value="RHEL-7.0-20120314.0" />
                             <distro_variant op="=" value="Workstation" />
@@ -4635,26 +4633,7 @@ part /boot --recommended --asprimary --fstype ext4 --ondisk=vdb
                 </recipeSet>
             </job>""")
         ks = recipe.installation.rendered_kickstart.kickstart
-        self.assertIn("$package_command -y install beah-0.6.48 ", ks)
-
-    # https://bugzilla.redhat.com/show_bug.cgi?id=1065811
-    def test_disable_ipv6_beah(self):
-        recipe = self.provision_recipe("""
-            <job>
-                <whiteboard/>
-                <recipeSet>
-                    <recipe ks_meta="beah_no_ipv6 harness=beah">
-                        <distroRequires>
-                            <distro_name op="=" value="RHEL5-Server-U8" />
-                            <distro_arch op="=" value="ia64" />
-                        </distroRequires>
-                        <hostRequires/>
-                        <task name="/distribution/check-install" />
-                    </recipe>
-                </recipeSet>
-            </job>""")
-        ks = recipe.installation.rendered_kickstart.kickstart
-        self.assertEqual(ks.count("IPV6_DISABLED=True\n"), 2)
+        self.assertIn("firewall --enabled --port=22:tcp,80:tcp\n", ks)
 
     def test_firstboot_opt(self):
         recipe = self.provision_recipe("""
@@ -5080,28 +5059,6 @@ volgroup bootvg --pesize=32768 pv.01
                 recipe.installation.rendered_kickstart.kickstart,
             )
 
-    # https://bugzilla.redhat.com/show_bug.cgi?id=1255210
-    def test_systemctl_service_suffix(self):
-        recipe = self.provision_recipe("""
-            <job>
-                <whiteboard/>
-                <recipeSet>
-                    <recipe ks_meta="harness=beah">
-                        <distroRequires>
-                            <distro_name op="=" value="Fedora-18" />
-                            <distro_arch op="=" value="x86_64" />
-                        </distroRequires>
-                        <hostRequires/>
-                        <task name="/distribution/check-install" />
-                    </recipe>
-                </recipeSet>
-            </job>
-            """)
-        k = recipe.installation.rendered_kickstart.kickstart
-        self.assertIn("systemctl enable beah-srv.service", k)
-        self.assertIn("systemctl enable beah-beaker-backend.service", k)
-        self.assertIn("systemctl enable beah-fwd-backend.service", k)
-
     # https://bugzilla.redhat.com/show_bug.cgi?id=1387256
     def test_pkgoptions(self):
         recipe = self.provision_recipe(
@@ -5206,7 +5163,7 @@ volgroup bootvg --pesize=32768 pv.01
             <job>
                 <whiteboard>Define harness ks_meta twice</whiteboard>
                 <recipeSet>
-                    <recipe ks_meta="harness='great-restraint' harness='dead-beah'">
+                    <recipe ks_meta="harness='great-restraint' harness='second-harness'">
                         <distroRequires>
                             <distro_name op="=" value="RHEL-7.0-20120314.0" />
                             <distro_variant op="=" value="Workstation" />
@@ -5222,7 +5179,9 @@ volgroup bootvg --pesize=32768 pv.01
         )
         ks = recipe.installation.rendered_kickstart.kickstart
         ks_lines = ks.splitlines()
-        self.assertTrue("$package_command -y install great-restraint dead-beah" in ks_lines, ks)
+        self.assertTrue(
+            "$package_command -y install great-restraint second-harness" in ks_lines, ks
+        )
 
     def test_user_defined_kickstart(self):
         payload = ["install", "This-is-going-to-be-really-invalid"]

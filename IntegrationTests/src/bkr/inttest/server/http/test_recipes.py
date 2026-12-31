@@ -145,14 +145,14 @@ class RecipeHTTPTest(DatabaseTestCase):
         self.assertRegex(response.text, "Recipe log .* not found")
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1622805
-    def test_redirects_beah_log_to_restraint(self):
+    def test_redirects_testout_log_to_taskout_log(self):
         with session.begin():
             job = data_setup.create_completed_job(server_log=True)
             recipe = job.recipesets[0].recipes[0]
             rt = recipe.tasks[0]
             rt.logs = [LogRecipeTask(server="http://dummy-archive-server/", filename="taskout.log")]
-        # Client is looking for TESTOUT.log (old filename from Beah)
-        # but the task only has taskout.log (new filename from Restraint)
+        # Client is looking for TESTOUT.log (old filename)
+        # but the task only has taskout.log (filename from Restraint)
         # so we expect to be redirected to that.
         response = requests.get(
             get_server_base() + "recipes/%s/tasks/%s/logs/TESTOUT.log" % (recipe.id, rt.id),

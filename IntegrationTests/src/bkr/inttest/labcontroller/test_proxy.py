@@ -494,7 +494,7 @@ class UpdateTaskTest(LabControllerTestCase):
             data_setup.mark_recipe_running(self.recipe)
 
     def test_start_and_complete_task(self):
-        # This simulates the traditional beah style where the task comes from
+        # This simulates the old style where the task comes from
         # the task library, and its name and version are already known. We just
         # set it to Running and then to Completed.
         task_url = "%srecipes/%s/tasks/%s/" % (
@@ -1299,7 +1299,7 @@ class LogUploadTest(LabControllerTestCase):
         s = xmlrpc.client.ServerProxy(self.get_proxy_url())
         try:
             s.task_upload_file(
-                123, "debug", ".task_beah_raw", 4096, "", 1024, "a" * (1024 * 1024 * 10 + 1)
+                123, "debug", ".task_raw", 4096, "", 1024, "a" * (1024 * 1024 * 10 + 1)
             )
             self.fail("should raise")
         except xmlrpc.client.ProtocolError as e:
@@ -1410,7 +1410,7 @@ class LogIndexTest(LabControllerTestCase):
             self.task = self.recipe.tasks[0]
             self.task.logs[:] = [
                 LogRecipeTask(path="/", filename="TESTOUT.log"),
-                LogRecipeTask(path="debug", filename=".task_beah_raw"),
+                LogRecipeTask(path="debug", filename=".task_raw"),
             ]
             self.task.pass_("", 0, "Pass")
             self.result = self.recipe.tasks[0].results[0]
@@ -1452,13 +1452,13 @@ class LogIndexTest(LabControllerTestCase):
         url = "%srecipes/%s/tasks/%s/logs/" % (self.get_proxy_url(), self.recipe.id, self.task.id)
         response = requests.get(url, headers={"Accept": "text/html"})
         response.raise_for_status()
-        self.check_html_index(response, ["TESTOUT.log", "debug/.task_beah_raw"])
+        self.check_html_index(response, ["TESTOUT.log", "debug/.task_raw"])
 
     def test_task_log_index_atom(self):
         url = "%srecipes/%s/tasks/%s/logs/" % (self.get_proxy_url(), self.recipe.id, self.task.id)
         response = requests.get(url, headers={"Accept": "application/atom+xml"})
         response.raise_for_status()
-        self.check_atom_index(response, ["TESTOUT.log", "debug/.task_beah_raw"])
+        self.check_atom_index(response, ["TESTOUT.log", "debug/.task_raw"])
 
     def test_result_log_index_html(self):
         url = "%srecipes/%s/tasks/%s/results/%s/logs/" % (

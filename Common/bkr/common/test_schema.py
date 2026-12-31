@@ -71,7 +71,7 @@ class TaskSchemaTest(SchemaTestBase):
               </requires>
               <runFor>
                 <package>beaker-server</package>
-                <package>beah</package>
+                <package>restraint</package>
               </runFor>
               <bugzillas>
                 <bugzilla>893445</bugzilla>
