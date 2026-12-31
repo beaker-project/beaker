@@ -32,13 +32,11 @@ from sqlalchemy.sql import or_, select
 from bkr.common.helpers import utcnow
 from bkr.server import identity
 from bkr.server.core.errors import NotFoundError
-from bkr.server.database import session
 from bkr.server.installopts import InstallOptions, global_install_options
 
 from .activity import Activity, ActivityMixin
 from .base import AggregateRoot, DeclarativeMappedObject
 from .lab import LabController
-from .sql import conditional_insert
 from .types import ImageType
 
 if TYPE_CHECKING:
@@ -493,16 +491,11 @@ class OSVersion(AggregateRoot, DeclarativeMappedObject):
         """Replace the arches."""
         self.arches = list(arches)
 
-    def add_arch(self, arch):
-        """
-        Adds the given arch to this OSVersion if it's not already present.
-        """
-        session.connection().execute(
-            conditional_insert(
-                osversion_arch_map,
-                {osversion_arch_map.c.osversion_id: self.id, osversion_arch_map.c.arch_id: arch.id},
-            )
-        )
+    def add_arches(self, arches: "Iterable[Arch]") -> None:
+        """Add the arches which it does not have yet."""
+        for arch in arches:
+            if arch not in self.arches:
+                self.arches.append(arch)
 
 
 class LabControllerDistroTree(DeclarativeMappedObject):

@@ -26,11 +26,11 @@ from bkr.server.model import (
     ImageType,
     KernelType,
     OSMajor,
-    OSVersion,
     System,
     SystemStatus,
 )
 from bkr.server.os_majors.repository import OSMajorRepository
+from bkr.server.os_versions.repository import OSVersionRepository
 from bkr.server.rpc import expose, register
 from bkr.server.rpc.distrotrees import DistroTrees
 
@@ -48,7 +48,6 @@ class LabControllers:
         lab_controller = identity.current.user.lab_controller
 
         variant = new_distro.get("variant")
-        arch = Arch.lazy_create(arch=new_distro["arch"])
 
         osmajor = OSMajor.lazy_create(osmajor=new_distro["osmajor"])
         aliased = OSMajorRepository(session).get_by_alias(new_distro["osmajor"])
@@ -58,11 +57,10 @@ class LabControllers:
                 % (new_distro["osmajor"], aliased.osmajor)
             )
 
-        osversion = OSVersion.lazy_create(osmajor=osmajor, osminor=new_distro["osminor"])
-        if "arches" in new_distro:
-            for arch_name in new_distro["arches"]:
-                osversion.add_arch(Arch.lazy_create(arch=arch_name))
-        osversion.add_arch(arch)
+        osversion = OSVersionRepository(session).get_or_create(osmajor, new_distro["osminor"])
+        arch = Arch.lazy_create(arch=new_distro["arch"])
+        osversion.add_arches(Arch.lazy_create(arch=name) for name in new_distro.get("arches", []))
+        osversion.add_arches([arch])
 
         distro = DistroRepository(session).get_or_create(new_distro["name"], osversion)
         # Automatically tag the distro if tags exists
