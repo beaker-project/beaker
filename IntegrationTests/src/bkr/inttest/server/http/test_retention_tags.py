@@ -99,7 +99,7 @@ class RetentionTagsHTTPTest(DatabaseTestCase):
         )
         self.assertEqual(self.url + "/" + tag, response.headers["Location"])
         with session.begin():
-            self.assertFalse(self.get_from_db(tag).is_default)
+            self.assertNotEqual(self.get_from_db(tag), data_setup.get_default_retention_tag())
 
     def test_creates_default_retention_tag(self):
         login(self.s)
@@ -204,7 +204,6 @@ class RetentionTagsHTTPTest(DatabaseTestCase):
         self.assertEqual(200, response.status_code, response.text)
         self.assertTrue(response.json()["default"])
         with session.begin():
-            self.assertFalse(self.get_from_db(self.original_default).is_default)
             self.assertEqual(self.tag, data_setup.get_default_retention_tag().tag)
 
     def test_cannot_unset_default_retention_tag(self):
@@ -214,7 +213,7 @@ class RetentionTagsHTTPTest(DatabaseTestCase):
         )
         self.assertEqual(400, response.status_code)
         with session.begin():
-            self.assertTrue(self.get_from_db(self.original_default).is_default)
+            self.assertEqual(self.original_default, data_setup.get_default_retention_tag().tag)
 
     def test_deletes_retention_tag(self):
         login(self.s)

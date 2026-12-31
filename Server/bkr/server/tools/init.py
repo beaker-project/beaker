@@ -29,6 +29,7 @@ from bkr.server.model import (
     Arch,
     ConfigItem,
     DataMigration,
+    DefaultRetentionTag,
     Group,
     Hypervisor,
     KernelType,
@@ -247,7 +248,7 @@ def populate_db(user_name=None, password=None, user_display_name=None, user_emai
         session.add(Key("NETBOOT_METHOD"))
 
     if session.scalar(select(func.count(RetentionTag.id))) == 0:
-        session.add(RetentionTag(tag="scratch", is_default=True, expire_in_days=30))
+        session.add(DefaultRetentionTag(RetentionTag(tag="scratch", expire_in_days=30)))
         session.add(RetentionTag(tag="60days", needs_product=False, expire_in_days=60))
         session.add(RetentionTag(tag="120days", needs_product=False, expire_in_days=120))
         session.add(RetentionTag(tag="active", needs_product=True))

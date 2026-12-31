@@ -122,7 +122,7 @@ class RetentionTagTest(WebDriverTestCase):
         with session.begin():
             session.refresh(tag)
             self.assertEqual(tag.expire_in_days, 45)
-            self.assertTrue(tag.is_default)
+            self.assertEqual(tag, data_setup.get_default_retention_tag())
 
     def test_cannot_delete_default_tag(self):
         with session.begin():

@@ -1684,6 +1684,21 @@ class MigrationTest(DatabaseTestCase):
             self.assertEqual(4, connection.scalar(text("SELECT count(*) FROM installation;")))
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1159105
+    def test_default_retention_tag_is_kept(self):
+        with self.migration_engine.begin() as connection:
+            connection.exec_driver_sql(sql_dump("database-dumps/29.sql"))
+            connection.execute(text("UPDATE retention_tag SET default_ = (id = 2)"))
+        upgrade_db(self.migration_engine)
+        with self.migration_engine.begin() as connection:
+            rows = connection.execute(
+                text("SELECT id, retention_tag_id FROM default_retention_tag")
+            )
+            self.assertEqual([(1, 2)], rows.all())
+        downgrade_db(self.migration_engine, "29")
+        with self.migration_engine.begin() as connection:
+            rows = connection.execute(text("SELECT id FROM retention_tag WHERE default_ = 1"))
+            self.assertEqual([(2,)], rows.all())
+
     def test_queue_admin_group_is_granted_permission(self):
         with self.migration_engine.begin() as connection:
             connection.exec_driver_sql(sql_dump("database-dumps/24.sql"))

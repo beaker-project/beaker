@@ -26,9 +26,6 @@ class RetentionTag(AggregateRoot, BeakerTag):
         ForeignKey("beaker_tag.id", onupdate="CASCADE", ondelete="CASCADE"),
         primary_key=True,
     )
-    is_default: Mapped[bool | None] = mapped_column(
-        "default_", Boolean(create_constraint=False), default=False
-    )
     expire_in_days: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     needs_product: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     __mapper_args__ = {"polymorphic_identity": "retention_tag"}
@@ -71,3 +68,24 @@ class RetentionTag(AggregateRoot, BeakerTag):
             "tag": self.tag,
             "needs_product": self.needs_product,
         }
+
+
+class DefaultRetentionTag(AggregateRoot, DeclarativeMappedObject):
+    """The only row points to the tag which is used for jobs without a retention tag."""
+
+    __tablename__ = "default_retention_tag"
+    __table_args__ = {"mysql_engine": "InnoDB"}
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=False)
+    retention_tag_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("retention_tag.id"), nullable=False
+    )
+    retention_tag: Mapped[RetentionTag] = relationship(RetentionTag)
+
+    def __init__(self, retention_tag: RetentionTag) -> None:
+        super().__init__()
+        self.id = 1
+        self.retention_tag = retention_tag
+
+    def change(self, retention_tag: RetentionTag) -> None:
+        """Use another tag as the default."""
+        self.retention_tag = retention_tag
