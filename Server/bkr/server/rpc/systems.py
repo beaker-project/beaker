@@ -3,11 +3,7 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-import datetime
 
-from sqlalchemy import and_
-
-from bkr.common.helpers import utcnow
 from bkr.server import identity
 from bkr.server.bexceptions import BX, InsufficientSystemPermissions
 from bkr.server.database import session
@@ -22,7 +18,6 @@ from bkr.server.model import (
     KernelType,
     OSMajor,
     System,
-    SystemActivity,
 )
 from bkr.server.rpc import expose, register
 
@@ -31,23 +26,6 @@ from bkr.server.rpc import expose, register
 class SystemsController:
     # For XMLRPC methods in this class.
     exposed = True
-
-    @expose
-    @identity.require(identity.not_anonymous())
-    def reserve(self, fqdn):
-        """
-        "Reserves" (a.k.a. "takes") the system with the given fully-qualified domain
-        name. The caller then becomes the user of the system, and can
-        provision it at will.
-
-        A system may only be reserved when: its condition is 'Manual', it is not
-        currently in use, and the caller has permission to use the system.
-
-        .. versionadded:: 0.6
-        """
-        system = System.by_fqdn(fqdn, identity.current.user)
-        system.reserve_manually(service="XMLRPC")
-        return system.fqdn  # because turbogears makes us return something
 
     @expose
     @identity.require(identity.not_anonymous())
@@ -266,60 +244,6 @@ class SystemsController:
             system.action_power(action="reboot", installation=installation, service="XMLRPC")
 
         return system.fqdn  # because turbogears makes us return something
-
-    @expose
-    def history(self, fqdn, since=None):
-        """
-        Returns the history for the given system.
-        If the *since* argument is given, all history entries between that
-        timestamp and the present are returned. By default, history entries
-        from the past 24 hours are returned.
-
-        History entries are returned as a list of structures (dicts), each of
-        which has the following keys:
-
-            'created'
-                Timestamp of the activity
-            'user'
-                Username of the user who performed the action
-            'service'
-                Service by which the action was performed (e.g. 'XMLRPC')
-            'action'
-                Action which was performed (e.g. 'Changed')
-            'field_name'
-                Name of the field which was acted upon
-            'old_value'
-                Value of the field before the action (if any)
-            'new_value'
-                Value of the field after the action (if any)
-
-        Note that field names and actions are recorded in human-readable form,
-        which might not be ideal for machine parsing.
-
-        All timestamps are expressed in UTC.
-
-        .. versionadded:: 0.6.6
-        """
-        if since is None:
-            since = utcnow() - datetime.timedelta(days=1)
-        elif not isinstance(since, datetime.datetime):
-            raise TypeError("'since' must be an XML-RPC datetime")
-        system = System.by_fqdn(fqdn, identity.current.user)
-        activities = SystemActivity.query.filter(
-            and_(SystemActivity.object == system, SystemActivity.created >= since)
-        )
-        return [
-            dict(
-                created=a.created,
-                user=a.user.user_name if a.user else None,
-                service=a.service,
-                action=a.action,
-                field_name=a.field_name,
-                old_value=a.old_value,
-                new_value=a.new_value,
-            )
-            for a in activities
-        ]
 
     @expose
     @identity.require(identity.not_anonymous())
