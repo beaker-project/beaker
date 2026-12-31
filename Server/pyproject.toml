@@ -86,6 +86,11 @@ include_external_packages = true
 [[tool.importlinter.contracts]]
 name = "Services, repositories and queries do not use Flask or the logged-in user"
 type = "forbidden"
-source_modules = ["bkr.server.*.queries", "bkr.server.*.repository", "bkr.server.*.service"]
+source_modules = [
+    "bkr.server.*.queries",
+    "bkr.server.*.repository",
+    "bkr.server.*.service",
+    "bkr.server.jobs.submission",
+]
 forbidden_modules = ["bkr.server.flask_util", "bkr.server.identity", "flask"]
 allow_indirect_imports = true

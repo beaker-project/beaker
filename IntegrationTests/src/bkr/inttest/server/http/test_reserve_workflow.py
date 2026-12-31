@@ -8,10 +8,12 @@ import datetime
 import lxml.etree
 import requests
 
+from bkr.common.helpers import utcnow
 from bkr.inttest import DatabaseTestCase, data_setup, get_server_base
 from bkr.inttest.server.requests_utils import login as requests_login
+from bkr.server.configuration import service as configuration
 from bkr.server.database import session
-from bkr.server.model import Job, LabControllerDistroTree, SystemStatus
+from bkr.server.model import Job, LabControllerDistroTree, SystemStatus, User
 
 
 class ReserveWorkflowHTTPTest(DatabaseTestCase):
@@ -56,12 +58,26 @@ class ReserveWorkflowHTTPTest(DatabaseTestCase):
             % (self.distro.name, system_choice),
         )
 
+    def test_expired_root_password_is_rejected(self):
+        with session.begin():
+            user = data_setup.create_user(password="password")
+            user.root_password = "gyfrinachol"
+            user.rootpw_changed = utcnow() - datetime.timedelta(days=35)
+            configuration.set_value(
+                session, "root_password_validity", 30, user=User.by_user_name(data_setup.ADMIN_USER)
+            )
+        requests_login(self.requests_session, user=user.user_name, password="password")
+        self.check_error("root password has expired", [self.distro_tree_i386])
+
     def test_login_is_required(self):
         response = requests.post(
             get_server_base() + "reserveworkflow/doit",
             data={"distro_tree_id": self.distro_tree_i386.id},
         )
         self.assertEqual(response.status_code, 401)
+
+    def test_job_without_distro_tree_is_rejected(self):
+        self.check_error("No RecipeSets!", [])
 
     def test_reserve_multiple_arch_got_distro(self):
         job_id = self.reserve([self.distro_tree_i386, self.distro_tree_x86_64])

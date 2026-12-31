@@ -26,6 +26,7 @@ from bkr.server.flask_util import (
     request_wants_json,
     stringbool,
 )
+from bkr.server.jobs import service
 from bkr.server.junitxml import job_to_junit_xml
 from bkr.server.model import Job, Product, System, TaskStatus
 from bkr.server.retention_tags import repository as retention_tags
@@ -321,11 +322,15 @@ def submit_inventory_job():
         raise BadRequest400(
             "Could not find a compatible distro for hardware scanning available to this system"
         )
-    job_details = {}
-    job_details["system"] = system
-    job_details["whiteboard"] = "Update Inventory for %s" % fqdn
     with convert_internal_errors():
-        job_xml = Job.inventory_system_job(distro, dryrun=dryrun, **job_details)
+        job_xml = service.submit_inventory_job(
+            session,
+            user=identity.current.user,
+            system=system,
+            distro_tree=distro,
+            whiteboard="Update Inventory for %s" % fqdn,
+            dryrun=dryrun,
+        )
     r = {}
     if not dryrun:
         r = system.find_current_hardware_scan_recipe().__json__()

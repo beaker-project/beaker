@@ -655,7 +655,7 @@ def create_recipe(
     cls=MachineRecipe,
     **kwargs,
 ):
-    recipe = cls(ttasks=1)
+    recipe = cls()
     recipe.ks_meta = ks_meta
     recipe.whiteboard = whiteboard
     recipe.distro_tree = distro_tree
@@ -705,8 +705,7 @@ def create_recipe(
     for t in task_list:
         rt = RecipeTask.from_task(t)
         rt.role = "STANDALONE"
-        recipe.tasks.append(rt)
-    recipe.ttasks = len(task_list)
+        recipe.add_task(rt)
     return recipe
 
 
@@ -770,7 +769,7 @@ def create_job_for_recipesets(
         whiteboard = unique_name("job %s")
     job = Job(
         whiteboard=whiteboard,
-        ttasks=sum(rs.ttasks for rs in recipesets),
+        recipesets=recipesets,
         owner=owner,
         retention_tag=retention_tag,
         group=group,
@@ -779,7 +778,6 @@ def create_job_for_recipesets(
     )
     if cc is not None:
         job.cc = cc
-    job.recipesets.extend(recipesets)
     session.add(job)
     session.flush()
     log.debug("Created %s", job.t_id)
@@ -789,10 +787,9 @@ def create_job_for_recipesets(
 def create_recipeset_for_recipes(recipes, priority=None, queue_time=None, **kwargs):
     if priority is None:
         priority = TaskPriority.default_priority()
-    recipe_set = RecipeSet(ttasks=sum(r.ttasks for r in recipes), priority=priority)
+    recipe_set = RecipeSet(recipes, priority=priority)
     if queue_time is not None:
         recipe_set.queue_time = queue_time
-    recipe_set.recipes.extend(recipes)
     return recipe_set
 
 

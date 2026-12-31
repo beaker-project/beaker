@@ -11,6 +11,7 @@ import lxml.etree
 from bkr.common.helpers import ensure_str
 from bkr.inttest import DatabaseTestCase, data_setup, get_server_base
 from bkr.server.bexceptions import BX
+from bkr.server.core.errors import InvalidError
 from bkr.server.database import session
 
 
@@ -39,7 +40,7 @@ class TestJobsController(DatabaseTestCase):
                 <whiteboard>job with norecipesets</whiteboard>
             </job>
             """)
-        self.assertRaises(BX, lambda: self.controller.process_xmljob(xmljob, self.user))
+        self.assertRaises(InvalidError, lambda: self.controller.process_xmljob(xmljob, self.user))
 
     def test_uploading_job_with_invalid_hostRequires_raises_exception(self):
         xmljob = lxml.etree.fromstring("""
@@ -265,7 +266,7 @@ class TestJobsController(DatabaseTestCase):
                 </recipeSet>
             </job>
         """)
-        self.assertRaises(BX, lambda: self.controller.process_xmljob(xmljob, self.user))
+        self.assertRaises(InvalidError, lambda: self.controller.process_xmljob(xmljob, self.user))
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1112131
     def test_preserves_arbitrary_XML_elements_in_namespace(self):

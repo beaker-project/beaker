@@ -16,6 +16,7 @@ from bkr.common.helpers import utcnow
 from bkr.server import identity, metrics
 from bkr.server.database import session
 from bkr.server.installopts import InstallOptions
+from bkr.server.jobs.submission import create_job
 from bkr.server.model import (
     Arch,
     DistroTree,
@@ -301,34 +302,21 @@ class Jobs:
         """
         Handles the processing of recipesets into DB entries from their xml
         """
-        recipeSet = RecipeSet(ttasks=0)
+        priority = TaskPriority.default_priority()
         recipeset_priority = xmlrecipeSet.get("priority")
         if recipeset_priority is not None:
             try:
                 my_priority = TaskPriority.from_string(recipeset_priority)
             except InvalidRequestError:
                 raise BX("You have specified an invalid recipeSet priority:%s" % recipeset_priority)
-            allowed_priorities = RecipeSet.allowed_priorities_initial(user)
-            if my_priority in allowed_priorities:
-                recipeSet.priority = my_priority
-            else:
-                recipeSet.priority = TaskPriority.default_priority()
-        else:
-            recipeSet.priority = TaskPriority.default_priority()
+            if my_priority in RecipeSet.allowed_priorities_initial(user):
+                priority = my_priority
 
-        for xmlrecipe in xmlrecipeSet.iter("recipe"):
-            recipe = self.handleRecipe(xmlrecipe, user, ignore_missing_tasks=ignore_missing_tasks)
-            recipe.ttasks = len(recipe.tasks)
-            recipeSet.ttasks += recipe.ttasks
-            recipeSet.recipes.append(recipe)
-            # We want the guests to be part of the same recipeSet
-            for guest in recipe.guests:
-                recipeSet.recipes.append(guest)
-                guest.ttasks = len(guest.tasks)
-                recipeSet.ttasks += guest.ttasks
-        if not recipeSet.recipes:
-            raise BX("No Recipes! You can not have a recipeSet with no recipes!")
-        return recipeSet
+        recipes = [
+            self.handleRecipe(xmlrecipe, user, ignore_missing_tasks=ignore_missing_tasks)
+            for xmlrecipe in xmlrecipeSet.iter("recipe")
+        ]
+        return RecipeSet(recipes, priority=priority)
 
     def _process_job_tag_product(self, retention_tag=None, product=None, *args, **kw):
         """
@@ -376,10 +364,6 @@ class Jobs:
         # We start with the assumption that the owner == 'submitting user', until
         # we see otherwise.
         submitter = user
-        if user.rootpw_expired:
-            raise BX(
-                "Your root password has expired, please change or clear it in order to submit jobs."
-            )
         owner_name = xmljob.get("user")
         if owner_name:
             owner = User.by_user_name(owner_name)
@@ -408,20 +392,26 @@ class Jobs:
         tag, product = self._process_job_tag_product(
             retention_tag=job_retention, product=job_product
         )
-        job = Job(
-            whiteboard=xmljob.findtext("whiteboard", default="").strip(),
-            ttasks=0,
-            owner=owner,
-            group=group,
+        job = create_job(
+            session,
             submitter=submitter,
+            owner=owner,
+            recipesets=[
+                self._handle_recipe_set(
+                    xmlrecipeSet, owner, ignore_missing_tasks=ignore_missing_tasks
+                )
+                for xmlrecipeSet in xmljob.iter("recipeSet")
+            ],
+            retention_tag=tag,
+            whiteboard=xmljob.findtext("whiteboard", default="").strip(),
+            group=group,
+            product=product,
         )
         extra_xml = xmljob.xpath("*[namespace-uri()]")
         if extra_xml is not None:
             job.extra_xml = "".join(
                 [lxml.etree.tostring(x, encoding=str).strip() for x in extra_xml]
             )
-        job.product = product
-        job.retention_tag = tag
         for addr in xmljob.xpath("notify/cc"):
             try:
                 addr = validate_email_address(addr.text)
@@ -429,29 +419,20 @@ class Jobs:
                     job.cc.append(addr)
             except ValueError as e:
                 raise BX("Invalid e-mail address %r in <cc/>: %s" % (addr, str(e)))
-        for xmlrecipeSet in xmljob.iter("recipeSet"):
-            recipe_set = self._handle_recipe_set(
-                xmlrecipeSet, owner, ignore_missing_tasks=ignore_missing_tasks
-            )
-            job.recipesets.append(recipe_set)
-            job.ttasks += recipe_set.ttasks
-
-        if not job.recipesets:
-            raise BX("No RecipeSets! You can not have a Job with no recipeSets!")
         session.add(job)
         metrics.measure("counters.recipes_submitted", len(list(job.all_recipes)))
         return job
 
     def handleRecipe(self, xmlrecipe, user, guest=False, ignore_missing_tasks=False):
         if not guest:
-            recipe = MachineRecipe(ttasks=0)
+            recipe = MachineRecipe()
             for xmlguest in xmlrecipe.iter("guestrecipe"):
                 guestrecipe = self.handleRecipe(
                     xmlguest, user, guest=True, ignore_missing_tasks=ignore_missing_tasks
                 )
                 recipe.guests.append(guestrecipe)
         else:
-            recipe = GuestRecipe(ttasks=0)
+            recipe = GuestRecipe()
             recipe.guestname = xmlrecipe.get("guestname")
             recipe.guestargs = xmlrecipe.get("guestargs")
         recipe.host_requires = lxml.etree.tostring(xmlrecipe.find("hostRequires"), encoding=str)
@@ -553,9 +534,7 @@ class Jobs:
                     name=xmlparam.get("name", "None"), value=xmlparam.get("value", "None")
                 )
                 recipetask.params.append(param)
-            recipe.tasks.append(recipetask)
-        if not recipe.tasks:
-            raise BX("No Tasks! You can not have a recipe with no tasks!")
+            recipe.add_task(recipetask)
         return recipe
 
     @staticmethod

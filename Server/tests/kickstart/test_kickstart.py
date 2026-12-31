@@ -28,6 +28,8 @@ from bkr.server.model import (
     OSVersion,
     Recipe,
     RecipeSet,
+    RecipeTask,
+    RetentionTag,
     SSHPubKey,
     System,
     TaskPackage,
@@ -133,9 +135,14 @@ def system(lab_controller: LabController) -> System:
 def recipe(request: pytest.FixtureRequest, lab_controller: LabController, user: User) -> Recipe:
     recipe = getattr(request, "param", MachineRecipe)()
     recipe.id = 1
-    recipe.recipeset = RecipeSet()
-    recipe.recipeset.lab_controller = lab_controller
-    recipe.recipeset.job = Job(owner=user, whiteboard="")
+    recipe.add_task(RecipeTask(name="/distribution/check-install"))
+    recipeset = RecipeSet([recipe], lab_controller=lab_controller)
+    Job(
+        owner=user,
+        whiteboard="",
+        retention_tag=RetentionTag(tag="scratch"),
+        recipesets=[recipeset],
+    )
     return recipe
 
 

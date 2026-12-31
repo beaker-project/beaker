@@ -10,13 +10,15 @@ from sqlalchemy.orm.exc import NoResultFound
 from bkr.server import identity
 from bkr.server.app import app
 from bkr.server.bexceptions import DatabaseLookupError
+from bkr.server.database import session
 from bkr.server.flask_util import BadRequest400, auth_required, convert_internal_errors
+from bkr.server.jobs import service as jobs
+from bkr.server.jobs.submission import ReserveOptions
 from bkr.server.model import (
     Arch,
     Distro,
     DistroTag,
     DistroTree,
-    Job,
     LabController,
     LabControllerDistroTree,
     OSMajor,
@@ -111,20 +113,19 @@ def doit():
             distro_trees.append(DistroTree.by_id(id))
         except NoResultFound:
             raise BadRequest400("Distro tree %r does not exist" % id)
-    job_details = {}
-    job_details["pick"] = request.form.get("pick") or "auto"
+    pick = request.form.get("pick")
+    system = None
+    lab_controller = None
     system_choice = "any system"
-    if job_details["pick"] == "fqdn":
+    if pick == "fqdn":
         try:
-            job_details["system"] = System.by_fqdn(
-                request.form.get("system"), identity.current.user
-            )
+            system = System.by_fqdn(request.form.get("system"), identity.current.user)
             system_choice = "a specific system"
         except DatabaseLookupError:
             raise BadRequest400("System %s not found" % request.form.get("system"))
-    elif job_details["pick"] == "lab":
+    elif pick == "lab":
         try:
-            job_details["lab"] = LabController.by_name(request.form.get("lab"))
+            lab_controller = LabController.by_name(request.form.get("lab"))
             system_choice = "any lab system"
         except NoResultFound:
             raise BadRequest400("Lab controller %s not found" % request.form.get("lab"))
@@ -133,19 +134,24 @@ def doit():
         raise BadRequest400(
             "Reservation time exceeds maximum time of %s hours" % MAX_HOURS_PROVISION
         )
-    job_details["reservetime"] = reservetime
-    job_details["whiteboard"] = request.form.get("whiteboard")
-    if not job_details["whiteboard"]:
-        job_details["whiteboard"] = (
-            "Reserve Workflow provision of distro %s on %s for %d seconds"
-            % (request.form.get("distro"), system_choice, job_details["reservetime"])
+    whiteboard = request.form.get("whiteboard")
+    if not whiteboard:
+        whiteboard = "Reserve Workflow provision of distro %s on %s for %d seconds" % (
+            request.form.get("distro"),
+            system_choice,
+            reservetime,
         )
-
-    job_details["ks_meta"] = request.form.get("ks_meta")
-    job_details["koptions"] = request.form.get("koptions")
-    job_details["koptions_post"] = request.form.get("koptions_post")
+    options = ReserveOptions(
+        whiteboard=whiteboard,
+        system=system,
+        lab_controller=lab_controller,
+        ks_meta=request.form.get("ks_meta") or None,
+        kernel_options=request.form.get("koptions") or None,
+        kernel_options_post=request.form.get("koptions_post") or None,
+        reserve_seconds=reservetime,
+    )
     with convert_internal_errors():
-        job = Job.provision_system_job(distro_trees, **job_details)
+        job = jobs.submit_reserve_job(session, identity.current.user, distro_trees, options)
     return "Created %s" % job.t_id, 201, [("Location", absolute_url("/jobs/%s" % job.id))]
 
 
