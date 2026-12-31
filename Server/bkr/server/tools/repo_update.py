@@ -7,11 +7,15 @@ import hashlib
 import logging
 import os
 import sys
+import tempfile
 import urllib.parse
 from optparse import OptionParser
+from pathlib import Path
 
-import dnf
 import requests
+from lxml import etree
+from requests.adapters import HTTPAdapter
+from rpmrepo_metadata import RepositoryReader
 
 from bkr.common import __version__
 from bkr.common.helpers import ensure_str
@@ -50,6 +54,8 @@ def usage():
 # Use a single global requests.Session for this process
 # for connection pooling.
 requests_session = requests.Session()
+requests_session.mount("https://", HTTPAdapter(max_retries=10))
+requests_session.mount("http://", HTTPAdapter(max_retries=10))
 
 
 # We distinguish this particular situation from other errors which may occur
@@ -61,76 +67,67 @@ class HarnessRepoNotFoundError(ValueError):
     pass
 
 
-class RPMPayloadLocation(dnf.repo.RPMPayload):
-    def __init__(self, pkg, progress, pkg_location):
-        super().__init__(pkg, progress)
-        self.package_dir = os.path.dirname(pkg_location)
-
-    def _target_params(self):
-        tp = super()._target_params()
-        dnf.util.ensure_dir(self.package_dir)
-        tp["dest"] = self.package_dir
-        return tp
+def _get(url):
+    response = requests_session.get(url, timeout=60)
+    response.raise_for_status()
+    return response.content
 
 
-# This is a cutdown version of reposync.
-class RepoSyncer(dnf.Base):
-    def __init__(self, repo_url, output_dir):
-        super().__init__()
-        repo_id = repo_url.replace("/", "-")
-        self.repos.add_new_repo(repo_id, self.conf, baseurl=[repo_url])
-        self.repo_url = repo_url
-        self.output_dir = output_dir
+def _checksum_matches(package, path):
+    checksum_type, checksum = package.checksum
+    with open(path, "rb") as f:
+        return hashlib.file_digest(f, checksum_type).hexdigest() == checksum
 
-    # Verify the remote package's checksum against the local copy
-    def verify_checksum(self, package, dest_path):
-        (chksum_type, chksum) = package.returnIdSum()
-        digest = hashlib.new(chksum_type)
-        with open(dest_path, "rb") as f:
-            for chunk in iter(lambda: f.read(1024 * 1024), b""):
-                digest.update(chunk)
-        return digest.hexdigest() == chksum
 
-    def sync(self):
-        # First check if the harness repo exists.
-        response = requests_session.head(urllib.parse.urljoin(self.repo_url, "repodata/repomd.xml"))
-        if response.status_code != 200:
-            raise HarnessRepoNotFoundError()
+def fetch_packages(repo_url):
+    """Return the newest version of each binary package in the remote repository."""
+    response = requests_session.get(
+        urllib.parse.urljoin(repo_url, "repodata/repomd.xml"), timeout=60
+    )
+    if response.status_code != 200:
+        raise HarnessRepoNotFoundError()
 
-        log.info("Syncing packages from %s to %s", self.repo_url, self.output_dir)
-        self.fill_sack(load_system_repo=False)
-        pkglist = self.sack.query().latest().filterm(arch__neq="src")
-        if not os.path.exists(self.output_dir):
-            os.makedirs(self.output_dir)
+    with tempfile.TemporaryDirectory() as directory:
+        repodata = Path(directory, "repodata")
+        repodata.mkdir()
+        (repodata / "repomd.xml").write_bytes(response.content)
+        for data_type in ("primary", "filelists", "other"):
+            location = etree.fromstring(response.content).find(
+                "{*}data[@type='%s']/{*}location" % data_type
+            )
+            url = urllib.parse.urljoin(repo_url, location.get("href"))
+            (repodata / os.path.basename(location.get("href"))).write_bytes(_get(url))
+        packages = list(RepositoryReader(directory).iter_packages())
 
-        remote_pkgs, _ = self._select_remote_pkgs(pkglist)
-        new_packages = []
-        for package in remote_pkgs:
-            dest = os.path.join(self.output_dir, os.path.basename(package.relativepath))
-            if os.path.exists(dest):
-                if self.verify_checksum(package, dest):
-                    log.info("Skipping %s", dest)
-                    continue
-                log.info("Unlinking bad package %s", dest)
-                os.unlink(dest)
-            new_packages.append(package)
-            log.info("Fetching %s", os.path.join(self.output_dir, package.relativepath))
+    newest = {}
+    for package in packages:
+        key = (package.name, package.arch)
+        if package.arch != "src" and (key not in newest or package.as_evr() > newest[key].as_evr()):
+            newest[key] = package
+    return list(newest.values())
 
-        if new_packages:
-            progress = dnf.callback.NullDownloadProgress()
-            drpm = dnf.drpm.DeltaInfo(self.sack.query().latest(), progress, 0)
-            payloads = [
-                RPMPayloadLocation(
-                    package,
-                    progress,
-                    os.path.join(self.output_dir, os.path.basename(package.relativepath)),
-                )
-                for package in new_packages
-            ]
-            self._download_remote_payloads(payloads, drpm, progress, None)
-            flag_path = os.path.join(self.output_dir, ".new_files")
-            with open(flag_path, "wb"):
-                os.utime(flag_path, None)
+
+def sync_repo(repo_url, output_dir):
+    """Download the packages which are missing or damaged in the output directory."""
+    packages = fetch_packages(repo_url)
+    log.info("Syncing packages from %s to %s", repo_url, output_dir)
+    os.makedirs(output_dir, exist_ok=True)
+    for package in packages:
+        dest = Path(output_dir, os.path.basename(package.location_href))
+        if dest.exists():
+            if _checksum_matches(package, dest):
+                log.info("Skipping %s", dest)
+                continue
+            log.info("Unlinking bad package %s", dest)
+            dest.unlink()
+        log.info("Fetching %s", dest)
+        partial = dest.with_name(dest.name + ".part")
+        partial.write_bytes(_get(urllib.parse.urljoin(repo_url, package.location_href)))
+        if not _checksum_matches(package, partial):
+            partial.unlink()
+            raise ValueError("Checksum of %s does not match" % package.location_href)
+        Path(output_dir, ".new_files").touch()
+        partial.rename(dest)
 
 
 def update_repos(baseurl, basepath):
@@ -141,11 +138,8 @@ def update_repos(baseurl, basepath):
         dest = "%s/%s" % (basepath, osmajor)
         if os.path.islink(dest):
             continue  # skip symlinks
-        syncer = RepoSyncer(
-            urllib.parse.urljoin(baseurl, "%s/" % urllib.parse.quote(osmajor)), dest
-        )
         try:
-            syncer.sync()
+            sync_repo(urllib.parse.urljoin(baseurl, "%s/" % urllib.parse.quote(osmajor)), dest)
         except KeyboardInterrupt:
             raise
         except HarnessRepoNotFoundError:

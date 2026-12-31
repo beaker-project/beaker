@@ -163,3 +163,27 @@ class RepoUpdate(DatabaseTestCase):
             open(os.path.join(self.harness_repo_dir, osmajor, package), "rb").read(),
             open(os.path.join(local_harness_dir, osmajor, package), "rb").read(),
         )
+
+    def test_downloads_only_newest_version(self):
+        osmajor = "PurpleFezLinux5"
+        with session.begin():
+            data_setup.create_distro_tree(osmajor=osmajor)
+        self._create_remote_harness(osmajor)
+        remote_dir = os.path.join(self.harness_repo_dir, osmajor)
+        newest = "tmp-distribution-beaker-task_test-2.1-0.noarch.rpm"
+        shutil.copy(
+            str(files("bkr.inttest.server").joinpath("task-rpms", newest)),
+            remote_dir,
+        )
+        create_repo(remote_dir)
+        local_harness_dir = tempfile.mkdtemp(suffix="local")
+        self.addCleanup(shutil.rmtree, local_harness_dir)
+        run_command(
+            "repo_update.py",
+            "beaker-repo-update",
+            ["-b", self.harness_repo_url, "-d", local_harness_dir],
+            ignore_stderr=True,
+        )
+        self.assertCountEqual(
+            os.listdir(os.path.join(local_harness_dir, osmajor)), [newest, "repodata"]
+        )
