@@ -1,8 +1,4 @@
-%if 0%{?rhel} >= 10
-%bcond_without server
-%else
 %bcond_with server
-%endif
 
 %global _lc_services beaker-proxy beaker-provision beaker-watchdog beaker-transfer
 
