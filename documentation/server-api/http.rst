@@ -177,15 +177,8 @@ Systems
    Provides detailed information about a system.
 
    :param fqdn: The system's fully-qualified domain name.
-   :queryparam tg_format: Desired format for the system information. Must be
-      *html*, *rdfxml*, *turtle*, or absent.
 
-   When the *tg_format* parameter is absent or set to *html*, Beaker will
-   return the system information in HTML suitable for human consumption in
-   a browser. When set to *rdfxml* or *turtle*, an `RDF`_ description of the
-   system is returned (serialized as `RDF/XML`_ or `Turtle`_, respectively).
-   For a detailed description of the RDF schema used, refer to
-   :file:`Common/bkr/common/schema/beaker-inventory.ttl`.
+   Returns the system page in HTML. For JSON use :http:get:`/systems/(fqdn)/`.
 
 .. autoflask:: bkr.server.wsgi:app
    :endpoints: get_system, add_system, update_system, add_system_note,
@@ -220,9 +213,6 @@ System provisioning
    :endpoints: provision_system, get_system_command_queue, system_command
 
 .. _Atom: http://tools.ietf.org/html/rfc4287
-.. _RDF: http://www.w3.org/RDF/
-.. _RDF/XML: http://www.w3.org/TR/REC-rdf-syntax/
-.. _Turtle: http://www.w3.org/TeamSubmission/turtle/
 .. _Lucene query parser syntax: http://lucene.apache.org/core/2_9_4/queryparsersyntax.html
 
 System pools

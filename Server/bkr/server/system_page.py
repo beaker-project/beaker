@@ -55,7 +55,8 @@ def _render_page(system):
     )
 
 
-def render_system_page(fqdn):
+@app.route("/view/<fqdn>", methods=["GET"], strict_slashes=False)
+def system_page(fqdn):
     try:
         system = System.by_fqdn(fqdn, identity.current.user)
     except DatabaseLookupError:
@@ -66,7 +67,7 @@ def render_system_page(fqdn):
 @app.route("/view", methods=["GET"], strict_slashes=False)
 def system_page_by_id():
     if request.args.get("fqdn"):
-        return render_system_page(request.args["fqdn"])
+        return system_page(request.args["fqdn"])
     system_id = request.args.get("id")
     if not system_id:
         return _redirect_to_systems("No given system to view")

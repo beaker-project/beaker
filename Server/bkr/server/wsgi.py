@@ -118,7 +118,6 @@ import bkr.server.rpc.watchdogs
 import bkr.server.static_files
 import bkr.server.system_feeds
 import bkr.server.system_page
-import bkr.server.system_rdf
 import bkr.server.systems
 import bkr.server.tag
 import bkr.server.tasks
