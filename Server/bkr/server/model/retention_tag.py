@@ -2,7 +2,9 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 
 from sqlalchemy import Boolean, ForeignKey, Integer, Unicode, UniqueConstraint
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy.orm import Mapped, mapped_column, relationship, validates
+
+from bkr.server.core.errors import InvalidError
 
 from .base import AggregateRoot, DeclarativeMappedObject
 
@@ -32,8 +34,26 @@ class RetentionTag(AggregateRoot, BeakerTag):
     __mapper_args__ = {"polymorphic_identity": "retention_tag"}
     jobs = relationship("Job", back_populates="retention_tag")
 
+    @validates("expire_in_days")
+    def validate_expire_in_days(self, key: str, days: int) -> int:
+        if days < 0:
+            raise InvalidError("A retention tag cannot expire in %s days" % days)
+        return days
+
     def requires_product(self):
         return self.needs_product
+
+    def rename(self, tag: str) -> None:
+        """Change the name."""
+        self.tag = tag
+
+    def set_expire_in_days(self, days: int) -> None:
+        """Change after how many days a job with this tag expires."""
+        self.expire_in_days = days
+
+    def set_needs_product(self, needs_product: bool) -> None:
+        """Change if a job with this tag needs a product."""
+        self.needs_product = needs_product
 
     def __repr__(self):
         return "%s(tag=%r, needs_product=%r, expire_in_days=%r)" % (
