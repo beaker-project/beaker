@@ -7,6 +7,7 @@ import datetime
 import threading
 import uuid
 
+import pytest
 import requests
 
 from bkr.common.helpers import utcnow
@@ -801,6 +802,7 @@ class SystemHTTPTest(DatabaseTestCase):
 
 
 class ParallelCreateSystemHTTPTest(DatabaseTestCase):
+    @pytest.mark.real_commits
     def test_systems_can_be_added_in_parallel(self):
         responses = []
 

@@ -15,6 +15,7 @@ import unittest
 from importlib.resources import files
 
 import lxml.etree
+import pytest
 from passlib.handlers.sha2_crypt import sha512_crypt
 
 from bkr.common.helpers import ensure_binary, ensure_str
@@ -41,6 +42,7 @@ _snippets_dir = str(files("bkr.server").joinpath("snippets"))
 _http_server = str(files("bkr.inttest").joinpath("http_server.py"))
 
 
+@pytest.mark.real_commits
 class HTTPKickstartTest(unittest.TestCase):
     maxDiff = None
 
@@ -88,6 +90,7 @@ class HTTPKickstartTest(unittest.TestCase):
 
 # Not inheriting from DatabaseTestCase here because we have class-level setup,
 # so we don't want to expunge it from the session after each case
+@pytest.mark.real_commits
 class KickstartTest(unittest.TestCase):
     maxDiff = None
 

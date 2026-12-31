@@ -26,6 +26,7 @@ Homepage = "https://beaker-project.org/"
 packages = ["src/bkr"]
 
 [tool.pytest.ini_options]
+markers = ["real_commits: the test needs its commits in the database, do not roll them back"]
 filterwarnings = [
     "error::sqlalchemy.exc.SAWarning",
     "error::sqlalchemy.exc.SADeprecationWarning",

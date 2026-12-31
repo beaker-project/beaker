@@ -7,6 +7,8 @@ import datetime
 import xmlrpc.client
 from threading import Event, Thread
 
+import pytest
+
 from bkr.common.helpers import utcnow
 from bkr.inttest import data_setup
 from bkr.inttest.assertions import assert_datetime_within
@@ -242,6 +244,7 @@ class AddDistroTreeXmlRpcTest(XmlRpcTestCase):
         self.assertTrue(thread2.success)
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=874386
+    @pytest.mark.real_commits
     def test_tag_which_another_import_adds_after_the_transaction_started(self):
         distro_data = dict(self.distro_data, name="concurrent-tag", tags=["CONCURRENT"])
         with session.begin():
@@ -255,10 +258,11 @@ class AddDistroTreeXmlRpcTest(XmlRpcTestCase):
                 )
             LabControllers().add_distro_tree(distro_data)
         with session.begin():
-            session.refresh(distro)
+            distro = session.get_one(Distro, distro.id)
             self.assertEqual(["CONCURRENT"], distro.tags)
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=874386
+    @pytest.mark.real_commits
     def test_concurrent_different_trees(self):
         distro_data = self.distro_data.copy()
         # ensure osmajor, osversion, and distro already exist
@@ -273,6 +277,7 @@ class AddDistroTreeXmlRpcTest(XmlRpcTestCase):
         distro_data2["variant"] = "Server"
         self.add_distro_trees_concurrently(distro_data, distro_data2)
 
+    @pytest.mark.real_commits
     def test_concurrent_same_tree(self):
         distro_data = self.distro_data.copy()
         # ensure osmajor, osversion, and distro already exist
@@ -283,6 +288,7 @@ class AddDistroTreeXmlRpcTest(XmlRpcTestCase):
             Distro.lazy_create(name=distro_data["name"], osversion=osversion)
         self.add_distro_trees_concurrently(distro_data, distro_data)
 
+    @pytest.mark.real_commits
     def test_concurrent_new_distro(self):
         distro_data = self.distro_data.copy()
         # ensure osmajor and osversion already exist
@@ -294,6 +300,7 @@ class AddDistroTreeXmlRpcTest(XmlRpcTestCase):
         distro_data["name"] = "concurrent-new-distro"
         self.add_distro_trees_concurrently(distro_data, distro_data)
 
+    @pytest.mark.real_commits
     def test_concurrent_new_osversion(self):
         distro_data = self.distro_data.copy()
         # ensure osmajor already exists
@@ -303,6 +310,7 @@ class AddDistroTreeXmlRpcTest(XmlRpcTestCase):
         distro_data["osminor"] = "6969"
         self.add_distro_trees_concurrently(distro_data, distro_data)
 
+    @pytest.mark.real_commits
     def test_concurrent_new_osmajor(self):
         distro_data = self.distro_data.copy()
         # ensure osmajor is new

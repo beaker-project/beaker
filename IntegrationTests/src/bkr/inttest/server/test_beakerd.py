@@ -13,6 +13,7 @@ from unittest import SkipTest
 from unittest.mock import patch
 
 import lxml.etree
+import pytest
 from sqlalchemy.sql import not_
 
 from bkr.common.helpers import utcnow
@@ -96,6 +97,7 @@ class TestBeakerd(DatabaseTestCase):
             task = Task.by_id(task_id)
             task.disable()
 
+    @pytest.mark.real_commits
     def test_task_finished_while_job_is_being_updated_is_not_lost(self):
         with session.begin():
             job_id = data_setup.create_running_job().id
@@ -1870,7 +1872,7 @@ class TestBeakerd(DatabaseTestCase):
 
     def test_user_defined_distro_provisioning_uses_correct_exclusions_and_kernel_options(self):
         with session.begin():
-            osmajor = OSMajor.by_name("DansAwesomeLinux6")
+            osmajor = OSMajor.lazy_create(osmajor="DansAwesomeLinux6")
             lc = data_setup.create_labcontroller()
             # exclude the osmajor used on system 1, not on 2
             excluded_system = data_setup.create_system(lab_controller=lc, exclude_osmajor=[osmajor])
@@ -2033,6 +2035,7 @@ class TestBeakerd(DatabaseTestCase):
             self.assertEqual(msg, r2.tasks[0].results[0].log)
 
 
+@pytest.mark.real_commits
 class TestProvisionVirtRecipes(DatabaseTestCase):
     def setUp(self):
         if not config.get("openstack.identity_api_url"):

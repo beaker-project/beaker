@@ -7,3 +7,8 @@ def beaker_selenium_suite():
 
     yield
     teardown_package()
+
+
+@pytest.fixture(autouse=True)
+def rollback() -> None:
+    """Keep the commits, the browser sends requests while the test uses the database"""
