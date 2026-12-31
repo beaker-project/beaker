@@ -34,12 +34,20 @@ def _lucene_coerce_for_column(column, term):
         return term
 
 
+def _is_text(column):
+    return isinstance(column.type, sqlalchemy.types.String) and not isinstance(
+        column.type, sqlalchemy.types.Enum
+    )
+
+
 class _LuceneTermQuery:
     def __init__(self, text):
         self.text = text
 
     def apply(self, column):
         if self.text == "*":
+            if _is_text(column):
+                return column != ""
             return column != None
         try:
             value = _lucene_coerce_for_column(column, self.text)

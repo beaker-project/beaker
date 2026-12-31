@@ -279,9 +279,13 @@ class LuceneQueryTest(unittest.TestCase):
 
     def test_any_value(self):
         clause = lucene_to_sqlalchemy("user:*", {"user": User.user_name}, [User.user_name])
-        self.assert_clause_equals(clause, User.user_name != None)
+        self.assert_clause_equals(clause, User.user_name != "")
         clause = lucene_to_sqlalchemy("-user:*", {"user": User.user_name}, [User.user_name])
-        self.assert_clause_equals(clause, or_(User.user_name == None, User.user_name == None))
+        self.assert_clause_equals(clause, or_(User.user_name == "", User.user_name == None))
+        clause = lucene_to_sqlalchemy("memory:*", {"memory": System.memory}, [System.memory])
+        self.assert_clause_equals(clause, System.memory != None)
+        clause = lucene_to_sqlalchemy("status:*", {"status": System.status}, [System.status])
+        self.assert_clause_equals(clause, System.status != None)
 
     def test_collection_relationship(self):
         clause = lucene_to_sqlalchemy(

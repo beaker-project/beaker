@@ -965,6 +965,14 @@ class JobListHTTPTest(DatabaseTestCase):
             self.get_ids(q="id:%s -whiteboard:foo" % self.other_job.id), [self.other_job.id]
         )
 
+    def test_search_for_empty_whiteboards(self):
+        for whiteboard in (None, ""):
+            with session.begin():
+                self.other_job.whiteboard = whiteboard
+            query = "id:[%s TO %s]" % tuple(sorted([self.job.id, self.other_job.id]))
+            self.assertEqual(self.get_ids(q=query + " -whiteboard:*"), [self.other_job.id])
+            self.assertEqual(self.get_ids(q=query + " whiteboard:*"), [self.job.id])
+
     def test_sorting(self):
         with session.begin():
             self.other_job.owner = self.owner
