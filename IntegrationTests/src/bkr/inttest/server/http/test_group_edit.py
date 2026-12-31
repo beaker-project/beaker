@@ -13,6 +13,7 @@ from bkr.inttest.server.requests_utils import login as requests_login
 from bkr.inttest.server.requests_utils import patch_json, post_json
 from bkr.server.database import session
 from bkr.server.model import Activity, Group, GroupMembershipType, SystemPermission, User
+from bkr.server.model.activity import VALUE_LENGTH
 
 
 class GroupHTTPTest(DatabaseTestCase):
@@ -419,9 +420,7 @@ class GroupHTTPTest(DatabaseTestCase):
             self.assertCountEqual(self.group.permissions, [permission])
             self.assertEqual(self.group.activity[-1].field_name, "Permission")
             self.assertEqual(self.group.activity[-1].action, "Added")
-            self.assertEqual(
-                self.group.activity[-1].new_value, str(permission)[: Activity.new_value.type.length]
-            )
+            self.assertEqual(self.group.activity[-1].new_value, str(permission)[:VALUE_LENGTH])
 
     def test_adding_permission_to_nonexistent_group_raises_an_error(self):
         with session.begin():
@@ -478,9 +477,7 @@ class GroupHTTPTest(DatabaseTestCase):
             session.refresh(permission)
             self.assertEqual(self.group.activity[-1].field_name, "Permission")
             self.assertEqual(self.group.activity[-1].action, "Removed")
-            self.assertEqual(
-                self.group.activity[-1].old_value, str(permission)[: Activity.old_value.type.length]
-            )
+            self.assertEqual(self.group.activity[-1].old_value, str(permission)[:VALUE_LENGTH])
 
     def test_non_group_owner_cannot_modify_membership(self):
         with session.begin():

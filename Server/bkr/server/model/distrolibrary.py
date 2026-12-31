@@ -6,6 +6,7 @@
 import re
 import urllib.parse
 import xml.dom.minidom
+from datetime import datetime
 from operator import attrgetter
 
 import lxml.etree
@@ -22,7 +23,7 @@ from sqlalchemy import (
     UniqueConstraint,
 )
 from sqlalchemy.ext.associationproxy import association_proxy
-from sqlalchemy.orm import dynamic_loader, relationship, synonym, validates
+from sqlalchemy.orm import Mapped, dynamic_loader, mapped_column, relationship, synonym, validates
 from sqlalchemy.orm.collections import mapped_collection
 from sqlalchemy.orm.exc import NoResultFound
 from sqlalchemy.sql import or_, select
@@ -41,7 +42,9 @@ from .types import ImageType
 
 
 def split_osmajor_name_version(osmajor):
-    return re.match(r"(.*?)(rawhide|\d*)$", osmajor).groups()
+    match = re.match(r"(.*?)(rawhide|\d*)$", osmajor)
+    assert match is not None
+    return match.groups()
 
 
 def default_install_options_for_distro(osmajor_name, osminor, variant, arch):
@@ -253,8 +256,10 @@ distro_tag_map = Table(
 class DistroActivity(Activity):
     __tablename__ = "distro_activity"
     __table_args__ = {"mysql_engine": "InnoDB"}
-    id = Column(Integer, ForeignKey("activity.id"), primary_key=True)
-    distro_id = Column(Integer, ForeignKey("distro.id"), index=True, nullable=False)
+    id: Mapped[int] = mapped_column(Integer, ForeignKey("activity.id"), primary_key=True)
+    distro_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("distro.id"), index=True, nullable=False
+    )
     object_id = synonym("distro_id")
     object = relationship("Distro", back_populates="activity")
     __mapper_args__ = {"polymorphic_identity": "distro_activity"}
@@ -274,8 +279,10 @@ class DistroActivity(Activity):
 class DistroTreeActivity(Activity):
     __tablename__ = "distro_tree_activity"
     __table_args__ = {"mysql_engine": "InnoDB"}
-    id = Column(Integer, ForeignKey("activity.id"), primary_key=True)
-    distro_tree_id = Column(Integer, ForeignKey("distro_tree.id"), index=True, nullable=False)
+    id: Mapped[int] = mapped_column(Integer, ForeignKey("activity.id"), primary_key=True)
+    distro_tree_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("distro_tree.id"), index=True, nullable=False
+    )
     object_id = synonym("distro_tree_id")
     object = relationship("DistroTree", back_populates="activity")
     __mapper_args__ = {"polymorphic_identity": "distro_tree_activity"}
@@ -300,9 +307,9 @@ class DistroTreeActivity(Activity):
 class KernelType(DeclarativeMappedObject):
     __tablename__ = "kernel_type"
     __table_args__ = {"mysql_engine": "InnoDB"}
-    id = Column(Integer, autoincrement=True, primary_key=True)
-    kernel_type = Column(Unicode(100), nullable=False)
-    uboot = Column(Boolean, default=False)
+    id: Mapped[int] = mapped_column(Integer, autoincrement=True, primary_key=True)
+    kernel_type: Mapped[str] = mapped_column(Unicode(100), nullable=False)
+    uboot: Mapped[bool | None] = mapped_column(Boolean, default=False)
 
     def __repr__(self):
         return "%s(%r)" % (self.__class__.__name__, self.kernel_type)
@@ -335,8 +342,8 @@ class KernelType(DeclarativeMappedObject):
 class Arch(DeclarativeMappedObject):
     __tablename__ = "arch"
     __table_args__ = {"mysql_engine": "InnoDB"}
-    id = Column(Integer, autoincrement=True, primary_key=True)
-    arch = Column(String(20), unique=True)
+    id: Mapped[int] = mapped_column(Integer, autoincrement=True, primary_key=True)
+    arch: Mapped[str | None] = mapped_column(String(20), unique=True)
     distro_trees = relationship("DistroTree", back_populates="arch")
     systems = relationship("System", secondary="system_arch_map", back_populates="arch")
 
@@ -358,10 +365,6 @@ class Arch(DeclarativeMappedObject):
         return [(0, "All")] + [(arch.id, arch.arch) for arch in cls.query]
 
     @classmethod
-    def by_id(cls, id):
-        return cls.query.filter_by(id=id).one()
-
-    @classmethod
     def by_name(cls, arch):
         try:
             return cls.query.filter_by(arch=arch).one()
@@ -372,9 +375,9 @@ class Arch(DeclarativeMappedObject):
 class OSMajor(DeclarativeMappedObject):
     __tablename__ = "osmajor"
     __table_args__ = {"mysql_engine": "InnoDB"}
-    id = Column(Integer, autoincrement=True, primary_key=True)
-    osmajor = Column(Unicode(255), unique=True)
-    alias = Column(Unicode(25), unique=True)
+    id: Mapped[int] = mapped_column(Integer, autoincrement=True, primary_key=True)
+    osmajor: Mapped[str | None] = mapped_column(Unicode(255), unique=True)
+    alias: Mapped[str | None] = mapped_column(Unicode(25), unique=True)
     install_options_by_arch = relationship(
         "OSMajorInstallOptions",
         collection_class=mapped_collection(attrgetter("arch")),
@@ -387,10 +390,6 @@ class OSMajor(DeclarativeMappedObject):
     def __init__(self, osmajor):
         super().__init__()
         self.osmajor = osmajor
-
-    @classmethod
-    def by_id(cls, id):
-        return cls.query.filter_by(id=id).one()
 
     @classmethod
     def by_name(cls, osmajor):
@@ -510,16 +509,16 @@ class OSMajor(DeclarativeMappedObject):
 class OSMajorInstallOptions(DeclarativeMappedObject):
     __tablename__ = "osmajor_install_options"
     __table_args__ = {"mysql_engine": "InnoDB"}
-    id = Column(Integer, autoincrement=True, primary_key=True)
-    osmajor_id = Column(
+    id: Mapped[int] = mapped_column(Integer, autoincrement=True, primary_key=True)
+    osmajor_id: Mapped[int] = mapped_column(
         Integer, ForeignKey("osmajor.id", onupdate="CASCADE", ondelete="CASCADE"), nullable=False
     )
     osmajor = relationship(OSMajor, back_populates="install_options_by_arch")
-    arch_id = Column(Integer, ForeignKey("arch.id"), nullable=True)
+    arch_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("arch.id"), nullable=True)
     arch = relationship(Arch)
-    ks_meta = Column(String(1024))
-    kernel_options = Column(String(1024))
-    kernel_options_post = Column(String(1024))
+    ks_meta: Mapped[str | None] = mapped_column(String(1024))
+    kernel_options: Mapped[str | None] = mapped_column(String(1024))
+    kernel_options_post: Mapped[str | None] = mapped_column(String(1024))
 
 
 class OSVersion(DeclarativeMappedObject):
@@ -528,9 +527,11 @@ class OSVersion(DeclarativeMappedObject):
         UniqueConstraint("osmajor_id", "osminor", name="osversion_uix_1"),
         {"mysql_engine": "InnoDB"},
     )
-    id = Column(Integer, autoincrement=True, primary_key=True)
-    osmajor_id = Column(Integer, ForeignKey("osmajor.id"), index=True, nullable=False)
-    osminor = Column(Unicode(255))
+    id: Mapped[int] = mapped_column(Integer, autoincrement=True, primary_key=True)
+    osmajor_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("osmajor.id"), index=True, nullable=False
+    )
+    osminor: Mapped[str | None] = mapped_column(Unicode(255))
     osmajor = relationship(OSMajor, back_populates="osversions")
     arches = relationship(Arch, secondary=osversion_arch_map)
     distros = relationship("Distro", back_populates="osversion")
@@ -548,10 +549,6 @@ class OSVersion(DeclarativeMappedObject):
             self.arches = arches
         else:
             self.arches = []
-
-    @classmethod
-    def by_id(cls, id):
-        return cls.query.filter_by(id=id).one()
 
     @classmethod
     def by_name(cls, osmajor, osminor):
@@ -591,23 +588,27 @@ class LabControllerDistroTree(DeclarativeMappedObject):
         UniqueConstraint("distro_tree_id", "lab_controller_id", "url"),
         {"mysql_engine": "InnoDB"},
     )
-    id = Column(Integer, autoincrement=True, primary_key=True)
-    distro_tree_id = Column(Integer, ForeignKey("distro_tree.id"), nullable=False)
+    id: Mapped[int] = mapped_column(Integer, autoincrement=True, primary_key=True)
+    distro_tree_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("distro_tree.id"), nullable=False
+    )
     distro_tree = relationship("DistroTree", back_populates="lab_controller_assocs")
-    lab_controller_id = Column(Integer, ForeignKey("lab_controller.id"), nullable=False)
+    lab_controller_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("lab_controller.id"), nullable=False
+    )
     lab_controller = relationship(LabController, back_populates="_distro_trees")
     # 255 chars is probably not enough, but MySQL index limitations leave us no choice
-    url = Column(Unicode(255), nullable=False)
+    url: Mapped[str] = mapped_column(Unicode(255), nullable=False)
 
 
 class Distro(DeclarativeMappedObject, ActivityMixin):
     __tablename__ = "distro"
     __table_args__ = {"mysql_engine": "InnoDB"}
-    id = Column(Integer, autoincrement=True, primary_key=True)
-    name = Column(Unicode(255), nullable=False, unique=True)
-    osversion_id = Column(Integer, ForeignKey("osversion.id"), nullable=False)
+    id: Mapped[int] = mapped_column(Integer, autoincrement=True, primary_key=True)
+    name: Mapped[str] = mapped_column(Unicode(255), nullable=False, unique=True)
+    osversion_id: Mapped[int] = mapped_column(Integer, ForeignKey("osversion.id"), nullable=False)
     osversion = relationship(OSVersion, back_populates="distros")
-    date_created = Column(DateTime, nullable=False, default=utcnow)
+    date_created: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=utcnow)
     _tags = relationship("DistroTag", secondary=distro_tag_map, back_populates="distros")
     activity = relationship(
         DistroActivity,
@@ -640,10 +641,6 @@ class Distro(DeclarativeMappedObject, ActivityMixin):
     def by_name(cls, name):
         with convert_db_lookup_error("No such distro: %s" % name):
             return cls.query.filter_by(name=name).one()
-
-    @classmethod
-    def by_id(cls, id):
-        return cls.query.filter_by(id=id).one()
 
     def __str__(self):
         return self.name
@@ -682,14 +679,18 @@ class DistroTree(DeclarativeMappedObject, ActivityMixin):
         UniqueConstraint("distro_id", "arch_id", "variant"),
         {"mysql_engine": "InnoDB"},
     )
-    id = Column(Integer, autoincrement=True, primary_key=True)
-    distro_id = Column("distro_id", Integer, ForeignKey("distro.id"), nullable=False)
-    arch_id = Column("arch_id", Integer, ForeignKey("arch.id"), nullable=False)
-    variant = Column("variant", Unicode(25))
-    ks_meta = Column("ks_meta", UnicodeText)
-    kernel_options = Column("kernel_options", UnicodeText)
-    kernel_options_post = Column("kernel_options_post", UnicodeText)
-    date_created = Column("date_created", DateTime, nullable=False, default=utcnow)
+    id: Mapped[int] = mapped_column(Integer, autoincrement=True, primary_key=True)
+    distro_id: Mapped[int] = mapped_column(
+        "distro_id", Integer, ForeignKey("distro.id"), nullable=False
+    )
+    arch_id: Mapped[int] = mapped_column("arch_id", Integer, ForeignKey("arch.id"), nullable=False)
+    variant: Mapped[str | None] = mapped_column("variant", Unicode(25))
+    ks_meta: Mapped[str | None] = mapped_column("ks_meta", UnicodeText)
+    kernel_options: Mapped[str | None] = mapped_column("kernel_options", UnicodeText)
+    kernel_options_post: Mapped[str | None] = mapped_column("kernel_options_post", UnicodeText)
+    date_created: Mapped[datetime] = mapped_column(
+        "date_created", DateTime, nullable=False, default=utcnow
+    )
     distro = relationship(Distro, back_populates="trees")
     arch = relationship(Arch, back_populates="distro_trees")
     lab_controller_assocs = relationship(
@@ -768,7 +769,7 @@ class DistroTree(DeclarativeMappedObject, ActivityMixin):
                 obj = self
                 for field in spec:
                     obj = getattr(obj, field, None)
-                require.set("value", obj or "")
+                require.set("value", str(obj or ""))
             else:
                 value_text = getattr(self, spec, None) or ""
                 require.set("value", str(value_text))
@@ -857,10 +858,12 @@ class DistroTree(DeclarativeMappedObject, ActivityMixin):
 class DistroTreeRepo(DeclarativeMappedObject):
     __tablename__ = "distro_tree_repo"
     __table_args__ = {"mysql_engine": "InnoDB"}
-    distro_tree_id = Column(Integer, ForeignKey("distro_tree.id"), primary_key=True)
-    repo_id = Column(Unicode(255), nullable=False, primary_key=True)
-    repo_type = Column(Unicode(255), index=True)
-    path = Column(UnicodeText, nullable=False)
+    distro_tree_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("distro_tree.id"), primary_key=True
+    )
+    repo_id: Mapped[str] = mapped_column(Unicode(255), nullable=False, primary_key=True)
+    repo_type: Mapped[str | None] = mapped_column(Unicode(255), index=True)
+    path: Mapped[str] = mapped_column(UnicodeText, nullable=False)
     distro_tree = relationship(DistroTree, back_populates="repos")
 
     @classmethod
@@ -875,10 +878,14 @@ class DistroTreeRepo(DeclarativeMappedObject):
 class DistroTreeImage(DeclarativeMappedObject):
     __tablename__ = "distro_tree_image"
     __table_args__ = {"mysql_engine": "InnoDB"}
-    distro_tree_id = Column(Integer, ForeignKey("distro_tree.id"), primary_key=True)
+    distro_tree_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("distro_tree.id"), primary_key=True
+    )
     distro_tree = relationship(DistroTree, back_populates="images")
-    image_type = Column(ImageType.db_type(), nullable=False, primary_key=True)
-    kernel_type_id = Column(
+    image_type: Mapped[ImageType] = mapped_column(
+        ImageType.db_type(), nullable=False, primary_key=True
+    )
+    kernel_type_id: Mapped[int] = mapped_column(
         Integer,
         ForeignKey("kernel_type.id"),
         default=select(KernelType.id)
@@ -889,7 +896,7 @@ class DistroTreeImage(DeclarativeMappedObject):
         primary_key=True,
     )
     kernel_type = relationship(KernelType)
-    path = Column(UnicodeText, nullable=False)
+    path: Mapped[str] = mapped_column(UnicodeText, nullable=False)
 
     @classmethod
     def lazy_create(cls, distro_tree, image_type, kernel_type, path):
@@ -904,8 +911,8 @@ class DistroTreeImage(DeclarativeMappedObject):
 class DistroTag(DeclarativeMappedObject):
     __tablename__ = "distro_tag"
     __table_args__ = {"mysql_engine": "InnoDB"}
-    id = Column(Integer, autoincrement=True, primary_key=True)
-    tag = Column(Unicode(255), unique=True)
+    id: Mapped[int] = mapped_column(Integer, autoincrement=True, primary_key=True)
+    tag: Mapped[str | None] = mapped_column(Unicode(255), unique=True)
     distros = relationship(Distro, secondary=distro_tag_map, back_populates="_tags")
 
     def __init__(self, tag=None):

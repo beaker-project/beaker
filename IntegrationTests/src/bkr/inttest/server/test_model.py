@@ -17,6 +17,7 @@ import lxml.etree
 import netaddr
 import sqlalchemy
 from rpmrepo_metadata import RepositoryReader
+from sqlalchemy import insert
 from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.sql import not_, text
 
@@ -120,7 +121,7 @@ class ActivityMixinTest(DatabaseTestCase):
 
     def test_log_formatting(self):
         # Ensure ActivityMixin._log_fmt works as expected
-        entries = dict((v, k) for k, v in enumerate(ActivityMixin._fields))
+        entries: dict[str, int | str] = dict((v, k) for k, v in enumerate(ActivityMixin._fields))
         entries["kind"] = "ActivityKind"
         text = ActivityMixin._log_fmt % entries
         self.assertTrue(text.startswith("Tentative ActivityKind:"))
@@ -436,7 +437,7 @@ class SystemFilterMethodsTest(DatabaseTestCase):
         query = base_query.filter(func(System))
         if included:
             # check that the query matches all included systems
-            self.assertItemsEqual(
+            self.assertCountEqual(
                 included, query.filter(System.id.in_([s.id for s in included])).all()
             )
             # check that the method returns true for all included systems
@@ -444,7 +445,7 @@ class SystemFilterMethodsTest(DatabaseTestCase):
                 self.assertTrue(func(system))
         if excluded:
             # check that the query matches no excluded systems
-            self.assertItemsEqual([], query.filter(System.id.in_([s.id for s in excluded])).all())
+            self.assertCountEqual([], query.filter(System.id.in_([s.id for s in excluded])).all())
             # check that the method returns false for all excluded systems
             for system in excluded:
                 self.assertFalse(func(system))
@@ -585,7 +586,7 @@ class TestSystemKeyValue(DatabaseTestCase):
         session.flush()
 
         session.expunge_all()
-        reloaded_system = session.get(System, system.id)
+        reloaded_system = session.get_one(System, system.id)
         self.assertEqual(reloaded_system.key_values_string, [])
         self.assertEqual(reloaded_system.key_values_int, [])
 
@@ -908,6 +909,7 @@ class TestBrokenSystemDetection(DatabaseTestCase):
         self.system.status = SystemStatus.automated
         self.system.activity.append(
             SystemActivity(
+                user=None,
                 service="WEBUI",
                 action="Changed",
                 field_name="Status",
@@ -1081,9 +1083,7 @@ class TestJob(DatabaseTestCase):
         job = data_setup.create_job()
         session.flush()
         session.execute(
-            JobCc.__table__.insert().values(
-                job_id=job.id, email_address="person@nowhere.example.com"
-            )
+            insert(JobCc).values(job_id=job.id, email_address="person@nowhere.example.com")
         )
         session.refresh(job)
         self.assertEqual(job.cc, ["person@nowhere.example.com"])
@@ -2449,6 +2449,9 @@ class MACAddressAllocationTest(DatabaseTestCase):
         self.assertEqual(RecipeResource._lowest_free_mac(), netaddr.EUI("52:54:00:00:00:00"))
 
 
+_raise_counter = 0
+
+
 class LogRecipeTest(DatabaseTestCase):
     def setUp(self):
         session.begin()
@@ -2474,7 +2477,9 @@ class LogRecipeTest(DatabaseTestCase):
                 global _raise_counter
                 if _raise_counter < raise_this_many:
                     _raise_counter += 1
-                    raise OperationalError("statement", {}, "(OperationalError) (1213, blahlbha")
+                    raise OperationalError(
+                        "statement", {}, Exception("(OperationalError) (1213, blahlbha")
+                    )
                 model.base.conditional_insert = orig_conditional_insert
                 return model.base.conditional_insert(*args, **kwargs)
 
@@ -2510,7 +2515,9 @@ class LogRecipeTest(DatabaseTestCase):
     def test_lazy_create_can_deal_with_deadlocks_reported_as_1467(self):
         errors = [
             OperationalError(
-                "statement", {}, "(OperationalError) (1467, Failed to read auto-increment value"
+                "statement",
+                {},
+                Exception("(OperationalError) (1467, Failed to read auto-increment value"),
             )
         ]
         conditional_insert = model.base.conditional_insert
@@ -2817,7 +2824,7 @@ class RecipeTaskResultTest(DatabaseTestCase):
     # https://bugzilla.redhat.com/show_bug.cgi?id=915319
     def test_logs_appear_in_results_xml(self):
         rtr_id = self.recipe_task.pass_(path=".", score=None, summary=None)
-        rtr = session.get(RecipeTaskResult, rtr_id)
+        rtr = session.get_one(RecipeTaskResult, rtr_id)
         rtr.logs = [LogRecipeTaskResult(path="asdf", filename="log.txt")]
         root = rtr.to_xml(clone=False)
         logs = root.find("logs").findall("log")

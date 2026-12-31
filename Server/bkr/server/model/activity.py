@@ -4,9 +4,11 @@
 # (at your option) any later version.
 
 import logging
+from datetime import datetime
+from typing import TYPE_CHECKING
 
-from sqlalchemy import Column, DateTime, ForeignKey, Integer, Unicode
-from sqlalchemy.orm import object_mapper, relationship
+from sqlalchemy import DateTime, ForeignKey, Integer, Unicode
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from bkr.common.helpers import utcnow
 from bkr.server import identity
@@ -17,27 +19,31 @@ from .base import DeclarativeMappedObject
 log = logging.getLogger(__name__)
 
 
+FIELD_NAME_LENGTH = 40
+VALUE_LENGTH = 60
+
+
 class Activity(DeclarativeMappedObject):
     __tablename__ = "activity"
     __table_args__ = {"mysql_engine": "InnoDB"}
-    id = Column(Integer, autoincrement=True, primary_key=True)
-    user_id = Column(Integer, ForeignKey("tg_user.user_id"), index=True)
+    id: Mapped[int] = mapped_column(Integer, autoincrement=True, primary_key=True)
+    user_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("tg_user.user_id"), index=True)
     user = relationship("User", back_populates="activity")
-    created = Column(DateTime, nullable=False, default=utcnow, index=True)
-    type = Column(Unicode(40), nullable=False, index=True)
-    field_name = Column(Unicode(40), nullable=False, index=True)
-    service = Column(Unicode(100), nullable=False, index=True)
-    action = Column(Unicode(40), nullable=False, index=True)
-    old_value = Column(Unicode(60))
-    new_value = Column(Unicode(60))
+    created: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=utcnow, index=True)
+    type: Mapped[str] = mapped_column(Unicode(40), nullable=False, index=True)
+    field_name: Mapped[str] = mapped_column(Unicode(FIELD_NAME_LENGTH), nullable=False, index=True)
+    service: Mapped[str] = mapped_column(Unicode(100), nullable=False, index=True)
+    action: Mapped[str] = mapped_column(Unicode(40), nullable=False, index=True)
+    old_value: Mapped[str | None] = mapped_column(Unicode(VALUE_LENGTH))
+    new_value: Mapped[str | None] = mapped_column(Unicode(VALUE_LENGTH))
     __mapper_args__ = {"polymorphic_on": type, "polymorphic_identity": "activity"}
 
     def __init__(
         self,
-        user=None,
-        service=None,
-        action=None,
-        field_name=None,
+        user,
+        service,
+        action,
+        field_name,
         old_value=None,
         new_value=None,
         **kw,
@@ -57,16 +63,13 @@ class Activity(DeclarativeMappedObject):
         except identity.RequestRequiredException:
             pass
 
-        field_name_value_max_length = object_mapper(self).c.field_name.type.length
-        old_value_max_length = object_mapper(self).c.old_value.type.length
-        new_value_max_length = object_mapper(self).c.new_value.type.length
-        self.field_name = field_name[:field_name_value_max_length]
+        self.field_name = field_name[:FIELD_NAME_LENGTH]
         self.action = action
 
         if old_value is not None:
-            old_value = str(old_value)[:old_value_max_length]
+            old_value = str(old_value)[:VALUE_LENGTH]
         if new_value is not None:
-            new_value = str(new_value)[:new_value_max_length]
+            new_value = str(new_value)[:VALUE_LENGTH]
 
         self.old_value = old_value
         self.new_value = new_value
@@ -121,6 +124,10 @@ class ActivityMixin:
     activity table, as well as an "activity_type" attribute that references
     the type of object to create for individual activities.
     """
+
+    if TYPE_CHECKING:
+        id: Mapped[int]
+        activity_type: type[Activity]
 
     _fields = ("object_id", "service", "field", "action", "old", "new", "user")
     _field_fmt = ", ".join(f"{name}=%({name})r" for name in _fields)

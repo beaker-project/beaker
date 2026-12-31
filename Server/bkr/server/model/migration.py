@@ -5,9 +5,11 @@
 
 import logging
 import os.path
+from datetime import datetime
 from importlib.resources import files
 
-from sqlalchemy import Column, DateTime, Integer, Unicode
+from sqlalchemy import DateTime, Integer, Unicode
+from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.orm.exc import NoResultFound
 
 from bkr.common.helpers import load_source, utcnow
@@ -28,9 +30,9 @@ class DataMigration(DeclarativeMappedObject):
 
     __tablename__ = "data_migration"
     __table_args__ = {"mysql_engine": "InnoDB"}
-    id = Column(Integer, primary_key=True)
-    name = Column(Unicode(255), nullable=False, unique=True)
-    finish_time = Column(DateTime)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    name: Mapped[str] = mapped_column(Unicode(255), nullable=False, unique=True)
+    finish_time: Mapped[datetime | None] = mapped_column(DateTime)
 
     @classmethod
     def all_names(cls):

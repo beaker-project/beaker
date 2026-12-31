@@ -4,9 +4,10 @@
 # (at your option) any later version.
 
 import logging
+from datetime import datetime
 
-from sqlalchemy import Boolean, Column, DateTime, ForeignKey, Integer, Unicode
-from sqlalchemy.orm import relationship, validates
+from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, Unicode
+from sqlalchemy.orm import Mapped, mapped_column, relationship, validates
 
 from bkr.common.helpers import utcnow
 
@@ -46,26 +47,26 @@ class CommentBase(DeclarativeMappedObject):
 class RecipeSetComment(CommentBase):
     __tablename__ = "recipe_set_comment"
     __table_args__ = {"mysql_engine": "InnoDB"}
-    id = Column(Integer, autoincrement=True, primary_key=True)
-    recipe_set_id = Column(
+    id: Mapped[int] = mapped_column(Integer, autoincrement=True, primary_key=True)
+    recipe_set_id: Mapped[int] = mapped_column(
         Integer, ForeignKey("recipe_set.id", onupdate="CASCADE", ondelete="CASCADE"), nullable=False
     )
     recipeset = relationship(RecipeSet, back_populates="comments")
-    user_id = Column(
+    user_id: Mapped[int] = mapped_column(
         Integer,
         ForeignKey("tg_user.user_id", onupdate="CASCADE", ondelete="CASCADE"),
         nullable=False,
     )
     user = relationship(User)
-    comment = Column(Unicode(4000), nullable=False)
-    created = Column(DateTime, nullable=False, default=utcnow)
+    comment: Mapped[str] = mapped_column(Unicode(4000), nullable=False)
+    created: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=utcnow)
 
 
 class RecipeTaskComment(CommentBase):
     __tablename__ = "recipe_task_comment"
     __table_args__ = {"mysql_engine": "InnoDB"}
-    id = Column(Integer, autoincrement=True, primary_key=True)
-    recipe_task_id = Column(
+    id: Mapped[int] = mapped_column(Integer, autoincrement=True, primary_key=True)
+    recipe_task_id: Mapped[int] = mapped_column(
         Integer,
         ForeignKey(
             "recipe_task.id",
@@ -76,7 +77,7 @@ class RecipeTaskComment(CommentBase):
         nullable=False,
     )
     recipetask = relationship(RecipeTask, back_populates="comments")
-    user_id = Column(
+    user_id: Mapped[int] = mapped_column(
         Integer,
         ForeignKey(
             "tg_user.user_id",
@@ -87,15 +88,15 @@ class RecipeTaskComment(CommentBase):
         nullable=False,
     )
     user = relationship(User)
-    comment = Column(Unicode(4000), nullable=False)
-    created = Column(DateTime, nullable=False, default=utcnow)
+    comment: Mapped[str] = mapped_column(Unicode(4000), nullable=False)
+    created: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=utcnow)
 
 
 class RecipeTaskResultComment(CommentBase):
     __tablename__ = "recipe_task_result_comment"
     __table_args__ = {"mysql_engine": "InnoDB"}
-    id = Column(Integer, autoincrement=True, primary_key=True)
-    recipe_task_result_id = Column(
+    id: Mapped[int] = mapped_column(Integer, autoincrement=True, primary_key=True)
+    recipe_task_result_id: Mapped[int] = mapped_column(
         Integer,
         ForeignKey(
             "recipe_task_result.id",
@@ -106,7 +107,7 @@ class RecipeTaskResultComment(CommentBase):
         nullable=False,
     )
     recipetaskresult = relationship(RecipeTaskResult, back_populates="comments")
-    user_id = Column(
+    user_id: Mapped[int] = mapped_column(
         Integer,
         ForeignKey(
             "tg_user.user_id",
@@ -117,8 +118,8 @@ class RecipeTaskResultComment(CommentBase):
         nullable=False,
     )
     user = relationship(User)
-    comment = Column(Unicode(4000), nullable=False)
-    created = Column(DateTime, nullable=False, default=utcnow)
+    comment: Mapped[str] = mapped_column(Unicode(4000), nullable=False)
+    created: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=utcnow)
 
 
 class RecipeReviewedState(DeclarativeMappedObject):
@@ -130,7 +131,7 @@ class RecipeReviewedState(DeclarativeMappedObject):
 
     __tablename__ = "recipe_reviewed_state"
     __table_args__ = {"mysql_engine": "InnoDB"}
-    recipe_id = Column(
+    recipe_id: Mapped[int] = mapped_column(
         Integer,
         ForeignKey(
             "recipe.id",
@@ -141,7 +142,7 @@ class RecipeReviewedState(DeclarativeMappedObject):
         primary_key=True,
     )
     recipe = relationship(Recipe)
-    user_id = Column(
+    user_id: Mapped[int] = mapped_column(
         Integer,
         ForeignKey(
             "tg_user.user_id",
@@ -152,7 +153,7 @@ class RecipeReviewedState(DeclarativeMappedObject):
         primary_key=True,
     )
     user = relationship(User)
-    reviewed = Column(Boolean, nullable=False, default=True)
+    reviewed: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
 
     @classmethod
     def lazy_create(cls, recipe, user, reviewed):

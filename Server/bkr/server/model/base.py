@@ -9,7 +9,7 @@ import time
 
 from sqlalchemy import util
 from sqlalchemy.exc import OperationalError
-from sqlalchemy.orm import ColumnProperty, class_mapper, declarative_base, object_mapper
+from sqlalchemy.orm import ColumnProperty, DeclarativeBase, class_mapper, object_mapper
 from sqlalchemy.sql import and_
 
 from bkr.server.database import metadata, query_with_lockmode, session
@@ -19,11 +19,16 @@ from .sql import conditional_insert
 log = logging.getLogger(__name__)
 
 
-class MappedObject:
+class DeclarativeMappedObject(DeclarativeBase):
+    metadata = metadata
     query = session.query_property()
 
     @classmethod
-    def lazy_create(cls, _extra_attrs=None, **kwargs):
+    def lazy_create(cls, *args, **kwargs):
+        return cls._lazy_create(*args, **kwargs)
+
+    @classmethod
+    def _lazy_create(cls, _extra_attrs=None, **kwargs):
         """
         Returns the instance identified by the given uniquely-identifying
         attributes. If it doesn't exist yet, it is inserted first.
@@ -119,8 +124,5 @@ class MappedObject:
         return "%s(%s)" % (self.__class__.__name__, attrStr)
 
     @classmethod
-    def by_id(cls, id, lockmode=False):
-        return query_with_lockmode(cls.query.filter_by(id=id), lockmode).one()
-
-
-DeclarativeMappedObject = declarative_base(cls=MappedObject, metadata=metadata, constructor=None)
+    def by_id(cls, id):
+        return cls.query.filter_by(id=id).one()
