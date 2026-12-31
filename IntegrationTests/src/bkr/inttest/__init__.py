@@ -188,11 +188,12 @@ class Process:
         on the given TCP port.
         """
         # XXX is there a better way to do this?
-        for i in range(40):
-            log.info("Waiting for %s to listen on port %d", self.name, port)
+        log.info("Waiting for %s to listen on port %d", self.name, port)
+        deadline = time.monotonic() + 40
+        while time.monotonic() < deadline:
             if check_listen(self.listen_port):
                 return
-            time.sleep(1)
+            time.sleep(0.1)
         raise RuntimeError("Gave up waiting for LISTEN %d" % port)
 
     def stop(self):
