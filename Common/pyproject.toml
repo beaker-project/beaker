@@ -23,6 +23,9 @@ classifiers = [
     "License :: OSI Approved :: GNU General Public License v2 or later (GPLv2+)",
 ]
 
+[project.optional-dependencies]
+kerberos = ["gssapi"]
+
 [project.urls]
 Homepage = "https://beaker-project.org/"
 
