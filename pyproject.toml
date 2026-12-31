@@ -62,7 +62,6 @@ python-platform = "linux"
 [tool.ty.analysis]
 allowed-unresolved-imports = [
     "coverage",
-    "dnf",
     "glanceclient.**",
     "keystoneauth1.**",
     "keystoneclient.**",

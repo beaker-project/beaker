@@ -21,7 +21,6 @@ from bkr.labcontroller.distro_import.trees.rhel import RhelArmTree, RhelTree
 from bkr.labcontroller.distro_import.trees.rhel5 import Rhel5Tree
 from bkr.labcontroller.distro_import.trees.rhel6 import Rhel6Tree
 from bkr.labcontroller.distro_import.trees.rhel7 import Rhel7Tree
-from bkr.labcontroller.distro_import.trees.rhvh import RhvhTree
 from bkr.labcontroller.distro_tree import ImportedTree
 
 
@@ -40,7 +39,6 @@ STRATEGIES: list[TreeStrategy] = [
     FedoraTree(),
     FedoraArmTree(),
     Rhel6Tree(),
-    RhvhTree(),
     Rhel7Tree(),
     RhelTree(),
     RhelArmTree(),
@@ -186,7 +184,6 @@ class TreeInfo(Importer):
                 if nfs_isos_url:
                     self.tree["urls"].append(nfs_isos_url)
 
-        self.strategy.extend_tree(self.parser, self.tree)
         if options.json:
             print(json.dumps(self.tree))
         logging.debug("\n%s" % pprint.pformat(self.tree))
