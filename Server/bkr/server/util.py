@@ -212,6 +212,22 @@ def log_traceback(logger):
     return decorator
 
 
+def rpm_version_key(version):
+    """Return a sort key which orders versions and releases like RPM does."""
+    key = []
+    for part in re.findall(r"[0-9]+|[a-zA-Z]+|[~^]", version):
+        if part == "~":
+            key.append((0,))
+        elif part == "^":
+            key.append((2,))
+        elif part.isalpha():
+            key.append((3, part))
+        else:
+            key.append((4, int(part)))
+    key.append((1,))
+    return key
+
+
 def run_createrepo(cwd=None, update=False):
     createrepo_command = config.get("beaker.createrepo_command", "createrepo_c")
     args = [

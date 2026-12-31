@@ -95,7 +95,7 @@ class AtomicFileReplacement:
         dirname, basename = os.path.split(self.dest_path)
         fd, temp_path = tempfile.mkstemp(prefix="." + basename, dir=dirname)
         try:
-            f = os.fdopen(fd, "wb" if self.binary else "w")
+            f = os.fdopen(fd, "w+b" if self.binary else "w")
         except:
             os.unlink(temp_path)
             raise

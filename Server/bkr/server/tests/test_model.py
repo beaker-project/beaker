@@ -11,6 +11,7 @@ import gzip
 import os
 import unittest
 from importlib.resources import files
+from io import BytesIO
 from shutil import copy, rmtree
 from tempfile import mkdtemp
 
@@ -20,6 +21,7 @@ from sqlalchemy.dialects.sqlite.base import SQLiteDialect
 from sqlalchemy.schema import Column, MetaData, Table
 from sqlalchemy.types import Integer, Unicode
 
+from bkr.server.bexceptions import BX
 from bkr.server.config import update
 from bkr.server.model.sql import conditional_insert
 from bkr.server.model.tasklibrary import Task, TaskLibrary
@@ -176,6 +178,26 @@ class TaskLibraryTest(unittest.TestCase):
         update({"beaker.createrepo_command": "createrepo_c"})
         os.mkdir(os.path.join(self.tasklibrary.rpmspath, ".repodata"))
         self.tasklibrary.update_repo()
+
+    def test_read_taskinfo(self):
+        rpm_file = files("bkr.server.tests").joinpath(
+            "tmp-distribution-beaker-task_test-2.0-5.noarch.rpm"
+        )
+        with rpm_file.open("rb") as f:
+            taskinfo = self.tasklibrary.read_taskinfo(f)
+        self.assertEqual(taskinfo["hdr"]["ver"], "2.0-5")
+        self.assertIn(b"/distribution/beaker/task_test", taskinfo["desc"])
+
+    def test_read_taskinfo_rejects_invalid_rpm(self):
+        with self.assertRaisesRegex(BX, "error reading package header"):
+            self.tasklibrary.read_taskinfo(BytesIO(b"not an rpm"))
+
+    def test_read_taskinfo_rejects_truncated_rpm(self):
+        rpm_file = files("bkr.server.tests").joinpath(
+            "tmp-distribution-beaker-task_test-2.0-5.noarch.rpm"
+        )
+        with self.assertRaisesRegex(BX, "error reading package payload"):
+            self.tasklibrary.read_taskinfo(BytesIO(rpm_file.read_bytes()[:-100]))
 
     def test_unlink_rpm(self):
         rpm_file = str(

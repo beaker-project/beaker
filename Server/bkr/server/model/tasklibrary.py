@@ -6,11 +6,10 @@
 import logging
 import os
 import shutil
-import subprocess
 from pathlib import Path
 
 import lxml.etree
-import rpm
+import rpmfile
 from sqlalchemy import Boolean, Column, DateTime, ForeignKey, Integer, Table, Unicode
 from sqlalchemy.orm import relationship
 from sqlalchemy.orm.exc import NoResultFound
@@ -26,7 +25,12 @@ from bkr.server import identity, testinfo
 from bkr.server.bexceptions import BX
 from bkr.server.config import get
 from bkr.server.database import session
-from bkr.server.util import absolute_url, convert_db_lookup_error, run_createrepo
+from bkr.server.util import (
+    absolute_url,
+    convert_db_lookup_error,
+    rpm_version_key,
+    run_createrepo,
+)
 
 from .base import DeclarativeMappedObject
 from .distrolibrary import Arch, OSMajor
@@ -300,48 +304,23 @@ class TaskLibrary:
                 atomic_file.destroy_temp()
         return new_tasks
 
-    def get_rpm_info(self, fd):
-        """Returns rpm information by querying a rpm"""
-        ts = rpm.ts()
-        fd.seek(0)
-        try:
-            hdr = ts.hdrFromFdno(fd.fileno())
-        except rpm.error:
-            ts.setVSFlags(rpm._RPMVSF_NOSIGNATURES)
-            fd.seek(0)
-            hdr = ts.hdrFromFdno(fd.fileno())
-        return {
-            "name": hdr[rpm.RPMTAG_NAME],
-            "ver": "%s-%s" % (hdr[rpm.RPMTAG_VERSION], hdr[rpm.RPMTAG_RELEASE]),
-            "epoch": hdr[rpm.RPMTAG_EPOCH],
-            "arch": hdr[rpm.RPMTAG_ARCH],
-            "files": hdr["filenames"],
-        }
-
     def read_taskinfo(self, fd):
         """Retrieve Beaker task details from an RPM"""
-        taskinfo = dict(
-            desc="",
-            hdr="",
-        )
-        taskinfo["hdr"] = self.get_rpm_info(fd)
-        taskinfo_file = None
-        for file in taskinfo["hdr"]["files"]:
-            if file.endswith("testinfo.desc"):
-                taskinfo_file = file
-        if taskinfo_file:
-            fd.seek(0)
-            p1 = subprocess.Popen(
-                ["rpm2cpio"], stdin=fd.fileno(), stdout=subprocess.PIPE, stderr=subprocess.PIPE
-            )
-            p2 = subprocess.Popen(
-                ["cpio", "--quiet", "--extract", "--to-stdout", ".%s" % taskinfo_file],
-                stdin=p1.stdout,
-                stdout=subprocess.PIPE,
-                stderr=subprocess.PIPE,
-            )
-            taskinfo["desc"] = p2.communicate()[0]
-        return taskinfo
+        fd.seek(0)
+        try:
+            package = rpmfile.open(fileobj=fd)
+            version = package.headers["version"].decode()
+            release = package.headers["release"].decode()
+        except Exception as e:
+            raise BX("error reading package header") from e
+        try:
+            desc = b""
+            for member in package.getmembers():
+                if member.name.endswith("testinfo.desc"):
+                    desc = package.extractfile(member).read()
+        except Exception as e:
+            raise BX("error reading package payload") from e
+        return {"hdr": {"ver": f"{version}-{release}"}, "desc": desc}
 
 
 class Task(DeclarativeMappedObject):
@@ -448,11 +427,11 @@ class Task(DeclarativeMappedObject):
     def check_downgrade(old_version, new_version):
         old_version, old_release = old_version.rsplit("-", 1)
         new_version, new_release = new_version.rsplit("-", 1)
-        # labelCompare returns 1 if tup1 > tup2
-        # It is ok to default epoch to 0, since rhts-devel doesn't generate
+        # It is ok to ignore the epoch, since rhts-devel doesn't generate
         # task packages with epoch > 0
-        return (
-            rpm.labelCompare(("0", old_version, old_release), ("0", new_version, new_release)) == 1
+        return (rpm_version_key(old_version), rpm_version_key(old_release)) > (
+            rpm_version_key(new_version),
+            rpm_version_key(new_release),
         )
 
     @classmethod
