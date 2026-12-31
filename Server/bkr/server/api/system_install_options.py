@@ -10,7 +10,7 @@ from bkr.common.helpers import utcnow
 from bkr.server import identity
 from bkr.server.api.systems import get_editable_system, get_system_by_fqdn
 from bkr.server.app import app
-from bkr.server.flask_util import NotFound404, auth_required, read_json_request
+from bkr.server.flask_util import BadRequest400, NotFound404, auth_required, read_json_request
 from bkr.server.model import (
     OSMajor,
     OSVersion,
@@ -18,7 +18,23 @@ from bkr.server.model import (
     ProvisionFamily,
     ProvisionFamilyUpdate,
 )
-from bkr.server.os_versions.api import INSTALL_OPTIONS, validate_install_options
+
+INSTALL_OPTIONS = ("ks_meta", "kernel_options", "kernel_options_post")
+_MAX_INSTALL_OPTIONS_LENGTH = 1024
+
+
+def _validate_install_options(entry):
+    if not isinstance(entry, dict):
+        raise BadRequest400("Each entry must be an object")
+    options = {name: "" if entry.get(name) is None else entry[name] for name in INSTALL_OPTIONS}
+    for name, value in options.items():
+        if not isinstance(value, str):
+            raise BadRequest400("%s must be a string" % name)
+        if len(value) > _MAX_INSTALL_OPTIONS_LENGTH:
+            raise BadRequest400(
+                "%s must be at most %s characters" % (name, _MAX_INSTALL_OPTIONS_LENGTH)
+            )
+    return options
 
 
 def _serialize(options, arch, osmajor=None, osversion=None):
@@ -116,7 +132,7 @@ def get_system_install_options(fqdn):
 def update_system_install_options(fqdn, arch, osmajor=None, osminor=None):
     system = get_editable_system(fqdn)
     level = arch, osmajor, osversion = _find_level(system, arch, osmajor, osminor)
-    new = validate_install_options(read_json_request(request))
+    new = _validate_install_options(read_json_request(request))
     exists = _find_options(system, level) is not None
     options = _get_or_create(system.provisions, arch, lambda: Provision(arch=arch))
     if osmajor is not None:

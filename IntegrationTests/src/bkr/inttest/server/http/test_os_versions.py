@@ -137,10 +137,14 @@ class OSVersionsTest(OSVersionsHTTPTestCase):
 
 class OSMajorsTest(OSVersionsHTTPTestCase):
     def test_gets_os_major(self):
+        with session.begin():
+            for arch in ("ppc64", "ia64"):
+                data_setup.create_distro_tree(osmajor=self.osmajor, osminor="4", arch=arch)
         response = self.s.get(self.major_url)
         response.raise_for_status()
         self.assertEqual(
-            {"osmajor": self.osmajor, "alias": self.alias, "arches": ["ppc64"]}, response.json()
+            {"osmajor": self.osmajor, "alias": self.alias, "arches": ["ia64", "ppc64"]},
+            response.json(),
         )
 
     def test_unknown_os_major_is_not_found(self):
@@ -179,6 +183,11 @@ class OSMajorsTest(OSVersionsHTTPTestCase):
                 "Cannot save alias %s, it is already used by %s" % (alias, other),
                 response.json()["detail"],
             )
+
+    def test_rejects_unknown_field(self):
+        login(self.s)
+        response = patch_json(self.major_url, session=self.s, data={"osmajor": "Other1"})
+        self.assertEqual(400, response.status_code)
 
     def test_rejects_invalid_alias(self):
         login(self.s)

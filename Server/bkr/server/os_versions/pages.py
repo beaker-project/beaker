@@ -7,32 +7,40 @@ from flask import render_template
 
 from bkr.server import identity
 from bkr.server.app import app
-from bkr.server.model import Arch
-from bkr.server.os_versions.api import list_os_versions
+from bkr.server.arches import repository as arches
+from bkr.server.core.validation import api
+from bkr.server.database import session
+from bkr.server.os_versions import queries
+from bkr.server.os_versions.api import to_list_response
+from bkr.server.os_versions.schemas import OSVersionListQuery
 from bkr.server.util import url
 
 
-def _render_os_versions(can_edit):
+def _render_os_versions(query: OSVersionListQuery, can_edit: bool) -> str:
+    query = query.with_default_page_size(20)
+    page = queries.list_os_versions(session, query)
     return render_template(
         "backgrid.html",
         title="OS Versions",
         grid_collection_type="OSVersions",
-        grid_collection_data=list_os_versions(),
+        grid_collection_data=to_list_response(page, query).model_dump(mode="json"),
         grid_collection_url=url("/os-versions"),
         grid_view_type="OSVersionsView",
         grid_view_options={
             "can_edit": can_edit,
-            "arches": [arch.arch for arch in Arch.query.order_by(Arch.arch)],
+            "arches": [arch.arch for arch in arches.list_all(session)],
         },
     )
 
 
 @app.route("/osversions/", methods=["GET"])
-def os_versions_page():
+@api.validate()
+def os_versions_page(query: OSVersionListQuery):
     user = identity.current.user
-    return _render_os_versions(can_edit=user is not None and user.is_admin())
+    return _render_os_versions(query, can_edit=user is not None and user.is_admin())
 
 
 @app.route("/distrofamily/", methods=["GET"])
-def distro_family_page():
-    return _render_os_versions(can_edit=False)
+@api.validate()
+def distro_family_page(query: OSVersionListQuery):
+    return _render_os_versions(query, can_edit=False)
