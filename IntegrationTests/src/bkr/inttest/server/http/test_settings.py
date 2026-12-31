@@ -59,7 +59,7 @@ class SettingsHTTPTest(DatabaseTestCase):
             session.expire_all()
             item = data_setup.get_setting(name)
             self.assertEqual(
-                expected, [value.value for value in item.values().order_by(item.value_class.id)]
+                expected, [value.value for value in (*item.int_values, *item.string_values)]
             )
 
     def test_lists_settings(self):

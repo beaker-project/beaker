@@ -6,11 +6,11 @@
 
 from collections.abc import Sequence
 from datetime import datetime
+from operator import attrgetter
 from typing import TYPE_CHECKING
 
 from sqlalchemy import TEXT, Boolean, DateTime, ForeignKey, Integer, Unicode
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-from sqlalchemy.sql import and_
 
 from bkr.common.helpers import utcnow
 from bkr.server.core.errors import InvalidError, NotFoundError
@@ -35,10 +35,16 @@ class ConfigItem(AggregateRoot, DeclarativeMappedObject):
     readonly: Mapped[bool | None] = mapped_column(Boolean, default=False)
 
     int_values: Mapped[list["ConfigValueInt"]] = relationship(
-        back_populates="config_item", cascade="all, delete-orphan", passive_deletes=True
+        back_populates="config_item",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+        order_by="ConfigValueInt.id",
     )
     string_values: Mapped[list["ConfigValueString"]] = relationship(
-        back_populates="config_item", cascade="all, delete-orphan", passive_deletes=True
+        back_populates="config_item",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+        order_by="ConfigValueString.id",
     )
 
     @classmethod
@@ -70,10 +76,7 @@ class ConfigItem(AggregateRoot, DeclarativeMappedObject):
 
     def remove_value(self, value_id: int) -> None:
         """Remove a value which is not in effect yet."""
-        values: Sequence[ConfigValueInt | ConfigValueString] = (
-            self.int_values if self.numeric else self.string_values
-        )
-        value = next((value for value in values if value.id == value_id), None)
+        value = next((value for value in self._values if value.id == value_id), None)
         if value is None:
             raise NotFoundError("Setting %s has no value with id %s" % (self.name, value_id))
         self._require_writable()
@@ -104,32 +107,21 @@ class ConfigItem(AggregateRoot, DeclarativeMappedObject):
                 "Value of %s must be at most %s bytes" % (self.name, _MAX_TEXT_BYTES)
             )
 
-    def values(self):
-        return self.value_class.query.filter(self.value_class.config_item_id == self.id)
+    @property
+    def _values(self) -> "Sequence[ConfigValueInt | ConfigValueString]":
+        return self.int_values if self.numeric else self.string_values
 
-    def current_value(self, default=None):
-        v = (
-            self.values()
-            .filter(
-                and_(
-                    self.value_class.valid_from <= utcnow(),
-                    self.value_class.config_item_id == self.id,
-                )
-            )
-            .order_by(self.value_class.valid_from.desc())
-            .first()
-        )
-        if v:
-            return v.value
-        return default
+    def current_value(self, default: int | str | None = None) -> int | str | None:
+        """Return the value which is in effect now, or the default if it was never set."""
+        now = utcnow()
+        past = [value for value in self._values if value.valid_from <= now]
+        return sorted(past, key=attrgetter("valid_from"))[-1].value if past else default
 
-    def next_value(self):
-        return (
-            self.values()
-            .filter(self.value_class.valid_from > utcnow())
-            .order_by(self.value_class.valid_from.asc())
-            .first()
-        )
+    def next_value(self) -> "ConfigValueInt | ConfigValueString | None":
+        """Return the first value which is not in effect yet, or None."""
+        now = utcnow()
+        future = [value for value in self._values if value.valid_from > now]
+        return min(future, key=attrgetter("valid_from"), default=None)
 
 
 class ConfigValueString(DeclarativeMappedObject):
