@@ -29,7 +29,7 @@ from bkr.server.flask_util import (
 from bkr.server.jobs import service
 from bkr.server.junitxml import job_to_junit_xml
 from bkr.server.model import Job, Product, System, TaskStatus
-from bkr.server.retention_tags import repository as retention_tags
+from bkr.server.retention_tags.repository import RetentionTagRepository
 from bkr.server.search_redirects import indexed_searches, redirect_to_search, search_term
 from bkr.server.util import absolute_url, validate_email_address
 
@@ -179,7 +179,7 @@ def update_job(id):
                 record_activity("Whiteboard", job.whiteboard, new_whiteboard)
                 job.whiteboard = new_whiteboard
         if "retention_tag" in data:
-            retention_tag = retention_tags.get_by_tag(session, data["retention_tag"])
+            retention_tag = RetentionTagRepository(session).get_by_tag(data["retention_tag"])
             if retention_tag is None:
                 raise BadRequest400("No such retention tag %r" % data["retention_tag"])
             if retention_tag.requires_product() and not data.get("product") and not job.product:

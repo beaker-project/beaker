@@ -3,11 +3,12 @@
 
 from pydantic import MISSING
 
-from bkr.server.arches import repository as arches
+from bkr.server.arches.repository import ArchRepository
 from bkr.server.core.errors import InvalidError, NotFoundError
 from bkr.server.database import AnySession
 from bkr.server.model import Arch, OSMajor
-from bkr.server.os_versions import repository
+from bkr.server.os_majors.repository import OSMajorRepository
+from bkr.server.os_versions.repository import OSVersionRepository
 from bkr.server.os_versions.schemas import (
     InstallOptionsEntry,
     ReplaceInstallOptionsRequest,
@@ -17,14 +18,14 @@ from bkr.server.os_versions.schemas import (
 
 
 def _get_major(session: AnySession, name: str) -> OSMajor:
-    osmajor = repository.get_major(session, name)
+    osmajor = OSMajorRepository(session).get_by_name(name)
     if osmajor is None:
         raise NotFoundError("OS major %s does not exist" % name)
     return osmajor
 
 
 def _get_arch(session: AnySession, name: str) -> Arch:
-    arch = arches.get_by_name(session, name)
+    arch = ArchRepository(session).get_by_name(name)
     if arch is None:
         raise InvalidError("No such arch %r" % name)
     return arch
@@ -32,7 +33,7 @@ def _get_arch(session: AnySession, name: str) -> Arch:
 
 def update_version(session: AnySession, id: int, changes: UpdateOSVersionRequest) -> None:
     """Change the arches of an OS version."""
-    osversion = repository.get_version(session, id)
+    osversion = OSVersionRepository(session).get(id)
     if osversion is None:
         raise NotFoundError("OS version %s does not exist" % id)
     if changes.arches is not MISSING:
@@ -51,9 +52,9 @@ def update_major(session: AnySession, name: str, changes: UpdateOSMajorRequest) 
 
 
 def _require_unused_alias(session: AnySession, osmajor: OSMajor, alias: str) -> None:
-    existing = repository.get_major(session, alias)
+    existing = OSMajorRepository(session).get_by_name(alias)
     if existing is None:
-        existing = repository.get_major_by_alias(session, alias)
+        existing = OSMajorRepository(session).get_by_alias(alias)
         if existing is osmajor:
             return
     if existing is not None:

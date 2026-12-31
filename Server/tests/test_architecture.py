@@ -4,17 +4,16 @@
 import ast
 from collections.abc import Iterator
 from importlib import import_module
-from inspect import getmembers, isfunction
+from inspect import getmembers, isclass, isfunction
 from pathlib import Path
 from typing import get_args, get_type_hints
 
 import pytest
 
 import bkr.server
-from bkr.server.model import Arch, ConfigItem, Job, Key, OSMajor, OSVersion, RetentionTag
+from bkr.server.core.repository import Repository
 from bkr.server.model.base import DeclarativeMappedObject
 
-AGGREGATE_ROOTS = {Arch, ConfigItem, Job, Key, OSMajor, OSVersion, RetentionTag}
 WRITE_METHODS = {"add", "add_all", "delete", "merge"}
 
 SERVER = Path(bkr.server.__file__).parent
@@ -59,19 +58,21 @@ def test_only_repositories_add_and_delete(path):
 
 
 @pytest.mark.parametrize("path", REPOSITORIES, ids=module_name)
-def test_repositories_use_only_aggregate_roots(path):
+def test_repository_module_has_one_repository_for_its_root(path):
     module = import_module(module_name(path))
-    functions = [
-        function
-        for _, function in getmembers(module, isfunction)
-        if function.__module__ == module.__name__
+    defined = [
+        member
+        for _, member in getmembers(module, lambda member: isfunction(member) or isclass(member))
+        if member.__module__ == module.__name__
     ]
+    assert len(defined) == 1
+    [repository] = defined
+    assert issubclass(repository, Repository)
+
     models = {
         model
-        for function in functions
-        for annotation in get_type_hints(function).values()
-        for model in models_in(annotation)
+        for method in vars(repository).values()
+        if isfunction(method)
+        for model in models_in(get_type_hints(method)["return"])
     }
-
-    assert models
-    assert models <= AGGREGATE_ROOTS
+    assert models <= {repository.model}

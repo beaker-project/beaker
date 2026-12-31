@@ -22,7 +22,7 @@ from bkr.server.flask_util import (
     Unauthorised401,
     json_collection,
 )
-from bkr.server.key_types import repository as key_types
+from bkr.server.key_types.repository import KeyRepository
 from bkr.server.model import (
     Arch,
     Cpu,
@@ -186,7 +186,7 @@ def _search_columns(q):
     for name in _DISK_FIELDS:
         columns["disks." + name] = (System.disks, getattr(Disk, name))
     for name in set(_key_field_pattern.findall(q)):
-        key = key_types.get_by_name(session, name)
+        key = KeyRepository(session).get_by_name(name)
         if key is None:
             raise BadRequest400("Key %s does not exist" % name)
         if key.numeric:

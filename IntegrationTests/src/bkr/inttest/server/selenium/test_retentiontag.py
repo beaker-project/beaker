@@ -9,8 +9,8 @@ from bkr.inttest import data_setup, get_server_base
 from bkr.inttest.server.selenium import WebDriverTestCase
 from bkr.inttest.server.webdriver_utils import click_menu_item, login
 from bkr.server.database import session
-from bkr.server.retention_tags import repository as retention_tags
 from bkr.server.retention_tags import service as retention_tag_service
+from bkr.server.retention_tags.repository import RetentionTagRepository
 
 
 class RetentionTagTest(WebDriverTestCase):
@@ -148,7 +148,7 @@ class RetentionTagTest(WebDriverTestCase):
             'contains(string(.), "Retention tag %s is used by jobs")]' % tag.tag,
         )
         with session.begin():
-            self.assertIsNotNone(retention_tags.get_by_tag(session, tag.tag))
+            self.assertIsNotNone(RetentionTagRepository(session).get_by_tag(tag.tag))
 
     def test_delete_tag(self):
         with session.begin():
@@ -159,7 +159,7 @@ class RetentionTagTest(WebDriverTestCase):
             By.XPATH, '//div[@id="grid"]/table/tbody[not(tr/td[1]/a/text()="%s")]' % tag
         )
         with session.begin():
-            self.assertIsNone(retention_tags.get_by_tag(session, tag))
+            self.assertIsNone(RetentionTagRepository(session).get_by_tag(tag))
 
     def test_add_default_tag(self):
         login(self.browser)

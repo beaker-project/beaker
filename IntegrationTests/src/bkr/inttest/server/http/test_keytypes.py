@@ -7,7 +7,7 @@ import requests
 
 from bkr.inttest import DatabaseTestCase, data_setup, get_server_base
 from bkr.inttest.server.requests_utils import login, patch_json, post_json
-from bkr.server.key_types import repository as key_types
+from bkr.server.key_types.repository import KeyRepository
 from bkr.server.model import Key, Key_Value_String, session
 
 
@@ -178,7 +178,7 @@ class KeyTypesHTTPTest(DatabaseTestCase):
         response = self.s.delete(get_server_base() + "key-types/" + self.key_name)
         self.assertEqual(204, response.status_code)
         with session.begin():
-            self.assertIsNone(key_types.get_by_name(session, self.key_name))
+            self.assertIsNone(KeyRepository(session).get_by_name(self.key_name))
 
     def test_deleting_key_type_also_deletes_its_values(self):
         with session.begin():
