@@ -10,9 +10,13 @@ license = {text = "GPL-2.0-or-later"}
 authors = [{name = "Red Hat, Inc.", email = "beaker-devel@lists.fedorahosted.org"}]
 requires-python = ">=3.12"
 dependencies = [
+    "aiosmtpd",
     "beaker-client",
+    "beaker-lab-controller",
     "beaker-server",
-    "selenium",
+    "gunicorn",
+    "pytest",
+    "selenium == 4.29.0",
 ]
 
 [project.urls]
