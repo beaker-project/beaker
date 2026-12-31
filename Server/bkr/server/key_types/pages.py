@@ -6,20 +6,27 @@
 from flask import render_template
 
 from bkr.server import identity
-from bkr.server.api.keytypes import list_key_types
 from bkr.server.app import app
+from bkr.server.core.validation import api
+from bkr.server.database import session
+from bkr.server.key_types import queries
+from bkr.server.key_types.api import to_list_response
+from bkr.server.key_types.schemas import KeyTypeListQuery
 from bkr.server.util import url
 
 
 @app.route("/keytypes/", methods=["GET"])
-def key_types_page():
+@api.validate()
+def key_types_page(query: KeyTypeListQuery):
     user = identity.current.user
     can_edit = user is not None and user.is_admin()
+    query = query.with_default_page_size(20)
+    page = queries.list_key_types(session, query)
     return render_template(
         "backgrid.html",
         title="Key Types",
         grid_collection_type="KeyTypes",
-        grid_collection_data=list_key_types(),
+        grid_collection_data=to_list_response(page, query).model_dump(mode="json"),
         grid_collection_url=url("/key-types"),
         grid_view_type="KeyTypesView",
         grid_add_label="Add",

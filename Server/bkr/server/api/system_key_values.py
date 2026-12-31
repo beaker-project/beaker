@@ -5,7 +5,6 @@
 
 
 from flask import jsonify, request
-from sqlalchemy.orm.exc import NoResultFound
 
 from bkr.common.helpers import utcnow
 from bkr.server import identity
@@ -18,7 +17,8 @@ from bkr.server.flask_util import (
     auth_required,
     read_json_request,
 )
-from bkr.server.model import Key, Key_Value_Int, Key_Value_String
+from bkr.server.key_types import repository as key_types
+from bkr.server.model import Key_Value_Int, Key_Value_String
 
 _MAX_INT = 2**31 - 1
 _MAX_TEXT_BYTES = 65535
@@ -85,9 +85,8 @@ def get_system_key_values(fqdn):
 def add_system_key_value(fqdn):
     system = get_editable_system(fqdn)
     data = read_json_request(request)
-    try:
-        key = Key.by_name(data.get("key_name"))
-    except NoResultFound:
+    key = key_types.get_by_name(session, data.get("key_name"))
+    if key is None:
         raise BadRequest400("Invalid key %s" % data.get("key_name"))
     key_value = _create_key_value(key, data.get("key_value"))
     if key.numeric:

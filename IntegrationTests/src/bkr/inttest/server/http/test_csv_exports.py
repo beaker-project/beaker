@@ -15,7 +15,6 @@ from bkr.server.model import (
     Arch,
     ExcludeOSMajor,
     ExcludeOSVersion,
-    Key,
     Key_Value_Int,
     Key_Value_String,
     LabInfo,
@@ -165,8 +164,12 @@ class CSVExportsHTTPTest(DatabaseTestCase):
 
     def test_key_values(self):
         with session.begin():
-            self.system.key_values_int.append(Key_Value_Int(Key.by_name("MEMORY"), 2048))
-            self.system.key_values_string.append(Key_Value_String(Key.by_name("VENDOR"), "Acme"))
+            self.system.key_values_int.append(
+                Key_Value_Int(data_setup.get_key_type("MEMORY"), 2048)
+            )
+            self.system.key_values_string.append(
+                Key_Value_String(data_setup.get_key_type("VENDOR"), "Acme")
+            )
         self.assert_rows(
             "keyvalue",
             [

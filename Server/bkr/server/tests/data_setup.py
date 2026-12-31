@@ -40,6 +40,7 @@ from bkr.server.model import (
     Installation,
     Job,
     KernelType,
+    Key,
     LabController,
     LabControllerDistroTree,
     LogRecipe,
@@ -721,6 +722,10 @@ def get_retention_tag(tag):
 
 def get_default_retention_tag():
     return session.scalars(select(RetentionTag).where(RetentionTag.is_default.is_(True))).one()
+
+
+def get_key_type(key_name):
+    return session.scalars(select(Key).where(Key.key_name == key_name)).one()
 
 
 def create_retention_tag(name=None, default=False, needs_product=False):

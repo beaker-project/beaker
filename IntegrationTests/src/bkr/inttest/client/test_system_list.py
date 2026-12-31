@@ -8,7 +8,7 @@ import datetime
 from bkr.inttest import data_setup
 from bkr.inttest.client import ClientError, ClientTestCase, run_client
 from bkr.server.database import session
-from bkr.server.model import Cpu, Key, Key_Value_String, System, SystemStatus
+from bkr.server.model import Cpu, Key_Value_String, System, SystemStatus
 
 
 class SystemListTest(ClientTestCase):
@@ -72,7 +72,7 @@ class SystemListTest(ClientTestCase):
     # https://bugzilla.redhat.com/show_bug.cgi?id=690063
     def test_xml_filter(self):
         with session.begin():
-            module_key = Key.by_name("MODULE")
+            module_key = data_setup.get_key_type("MODULE")
             with_module = data_setup.create_system()
             with_module.key_values_string.extend(
                 [Key_Value_String(module_key, "cciss"), Key_Value_String(module_key, "kvm")]
@@ -104,7 +104,7 @@ class SystemListTest(ClientTestCase):
 
     def test_multiple_xml_filters(self):
         with session.begin():
-            module_key = Key.by_name("MODULE")
+            module_key = data_setup.get_key_type("MODULE")
             matching = data_setup.create_system()
             matching.cpu = Cpu(vendor="GenuineIntel", family=6, model=47, model_name="Intel")
             matching.key_values_string.append(Key_Value_String(module_key, "cciss"))

@@ -12,12 +12,12 @@ from sqlalchemy.exc import InvalidRequestError
 from bkr.common.helpers import ensure_str, utcnow
 from bkr.server import identity
 from bkr.server.database import session
+from bkr.server.key_types import repository as key_types
 from bkr.server.model import (
     Arch,
     ExcludeOSMajor,
     ExcludeOSVersion,
     Group,
-    Key,
     Key_Value_Int,
     Key_Value_String,
     LabController,
@@ -857,9 +857,8 @@ class CSV_KeyValue(CSV):
         Import data from CSV file into System Objects
         """
         if data.get("key"):
-            try:
-                key = Key.by_name(data["key"])
-            except InvalidRequestError:
+            key = key_types.get_by_name(session, data["key"])
+            if key is None:
                 log.append("%s: Invalid Key %s " % (system.fqdn, data["key"]))
                 return False
         else:

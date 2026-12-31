@@ -14,7 +14,6 @@ from bkr.server.database import session
 from bkr.server.model import (
     Cpu,
     Disk,
-    Key,
     Key_Value_Int,
     Key_Value_String,
     Numa,
@@ -191,7 +190,7 @@ class SystemSearchHTTPTest(SystemSearchTestCase):
     def test_by_key_value_is(self):
         with session.begin():
             self.system.key_values_string.append(
-                Key_Value_String(Key.by_name("CPUMODEL"), "foocodename")
+                Key_Value_String(data_setup.get_key_type("CPUMODEL"), "foocodename")
             )
         self.assert_search(
             [("Key/Value", "CPUMODEL", "is", "foocodename")],
@@ -203,7 +202,7 @@ class SystemSearchHTTPTest(SystemSearchTestCase):
         with session.begin():
             removed_system = data_setup.create_system(status=SystemStatus.removed)
             removed_system.key_values_string.append(
-                Key_Value_String(Key.by_name("CPUMODEL"), "foocodename")
+                Key_Value_String(data_setup.get_key_type("CPUMODEL"), "foocodename")
             )
         self.assert_search(
             [("Key/Value", "CPUMODEL", "is", "foocodename")],
@@ -215,7 +214,7 @@ class SystemSearchHTTPTest(SystemSearchTestCase):
     def test_by_key_value_is_not(self):
         with session.begin():
             self.another_system.key_values_string.append(
-                Key_Value_String(Key.by_name("CPUMODEL"), "foocodename")
+                Key_Value_String(data_setup.get_key_type("CPUMODEL"), "foocodename")
             )
         self.assert_search(
             [("Key/Value", "CPUMODEL", "is not", "foocodename")],
@@ -227,10 +226,14 @@ class SystemSearchHTTPTest(SystemSearchTestCase):
     def test_by_multiple_key_values(self):
         with session.begin():
             self.system.key_values_string.append(
-                Key_Value_String(Key.by_name("CPUMODEL"), "foocodename")
+                Key_Value_String(data_setup.get_key_type("CPUMODEL"), "foocodename")
             )
-            self.system.key_values_string.append(Key_Value_String(Key.by_name("HVM"), "1"))
-            self.system.key_values_int.append(Key_Value_Int(Key.by_name("DISKSPACE"), 1024))
+            self.system.key_values_string.append(
+                Key_Value_String(data_setup.get_key_type("HVM"), "1")
+            )
+            self.system.key_values_int.append(
+                Key_Value_Int(data_setup.get_key_type("DISKSPACE"), 1024)
+            )
         self.assert_search(
             [
                 ("Key/Value", "HVM", "is", "1"),

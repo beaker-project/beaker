@@ -10,7 +10,6 @@ from bkr.server.model import (
     Arch,
     Cpu,
     Disk,
-    Key,
     Key_Value_Int,
     Key_Value_String,
     Numa,
@@ -767,7 +766,7 @@ class SystemFilteringTest(DatabaseTestCase):
         )
 
     def test_key_equal(self):
-        module_key = Key.by_name("MODULE")
+        module_key = data_setup.get_key_type("MODULE")
         with_cciss = data_setup.create_system()
         with_cciss.key_values_string.extend(
             [Key_Value_String(module_key, "cciss"), Key_Value_String(module_key, "kvm")]
@@ -788,7 +787,7 @@ class SystemFilteringTest(DatabaseTestCase):
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=679879
     def test_key_notequal(self):
-        module_key = Key.by_name("MODULE")
+        module_key = data_setup.get_key_type("MODULE")
         with_cciss = data_setup.create_system()
         with_cciss.key_values_string.extend(
             [Key_Value_String(module_key, "cciss"), Key_Value_String(module_key, "kvm")]
@@ -810,7 +809,7 @@ class SystemFilteringTest(DatabaseTestCase):
         )
 
     def test_key_present(self):
-        module_key = Key.by_name("MODULE")
+        module_key = data_setup.get_key_type("MODULE")
         with_module = data_setup.create_system()
         with_module.key_values_string.extend(
             [Key_Value_String(module_key, "cciss"), Key_Value_String(module_key, "kvm")]
@@ -827,7 +826,7 @@ class SystemFilteringTest(DatabaseTestCase):
         )
 
     def test_key_absent(self):
-        module_key = Key.by_name("MODULE")
+        module_key = data_setup.get_key_type("MODULE")
         with_module = data_setup.create_system()
         with_module.key_values_string.extend(
             [Key_Value_String(module_key, "cciss"), Key_Value_String(module_key, "kvm")]
@@ -856,7 +855,7 @@ class SystemFilteringTest(DatabaseTestCase):
     # https://bugzilla.redhat.com/show_bug.cgi?id=729156
     def test_keyvalue_does_not_cause_duplicate_rows(self):
         system = data_setup.create_system()
-        disk_key = Key.by_name("DISK")
+        disk_key = data_setup.get_key_type("DISK")
         system.key_values_int.extend(
             [
                 Key_Value_Int(disk_key, 30718),

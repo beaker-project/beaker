@@ -7,6 +7,7 @@ import requests
 
 from bkr.inttest import DatabaseTestCase, data_setup, get_server_base
 from bkr.inttest.server.requests_utils import login, patch_json, post_json
+from bkr.server.key_types import repository as key_types
 from bkr.server.model import Key, Key_Value_String, session
 
 
@@ -55,7 +56,7 @@ class KeyTypesHTTPTest(DatabaseTestCase):
         self.assertEqual({"key_name": new_name, "numeric": False}, response.json())
         self.assertEqual(get_server_base() + "key-types/" + new_name, response.headers["Location"])
         with session.begin():
-            self.assertFalse(Key.by_name(new_name).numeric)
+            self.assertFalse(data_setup.get_key_type(new_name).numeric)
 
     def test_creates_numeric_key_type(self):
         login(self.s)
@@ -68,7 +69,7 @@ class KeyTypesHTTPTest(DatabaseTestCase):
         self.assertEqual(201, response.status_code)
         self.assertTrue(response.json()["numeric"])
         with session.begin():
-            self.assertTrue(Key.by_name(new_name).numeric)
+            self.assertTrue(data_setup.get_key_type(new_name).numeric)
 
     def test_cannot_create_duplicate_key_type(self):
         login(self.s)
@@ -119,7 +120,7 @@ class KeyTypesHTTPTest(DatabaseTestCase):
         response.raise_for_status()
         self.assertEqual(new_name, response.json()["key_name"])
         with session.begin():
-            self.assertEqual(new_name, Key.by_name(new_name).key_name)
+            self.assertEqual(new_name, data_setup.get_key_type(new_name).key_name)
 
     def test_sets_numeric(self):
         login(self.s)
@@ -129,7 +130,7 @@ class KeyTypesHTTPTest(DatabaseTestCase):
         response.raise_for_status()
         self.assertTrue(response.json()["numeric"])
         with session.begin():
-            self.assertTrue(Key.by_name(self.key_name).numeric)
+            self.assertTrue(data_setup.get_key_type(self.key_name).numeric)
 
     def test_cannot_rename_onto_existing_key_type(self):
         with session.begin():
@@ -156,12 +157,12 @@ class KeyTypesHTTPTest(DatabaseTestCase):
         response = self.s.delete(get_server_base() + "key-types/" + self.key_name)
         self.assertEqual(204, response.status_code)
         with session.begin():
-            self.assertEqual(0, Key.query.filter_by(key_name=self.key_name).count())
+            self.assertIsNone(key_types.get_by_name(session, self.key_name))
 
     def test_deleting_key_type_also_deletes_its_values(self):
         with session.begin():
             system = data_setup.create_system()
-            key = Key.by_name(self.key_name)
+            key = data_setup.get_key_type(self.key_name)
             system.key_values_string.append(Key_Value_String(key, "somevalue"))
             system_id = system.id
         login(self.s)
@@ -169,6 +170,22 @@ class KeyTypesHTTPTest(DatabaseTestCase):
         self.assertEqual(204, response.status_code)
         with session.begin():
             self.assertEqual(0, Key_Value_String.query.filter_by(system_id=system_id).count())
+
+    def test_rejects_invalid_values(self):
+        login(self.s)
+        url = get_server_base() + "key-types"
+        for data in [
+            {"numeric": True},
+            {"key_name": ""},
+            {"key_name": "x" * 51},
+            {"key_name": "INVALID", "numeric": "yes"},
+            {"key_name": "INVALID", "color": "red"},
+        ]:
+            response = post_json(url, session=self.s, data=data)
+            self.assertEqual(400, response.status_code, data)
+        response = patch_json(url + "/" + self.key_name, session=self.s, data={"key_name": None})
+        self.assertEqual(400, response.status_code)
+        self.assertEqual(400, self.s.get(url, params={"sort_by": "color"}).status_code)
 
     def test_non_admin_cannot_delete_key_type(self):
         login(self.s, user=self.user.user_name, password="notadmin")

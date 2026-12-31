@@ -30,7 +30,6 @@ from sqlalchemy import (
     UniqueConstraint,
     event,
 )
-from sqlalchemy.exc import InvalidRequestError
 from sqlalchemy.ext.associationproxy import association_proxy
 from sqlalchemy.ext.hybrid import hybrid_method, hybrid_property
 from sqlalchemy.orm import (
@@ -1410,9 +1409,8 @@ class System(DeclarativeMappedObject, ActivityMixin):
         new_int_kvs = set()
         new_string_kvs = set()
         for key_name, values in inventory.items():
-            try:
-                key = Key.by_name(key_name)
-            except InvalidRequestError:
+            key = session.scalars(select(Key).where(Key.key_name == key_name)).one_or_none()
+            if key is None:
                 continue
             keys_to_update.add(key)
             if not isinstance(values, list):
@@ -3180,30 +3178,6 @@ class Key(DeclarativeMappedObject):
     # sometimes result).
     # * PCIID replaced by Device/Vendor_id
     obsoleted_keys = ["PCIID"]
-
-    @classmethod
-    def get_all_keys(cls):
-        """
-        This method's name is deceptive, it actually excludes "obsoleted" keys.
-        """
-        all_keys = cls.query.order_by(Key.key_name)
-        return [key.key_name for key in all_keys if key.key_name not in cls.obsoleted_keys]
-
-    @classmethod
-    def by_name(cls, key_name):
-        return cls.query.filter_by(key_name=key_name).one()
-
-    @classmethod
-    def list_by_name(cls, name, find_anywhere=False):
-        """
-        A class method that can be used to search keys
-        based on the key_name
-        """
-        if find_anywhere:
-            q = cls.query.filter(Key.key_name.like("%%%s%%" % name))
-        else:
-            q = cls.query.filter(Key.key_name.like("%s%%" % name))
-        return q
 
     def __init__(self, key_name, numeric=False):
         super().__init__()

@@ -16,7 +16,6 @@ from bkr.server.model import (
     DeviceClass,
     Disk,
     Hypervisor,
-    Key,
     Key_Value_Int,
     Key_Value_String,
     Note,
@@ -80,8 +79,10 @@ class SystemListHTTPTest(DatabaseTestCase):
                     device_class_id=DeviceClass.lazy_create(device_class="NETWORK").id,
                 )
             )
-            self.full.key_values_int.append(Key_Value_Int(Key.by_name("MEMORY"), 2048))
-            self.full.key_values_string.append(Key_Value_String(Key.by_name("VENDOR"), "Acme"))
+            self.full.key_values_int.append(Key_Value_Int(data_setup.get_key_type("MEMORY"), 2048))
+            self.full.key_values_string.append(
+                Key_Value_String(data_setup.get_key_type("VENDOR"), "Acme")
+            )
             self.full.notes.append(Note(text="visible", user=self.user))
             deleted = Note(text="gone", user=self.user)
             deleted.deleted = utcnow()
