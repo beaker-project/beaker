@@ -10,7 +10,7 @@ import xmlrpc.client
 from optparse import OptionGroup, OptionParser
 
 from bkr.common.bexceptions import BX
-from bkr.labcontroller.distro_import.importers import Build
+from bkr.labcontroller.distro_import.importers import get_importer
 from bkr.log import log_to_stream
 
 _primary_methods = [
@@ -162,7 +162,7 @@ def main():
         logging.info("Dry Run only, no data will be sent to beaker")
     exit_status = []
     try:
-        build = Build(primary_url, options=opts)
+        build = get_importer(primary_url, opts)
         try:
             build.check_input(opts)
             exit_status.append(build.process(urls, opts))

@@ -8,14 +8,20 @@ import os
 from bkr.common.bexceptions import BX
 from bkr.labcontroller.distro_import.base import url_exists
 from bkr.labcontroller.distro_import.parser import Tparser
-from bkr.labcontroller.distro_import.trees.base import TreeInfoMixin
+from bkr.labcontroller.distro_import.trees.base import TreeStrategy, find_known_repos
+from bkr.labcontroller.distro_tree import ImportedTree
 
 
-class TreeInfoLegacy(TreeInfoMixin):
-    """
-    This version of .treeinfo importer has a workaround for missing
-    images-$arch sections.
-    """
+def find_first_path(url: str, paths: list[str]) -> str:
+    """Return the first path which exists under the URL"""
+    for path in paths:
+        if url_exists(os.path.join(url, path)):
+            return path
+    raise BX("%s no kernel found" % url)
+
+
+class LegacyTree(TreeStrategy):
+    """RHEL and CentOS up to 4, .treeinfo has no `[images-*]` sections"""
 
     kernels = [
         "images/pxeboot/vmlinuz",
@@ -34,101 +40,37 @@ class TreeInfoLegacy(TreeInfoMixin):
 
     isos_path = "../ftp-isos/"
 
-    @classmethod
-    def is_importer_for(cls, url, options=None):
-        parser = Tparser()
-        if not parser.parse(url):
-            return False
-        for r in cls.required:
-            if parser.get(r["section"], r["key"], "") == "":
-                return False
-        for e in cls.excluded:
-            if parser.get(e["section"], e["key"], "") != "":
-                return False
-        if not (
-            parser.get("general", "family").startswith("Red Hat Enterprise Linux")
-            or parser.get("general", "family").startswith("CentOS")
-        ):
-            return False
-        if int(parser.get("general", "version").split(".")[0]) > 4:
-            return False
-        return parser
+    def matches(self, treeinfo: Tparser) -> bool:
+        return (
+            super().matches(treeinfo)
+            and treeinfo.get("general", "family").startswith(("Red Hat Enterprise Linux", "CentOS"))
+            and int(treeinfo.get("general", "version").split(".")[0]) <= 4
+        )
 
-    def get_kernel_path(self):
-        try:
-            return list(
-                filter(
-                    lambda x: url_exists(os.path.join(self.parser.url, x)) and x,
-                    [kernel for kernel in self.kernels],
-                )
-            )[0]
-        except IndexError as e:
-            raise BX("%s no kernel found: %s" % (self.parser.url, e))
-
-    def get_initrd_path(self):
-        try:
-            return list(
-                filter(
-                    lambda x: url_exists(os.path.join(self.parser.url, x)) and x,
-                    [initrd for initrd in self.initrds],
-                )
-            )[0]
-        except IndexError as e:
-            raise BX("%s no kernel found: %s" % (self.parser.url, e))
-
-    def find_repos(self, *args, **kw):
-        """
-        using info from .treeinfo and known locations
-
-        RHEL4 repos
-        ../repo-<VARIANT>-<ARCH>/repodata
-        ../repo-debug-<VARIANT>-<ARCH>/repodata
-        ../repo-srpm-<VARIANT>-<ARCH>/repodata
-        arch = ppc64 = ppc
-
-        RHEL3 repos
-        ../repo-<VARIANT>-<ARCH>/repodata
-        ../repo-debug-<VARIANT>-<ARCH>/repodata
-        ../repo-srpm-<VARIANT>-<ARCH>/repodata
-        arch = ppc64 = ppc
-        """
-        repos = []
-        # ppc64 arch uses ppc for the repos
-        arch = self.tree["arch"].replace("ppc64", "ppc")
-
-        repo_paths = [
-            ("%s-debuginfo" % self.tree["variant"], "debug", "../debug"),
-            (
-                "%s-debuginfo" % self.tree["variant"],
-                "debug",
-                "../repo-debug-%s-%s" % (self.tree["variant"], arch),
-            ),
-            (
-                "%s-optional-debuginfo" % self.tree["variant"],
-                "debug",
-                "../optional/%s/debug" % arch,
-            ),
-            (
-                "%s" % self.tree["variant"],
-                "variant",
-                "../repo-%s-%s" % (self.tree["variant"], arch),
-            ),
-            ("%s" % self.tree["variant"], "variant", "."),
-            ("%s-optional" % self.tree["variant"], "optional", "../../optional/%s/os" % arch),
-            ("VT", "addon", "VT"),
-            ("Server", "addon", "Server"),
-            ("Cluster", "addon", "Cluster"),
-            ("ClusterStorage", "addon", "ClusterStorage"),
-            ("Client", "addon", "Client"),
-            ("Workstation", "addon", "Workstation"),
+    def get_images(self, treeinfo: Tparser, tree: ImportedTree) -> list[dict[str, str]]:
+        return [
+            {"type": "kernel", "path": find_first_path(treeinfo.url, self.kernels)},
+            {"type": "initrd", "path": find_first_path(treeinfo.url, self.initrds)},
         ]
-        for repo in repo_paths:
-            if url_exists(os.path.join(self.parser.url, repo[2], "repodata")):
-                repos.append(
-                    dict(
-                        repoid=repo[0],
-                        type=repo[1],
-                        path=repo[2],
-                    )
-                )
-        return repos
+
+    def find_repos(self, treeinfo: Tparser, tree: ImportedTree) -> list[dict[str, str]]:
+        variant = tree["variant"]
+        # ppc64 arch uses ppc for the repos
+        arch = tree["arch"].replace("ppc64", "ppc")
+        return find_known_repos(
+            treeinfo.url,
+            [
+                (f"{variant}-debuginfo", "debug", "../debug"),
+                (f"{variant}-debuginfo", "debug", f"../repo-debug-{variant}-{arch}"),
+                (f"{variant}-optional-debuginfo", "debug", f"../optional/{arch}/debug"),
+                (variant, "variant", f"../repo-{variant}-{arch}"),
+                (variant, "variant", "."),
+                (f"{variant}-optional", "optional", f"../../optional/{arch}/os"),
+                ("VT", "addon", "VT"),
+                ("Server", "addon", "Server"),
+                ("Cluster", "addon", "Cluster"),
+                ("ClusterStorage", "addon", "ClusterStorage"),
+                ("Client", "addon", "Client"),
+                ("Workstation", "addon", "Workstation"),
+            ],
+        )

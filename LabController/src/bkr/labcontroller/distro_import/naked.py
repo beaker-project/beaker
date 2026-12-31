@@ -17,25 +17,21 @@ from bkr.labcontroller.distro_tree import ImportedTree
 
 
 class NakedTree(Importer):
+    """Import one tree from the command line options"""
+
     tree: ImportedTree
 
     @classmethod
-    def is_importer_for(cls, url, options=None):
-        if not options:
-            return False
-        if not options.kernel:
-            return False
-        if not options.initrd:
-            return False
-        if not options.name:
-            return False
-        if not options.family:
-            return False
-        if not options.version:
-            return False
-        if not options.arch:
-            return False
-        return True
+    def matches(cls, options) -> bool:
+        """Return whether the options have everything needed without .treeinfo"""
+        return bool(
+            options.kernel
+            and options.initrd
+            and options.name
+            and options.family
+            and options.version
+            and options.arch
+        )
 
     def check_input(self, options):
         self.check_variants(options.variant, multiple=False)

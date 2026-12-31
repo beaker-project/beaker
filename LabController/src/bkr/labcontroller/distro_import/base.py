@@ -33,13 +33,6 @@ class IncompleteTree(BX):
 
 
 class Importer:
-    def __init__(self, parser):
-        self.parser = parser
-
-    @classmethod
-    def is_importer_for(cls, url, options=None):
-        raise NotImplementedError
-
     def check_input(self, options):
         pass
 
@@ -69,3 +62,9 @@ class Importer:
                 "Specific value for variant is incompatible with %s "
                 "importer" % self.__class__.__name__
             )
+
+    def process(self, urls, options):
+        raise NotImplementedError
+
+    def run_jobs(self):
+        raise NotImplementedError

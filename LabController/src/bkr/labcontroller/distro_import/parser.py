@@ -16,7 +16,7 @@ class Parser:
     base class to use for processing .composeinfo and .treeinfo
     """
 
-    url = None
+    url = ""
     parser = configparser.ConfigParser()
     last_modified = 0.0
     infofile = None  # overriden in subclasses
@@ -78,12 +78,3 @@ class Cparser(Parser):
 class Tparser(Parser):
     infofile = ".treeinfo"
     discinfo = ".discinfo"
-
-
-class TparserRhel5(Tparser):
-    def get(self, section, key, default=None):
-        value = super().get(section, key, default=default)
-        # .treeinfo for RHEL5 incorrectly reports ppc when it should report ppc64
-        if section == "general" and key == "arch" and value == "ppc":
-            value = "ppc64"
-        return value

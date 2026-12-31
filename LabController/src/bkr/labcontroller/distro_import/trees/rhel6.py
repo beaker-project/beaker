@@ -7,14 +7,16 @@ import configparser
 import logging
 
 from bkr.labcontroller.distro_import.parser import Tparser
-from bkr.labcontroller.distro_import.trees.base import TreeInfoMixin
+from bkr.labcontroller.distro_import.trees.base import TreeStrategy, get_addon_repos
+from bkr.labcontroller.distro_tree import ImportedTree
 
 
-class TreeInfoRhel6(TreeInfoMixin):
+class Rhel6Tree(TreeStrategy):
     # Used in RHS2 and RHEL6.
     # variant-* section has a repository key, and an addons key pointing at
     # addon-* sections.
-    """
+    """RHEL 6, with a `[variant-*]` section for each variant
+
     [addon-ScalableFileSystem]
     identity = ScalableFileSystem/ScalableFileSystem.cert
     name = Scalable Filesystem Support
@@ -72,68 +74,25 @@ class TreeInfoRhel6(TreeInfoMixin):
     repository = LoadBalancer
     """
 
-    @classmethod
-    def is_importer_for(cls, url, options=None):
-        parser = Tparser()
-        if not parser.parse(url):
+    def matches(self, treeinfo: Tparser) -> bool:
+        if not super().matches(treeinfo):
             return False
-        for r in cls.required:
-            if parser.get(r["section"], r["key"], "") == "":
-                return False
-        for e in cls.excluded:
-            if parser.get(e["section"], e["key"], "") != "":
-                return False
-        if parser.get("images-%s" % parser.get("general", "arch"), "kernel", "") == "":
-            return False
-        if parser.get("images-%s" % parser.get("general", "arch"), "initrd", "") == "":
-            return False
-        if not (
-            parser.has_section_startswith("images-") and parser.has_section_startswith("variant-")
-        ):
-            return False
-        for section in parser.sections():
-            if section.startswith("variant-") and not parser.has_option(section, "addons"):
-                return False
-        return parser
+        images = f"images-{treeinfo.get('general', 'arch')}"
+        variants = [section for section in treeinfo.sections() if section.startswith("variant-")]
+        return bool(
+            treeinfo.get(images, "kernel", "")
+            and treeinfo.get(images, "initrd", "")
+            and variants
+            and all(treeinfo.has_option(variant, "addons") for variant in variants)
+        )
 
-    def get_kernel_path(self):
-        return self.parser.get("images-%s" % self.tree["arch"], "kernel")
-
-    def get_initrd_path(self):
-        return self.parser.get("images-%s" % self.tree["arch"], "initrd")
-
-    def find_repos(self):
-        """
-        using info from .treeinfo
-        """
-
+    def find_repos(self, treeinfo: Tparser, tree: ImportedTree) -> list[dict[str, str]]:
+        section = f"variant-{tree['variant']}"
         repos = []
         try:
-            repopath = self.parser.get("variant-%s" % self.tree["variant"], "repository")
             # remove the /repodata from the entry, this should not be there
-            repopath = repopath.replace("/repodata", "")
-            repos.append(
-                dict(
-                    repoid=str(self.tree["variant"]),
-                    type="variant",
-                    path=repopath,
-                )
-            )
+            path = treeinfo.get(section, "repository").replace("/repodata", "")
+            repos.append({"repoid": tree["variant"], "type": "variant", "path": path})
         except (configparser.NoSectionError, configparser.NoOptionError) as e:
-            logging.debug(".treeinfo has no repository for variant %s, %s" % (self.parser.url, e))
-        try:
-            addons = self.parser.get("variant-%s" % self.tree["variant"], "addons")
-            addons = (addons and addons.split(",")) or []
-            for addon in addons:
-                repopath = self.parser.get("addon-%s" % addon, "repository", "")
-                if repopath:
-                    repos.append(
-                        dict(
-                            repoid=addon,
-                            type="addon",
-                            path=repopath,
-                        )
-                    )
-        except (configparser.NoSectionError, configparser.NoOptionError) as e:
-            logging.debug(".treeinfo has no addon repos for %s, %s" % (self.parser.url, e))
-        return repos
+            logging.debug(".treeinfo has no repository for variant %s, %s" % (treeinfo.url, e))
+        return repos + get_addon_repos(treeinfo, section)
