@@ -1,0 +1,53 @@
+[checksums]
+images/boot.iso = sha256:311cb9fb35aa39b7df5768c0ccfef571a515d471e824af0d8cbe96de645ddfe8
+images/efiboot.img = sha256:a3471dbd73cc5bd0e529961ff5712a2e89408159a6f34d6b0ebbfecce4da1501
+images/install.img = sha256:8e8dad3afd4ee72112b69dc5f3404d04ab69b014a47d199d8e45f9dc0159a430
+images/pxeboot/initrd.img = sha256:4e36dbbbb3db19555ad1260ed6dce0c3a6b63c49182cacc244eaeab6f6711576
+images/pxeboot/vmlinuz = sha256:3ad6cfb6bb71b3d8749d927c90b1ff5ef6d9dc49dbfdc2e893793d16d0bf6a62
+
+[general]
+; WARNING.0 = This section provides compatibility with pre-productmd treeinfos.
+; WARNING.1 = Read productmd documentation for details about new format.
+arch = aarch64
+family = Fedora
+name = Fedora 45
+packagedir = Packages
+platforms = aarch64
+repository = .
+timestamp = 1793218713
+variant = Server
+variants = Server
+version = 45
+
+[header]
+type = productmd.treeinfo
+version = 1.2
+
+[images-aarch64]
+boot.iso = images/boot.iso
+efiboot.img = images/efiboot.img
+initrd = images/pxeboot/initrd.img
+kernel = images/pxeboot/vmlinuz
+
+[release]
+name = Fedora
+short = Fedora
+version = 45
+
+[stage2]
+mainimage = images/install.img
+
+[tree]
+arch = aarch64
+build_timestamp = 1793218713
+platforms = aarch64
+variants = Server
+
+[variant-Server]
+id = Server
+name = Server
+packages = Packages
+repository = .
+type = variant
+uid = Server
+

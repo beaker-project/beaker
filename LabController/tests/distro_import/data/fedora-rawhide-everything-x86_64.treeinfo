@@ -1,0 +1,51 @@
+[checksums]
+images/boot.iso = sha256:5628b809f245ea813d6d9660adb6f587783ca9bc2154116f8e025d9398356295
+images/install.img = sha256:13da46eef08a34cd0516ac443d5ac7e025139d9a8027b654a55ce575568d8f6e
+images/pxeboot/initrd.img = sha256:e9b6d0857a06d113467f82665fe8c39c7794295191adb4a16ec0a4ffc3b51937
+images/pxeboot/vmlinuz = sha256:ec07b20f4cbda3cffcc1292c3b682e6598c64cd3d08e9f3c7b46c52581d571e6
+
+[general]
+; WARNING.0 = This section provides compatibility with pre-productmd treeinfos.
+; WARNING.1 = Read productmd documentation for details about new format.
+arch = x86_64
+family = Fedora
+name = Fedora Rawhide
+packagedir = Packages
+platforms = x86_64
+repository = .
+timestamp = 1798696223
+variant = Everything
+variants = Everything
+version = Rawhide
+
+[header]
+type = productmd.treeinfo
+version = 1.2
+
+[images-x86_64]
+boot.iso = images/boot.iso
+initrd = images/pxeboot/initrd.img
+kernel = images/pxeboot/vmlinuz
+
+[release]
+name = Fedora
+short = Fedora
+version = Rawhide
+
+[stage2]
+mainimage = images/install.img
+
+[tree]
+arch = x86_64
+build_timestamp = 1798696223
+platforms = x86_64
+variants = Everything
+
+[variant-Everything]
+id = Everything
+name = Everything
+packages = Packages
+repository = .
+type = variant
+uid = Everything
+

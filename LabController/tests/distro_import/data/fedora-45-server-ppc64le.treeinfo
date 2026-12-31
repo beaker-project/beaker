@@ -1,0 +1,51 @@
+[checksums]
+images/boot.iso = sha256:532dde51f1b69fae11d69e8e136ac2b8dac5ae281af03f2af36fbec2b572afbe
+images/install.img = sha256:def6b56935c112884bcfc5b09a87d088b673bcd3b5c5abf9fc1055c1e7764eb5
+ppc/ppc64/initrd.img = sha256:6c51a4445d20bf56a65d462d3010dd9b019e162b402413a59054d5da77787daa
+ppc/ppc64/vmlinuz = sha256:dcf07c6f55ebc86708fac4c0e5071742f482b4d727430a06e0a4dea13432f343
+
+[general]
+; WARNING.0 = This section provides compatibility with pre-productmd treeinfos.
+; WARNING.1 = Read productmd documentation for details about new format.
+arch = ppc64le
+family = Fedora
+name = Fedora 45
+packagedir = Packages
+platforms = ppc64le
+repository = .
+timestamp = 1793218727
+variant = Server
+variants = Server
+version = 45
+
+[header]
+type = productmd.treeinfo
+version = 1.2
+
+[images-ppc64le]
+boot.iso = images/boot.iso
+initrd = ppc/ppc64/initrd.img
+kernel = ppc/ppc64/vmlinuz
+
+[release]
+name = Fedora
+short = Fedora
+version = 45
+
+[stage2]
+mainimage = images/install.img
+
+[tree]
+arch = ppc64le
+build_timestamp = 1793218727
+platforms = ppc64le
+variants = Server
+
+[variant-Server]
+id = Server
+name = Server
+packages = Packages
+repository = .
+type = variant
+uid = Server
+

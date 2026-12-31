@@ -1,0 +1,57 @@
+[checksums]
+images/boot.iso = sha256:bc7d3e2b98d766425cd85681cc882921359fa86eefca4be83f558bb57da2b1f6
+images/install.img = sha256:c075eee3ce6ce3bd7410ad418506d449e28635faa52e3e2f92e1266ffd39a758
+ppc/ppc64/initrd.img = sha256:38f9d150d0e5faadca069090c648d607729d825fd97b52141b2c7bc9b2d220b7
+ppc/ppc64/vmlinuz = sha256:35fb3375bb956e2f2f4ce9187885464a08276ee0f2a0f4933d73547729a947b9
+
+[general]
+arch = ppc64le
+family = CentOS Stream
+name = CentOS Stream 10
+packagedir = Packages
+platforms = ppc64le
+repository = .
+timestamp = 1797308388
+variant = BaseOS
+variants = BaseOS
+version = 10
+
+[header]
+type = productmd.treeinfo
+version = 1.2
+
+[images-ppc64le]
+boot.iso = images/boot.iso
+initrd = ppc/ppc64/initrd.img
+kernel = ppc/ppc64/vmlinuz
+
+[release]
+name = CentOS Stream
+short = CentOS-Stream
+version = 10
+
+[stage2]
+mainimage = images/install.img
+
+[tree]
+arch = ppc64le
+build_timestamp = 1797308388
+platforms = ppc64le
+variants = BaseOS,AppStream
+
+[variant-BaseOS]
+id = BaseOS
+name = BaseOS
+packages = Packages
+repository = .
+type = variant
+uid = BaseOS
+
+[variant-AppStream]
+id = AppStream
+name = AppStream
+packages = ../../../AppStream/ppc64le/os/Packages
+repository = ../../../AppStream/ppc64le/os/
+type = variant
+uid = AppStream
+

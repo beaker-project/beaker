@@ -1,0 +1,57 @@
+[checksums]
+images/boot.iso = sha256:a1e916f139a05955b943cf183b020780cca9c399b02b8f5ec4354c9e5c1dff1a
+images/eltorito.img = sha256:54549cf553d4be690f5746caff2ff2822f2368214b8f1dfdb7d0c1126cb2c1ed
+images/install.img = sha256:6d8fcd0bcbff49b1002a9806b9722ca766c197b742640c4b7c50eec72c0a390a
+images/pxeboot/initrd.img = sha256:128c27b232e889e79fcec3466b71a4031df09752b30a7daaacea7bde047d51dd
+images/pxeboot/vmlinuz = sha256:3de692df9e8d14d8dc3c0d935ec4c04fbe9231d8bdc18aeda1b6f0e20c7a1d1c
+
+[general]
+; WARNING.0 = This section provides compatibility with pre-productmd treeinfos.
+; WARNING.1 = Read productmd documentation for details about new format.
+arch = x86_64
+family = Fedora
+name = Fedora 45
+packagedir = Packages
+platforms = x86_64,xen
+repository = .
+timestamp = 1793218752
+variant = Server
+variants = Server
+version = 45
+
+[header]
+type = productmd.treeinfo
+version = 1.2
+
+[images-x86_64]
+boot.iso = images/boot.iso
+eltorito.img = images/eltorito.img
+initrd = images/pxeboot/initrd.img
+kernel = images/pxeboot/vmlinuz
+
+[images-xen]
+initrd = images/pxeboot/initrd.img
+kernel = images/pxeboot/vmlinuz
+
+[release]
+name = Fedora
+short = Fedora
+version = 45
+
+[stage2]
+mainimage = images/install.img
+
+[tree]
+arch = x86_64
+build_timestamp = 1793218752
+platforms = x86_64,xen
+variants = Server
+
+[variant-Server]
+id = Server
+name = Server
+packages = Packages
+repository = .
+type = variant
+uid = Server
+

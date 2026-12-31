@@ -1,0 +1,59 @@
+[checksums]
+images/boot.iso = sha256:a9b0422e02d78f4c03266e54c851ef15de8939f46f96f9330aea4d1815296666
+images/efiboot.img = sha256:5ba360faf31b57a65e4a655f1d1a963bf9778a1ad9f2dd4923a3b70e5ec1b58e
+images/install.img = sha256:129baf3660ec40c9aa1a2bd7ab00ef3ace8802abea54d93e554577e664d21ae5
+images/pxeboot/initrd.img = sha256:78106ef5fef3d99cac84631c9d607d750932fe8fbcfc88944c5e2788462411d3
+images/pxeboot/vmlinuz = sha256:7b6e1652b06fc5b8e358117b91858df16881174583e1239f2e3a8344d74d2932
+
+[general]
+arch = aarch64
+family = CentOS Stream
+name = CentOS Stream 10
+packagedir = Packages
+platforms = aarch64
+repository = .
+timestamp = 1797308375
+variant = BaseOS
+variants = BaseOS
+version = 10
+
+[header]
+type = productmd.treeinfo
+version = 1.2
+
+[images-aarch64]
+boot.iso = images/boot.iso
+efiboot.img = images/efiboot.img
+initrd = images/pxeboot/initrd.img
+kernel = images/pxeboot/vmlinuz
+
+[release]
+name = CentOS Stream
+short = CentOS-Stream
+version = 10
+
+[stage2]
+mainimage = images/install.img
+
+[tree]
+arch = aarch64
+build_timestamp = 1797308375
+platforms = aarch64
+variants = BaseOS,AppStream
+
+[variant-BaseOS]
+id = BaseOS
+name = BaseOS
+packages = Packages
+repository = .
+type = variant
+uid = BaseOS
+
+[variant-AppStream]
+id = AppStream
+name = AppStream
+packages = ../../../AppStream/aarch64/os/Packages
+repository = ../../../AppStream/aarch64/os/
+type = variant
+uid = AppStream
+

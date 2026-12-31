@@ -1,0 +1,67 @@
+[checksums]
+generic.ins = sha256:5cec11a6b533034428c25f044e9572bbc2276f1695b982defdd648c77390befc
+images/boot.iso = sha256:bec89403d2e996c9caf3a3a623479079c050f118ab0f500e2cd242d7f5059124
+images/generic.prm = sha256:6d7d39ca02fede8936e949f9ee7d810b9f63d5dd29ea751f327a33c7295f1841
+images/genericdvd.prm = sha256:9c935789d9c28894184f812b6cca28b3ce756d1ff5c80fc04b09158258e10bc6
+images/initrd.addrsize = sha256:734b07321db6194e734453b6edd3085c4910f4d0c8ad006c9ddca4b46a404f4b
+images/initrd.img = sha256:ed156d93b79880f1e4f66fb2108d88981ed7ce78804f7815e47ecc726833f606
+images/install.img = sha256:a298cba41463663168ba319a07b417ff00d8fb597efa2880704e9b747c1bf490
+images/kernel.img = sha256:cfc8b4bf1e5a55dec33f635adbc52e4313fc79e63fbe46d0a2a8cb6812287f2b
+images/redhat.exec = sha256:d5bf1365b0dfb711fce6aa806ebe403dcb485538f5839aaf53c6136b072f3dff
+
+[general]
+arch = s390x
+family = CentOS Stream
+name = CentOS Stream 9
+packagedir = Packages
+platforms = s390x
+repository = .
+timestamp = 1797307261
+variant = BaseOS
+variants = BaseOS
+version = 9
+
+[header]
+type = productmd.treeinfo
+version = 1.2
+
+[images-s390x]
+boot.iso = images/boot.iso
+generic.ins = generic.ins
+generic.prm = images/generic.prm
+genericdvd.prm = images/genericdvd.prm
+initrd = images/initrd.img
+initrd.addrsize = images/initrd.addrsize
+kernel = images/kernel.img
+redhat.exec = images/redhat.exec
+
+[release]
+name = CentOS Stream
+short = CentOS-Stream
+version = 9
+
+[stage2]
+mainimage = images/install.img
+
+[tree]
+arch = s390x
+build_timestamp = 1797307261
+platforms = s390x
+variants = BaseOS,AppStream
+
+[variant-BaseOS]
+id = BaseOS
+name = BaseOS
+packages = Packages
+repository = .
+type = variant
+uid = BaseOS
+
+[variant-AppStream]
+id = AppStream
+name = AppStream
+packages = ../../../AppStream/s390x/os/Packages
+repository = ../../../AppStream/s390x/os/
+type = variant
+uid = AppStream
+

@@ -1,0 +1,53 @@
+[checksums]
+images/boot.iso = sha256:7a49151002c0b2b2d107c6da61e55ced468b86399dc6cfe015b6f1fc9498c99e
+images/efiboot.img = sha256:4d4cb62bbd1b2a190e8083ee69119974b97ea0426c3c9106073f6c8f46924e42
+images/install.img = sha256:7e5c7e96ad08fabcd922f3cac2d3a90c67af0c0eabd05e6833e61cd07b3b6139
+images/pxeboot/initrd.img = sha256:1d69613b36738191173d36dc39324c8429e01285e632a411a871bbe150fe324d
+images/pxeboot/vmlinuz = sha256:3ad6cfb6bb71b3d8749d927c90b1ff5ef6d9dc49dbfdc2e893793d16d0bf6a62
+
+[general]
+; WARNING.0 = This section provides compatibility with pre-productmd treeinfos.
+; WARNING.1 = Read productmd documentation for details about new format.
+arch = aarch64
+family = Fedora
+name = Fedora 45
+packagedir = Packages
+platforms = aarch64
+repository = .
+timestamp = 1793218672
+variant = Everything
+variants = Everything
+version = 45
+
+[header]
+type = productmd.treeinfo
+version = 1.2
+
+[images-aarch64]
+boot.iso = images/boot.iso
+efiboot.img = images/efiboot.img
+initrd = images/pxeboot/initrd.img
+kernel = images/pxeboot/vmlinuz
+
+[release]
+name = Fedora
+short = Fedora
+version = 45
+
+[stage2]
+mainimage = images/install.img
+
+[tree]
+arch = aarch64
+build_timestamp = 1793218672
+platforms = aarch64
+variants = Everything
+
+[variant-Everything]
+id = Everything
+name = Everything
+packages = Packages
+repository = .
+type = variant
+uid = Everything
+

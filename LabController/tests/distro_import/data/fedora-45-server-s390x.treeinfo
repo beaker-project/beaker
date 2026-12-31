@@ -1,0 +1,61 @@
+[checksums]
+generic.ins = sha256:5cec11a6b533034428c25f044e9572bbc2276f1695b982defdd648c77390befc
+images/boot.iso = sha256:04111076beab434cef29823926159e33db4235aaf385a448db7ca219497b70a1
+images/generic.prm = sha256:6d7d39ca02fede8936e949f9ee7d810b9f63d5dd29ea751f327a33c7295f1841
+images/genericdvd.prm = sha256:9c935789d9c28894184f812b6cca28b3ce756d1ff5c80fc04b09158258e10bc6
+images/initrd.addrsize = sha256:174b40664b414f9ad3747b0df32c2ea6aed16c717f07c7d25584050bfd2bcb69
+images/initrd.img = sha256:f59e940f35c4bdc33139e0489d8186e8515c50862ced575e5f09cf8f796f96d2
+images/install.img = sha256:7379bef8ab4748674bfaf98221de492b9c0c9409d8a610b06c0565bdeee6b6b5
+images/kernel.img = sha256:9ea68eade4acdb12441f95909c530484b5d275e5150cfc041d48cb5c1d5aecf9
+images/redhat.exec = sha256:d5bf1365b0dfb711fce6aa806ebe403dcb485538f5839aaf53c6136b072f3dff
+
+[general]
+; WARNING.0 = This section provides compatibility with pre-productmd treeinfos.
+; WARNING.1 = Read productmd documentation for details about new format.
+arch = s390x
+family = Fedora
+name = Fedora 45
+packagedir = Packages
+platforms = s390x
+repository = .
+timestamp = 1793218738
+variant = Server
+variants = Server
+version = 45
+
+[header]
+type = productmd.treeinfo
+version = 1.2
+
+[images-s390x]
+boot.iso = images/boot.iso
+generic.ins = generic.ins
+generic.prm = images/generic.prm
+genericdvd.prm = images/genericdvd.prm
+initrd = images/initrd.img
+initrd.addrsize = images/initrd.addrsize
+kernel = images/kernel.img
+redhat.exec = images/redhat.exec
+
+[release]
+name = Fedora
+short = Fedora
+version = 45
+
+[stage2]
+mainimage = images/install.img
+
+[tree]
+arch = s390x
+build_timestamp = 1793218738
+platforms = s390x
+variants = Server
+
+[variant-Server]
+id = Server
+name = Server
+packages = Packages
+repository = .
+type = variant
+uid = Server
+
