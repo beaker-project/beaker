@@ -77,8 +77,6 @@ def default_install_options_for_distro(osmajor_name, osminor, variant, arch):
     ks_meta["end"] = "%end"
     # DHCP option 26
     ks_meta["has_dhcp_mtu_support"] = True
-    # unsupported_hardware
-    ks_meta["has_unsupported_hardware"] = True
     # names of package groups containing conflicts
     if name == "RedHatEnterpriseLinux" and variant:
         ks_meta["conflicts_groups"] = ["conflicts-%s" % variant.lower()]
