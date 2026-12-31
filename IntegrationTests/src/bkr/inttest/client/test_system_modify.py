@@ -231,6 +231,18 @@ class ModifySystemTest(ClientTestCase):
         except ClientError as e:
             self.assertIn("Specify one or more system FQDNs to modify", e.stderr_output)
 
+    def test_change_mac_address(self):
+        with session.begin():
+            system = data_setup.create_system()
+        run_client(["bkr", "system-modify", "--mac-address=aa:bb:cc:dd:ee:ff", system.fqdn])
+        with session.begin():
+            session.refresh(system)
+            self.assertEqual(system.mac_address, "aa:bb:cc:dd:ee:ff")
+        run_client(["bkr", "system-modify", "--mac-address=", system.fqdn])
+        with session.begin():
+            session.refresh(system)
+            self.assertIsNone(system.mac_address)
+
     def test_change_power_type(self):
         with session.begin():
             system = data_setup.create_system(hypervisor=None)
