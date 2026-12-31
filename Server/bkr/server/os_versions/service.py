@@ -37,7 +37,7 @@ def update_version(session: AnySession, id: int, changes: UpdateOSVersionRequest
     if osversion is None:
         raise NotFoundError("OS version %s does not exist" % id)
     if changes.arches is not MISSING:
-        osversion.arches = list({_get_arch(session, name) for name in changes.arches or []})
+        osversion.set_arches({_get_arch(session, name) for name in changes.arches or []})
     session.flush()
 
 
@@ -47,7 +47,7 @@ def update_major(session: AnySession, name: str, changes: UpdateOSMajorRequest) 
     if changes.alias is not MISSING:
         if changes.alias:
             _require_unused_alias(session, osmajor, changes.alias)
-        osmajor.alias = changes.alias or None
+        osmajor.set_alias(changes.alias or None)
     session.flush()
 
 
