@@ -97,3 +97,32 @@ def test_read_only_setting_cannot_be_changed(user):
         item.set_value("other", user)
     with pytest.raises(InvalidError, match="Setting setting is read-only"):
         item.remove_value(7)
+
+
+def test_current_value_is_the_newest_one_in_effect(user):
+    item = ConfigItem(name="setting")
+    now = utcnow()
+    for value, hours in (("old", -2), ("new", -1), ("later", 2), ("soon", 1)):
+        item.set_value(value, user).valid_from = now + timedelta(hours=hours)
+
+    assert item.current_value() == "new"
+    next_value = item.next_value()
+    assert next_value is not None
+    assert next_value.value == "soon"
+
+
+def test_current_value_is_the_last_one_set_at_the_same_time(user):
+    item = ConfigItem(name="setting")
+    now = utcnow()
+    for value in ("first", "second"):
+        item.set_value(value, user).valid_from = now
+
+    assert item.current_value() == "second"
+
+
+def test_values_which_were_never_set():
+    item = ConfigItem(name="setting")
+
+    assert item.current_value() is None
+    assert item.current_value("default") == "default"
+    assert item.next_value() is None
