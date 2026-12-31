@@ -22,7 +22,10 @@ class JobListTest(ClientTestCase):
 
         self.jobs = [
             data_setup.create_completed_job(
-                product=self.products[x], owner=self.users[x], group=self.groups[x]
+                retention_tag="active",
+                product=self.products[x],
+                owner=self.users[x],
+                group=self.groups[x],
             )
             for x in range(jobs_to_generate)
         ]
