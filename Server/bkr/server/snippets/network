@@ -1,5 +1,5 @@
 {% if no_networks is undefined %}
-{% if distro.osversion.osmajor.name == 'RedHatEnterpriseLinux' and distro.osversion.osmajor.number | int >= 10 %}
+{% if distro.osversion.osmajor.name in ('RedHatEnterpriseLinux', 'CentOS', 'CentOSStream', 'OracleLinux') and distro.osversion.osmajor.number | int >= 10 %}
 {% set bootproto = '' %}
 {% else %}
 {% set bootproto = '--bootproto=dhcp' %}
