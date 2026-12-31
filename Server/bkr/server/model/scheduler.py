@@ -2297,7 +2297,7 @@ class Recipe(TaskBase, ActivityMixin):
     def host_requires(self):
         try:
             hrs = etree.fromstring(self._host_requires)
-        except ValueError:
+        except (TypeError, ValueError):
             hrs = etree.Element("hostRequires")
 
         # If no system_type or system/type is not specified then add default value
@@ -2321,7 +2321,7 @@ class Recipe(TaskBase, ActivityMixin):
         """get _partitions"""
         try:
             prs = etree.fromstring(self._partitions)
-        except ValueError:
+        except (TypeError, ValueError):
             prs = etree.Element("partitions")
         return etree.tostring(prs, encoding=str)
 
