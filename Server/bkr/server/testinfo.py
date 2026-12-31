@@ -69,6 +69,10 @@ class TestInfo:
         self.options = []
         self.environment = {}
         self.provides = []
+        self.test_name_root_ns = None
+        self.test_name_under_root_ns = None
+        self.expected_path_under_mnt_tests_from_name = None
+        self.test_name_frags = []
 
     def output_string_field(self, file, fileFieldName, dictFieldName):
         value = self.__dict__[dictFieldName]
@@ -734,5 +738,6 @@ def parse_string(raw_string, raise_errors=True):
 
 def parse_file(filename, raise_errors=True):
     p = StrictParser(raise_errors)
-    p.parse(codecs.open(filename, "r", "utf8").readlines())
+    with open(filename, encoding="utf8") as f:
+        p.parse(f.readlines())
     return p.info

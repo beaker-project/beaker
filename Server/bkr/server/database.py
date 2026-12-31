@@ -4,7 +4,7 @@
 # (at your option) any later version.
 
 from sqlalchemy import MetaData, create_engine
-from sqlalchemy.orm import Session, scoped_session
+from sqlalchemy.orm import Session, scoped_session, sessionmaker
 
 metadata = MetaData()
 
@@ -25,11 +25,14 @@ def get_engine():
     return _engine
 
 
-def _make_session():
-    return Session(get_engine(), future=True, autoflush=False, expire_on_commit=False)
+class BeakerSession(Session):
+    def get_bind(self, *args, **kwargs):
+        return self.bind or get_engine()
 
 
-session = scoped_session(_make_session)
+session = scoped_session(
+    sessionmaker(class_=BeakerSession, autoflush=False, expire_on_commit=False)
+)
 
 
 def query_with_lockmode(query, mode):

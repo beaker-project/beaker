@@ -14,7 +14,6 @@ import time
 import daemon
 from daemon import pidfile
 from lockfile import pidlockfile
-from sqlalchemy.orm import Session
 from sqlalchemy.sql.expression import and_, not_, or_
 
 from bkr.common import __version__
@@ -484,7 +483,7 @@ def schedule_pending_systems():
 
 
 def schedule_pending_system(system_id):
-    system = session.get(System, system_id)
+    system = session.get_one(System, system_id)
     # Do we have any queued recipes which could run on this system?
     log.debug("Checking for queued recipes which are runnable on %s", system.fqdn)
     recipes = MachineRecipe.runnable_on_system(system)
@@ -810,7 +809,7 @@ def dirty_job_metrics():
 @log_traceback(log)
 def metrics_loop(*args, **kwargs):
     # bind thread local session to reports_engine
-    session.registry.set(Session(get_reports_engine()))
+    session(bind=get_reports_engine())
 
     while running:
         start = time.time()
@@ -926,7 +925,6 @@ def sigterm_handler(signal, frame):
 
 
 def main():
-    global opts
     parser = get_parser()
     opts, args = parser.parse_args()
 

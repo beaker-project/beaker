@@ -7,6 +7,7 @@
 Sending messages to the AMQ
 """
 
+import functools
 import json
 import logging
 import random
@@ -292,48 +293,31 @@ class AMQProducer:
 
 
 class BeakerMessenger:
-    __instance = None
+    def __init__(self):
+        self.producer = AMQProducer(
+            urls=get("amq.url"),
+            certificate=get("amq.cert"),
+            private_key=get("amq.key"),
+            trusted_certificates=get("amq.cacerts"),
+            topic=get("amq.topic_prefix"),
+        )
 
-    def __new__(cls, *args, **kwargs):
-        if not cls.__instance:
-            cls.__instance = BeakerMessenger.__BeakerMessenger()
-        return cls.__instance
+    def send(self, header, body):
+        try:
+            self.producer.send_msg(header, body)
+        except RuntimeError as e:
+            log.exception(e)
 
-    class __BeakerMessenger:
-        def __init__(self):
-            url = get("amq.url")
-            cert = get("amq.cert")
-            key = get("amq.key")
-            cacerts = get("amq.cacerts")
-            topic = get("amq.topic_prefix")
-            self.producer = AMQProducer(
-                urls=url,
-                certificate=cert,
-                private_key=key,
-                trusted_certificates=cacerts,
-                topic=topic,
-            )
 
-        def send(self, header, body):
-            try:
-                self.producer.send_msg(header, body)
-            except RuntimeError as e:
-                log.exception(e)
+@functools.cache
+def _get_messenger():
+    return BeakerMessenger()
 
 
 def _messenger_enabled():
-    if _messenger_enabled.res is False:
-        _messenger_enabled.res = bool(
-            has_proton
-            and get("amq.url")
-            and get("amq.cert")
-            and get("amq.key")
-            and get("amq.cacerts")
-        )
-    return _messenger_enabled.res
-
-
-_messenger_enabled.res = False
+    return bool(
+        has_proton and get("amq.url") and get("amq.cert") and get("amq.key") and get("amq.cacerts")
+    )
 
 
 def send_scheduler_update(obj):
@@ -345,5 +329,4 @@ def send_scheduler_update(obj):
 
 
 def _send_payload(header, body):
-    bkr_msg = BeakerMessenger()
-    bkr_msg.send(header, json.dumps(body, default=str))
+    _get_messenger().send(header, json.dumps(body, default=str))

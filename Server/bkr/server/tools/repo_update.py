@@ -95,8 +95,11 @@ def fetch_packages(repo_url):
             location = etree.fromstring(response.content).find(
                 "{*}data[@type='%s']/{*}location" % data_type
             )
-            url = urllib.parse.urljoin(repo_url, location.get("href"))
-            (repodata / os.path.basename(location.get("href"))).write_bytes(_get(url))
+            if location is None:
+                raise ValueError("Repo %s has no %s metadata" % (repo_url, data_type))
+            href = location.attrib["href"]
+            url = urllib.parse.urljoin(repo_url, href)
+            (repodata / os.path.basename(href)).write_bytes(_get(url))
         packages = list(RepositoryReader(directory).iter_packages())
 
     newest = {}

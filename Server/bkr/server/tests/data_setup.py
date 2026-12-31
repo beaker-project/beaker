@@ -13,7 +13,7 @@ from unittest import mock
 
 import lxml.etree
 import netaddr
-from sqlalchemy import text
+from sqlalchemy import insert, text
 from sqlalchemy.orm.exc import NoResultFound
 
 from bkr.common.helpers import utcnow
@@ -268,7 +268,7 @@ def create_distro(
         distro.add_tag(tag)
     # add distro wide install options, if any
     if osmajor_installopts:
-        for arch in arches:
+        for arch in arches or []:
             io = OSMajorInstallOptions.lazy_create(
                 osmajor_id=osmajor.id, arch_id=Arch.by_name(arch).id
             )
@@ -368,7 +368,7 @@ def add_distro_tree_to_lab(distro_tree, lab_controller, urls=None):
     # event listener, which is not necessary when we are setting up test data,
     # and can be potentially quite expensive.
     session.execute(
-        LabControllerDistroTree.__table__.insert().values(
+        insert(LabControllerDistroTree).values(
             [
                 {
                     "distro_tree_id": distro_tree.id,
@@ -435,7 +435,7 @@ def create_system(
 
     if System.query.filter(System.fqdn == fqdn).count():
         if return_existing:
-            system = System.query.filter(System.fqdn == fqdn).first()
+            system = System.query.filter(System.fqdn == fqdn).one()
             for property, value in kw.items():
                 setattr(system, property, value)
         else:

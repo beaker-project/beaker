@@ -282,7 +282,7 @@ class Recipes:
 
     @expose
     @identity.require(identity.not_anonymous())
-    def postreboot(self, recipe_id=None):
+    def postreboot(self, recipe_id):
         # Backwards compat only, delete this after 0.10:
         # the recipe_id arg used to be hostname
         try:

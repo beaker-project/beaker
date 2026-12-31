@@ -27,7 +27,10 @@ __description__ = "Script to sync local task RPMs from a remote Beaker instance"
 def find_task_version_url(task_xml):
 
     xml = ET.fromstring(task_xml)
-    return xml.find(".").attrib["version"], xml.find("./rpms/rpm").attrib["url"]
+    rpm = xml.find("./rpms/rpm")
+    if rpm is None:
+        raise ValueError("Task XML has no RPM")
+    return xml.attrib["version"], rpm.attrib["url"]
 
 
 class TaskLibrarySync:
@@ -75,10 +78,9 @@ class TaskLibrarySync:
         if server == "local":
             with session.begin():
                 tasks = Task.query.filter(Task.valid == True).all()
-                tasks = [task.to_dict() for task in tasks]
-        else:
-            tasks = self.proxy.tasks.filter({"valid": 1})
-
+                return [task.name for task in tasks]
+        tasks = self.proxy.tasks.filter({"valid": 1})
+        assert isinstance(tasks, list)
         return [task["name"] for task in tasks]
 
     def _get_task_xml(self, server, task):

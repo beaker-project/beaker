@@ -46,8 +46,11 @@ class VirtManager:
         self.beaker_os_password = config.get("openstack.password")
 
         # For now we just support a single region, in future this could be expanded.
-        self.region = OpenStackRegion.query.first()
+        region = OpenStackRegion.query.first()
         self._do_sanity_check()
+        if not region:
+            raise RuntimeError("No region defined in openstack_region table")
+        self.region = region
         self.lab_controller = self.region.lab_controller
         keystone_session = self._create_keystone_session()
         self.keystoneclient = keystoneclient.v3.client.Client(
@@ -81,8 +84,6 @@ class VirtManager:
             raise RuntimeError(
                 "Openstack was configured, but Beaker's OpenStack account was not configured"
             )
-        if not self.region:
-            raise RuntimeError("No region defined in openstack_region table")
 
         if not self.user.openstack_trust_id:
             raise RuntimeError("No Keystone trust created by %s" % self.user)

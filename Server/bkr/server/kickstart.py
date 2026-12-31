@@ -54,7 +54,11 @@ class SnippetExtension(jinja2.ext.Extension):
         return node
 
 
-template_env = jinja2.sandbox.SandboxedEnvironment(
+class KickstartEnvironment(jinja2.sandbox.SandboxedEnvironment):
+    globals: dict[str, object]
+
+
+template_env = KickstartEnvironment(
     cache_size=0,  # https://bugzilla.redhat.com/show_bug.cgi?id=862235
     loader=jinja2.ChoiceLoader(
         [
@@ -222,14 +226,7 @@ def var(context, name):
 
 
 template_env.globals.update(
-    {
-        "re": re,
-        "netaddr": netaddr,
-        "chr": chr,
-        "ord": ord,
-        "var": var,
-        "absolute_url": absolute_url,
-    }
+    re=re, netaddr=netaddr, chr=chr, ord=ord, var=var, absolute_url=absolute_url
 )
 
 
@@ -274,7 +271,10 @@ def generate_kickstart(
         if recipe.recipeset.job.whiteboard:
             job_whiteboard = recipe.recipeset.job.whiteboard
 
-    installation = installation if installation is not None else recipe.installation
+    if installation is None:
+        if not recipe:
+            raise ValueError("Must specify either an installation or a recipe")
+        installation = recipe.installation
     # User-supplied templates don't get access to our model objects, in case
     # they do something foolish/naughty.
     restricted_context = {
