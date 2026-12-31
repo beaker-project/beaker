@@ -60,6 +60,10 @@ Options
 
    Physical location of the system.
 
+.. option:: --mac-address <mac-address>
+
+   MAC address of the system.
+
 .. option:: --power-type <power-type>
 
    Remote power control type. This value must be a valid power type configured
@@ -155,6 +159,7 @@ class System_Modify(BeakerCommand):
             help="Change active access policy to the system's custom access policy",
         )
         self.parser.add_option("--location", help="Physical location of the system")
+        self.parser.add_option("--mac-address", help="MAC address of the system")
         self.parser.add_option("--power-type", metavar="TYPE", help="Remote power control type")
         self.parser.add_option(
             "--power-address", metavar="ADDRESS", help="Address passed to the power control script"
@@ -208,6 +213,7 @@ class System_Modify(BeakerCommand):
 
         attrs = [
             "location",
+            "mac_address",
             "power_type",
             "power_address",
             "power_user",
