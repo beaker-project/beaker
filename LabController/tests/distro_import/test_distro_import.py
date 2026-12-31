@@ -58,6 +58,9 @@ def add_tree(mirror: Mirror, path: str, treeinfo: str) -> None:
     add_file(mirror, path)
     add_file(mirror, f"{path}/repodata")
     add_file(mirror, f"{path}/.treeinfo", (DATA / treeinfo).read_bytes())
+    discinfo = (DATA / treeinfo).with_suffix(".discinfo")
+    if discinfo.exists():
+        add_file(mirror, f"{path}/.discinfo", discinfo.read_bytes())
 
 
 def fedora_tree(variant: str, arch: str) -> ImportedTree:
@@ -212,6 +215,83 @@ def test_centos_stream_tree(
             "ks_meta": None,
         }
     ]
+
+
+@pytest.mark.parametrize(
+    ("treeinfo", "name", "osmajor", "osminor", "variant", "build_time"),
+    [
+        (
+            "rocky-10-baseos-x86_64.treeinfo",
+            "Rocky Linux 10.3",
+            "RockyLinux10",
+            "3",
+            "BaseOS",
+            "1794533114",
+        ),
+        (
+            "almalinux-10-baseos-x86_64.treeinfo",
+            "AlmaLinux 10.3",
+            "AlmaLinux10",
+            "3",
+            "BaseOS",
+            "1794586561",
+        ),
+        (
+            "oracle-linux-10-x86_64.treeinfo",
+            "Oracle Linux 10.3.0",
+            "OracleLinux10",
+            "3",
+            "AppStream",
+            "1794852243",
+        ),
+    ],
+    ids=["rocky", "alma", "oracle"],
+)
+def test_rhel_rebuild_tree(
+    mirror: Mirror,
+    run_import: RunImport,
+    treeinfo: str,
+    name: str,
+    osmajor: str,
+    osminor: str,
+    variant: str,
+    build_time: str,
+) -> None:
+    add_tree(mirror, "x86_64/os", treeinfo)
+    assert run_import(f"{MIRROR}/x86_64/os/") == [
+        {
+            "name": name,
+            "osmajor": osmajor,
+            "osminor": osminor,
+            "variant": variant,
+            "arch": "x86_64",
+            "arches": [],
+            "tree_build_time": build_time,
+            "tags": [],
+            "urls": [f"{MIRROR}/x86_64/os/"],
+            "repos": [],
+            "images": IMAGES["x86_64"],
+            "kernel_options": None,
+            "kernel_options_post": None,
+            "ks_meta": None,
+        }
+    ]
+
+
+@pytest.mark.parametrize("release", [b"AlmaLinux 10", b"AlmaLinux 9.9", b""])
+def test_discinfo_without_minor_version(
+    mirror: Mirror, run_import: RunImport, release: bytes
+) -> None:
+    add_tree(mirror, "x86_64/os", "almalinux-10-baseos-x86_64.treeinfo")
+    add_file(mirror, "x86_64/os/.discinfo", b"1794585444.928826\n" + release)
+    (tree,) = run_import(f"{MIRROR}/x86_64/os/")
+    assert (tree["name"], tree["osmajor"], tree["osminor"]) == ("AlmaLinux 10", "AlmaLinux10", "0")
+
+
+def test_version_option(mirror: Mirror, run_import: RunImport) -> None:
+    add_tree(mirror, "x86_64/os", "almalinux-10-baseos-x86_64.treeinfo")
+    (tree,) = run_import("--version", "10.2", "--name", "Alma", f"{MIRROR}/x86_64/os/")
+    assert (tree["name"], tree["osmajor"], tree["osminor"]) == ("Alma", "AlmaLinux10", "2")
 
 
 def test_fedora_compose(fedora_compose: str, run_import: RunImport) -> None:

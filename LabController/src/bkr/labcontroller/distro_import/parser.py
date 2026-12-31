@@ -5,6 +5,7 @@
 
 import configparser
 import io
+import re
 import urllib.error
 import urllib.request
 
@@ -19,6 +20,7 @@ class Parser:
     url = ""
     parser = configparser.ConfigParser()
     last_modified = 0.0
+    release = ""
     infofile = None  # overriden in subclasses
     discinfo = None
 
@@ -40,7 +42,8 @@ class Parser:
                 f = urllib.request.urlopen("%s/%s" % (self.url, self.discinfo))
                 data = f.read().decode("utf-8", errors="replace")
                 f.close()
-                self.last_modified = data.split("\n")[0]
+                self.last_modified, _, rest = data.partition("\n")
+                self.release = rest.partition("\n")[0].strip()
             except urllib.error.URLError:
                 pass
         return True
@@ -78,3 +81,20 @@ class Cparser(Parser):
 class Tparser(Parser):
     infofile = ".treeinfo"
     discinfo = ".discinfo"
+
+    def get_version(self) -> str:
+        """Return the version, with the minor version from .discinfo if .treeinfo has none"""
+        version = self.get("general", "version").replace("-", ".")
+        if "." not in version:
+            match = re.search(rf"(?<!\S){re.escape(version)}\.\d+$", self.release)
+            if match:
+                return match[0]
+        return version
+
+    def get_name(self, default: str) -> str:
+        """Return the distro name, with the same version as get_version"""
+        name = self.get("general", "name", default)
+        version = self.get("general", "version")
+        if name.endswith(f" {version}"):
+            return name.removesuffix(version) + self.get_version()
+        return name
