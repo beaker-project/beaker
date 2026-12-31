@@ -6,7 +6,7 @@ from datetime import timedelta
 import pytest
 
 from bkr.common.helpers import utcnow
-from bkr.server.core.errors import InvalidError
+from bkr.server.core.errors import InvalidError, NotFoundError
 from bkr.server.model import ConfigItem, User
 
 
@@ -61,9 +61,9 @@ def test_set_value_rejects_a_time_in_the_past(user):
 
 def test_remove_value_which_is_not_in_effect_yet(user):
     item = ConfigItem(name="setting")
-    value = item.set_value("new", user, utcnow() + timedelta(days=1))
+    item.set_value("new", user, utcnow() + timedelta(days=1)).id = 7
 
-    item.remove_value(value)
+    item.remove_value(7)
 
     assert item.string_values == []
 
@@ -71,20 +71,29 @@ def test_remove_value_which_is_not_in_effect_yet(user):
 def test_remove_value_rejects_a_value_in_effect(user):
     item = ConfigItem(name="setting")
     value = item.set_value("old", user)
+    value.id = 7
     value.valid_from = utcnow() - timedelta(days=1)
 
     with pytest.raises(InvalidError, match="already in effect"):
-        item.remove_value(value)
+        item.remove_value(7)
 
     assert item.string_values == [value]
 
 
+def test_remove_value_rejects_an_unknown_id(user):
+    item = ConfigItem(name="setting")
+    item.set_value("new", user).id = 7
+
+    with pytest.raises(NotFoundError, match="Setting setting has no value with id 8"):
+        item.remove_value(8)
+
+
 def test_read_only_setting_cannot_be_changed(user):
     item = ConfigItem(name="setting")
-    value = item.set_value("new", user, utcnow() + timedelta(days=1))
+    item.set_value("new", user, utcnow() + timedelta(days=1)).id = 7
     item.readonly = True
 
     with pytest.raises(InvalidError, match="Setting setting is read-only"):
         item.set_value("other", user)
     with pytest.raises(InvalidError, match="Setting setting is read-only"):
-        item.remove_value(value)
+        item.remove_value(7)

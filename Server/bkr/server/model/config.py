@@ -4,6 +4,7 @@
 # (at your option) any later version.
 
 
+from collections.abc import Sequence
 from datetime import datetime
 from typing import TYPE_CHECKING
 
@@ -12,7 +13,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.sql import and_
 
 from bkr.common.helpers import utcnow
-from bkr.server.core.errors import InvalidError
+from bkr.server.core.errors import InvalidError, NotFoundError
 
 from .base import DeclarativeMappedObject
 
@@ -60,10 +61,21 @@ class ConfigItem(DeclarativeMappedObject):
         self._require_valid(value)
         if valid_from is not None and valid_from < utcnow():
             raise InvalidError("valid_from_at is in the past")
-        return self.value_class(self, value, user, valid_from)
+        new_value = self.value_class(value, user, valid_from)
+        if isinstance(new_value, ConfigValueInt):
+            self.int_values.append(new_value)
+        else:
+            self.string_values.append(new_value)
+        return new_value
 
-    def remove_value(self, value: "ConfigValueInt | ConfigValueString") -> None:
+    def remove_value(self, value_id: int) -> None:
         """Remove a value which is not in effect yet."""
+        values: Sequence[ConfigValueInt | ConfigValueString] = (
+            self.int_values if self.numeric else self.string_values
+        )
+        value = next((value for value in values if value.id == value_id), None)
+        if value is None:
+            raise NotFoundError("Setting %s has no value with id %s" % (self.name, value_id))
         self._require_writable()
         if value.valid_from <= utcnow():
             raise InvalidError("Cannot delete a value of %s which is already in effect" % self.name)
@@ -136,9 +148,8 @@ class ConfigValueString(DeclarativeMappedObject):
     valid_from: Mapped[datetime] = mapped_column(DateTime, nullable=True, default=utcnow)
     value: Mapped[str | None] = mapped_column(TEXT, nullable=True)
 
-    def __init__(self, config_item, value, user, valid_from=None):
+    def __init__(self, value, user, valid_from=None):
         super().__init__()
-        self.config_item = config_item
         self.value = value
         self.user = user
         if valid_from:
@@ -161,9 +172,8 @@ class ConfigValueInt(DeclarativeMappedObject):
     valid_from: Mapped[datetime] = mapped_column(DateTime, nullable=True, default=utcnow)
     value: Mapped[int | None] = mapped_column(Integer, nullable=True)
 
-    def __init__(self, config_item, value, user, valid_from=None):
+    def __init__(self, value, user, valid_from=None):
         super().__init__()
-        self.config_item = config_item
         self.value = value
         self.user = user
         if valid_from:

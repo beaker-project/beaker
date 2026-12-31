@@ -39,10 +39,8 @@ class SettingsHTTPTest(DatabaseTestCase):
         return name
 
     def add_value(self, item, value, valid_from):
-        config_value = item.value_class(
-            item, value, User.by_user_name(data_setup.ADMIN_USER), valid_from
-        )
-        session.add(config_value)
+        config_value = item.value_class(value, User.by_user_name(data_setup.ADMIN_USER), valid_from)
+        (item.int_values if item.numeric else item.string_values).append(config_value)
         session.flush()
         return config_value.id
 
