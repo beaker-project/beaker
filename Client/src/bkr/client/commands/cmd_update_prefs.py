@@ -48,6 +48,9 @@ See also
 :manpage:`bkr(1)`
 """
 
+import sys
+from urllib.parse import quote
+
 from bkr.client import BeakerCommand
 
 
@@ -66,11 +69,19 @@ class Update_Prefs(BeakerCommand):
         )
 
     def run(self, *args, **kwargs):
-        self.set_hub(**kwargs)
-
-        if "email" not in kwargs:
+        email_address = kwargs.pop("email", None)
+        if not email_address:
             self.parser.error("Please specify at least one user preferences option")
 
-        email_address = kwargs.pop("email", None)
-
-        self.hub.prefs.update(email_address)
+        self.set_hub(**kwargs)
+        requests_session = self.requests_session()
+        response = requests_session.get("users/+self", headers={"Accept": "application/json"})
+        response.raise_for_status()
+        user = response.json()
+        if user["email_address"] == email_address:
+            sys.stderr.write("Email address not changed: new address is same as before\n")
+            sys.exit(1)
+        response = requests_session.patch(
+            "users/%s" % quote(user["user_name"]), json={"email_address": email_address}
+        )
+        response.raise_for_status()
