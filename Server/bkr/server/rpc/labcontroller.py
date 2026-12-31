@@ -14,11 +14,12 @@ from bkr.common.bexceptions import BX
 from bkr.common.helpers import utcnow
 from bkr.server import config, identity
 from bkr.server.database import get_engine, session
+from bkr.server.distro_tags.repository import DistroTagRepository
+from bkr.server.distros.repository import DistroRepository
 from bkr.server.model import (
     Arch,
     Command,
     CommandStatus,
-    Distro,
     DistroTree,
     DistroTreeImage,
     DistroTreeRepo,
@@ -63,11 +64,12 @@ class LabControllers:
                 osversion.add_arch(Arch.lazy_create(arch=arch_name))
         osversion.add_arch(arch)
 
-        distro = Distro.lazy_create(name=new_distro["name"], osversion=osversion)
+        distro = DistroRepository(session).get_or_create(new_distro["name"], osversion)
         # Automatically tag the distro if tags exists
         if "tags" in new_distro:
-            for tag in new_distro["tags"]:
-                distro.add_tag(tag)
+            distro.add_imported_tags(
+                DistroTagRepository(session).get_or_create(tag) for tag in new_distro["tags"]
+            )
         build_time = datetime.fromtimestamp(float(new_distro["tree_build_time"]), UTC)
         build_time = build_time.replace(tzinfo=None)
         distro.date_created = build_time

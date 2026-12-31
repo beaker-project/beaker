@@ -8,6 +8,7 @@ import urllib.parse
 import xml.dom.minidom
 from datetime import datetime
 from operator import attrgetter
+from typing import TYPE_CHECKING
 
 import lxml.etree
 from sqlalchemy import (
@@ -39,6 +40,9 @@ from .base import AggregateRoot, DeclarativeMappedObject
 from .lab import LabController
 from .sql import conditional_insert
 from .types import ImageType
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable
 
 
 def split_osmajor_name_version(osmajor):
@@ -569,17 +573,11 @@ class Distro(AggregateRoot, DeclarativeMappedObject, ActivityMixin):
 
     tags = association_proxy("_tags", "tag", creator=lambda tag: DistroTag.lazy_create(tag=tag))
 
-    def add_tag(self, tag):
-        """
-        Adds the given tag to this distro if it's not already present.
-        """
-        tagobj = DistroTag.lazy_create(tag=tag)
-        session.connection().execute(
-            conditional_insert(
-                distro_tag_map,
-                {distro_tag_map.c.distro_id: self.id, distro_tag_map.c.distro_tag_id: tagobj.id},
-            )
-        )
+    def add_imported_tags(self, tags: "Iterable[DistroTag]") -> None:
+        """Add the tags of an imported distro which it does not have yet."""
+        for tag in tags:
+            if tag not in self._tags:
+                self._tags.append(tag)
 
 
 class DistroTree(DeclarativeMappedObject, ActivityMixin):
