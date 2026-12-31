@@ -220,7 +220,7 @@ class JobHTTPTest(DatabaseTestCase):
         )
         self.assertEqual(response.status_code, 400)
         self.assertEqual(
-            "Cannot change retention tag as it does not support a product",
+            "Retention tag %s does not support a product" % retention_tag.tag,
             response.json()["detail"],
         )
         # Same thing, but the retention tag is already set and we are just setting the product.
@@ -231,7 +231,7 @@ class JobHTTPTest(DatabaseTestCase):
         )
         self.assertEqual(response.status_code, 400)
         self.assertEqual(
-            "Cannot change product as the current retention tag does not support a product",
+            "Retention tag %s does not support a product" % retention_tag.tag,
             response.json()["detail"],
         )
 
@@ -308,7 +308,7 @@ class JobHTTPTest(DatabaseTestCase):
         )
         self.assertEqual(response.status_code, 400)
         self.assertEqual(
-            "Cannot change retention tag as it requires a product", response.json()["detail"]
+            "Retention tag %s requires a product" % retention_tag.tag, response.json()["detail"]
         )
         # Same thing, but with {product: null} which is equivalent.
         response = patch_json(
@@ -318,7 +318,7 @@ class JobHTTPTest(DatabaseTestCase):
         )
         self.assertEqual(response.status_code, 400)
         self.assertEqual(
-            "Cannot change retention tag as it requires a product", response.json()["detail"]
+            "Retention tag %s requires a product" % retention_tag.tag, response.json()["detail"]
         )
 
     def test_set_product(self):
@@ -343,6 +343,21 @@ class JobHTTPTest(DatabaseTestCase):
             self.assertEqual(self.job.activity[0].action, "Changed")
             self.assertEqual(self.job.activity[0].old_value, product.name)
             self.assertEqual(self.job.activity[0].new_value, other_product.name)
+
+    def test_rejects_invalid_values(self):
+        s = requests.Session()
+        requests_login(s, user=self.owner, password="theowner")
+        for data in (
+            {"color": "red"},
+            {"whiteboard": 1},
+            {"whiteboard": "x" * 4097},
+            {"retention_tag": None},
+            {"retention_tag": "nosuchtag"},
+            {"product": "nosuchproduct"},
+            {"cc": None},
+        ):
+            response = patch_json(get_server_base() + "jobs/%s" % self.job.id, session=s, data=data)
+            self.assertEqual(400, response.status_code, data)
 
     def test_set_cc(self):
         with session.begin():
@@ -377,6 +392,23 @@ class JobHTTPTest(DatabaseTestCase):
             "An email address must have an @-sign." % repr("bork;one1"),
             response.json()["detail"],
         )
+
+    def test_other_users_cannot_edit_job(self):
+        with session.begin():
+            user = data_setup.create_user(password="other")
+            whiteboard = self.job.whiteboard
+        s = requests.Session()
+        requests_login(s, user=user, password="other")
+        response = patch_json(
+            get_server_base() + "jobs/%s" % self.job.id, session=s, data={"whiteboard": "changed"}
+        )
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(
+            "Insufficient permissions: Cannot edit job %s" % self.job.id, response.json()["detail"]
+        )
+        with session.begin():
+            session.expire_all()
+            self.assertEqual(self.job.whiteboard, whiteboard)
 
     def test_other_users_cannot_delete_job(self):
         with session.begin():

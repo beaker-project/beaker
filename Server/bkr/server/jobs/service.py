@@ -4,11 +4,64 @@
 from collections.abc import Sequence
 
 from lxml import etree
+from pydantic import MISSING
 
+from bkr.server.core.errors import ForbiddenError, InvalidError, NotFoundError
 from bkr.server.database import AnySession
 from bkr.server.jobs import submission
 from bkr.server.jobs.repository import JobRepository
+from bkr.server.jobs.schemas import UpdateJobRequest
 from bkr.server.model import DistroTree, Job, System, User
+from bkr.server.products.repository import ProductRepository
+from bkr.server.retention_tags.repository import RetentionTagRepository
+
+
+def get_job(session: AnySession, id: int) -> Job:
+    """Return the job with the given id."""
+    job = JobRepository(session).get(id)
+    if job is None:
+        raise NotFoundError("Job not found")
+    return job
+
+
+def update_job(session: AnySession, id: int, changes: UpdateJobRequest, user: User) -> Job:
+    """Change the metadata of a job and return it."""
+    job = get_job(session, id)
+    if not job.can_edit(user):
+        raise ForbiddenError("Cannot edit job %s" % job.id)
+    if changes.whiteboard is not MISSING:
+        job.set_whiteboard(changes.whiteboard, user, "HTTP")
+    if changes.retention_tag is not MISSING or changes.product is not MISSING:
+        _update_retention(session, job, changes, user)
+    if changes.cc is not MISSING:
+        addresses = [changes.cc] if isinstance(changes.cc, str) else changes.cc
+        job.set_cc(addresses, user, "HTTP")
+    session.flush()
+    return job
+
+
+def _update_retention(session: AnySession, job: Job, changes: UpdateJobRequest, user: User) -> None:
+    retention_tag, product = job.retention_tag, job.product
+    if changes.retention_tag is not MISSING:
+        retention_tag = RetentionTagRepository(session).get_by_tag(changes.retention_tag)
+        if retention_tag is None:
+            raise InvalidError("No such retention tag %r" % changes.retention_tag)
+    if changes.product is None:
+        product = None
+    elif changes.product is not MISSING:
+        product = ProductRepository(session).get_by_name(changes.product)
+        if product is None:
+            raise InvalidError("No such product %r" % changes.product)
+    job.set_retention(retention_tag, product, user, "HTTP")
+
+
+def delete_job(session: AnySession, id: int, user: User) -> None:
+    """Mark a finished job as deleted."""
+    job = get_job(session, id)
+    if not job.can_delete(user):
+        raise ForbiddenError("Cannot delete job")
+    job.delete()
+    session.flush()
 
 
 def submit_reserve_job(

@@ -9,7 +9,6 @@ import lxml.etree
 from flask import jsonify, make_response, redirect, render_template, request
 from sqlalchemy.orm.exc import NoResultFound
 
-from bkr.common.helpers import utcnow
 from bkr.server import identity
 from bkr.server.api.jobs import list_jobs
 from bkr.server.app import app
@@ -28,10 +27,9 @@ from bkr.server.flask_util import (
 )
 from bkr.server.jobs import service
 from bkr.server.junitxml import job_to_junit_xml
-from bkr.server.model import Job, Product, System, TaskStatus
-from bkr.server.retention_tags.repository import RetentionTagRepository
+from bkr.server.model import Job, System, TaskStatus
 from bkr.server.search_redirects import indexed_searches, redirect_to_search, search_term
-from bkr.server.util import absolute_url, validate_email_address
+from bkr.server.util import absolute_url
 
 log = logging.getLogger(__name__)
 
@@ -145,105 +143,6 @@ def job_junit_xml(id):
     response.status_code = 200
     response.headers.add("Content-Type", "text/xml; charset=utf-8")
     return response
-
-
-@app.route("/jobs/<int:id>", methods=["PATCH"])
-@auth_required
-def update_job(id):
-    """
-    Updates metadata of an existing job including retention settings and comments.
-    The request body must be a JSON object containing one or more of the following
-    keys.
-
-    :param id: Job's id.
-    :jsonparam string retention_tag: Retention tag of the job.
-    :jsonparam string product: Product of the job.
-    :jsonparam string whiteboard: Whiteboard of the job.
-    :status 200: Job was updated.
-    :status 400: Invalid data was given.
-    """
-    job = _get_job_by_id(id)
-    if not job.can_edit(identity.current.user):
-        raise Forbidden403("Cannot edit job %s" % job.id)
-    data = read_json_request(request)
-
-    def record_activity(field, old, new, action="Changed"):
-        job.record_activity(
-            user=identity.current.user, service="HTTP", action=action, field=field, old=old, new=new
-        )
-
-    with convert_internal_errors():
-        if "whiteboard" in data:
-            new_whiteboard = data["whiteboard"]
-            if new_whiteboard != job.whiteboard:
-                record_activity("Whiteboard", job.whiteboard, new_whiteboard)
-                job.whiteboard = new_whiteboard
-        if "retention_tag" in data:
-            retention_tag = RetentionTagRepository(session).get_by_tag(data["retention_tag"])
-            if retention_tag is None:
-                raise BadRequest400("No such retention tag %r" % data["retention_tag"])
-            if retention_tag.requires_product() and not data.get("product") and not job.product:
-                raise BadRequest400("Cannot change retention tag as it requires a product")
-            if not retention_tag.requires_product() and (
-                data.get("product") or ("product" not in data and job.product)
-            ):
-                raise BadRequest400("Cannot change retention tag as it does not support a product")
-            if retention_tag != job.retention_tag:
-                record_activity("Retention Tag", job.retention_tag, retention_tag)
-                job.retention_tag = retention_tag
-        if "product" in data:
-            if data["product"] is None:
-                product = None
-                if job.retention_tag.requires_product():
-                    raise BadRequest400(
-                        "Cannot change product as the current retention tag requires a product"
-                    )
-            else:
-                product = Product.by_name(data["product"])
-                if not job.retention_tag.requires_product():
-                    raise BadRequest400(
-                        "Cannot change product as the current "
-                        "retention tag does not support a product"
-                    )
-            if product != job.product:
-                record_activity("Product", job.product, product)
-                job.product = product
-        if "cc" in data:
-            if isinstance(data["cc"], str):
-                # Supposed to be a list, fix it up for them.
-                data["cc"] = [data["cc"]]
-            for addr in data["cc"]:
-                try:
-                    validate_email_address(addr)
-                except ValueError as e:
-                    raise BadRequest400("Invalid email address %r in cc: %s" % (addr, str(e)))
-            new_addrs = set(data["cc"])
-            existing_addrs = set(job.cc)
-            for addr in new_addrs.difference(existing_addrs):
-                record_activity("Cc", None, addr, action="Added")
-            for addr in existing_addrs.difference(new_addrs):
-                record_activity("Cc", addr, None, action="Removed")
-            job.cc[:] = list(new_addrs)
-    return jsonify(job.__json__())
-
-
-@app.route("/jobs/<int:id>", methods=["DELETE"])
-@auth_required
-def delete_job(id):
-    """
-    Delete a job.
-
-    :param id: Job's id
-    """
-    job = _get_job_by_id(id)
-    if not job.can_delete(identity.current.user):
-        raise Forbidden403("Cannot delete job")
-    if not job.is_finished():
-        raise BadRequest400("Cannot delete running job")
-    if job.is_deleted:
-        raise Conflict409("Job has already been deleted")
-    job.deleted = utcnow()
-    return "", 204
 
 
 @app.route("/jobs/<int:id>/activity/", methods=["GET"])
