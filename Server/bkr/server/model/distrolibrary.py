@@ -315,10 +315,6 @@ class OSMajor(DeclarativeMappedObject):
         return cls.query.filter_by(osmajor=osmajor).one()
 
     @classmethod
-    def by_alias(cls, alias):
-        return cls.query.filter_by(alias=alias).one()
-
-    @classmethod
     def by_name_alias(cls, name_alias):
         return cls.query.filter(
             or_(OSMajor.osmajor == name_alias, OSMajor.alias == name_alias)
@@ -431,15 +427,6 @@ class OSMajor(DeclarativeMappedObject):
         """Remove the install options of the arch, or of all arches if arch is None."""
         del self.install_options_by_arch[arch]
 
-    def arches(self):
-        return (
-            Arch.query.distinct()
-            .join(DistroTree)
-            .join(Distro)
-            .join(OSVersion)
-            .filter(OSVersion.osmajor == self)
-        )
-
 
 class OSMajorInstallOptions(DeclarativeMappedObject):
     __tablename__ = "osmajor_install_options"
@@ -488,19 +475,6 @@ class OSVersion(DeclarativeMappedObject):
     @classmethod
     def by_name(cls, osmajor, osminor):
         return cls.query.filter_by(osmajor=osmajor, osminor=osminor).one()
-
-    @classmethod
-    def get_all(cls):
-        all = cls.query
-        return [(0, "All")] + [(version.id, version.osminor) for version in all]
-
-    @classmethod
-    def list_osmajor_by_name(cls, name, find_anywhere=False):
-        if find_anywhere:
-            q = cls.query.join(cls.osmajor).filter(OSMajor.osmajor.like("%%%s%%" % name))
-        else:
-            q = cls.query.join(cls.osmajor).filter(OSMajor.osmajor.like("%s%%" % name))
-        return q
 
     def __repr__(self):
         return "%s.%s" % (self.osmajor, self.osminor)

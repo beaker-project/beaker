@@ -9,7 +9,6 @@ from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import update
 from sqlalchemy.orm import contains_eager
-from sqlalchemy.orm.exc import NoResultFound
 
 from bkr.common.bexceptions import BX
 from bkr.common.helpers import utcnow
@@ -30,6 +29,7 @@ from bkr.server.model import (
     System,
     SystemStatus,
 )
+from bkr.server.os_versions import repository as os_versions
 from bkr.server.rpc import expose, register
 from bkr.server.rpc.distrotrees import DistroTrees
 
@@ -50,14 +50,11 @@ class LabControllers:
         arch = Arch.lazy_create(arch=new_distro["arch"])
 
         osmajor = OSMajor.lazy_create(osmajor=new_distro["osmajor"])
-        try:
-            osmajor = OSMajor.by_alias(new_distro["osmajor"])
-        except NoResultFound:
-            pass
-        else:
+        aliased = os_versions.get_major_by_alias(session, new_distro["osmajor"])
+        if aliased is not None:
             raise BX(
                 "Cannot import distro as %s: it is configured as an alias for %s"
-                % (new_distro["osmajor"], osmajor.osmajor)
+                % (new_distro["osmajor"], aliased.osmajor)
             )
 
         osversion = OSVersion.lazy_create(osmajor=osmajor, osminor=new_distro["osminor"])

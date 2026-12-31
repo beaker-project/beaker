@@ -1435,13 +1435,6 @@ class OSMajorTest(DatabaseTestCase):
     def tearDown(self):
         session.commit()
 
-    def test_arches(self):
-        data_setup.create_distro_tree(osmajor="TestingTheArches6", arch="ia64")
-        data_setup.create_distro_tree(osmajor="TestingTheArches6", arch="ppc64")
-        session.flush()
-        arches = OSMajor.by_name("TestingTheArches6").arches()
-        self.assertEqual(set(["ia64", "ppc64"]), set(arch.arch for arch in arches))
-
     def test_install_options(self):
         o = OSMajor.lazy_create(osmajor="BlueShoeLinux6")
         ia64 = Arch.lazy_create(arch="ia64")
