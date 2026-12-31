@@ -44,14 +44,14 @@ jobs:
     - uses: astral-sh/setup-uv@v10.4.2
     - name: Install the locked Python packages
       run: |
-        dnf install -y gcc krb5-devel make mariadb-connector-c-devel openldap-devel python3-devel
+        dnf install -y gcc krb5-devel mariadb-connector-c-devel openldap-devel python3-devel
         uv venv --system-site-packages --python /usr/bin/python3
         cd documentation
         uv sync --locked
     - name: Build documentation
       run: |
         cd documentation
-        uv run make html SPHINXOPTS="-W"
+        uv run sphinx-build -M html . _build -W
         mv _build/html /__w
     - uses: actions/upload-artifact@v7
       with:
