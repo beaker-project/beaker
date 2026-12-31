@@ -66,19 +66,13 @@ See also
 """
 
 import json
-from datetime import datetime
-from xmlrpc import client as xmlrpc_client
+from datetime import datetime, timedelta
+from urllib.parse import quote
 
 from bkr.client import BeakerCommand
+from bkr.common.helpers import utcnow
 
-
-def json_serial(obj):
-    """
-    JSON serializer for objects not serializable by default json code
-    """
-    if isinstance(obj, xmlrpc_client.DateTime):
-        return obj.value
-    raise TypeError("Type %s not serializable" % type(obj))
+PAGE_SIZE = 500
 
 
 class System_History_List(BeakerCommand):
@@ -119,15 +113,48 @@ class System_History_List(BeakerCommand):
         pretty = kwargs.pop("pretty")
         since = since and self.check_valid_date(since)
 
-        # This will log us in using XML-RPC
         self.set_hub(**kwargs)
-
-        action_list = self.hub.systems.history(fqdn, since)
+        history = self.get_history(fqdn, since or utcnow() - timedelta(days=1))
         print(
             json.dumps(
-                {i: action for i, action in enumerate(action_list)},
-                default=json_serial,
+                {i: entry for i, entry in enumerate(history)},
                 sort_keys=True,
                 indent=4 if pretty else None,
             )
         )
+
+    def get_history(self, fqdn, since):
+        """Return the activity of the system since the given UTC time, oldest first."""
+        requests_session = self.requests_session()
+        history = []
+        page = 1
+        while True:
+            response = requests_session.get(
+                "systems/%s/activity/" % quote(fqdn, safe=""),
+                params={
+                    "q": "created:[%s TO *]" % since.strftime("%Y-%m-%d"),
+                    "sort_by": "id",
+                    "page": page,
+                    "page_size": PAGE_SIZE,
+                },
+                headers={"Accept": "application/json"},
+            )
+            response.raise_for_status()
+            result = response.json()
+            for entry in result["entries"]:
+                created = datetime.strptime(entry["created"], "%Y-%m-%d %H:%M:%S")
+                if created >= since:
+                    history.append(
+                        {
+                            "created": created.strftime("%Y%m%dT%H:%M:%S"),
+                            "user": entry["user"]["user_name"] if entry["user"] else None,
+                            "service": entry["service"],
+                            "action": entry["action"],
+                            "field_name": entry["field_name"],
+                            "old_value": entry["old_value"],
+                            "new_value": entry["new_value"],
+                        }
+                    )
+            if page * PAGE_SIZE >= result["count"]:
+                return history
+            page += 1
