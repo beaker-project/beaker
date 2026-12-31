@@ -11,7 +11,10 @@ from sqlalchemy.exc import InvalidRequestError
 from bkr.common.bexceptions import BX
 from bkr.common.helpers import ensure_str
 from bkr.server import identity
-from bkr.server.model import Arch, Distro, OSMajor, Task, TaskPackage, TaskType
+from bkr.server.bexceptions import DatabaseLookupError
+from bkr.server.database import session
+from bkr.server.distros.repository import DistroRepository
+from bkr.server.model import Arch, OSMajor, Task, TaskPackage, TaskType
 from bkr.server.rpc import expose, register
 
 
@@ -59,7 +62,9 @@ class Tasks:
         tasks = Task.query
 
         if filter.get("distro_name"):
-            distro = Distro.by_name(filter["distro_name"])
+            distro = DistroRepository(session).get_by_name(filter["distro_name"])
+            if distro is None:
+                raise DatabaseLookupError("No such distro: %s" % filter["distro_name"])
             tasks = tasks.filter(Task.compatible_with_distro(distro))
         elif filter.get("osmajor"):
             try:

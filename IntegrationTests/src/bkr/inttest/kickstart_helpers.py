@@ -12,7 +12,6 @@ from sqlalchemy.orm.exc import NoResultFound
 
 from bkr.common.helpers import ensure_str
 from bkr.inttest import data_setup, get_server_base
-from bkr.server.bexceptions import DatabaseLookupError
 from bkr.server.model import Arch, Distro, DistroTree, DistroTreeRepo
 
 # This is the name of the system that is used when testing
@@ -45,9 +44,9 @@ def create_centos_stream10_x86_64(lab_controller):
     name = "CentOS-Stream-10"
     x86_64 = Arch.by_name("x86_64")
     try:
-        distro = Distro.by_name(name)
+        distro = Distro.query.filter_by(name=name).one()
         return DistroTree.query.filter_by(distro=distro, variant="BaseOS", arch=x86_64).one()
-    except (DatabaseLookupError, NoResultFound):
+    except NoResultFound:
         distro = data_setup.create_distro(name=name, osmajor="CentOSStream10", osminor="0")
     url = "lab.test-kickstart.invalid%s/distros/CentOS-Stream-10/BaseOS/x86_64/os/"
     distro_tree = data_setup.create_distro_tree(

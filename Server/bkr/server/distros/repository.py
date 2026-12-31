@@ -11,6 +11,10 @@ from bkr.server.model import Distro, OSVersion
 class DistroRepository(Repository[Distro]):
     model = Distro
 
+    def get_by_name(self, name: str) -> Distro | None:
+        """Return the distro with the given name, or None."""
+        return self.session.scalars(select(Distro).where(Distro.name == name)).one_or_none()
+
     def get_for_update(self, id: int) -> Distro | None:
         """Return the distro with its current tags, locked until the transaction ends, or None."""
         return (

@@ -9,6 +9,7 @@ from bkr.server import identity
 from bkr.server.bexceptions import DatabaseLookupError
 from bkr.server.database import session
 from bkr.server.distro_tags.repository import DistroTagRepository
+from bkr.server.distros.repository import DistroRepository
 from bkr.server.model import Distro, DistroActivity, DistroTag, DistroTree, OSMajor, OSVersion
 from bkr.server.rpc import expose, register
 
@@ -38,11 +39,10 @@ class Distros:
     @expose
     def get_osmajor(self, distro):
         """pass in a distro name and get back the osmajor is belongs to."""
-        try:
-            osmajor = "%s" % Distro.by_name(distro).osversion.osmajor
-        except DatabaseLookupError:
+        found = DistroRepository(session).get_by_name(distro)
+        if found is None:
             raise BX("Invalid Distro: %s" % distro)
-        return osmajor
+        return "%s" % found.osversion.osmajor
 
     get_family = get_osmajor
 
@@ -74,7 +74,9 @@ class Distros:
     @expose
     @identity.require(identity.has_permission("distro_expire"))
     def expire(self, name, service="XMLRPC"):
-        distro = Distro.by_name(name)
+        distro = DistroRepository(session).get_by_name(name)
+        if distro is None:
+            raise DatabaseLookupError("No such distro: %s" % name)
         distro.expire(service)
 
     # XMLRPC method for listing distros

@@ -34,7 +34,6 @@ from bkr.server import identity
 from bkr.server.core.errors import NotFoundError
 from bkr.server.database import session
 from bkr.server.installopts import InstallOptions, global_install_options
-from bkr.server.util import convert_db_lookup_error
 
 from .activity import Activity, ActivityMixin
 from .base import AggregateRoot, DeclarativeMappedObject
@@ -552,11 +551,6 @@ class Distro(AggregateRoot, DeclarativeMappedObject, ActivityMixin):
     def lazy_create(cls, name, osversion):
         cls._validate_name(name)
         return super().lazy_create(name=name, _extra_attrs=dict(osversion_id=osversion.id))
-
-    @classmethod
-    def by_name(cls, name):
-        with convert_db_lookup_error("No such distro: %s" % name):
-            return cls.query.filter_by(name=name).one()
 
     def __str__(self):
         return self.name
