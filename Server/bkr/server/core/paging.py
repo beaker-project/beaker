@@ -1,7 +1,7 @@
 # Copyright Contributors to the Beaker project.
 # SPDX-License-Identifier: GPL-2.0-or-later
 
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
 
 from pydantic import MISSING
 from sqlalchemy import ColumnElement, Row, Select
@@ -15,6 +15,7 @@ from bkr.server.search_utility import lucene_to_sqlalchemy
 MAX_PAGE_SIZE = 500
 
 type SortableColumn = InstrumentedAttribute | ColumnElement
+type RelatedColumn = tuple[InstrumentedAttribute, InstrumentedAttribute]
 
 
 def paginate[Columns: tuple, Entry](
@@ -25,16 +26,26 @@ def paginate[Columns: tuple, Entry](
     to_entry: Callable[[Row[Columns]], Entry],
     *,
     default_order: Sequence[SortableColumn],
+    related_columns: Mapping[str, RelatedColumn] | None = None,
+    partial_columns: Collection[InstrumentedAttribute] = (),
 ) -> Page[Entry]:
     """Return one page of the rows, filtered and sorted by the query parameters.
 
     The default order must be unique. It also sorts the rows which are equal in
     the column of sort_by, so that no row is missing or repeated between pages.
+
+    The related columns are a relationship to many rows and its column. They can
+    be filtered, but not sorted. Words without a field name match any part of the
+    partial columns.
     """
     if query.q:
+        search_columns = {**columns, **(related_columns or {})}
         statement = statement.where(
             lucene_to_sqlalchemy(
-                query.q, search_columns=columns, default_columns=set(columns.values())
+                query.q,
+                search_columns=search_columns,
+                default_columns=set(search_columns.values()),
+                partial_columns=partial_columns,
             )
         )
     count = session.scalar(select(func.count()).select_from(statement.subquery()))
