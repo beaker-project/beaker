@@ -62,6 +62,7 @@ import bkr.server.api.job_matrix
 import bkr.server.api.jobs
 import bkr.server.api.keytypes
 import bkr.server.api.os_versions
+import bkr.server.api.products
 import bkr.server.api.recipes
 import bkr.server.api.reservations
 import bkr.server.api.reserve_workflow
