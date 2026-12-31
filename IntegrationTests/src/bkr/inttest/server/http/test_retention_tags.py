@@ -8,6 +8,8 @@ import requests
 from bkr.inttest import DatabaseTestCase, data_setup, get_server_base
 from bkr.inttest.server.requests_utils import login, patch_json, post_json
 from bkr.server.model import RetentionTag, session
+from bkr.server.retention_tags import repository as retention_tags
+from bkr.server.retention_tags import service as retention_tag_service
 
 
 class RetentionTagsHTTPTest(DatabaseTestCase):
@@ -16,7 +18,7 @@ class RetentionTagsHTTPTest(DatabaseTestCase):
         with session.begin():
             session.add(RetentionTag(tag=self.tag, expire_in_days=7))
             self.user = data_setup.create_user(password="notadmin")
-            self.original_default = RetentionTag.get_default().tag
+            self.original_default = data_setup.get_default_retention_tag().tag
         self.addCleanup(self.restore_default)
         self.url = get_server_base() + "retention-tags"
         self.s = requests.Session()
@@ -24,14 +26,16 @@ class RetentionTagsHTTPTest(DatabaseTestCase):
     def restore_default(self):
         with session.begin():
             session.expire_all()
-            RetentionTag.by_tag(self.original_default).default = True
+            retention_tag_service.set_default(
+                session, data_setup.get_retention_tag(self.original_default)
+            )
 
     def login_as_user(self):
         login(self.s, user=self.user.user_name, password="notadmin")
 
     def get_from_db(self, tag):
         session.expire_all()
-        return RetentionTag.by_tag(tag)
+        return data_setup.get_retention_tag(tag)
 
     def test_lists_retention_tags(self):
         response = self.s.get(self.url, params={"page_size": 500})
@@ -51,6 +55,27 @@ class RetentionTagsHTTPTest(DatabaseTestCase):
         self.assertEqual(
             [self.original_default], [entry["tag"] for entry in response.json()["entries"]]
         )
+
+    def test_sorts_retention_tags(self):
+        response = self.s.get(
+            self.url, params={"sort_by": "tag", "order": "desc", "page": 1, "page_size": 500}
+        )
+        response.raise_for_status()
+        tags = [entry["tag"] for entry in response.json()["entries"]]
+        self.assertEqual(sorted(tags, key=str.lower, reverse=True), tags)
+
+    def test_rejects_invalid_list_parameters(self):
+        for params in [
+            {"sort_by": "color"},
+            {"order": "up"},
+            {"page": "first"},
+            {"page": 0},
+            {"page_size": 0},
+            {"sortby": "tag"},
+        ]:
+            response = self.s.get(self.url, params=params)
+            self.assertEqual(400, response.status_code, params)
+            self.assertIn(next(iter(params)), response.text)
 
     def test_gets_one_retention_tag(self):
         response = self.s.get(self.url + "/" + self.tag)
@@ -74,7 +99,7 @@ class RetentionTagsHTTPTest(DatabaseTestCase):
         )
         self.assertEqual(self.url + "/" + tag, response.headers["Location"])
         with session.begin():
-            self.assertFalse(self.get_from_db(tag).default)
+            self.assertFalse(self.get_from_db(tag).is_default)
 
     def test_creates_default_retention_tag(self):
         login(self.s)
@@ -89,7 +114,7 @@ class RetentionTagsHTTPTest(DatabaseTestCase):
             created = self.get_from_db(tag)
             self.assertEqual(90, created.expire_in_days)
             self.assertTrue(created.needs_product)
-            self.assertEqual(created, RetentionTag.get_default())
+            self.assertEqual(created, data_setup.get_default_retention_tag())
 
     def test_cannot_create_duplicate_retention_tag(self):
         login(self.s)
@@ -114,7 +139,7 @@ class RetentionTagsHTTPTest(DatabaseTestCase):
             response = post_json(self.url, session=self.s, data=data)
             self.assertEqual(400, response.status_code, data)
         with session.begin():
-            self.assertEqual(0, RetentionTag.query.filter_by(tag="invalid").count())
+            self.assertIsNone(retention_tags.get_by_tag(session, "invalid"))
 
     def test_updates_retention_tag(self):
         login(self.s)
@@ -133,6 +158,31 @@ class RetentionTagsHTTPTest(DatabaseTestCase):
             updated = self.get_from_db(new_tag)
             self.assertEqual(14, updated.expire_in_days)
             self.assertTrue(updated.needs_product)
+
+    def test_error_names_every_invalid_field(self):
+        login(self.s)
+        response = post_json(self.url, session=self.s, data={"expire_in_days": "7", "color": 1})
+        self.assertEqual(400, response.status_code)
+        self.assertEqual(
+            {
+                "title": "Bad Request",
+                "status": 400,
+                "detail": "Invalid request",
+                "errors": [
+                    {"field": "tag", "message": "Field required"},
+                    {"field": "expire_in_days", "message": "Input should be a valid integer"},
+                    {"field": "color", "message": "Extra inputs are not permitted"},
+                ],
+            },
+            response.json(),
+        )
+
+    def test_cannot_update_retention_tag_with_invalid_values(self):
+        login(self.s)
+        for data in [{"tag": None}, {"expire_in_days": "7"}, {"color": "red"}]:
+            response = patch_json(self.url + "/" + self.tag, session=self.s, data=data)
+            self.assertEqual(400, response.status_code, data)
+            self.assertIn(next(iter(data)), response.text)
 
     def test_can_change_case_of_retention_tag(self):
         login(self.s)
@@ -154,8 +204,8 @@ class RetentionTagsHTTPTest(DatabaseTestCase):
         self.assertEqual(200, response.status_code, response.text)
         self.assertTrue(response.json()["default"])
         with session.begin():
-            self.assertFalse(self.get_from_db(self.original_default).default)
-            self.assertEqual(self.tag, RetentionTag.get_default().tag)
+            self.assertFalse(self.get_from_db(self.original_default).is_default)
+            self.assertEqual(self.tag, data_setup.get_default_retention_tag().tag)
 
     def test_cannot_unset_default_retention_tag(self):
         login(self.s)
@@ -164,14 +214,14 @@ class RetentionTagsHTTPTest(DatabaseTestCase):
         )
         self.assertEqual(400, response.status_code)
         with session.begin():
-            self.assertTrue(self.get_from_db(self.original_default).default)
+            self.assertTrue(self.get_from_db(self.original_default).is_default)
 
     def test_deletes_retention_tag(self):
         login(self.s)
         response = self.s.delete(self.url + "/" + self.tag)
         self.assertEqual(204, response.status_code)
         with session.begin():
-            self.assertEqual(0, RetentionTag.query.filter_by(tag=self.tag).count())
+            self.assertIsNone(retention_tags.get_by_tag(session, self.tag))
 
     def test_cannot_delete_default_retention_tag(self):
         login(self.s)

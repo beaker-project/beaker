@@ -6,21 +6,28 @@
 from flask import render_template
 
 from bkr.server import identity
-from bkr.server.api.retention_tags import list_retention_tags
 from bkr.server.app import app
+from bkr.server.core.validation import api
+from bkr.server.database import session
+from bkr.server.retention_tags import queries
+from bkr.server.retention_tags.api import to_list_response
+from bkr.server.retention_tags.schemas import RetentionTagListQuery
 from bkr.server.util import url
 
 
 @app.route("/retentiontag/", methods=["GET"])
 @app.route("/retentiontag/admin", methods=["GET"])
-def retention_tags_page():
+@api.validate()
+def retention_tags_page(query: RetentionTagListQuery):
     user = identity.current.user
     can_edit = user is not None and user.is_admin()
+    query = query.with_default_page_size(20)
+    page = queries.list_retention_tags(session, query)
     return render_template(
         "backgrid.html",
         title="Retention Tags",
         grid_collection_type="RetentionTags",
-        grid_collection_data=list_retention_tags(),
+        grid_collection_data=to_list_response(page, query).model_dump(mode="json"),
         grid_collection_url=url("/retention-tags"),
         grid_view_type="RetentionTagsView",
         grid_add_label="Add",

@@ -13,7 +13,7 @@ from unittest import mock
 
 import lxml.etree
 import netaddr
-from sqlalchemy import insert, text
+from sqlalchemy import insert, select, text
 from sqlalchemy.orm.exc import NoResultFound
 
 from bkr.common.helpers import utcnow
@@ -81,6 +81,7 @@ from bkr.server.model import (
     Watchdog,
 )
 from bkr.server.model.types import mac_unix_padded_dialect
+from bkr.server.retention_tags import service as retention_tags
 
 log = logging.getLogger(__name__)
 
@@ -714,10 +715,20 @@ def create_guestrecipe(host, guestname=None, **kwargs):
     return guestrecipe
 
 
+def get_retention_tag(tag):
+    return session.scalars(select(RetentionTag).where(RetentionTag.tag == tag)).one()
+
+
+def get_default_retention_tag():
+    return session.scalars(select(RetentionTag).where(RetentionTag.is_default.is_(True))).one()
+
+
 def create_retention_tag(name=None, default=False, needs_product=False):
     if name is None:
         name = unique_name("tag%s")
-    new_tag = RetentionTag(name, is_default=default, needs_product=needs_product)
+    new_tag = RetentionTag(tag=name, needs_product=needs_product)
+    if default:
+        retention_tags.set_default(session, new_tag)
     session.add(new_tag)
     return new_tag
 
@@ -739,9 +750,9 @@ def create_job_for_recipesets(
     **kwargs,
 ):
     if retention_tag is None:
-        retention_tag = RetentionTag.by_tag("scratch")  # Don't use default, unpredictable
+        retention_tag = get_retention_tag("scratch")  # Don't use default, unpredictable
     else:
-        retention_tag = RetentionTag.by_tag(retention_tag)
+        retention_tag = get_retention_tag(retention_tag)
 
     if owner is None:
         owner = create_user()

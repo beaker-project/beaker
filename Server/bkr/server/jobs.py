@@ -14,6 +14,7 @@ from bkr.server import identity
 from bkr.server.api.jobs import list_jobs
 from bkr.server.app import app
 from bkr.server.bexceptions import DatabaseLookupError
+from bkr.server.database import session
 from bkr.server.flask_util import (
     BadRequest400,
     Conflict409,
@@ -26,7 +27,8 @@ from bkr.server.flask_util import (
     stringbool,
 )
 from bkr.server.junitxml import job_to_junit_xml
-from bkr.server.model import Job, Product, RetentionTag, System, TaskStatus
+from bkr.server.model import Job, Product, System, TaskStatus
+from bkr.server.retention_tags import repository as retention_tags
 from bkr.server.search_redirects import indexed_searches, redirect_to_search, search_term
 from bkr.server.util import absolute_url, validate_email_address
 
@@ -176,7 +178,9 @@ def update_job(id):
                 record_activity("Whiteboard", job.whiteboard, new_whiteboard)
                 job.whiteboard = new_whiteboard
         if "retention_tag" in data:
-            retention_tag = RetentionTag.by_name(data["retention_tag"])
+            retention_tag = retention_tags.get_by_tag(session, data["retention_tag"])
+            if retention_tag is None:
+                raise BadRequest400("No such retention tag %r" % data["retention_tag"])
             if retention_tag.requires_product() and not data.get("product") and not job.product:
                 raise BadRequest400("Cannot change retention tag as it requires a product")
             if not retention_tag.requires_product() and (
