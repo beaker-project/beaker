@@ -86,6 +86,13 @@ jobs:
         uses: actions/checkout@v7
         with:
           submodules: recursive
+      - uses: astral-sh/setup-uv@v10.4.2
+      - name: Install the locked Python packages
+        run: |
+          dnf install -y gcc krb5-devel mariadb-connector-c-devel openldap-devel python3-devel
+          uv venv --system-site-packages --python /usr/bin/python3
+          cd IntegrationTests
+          uv sync --locked
       - name: Wait for database
         run: |
           for i in $(seq 1 60); do
@@ -114,7 +121,7 @@ jobs:
         run: |
           pushd IntegrationTests
           rm -rf src/bkr/inttest/server/selenium
-          ./run-tests.sh -v ${{ matrix.test-target }}
+          uv run ./run-tests.sh -v ${{ matrix.test-target }}
 
   unit-tests:
     runs-on: ubuntu-latest
@@ -188,6 +195,24 @@ jobs:
       - run: uv run pytest
       - run: uv build
 
+  server-unit-tests:
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/beaker-project/beaker/test-py3:latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+      - name: Install the locked Python packages
+        run: |
+          dnf install -y gcc krb5-devel mariadb-connector-c-devel openldap-devel python3-devel
+          uv venv --system-site-packages --python /usr/bin/python3
+          cd Server
+          uv sync --locked
+      - run: uv run pytest
+        working-directory: Server
+      - run: uv build
+        working-directory: Server
+
   selenium-integration-tests:
     runs-on: ubuntu-latest
     env:
@@ -215,6 +240,13 @@ jobs:
         uses: actions/checkout@v7
         with:
           submodules: recursive
+      - uses: astral-sh/setup-uv@v10.4.2
+      - name: Install the locked Python packages
+        run: |
+          dnf install -y gcc krb5-devel mariadb-connector-c-devel openldap-devel python3-devel
+          uv venv --system-site-packages --python /usr/bin/python3
+          cd IntegrationTests
+          uv sync --locked
       - name: Wait for database
         run: |
           for i in $(seq 1 60); do
@@ -251,7 +283,7 @@ jobs:
           echo "Shard ${{ matrix.shard }} modules:"; echo "$modules"
           rc=0
           for m in $modules; do
-            ./run-tests.sh --junit-xml=results/${m}.xml -v bkr.inttest.server.selenium.${m} || rc=1
+            uv run ./run-tests.sh --junit-xml=results/${m}.xml -v bkr.inttest.server.selenium.${m} || rc=1
           done
           exit $rc
 
