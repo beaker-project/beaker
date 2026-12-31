@@ -94,3 +94,16 @@ source_modules = [
 ]
 forbidden_modules = ["bkr.server.flask_util", "bkr.server.identity", "flask"]
 allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "Services and controllers do not write database queries"
+type = "forbidden"
+source_modules = [
+    "bkr.server.*.api",
+    "bkr.server.*.pages",
+    "bkr.server.*.service",
+    "bkr.server.jobs.submission",
+]
+forbidden_modules = ["sqlalchemy"]
+ignored_imports = ["bkr.server.jobs.pages -> sqlalchemy"]
+allow_indirect_imports = true
