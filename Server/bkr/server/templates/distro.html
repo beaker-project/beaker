@@ -25,11 +25,11 @@
     </tr>
     <tr>
       <th>Date Created</th>
-      <td class="datetime">{{ value.date_created }}</td>
+      <td class="datetime">{{ value.created }}</td>
     </tr>
     <tr>
       <th>OS Version</th>
-      <td>{{ value.osversion }}</td>
+      <td>{{ value.osmajor }}.{{ value.osminor }}</td>
     </tr>
   </tbody>
 </table>
@@ -42,13 +42,13 @@
     </tr>
   </thead>
   <tbody>
-    {% for tree in value.trees %}
+    {% for tree in trees %}
     <tr>
       <td><a href="{{ url('/distrotrees/%s' % tree.id) }}">{{ tree.id }}</a></td>
       <td>{{ tree.variant }}</td>
       <td>{{ tree.arch }}</td>
       <td>
-        {% if tree.lab_controller_assocs %}
+        {% if tree.lab_controllers %}
         <div class="btn-group">
           <a class="btn" href="{{ url('/reserveworkflow/', distro_tree_id=tree.id) }}">Provision</a>
         </div>

@@ -5,11 +5,17 @@
 
 from flask import redirect, render_template, request
 
+from bkr.server import identity
 from bkr.server.app import app
-from bkr.server.distros.api import describe_distro, list_distros
+from bkr.server.core.validation import api
+from bkr.server.database import session
+from bkr.server.distros import queries, service
+from bkr.server.distros.api import to_details_response, to_list_response
+from bkr.server.distros.schemas import DistroListQuery
 from bkr.server.flask_util import (
     NotFound404,
     convert_internal_errors,
+    html_page,
 )
 from bkr.server.search_redirects import indexed_searches, redirect_to_search, search_term
 from bkr.server.util import absolute_url, url
@@ -35,29 +41,43 @@ def _search_form_terms():
     ]
 
 
-def render_distros_page():
+@html_page(app, "get_distros")
+def distros_page():
+    """Return the page with the list of distros."""
     with convert_internal_errors():
         terms = _search_form_terms()
     if terms:
         return redirect_to_search(terms)
+    return _render_distros_page()
+
+
+@api.validate()
+def _render_distros_page(query: DistroListQuery):
+    query = query.with_default_page_size(20)
+    page = queries.list_distros(session, query)
     return render_template(
         "backgrid.html",
         title="Distros",
         grid_collection_type="Distros",
-        grid_collection_data=list_distros(),
+        grid_collection_data=to_list_response(page, query).model_dump(mode="json"),
         grid_collection_url=url("/distros/"),
         grid_view_type="DistrosView",
     )
 
 
-def render_distro_page(distro):
-    data = describe_distro(distro)
+@html_page(app, "get_distro")
+def distro_page(distro_id):
+    """Return the page of one distro."""
+    can_edit = service.can_tag(identity.current.user)
+    distro = queries.get_distro(session, distro_id)
+    trees = queries.list_trees(session, distro_id)
     return render_template(
         "distro.html",
         value=distro,
-        distro=data,
+        trees=trees,
+        distro=to_details_response(distro, trees, can_edit).model_dump(mode="json"),
         distro_url=url("/distros/%s" % distro.id),
-        can_edit=data["can_edit"],
+        can_edit=can_edit,
     )
 
 
