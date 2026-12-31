@@ -34,8 +34,6 @@ jobs:
     defaults:
       run:
         working-directory: documentation
-    env:
-      BKR_SERVER: 1
     steps:
     - uses: actions/checkout@v7
     - uses: astral-sh/setup-uv@v10.4.2
