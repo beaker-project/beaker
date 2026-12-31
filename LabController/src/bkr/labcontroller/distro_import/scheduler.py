@@ -56,7 +56,7 @@ class SchedulerProxy:
             raise BX("%s is missing" % self.add_distro_cmd)
 
     def _make_add_distro_cmd(self, name=None, tags=(), osversion=None, arches=(), variants=()):
-        # addDistro.sh "rel-eng" RHEL6.0-20090626.2 RedHatEnterpriseLinux6.0 x86_64,i386 "Server,Workstation,Client"
+        # addDistro.sh "rel-eng" RHEL-10.3 RedHatEnterpriseLinux10.3 x86_64,aarch64 "BaseOS"
         cmd = '%s "%s" "%s" "%s" "%s" "%s"' % (
             self.add_distro_cmd,
             ",".join(tags),
