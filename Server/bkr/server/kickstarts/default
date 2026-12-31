@@ -8,9 +8,6 @@
 
 {{ mode|default('text') }}
 {% if manual is undefined %}
-{% if auth %}
-auth {{ auth }}
-{% endif %}
 # System bootloader configuration
 bootloader --location={{ boot_loc|default("mbr") }}{% if kernel_options_post %} --append="{{ kernel_options_post }}"{% endif %}{% if distro_tree is arch('ppc', 'ppc64', 'ppc64le') %} --leavebootorder{% endif %}{% if bootloader_type %} --{{ bootloader_type }}{% endif %}
 
@@ -52,14 +49,10 @@ skipx
 
 {% snippet 'timezone' %}
 
-{% snippet 'rhts_devices' %}
 {% snippet 'rhts_partitions' %}
 {% snippet distro.osversion.osmajor.osmajor %}
 {% snippet distro.osversion.osmajor.name %}
 {% snippet 'system' %}
-{% if unsupported_hardware is defined and has_unsupported_hardware is defined %}
-unsupported_hardware
-{% endif %}
 
 %packages {{ pkgoptions|default('--ignoremissing') }}
 {%- if not recipe and packages is undefined %} --default
