@@ -5,9 +5,10 @@
 
 import logging
 import urllib.parse
+from datetime import datetime
 
-from sqlalchemy import Boolean, Column, DateTime, ForeignKey, Integer, Unicode, event
-from sqlalchemy.orm import relationship, synonym, validates
+from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, Unicode, event
+from sqlalchemy.orm import Mapped, mapped_column, relationship, synonym, validates
 from sqlalchemy.orm.exc import NoResultFound
 
 from bkr.server.util import is_valid_fqdn
@@ -23,8 +24,10 @@ log = logging.getLogger(__name__)
 class LabControllerActivity(Activity):
     __tablename__ = "lab_controller_activity"
     __table_args__ = {"mysql_engine": "InnoDB"}
-    id = Column(Integer, ForeignKey("activity.id"), primary_key=True)
-    lab_controller_id = Column(Integer, ForeignKey("lab_controller.id"), nullable=False, index=True)
+    id: Mapped[int] = mapped_column(Integer, ForeignKey("activity.id"), primary_key=True)
+    lab_controller_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("lab_controller.id"), nullable=False, index=True
+    )
     object_id = synonym("lab_controller_id")
     object = relationship("LabController", back_populates="activity")
     __mapper_args__ = {"polymorphic_identity": "lab_controller_activity"}
@@ -41,11 +44,13 @@ class LabControllerActivity(Activity):
 class LabController(DeclarativeMappedObject, ActivityMixin):
     __tablename__ = "lab_controller"
     __table_args__ = {"mysql_engine": "InnoDB"}
-    id = Column(Integer, autoincrement=True, primary_key=True)
-    fqdn = Column(Unicode(255), unique=True)
-    disabled = Column(Boolean, nullable=False, default=False)
-    removed = Column(DateTime, nullable=True, default=None)
-    user_id = Column(Integer, ForeignKey("tg_user.user_id"), nullable=False, unique=True)
+    id: Mapped[int] = mapped_column(Integer, autoincrement=True, primary_key=True)
+    fqdn: Mapped[str | None] = mapped_column(Unicode(255), unique=True)
+    disabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    removed: Mapped[datetime | None] = mapped_column(DateTime, nullable=True, default=None)
+    user_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("tg_user.user_id"), nullable=False, unique=True
+    )
     user = relationship(User, back_populates="lab_controller")
     write_activity = relationship(LabControllerActivity, lazy="noload", overlaps="activity,object")
     activity = relationship(

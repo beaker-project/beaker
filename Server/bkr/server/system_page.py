@@ -71,7 +71,7 @@ def system_page_by_id():
     if not system_id:
         return _redirect_to_systems("No given system to view")
     try:
-        system = System.by_id(system_id, identity.current.user)
+        system = System.all(identity.current.user).filter(System.id == system_id).one()
     except InvalidRequestError:
         return _redirect_to_systems("Unable to find system with id of %s" % system_id)
     return _render_page(system)

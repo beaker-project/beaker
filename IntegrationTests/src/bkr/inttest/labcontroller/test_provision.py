@@ -16,7 +16,7 @@ from bkr.inttest.labcontroller import LabControllerTestCase, daemons_running_ext
 from bkr.labcontroller.config import get_conf
 from bkr.labcontroller.provision import CommandQueuePoller
 from bkr.server.database import session
-from bkr.server.model import CommandStatus, PowerType, System, SystemStatus, User
+from bkr.server.model import CommandStatus, PowerType, System, SystemStatus
 
 log = logging.getLogger(__name__)
 
@@ -128,7 +128,7 @@ class PowerTest(LabControllerTestCase):
         try:
             provision_process.start_output_capture()
             with session.begin():
-                system = System.by_id(system.id, User.by_user_name("admin"))
+                system = System.by_id(system.id)
                 system.power.power_quiescent_period = 10
                 system.action_power(action="on", service="testdata")
             wait_for_commands_to_finish(system, timeout=15)
@@ -165,7 +165,7 @@ class PowerTest(LabControllerTestCase):
         try:
             provision_process.start_output_capture()
             with session.begin():
-                system = System.by_id(system.id, User.by_user_name("admin"))
+                system = System.by_id(system.id)
                 system.action_power(action="off", service="testdata")
             wait_for_commands_to_finish(system, timeout=10)
         finally:

@@ -6,12 +6,13 @@
 import logging
 import os
 import shutil
+from datetime import datetime
 from pathlib import Path
 
 import lxml.etree
 import rpmfile
 from sqlalchemy import Boolean, Column, DateTime, ForeignKey, Integer, Table, Unicode
-from sqlalchemy.orm import relationship
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.orm.exc import NoResultFound
 from sqlalchemy.sql.expression import and_, not_, or_
 
@@ -46,8 +47,8 @@ class TaskPackage(DeclarativeMappedObject):
 
     __tablename__ = "task_package"
     __table_args__ = {"mysql_engine": "InnoDB", "mysql_collate": "utf8_bin"}
-    id = Column(Integer, primary_key=True)
-    package = Column(Unicode(255), nullable=False, unique=True)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    package: Mapped[str] = mapped_column(Unicode(255), nullable=False, unique=True)
     tasks = relationship("Task", secondary="task_packages_runfor_map", back_populates="runfor")
 
     @classmethod
@@ -309,24 +310,26 @@ class Task(DeclarativeMappedObject):
 
     __tablename__ = "task"
     __table_args__ = {"mysql_engine": "InnoDB"}
-    id = Column(Integer, primary_key=True)
-    name = Column("name", Unicode(255), nullable=False, unique=True)
-    rpm = Column("rpm", Unicode(255), nullable=False, unique=True)
-    path = Column("path", Unicode(4096), nullable=False)
-    description = Column("description", Unicode(2048), nullable=False)
-    avg_time = Column(Integer, nullable=False, default=0)
-    destructive = Column(Boolean(create_constraint=False))
-    nda = Column(Boolean(create_constraint=False))
-    creation_date = Column(DateTime, nullable=False, default=utcnow)
-    update_date = Column(DateTime, nullable=False, default=utcnow, onupdate=utcnow)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    name: Mapped[str] = mapped_column("name", Unicode(255), nullable=False, unique=True)
+    rpm: Mapped[str] = mapped_column("rpm", Unicode(255), nullable=False, unique=True)
+    path: Mapped[str] = mapped_column("path", Unicode(4096), nullable=False)
+    description: Mapped[str] = mapped_column("description", Unicode(2048), nullable=False)
+    avg_time: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    destructive: Mapped[bool | None] = mapped_column(Boolean(create_constraint=False))
+    nda: Mapped[bool | None] = mapped_column(Boolean(create_constraint=False))
+    creation_date: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=utcnow)
+    update_date: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, default=utcnow, onupdate=utcnow
+    )
     # uploader may be NULL on old tasks uploaded before Beaker tracked this
-    uploader_id = Column(Integer, ForeignKey("tg_user.user_id"))
+    uploader_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("tg_user.user_id"))
     uploader = relationship(User, back_populates="tasks")
-    owner = Column(Unicode(255), index=True, nullable=False)
-    version = Column(Unicode(256), nullable=False)
-    license = Column(Unicode(256), nullable=False)
-    priority = Column(Unicode(256))
-    valid = Column(Boolean, default=True, nullable=False)
+    owner: Mapped[str] = mapped_column(Unicode(255), index=True, nullable=False)
+    version: Mapped[str] = mapped_column(Unicode(256), nullable=False)
+    license: Mapped[str] = mapped_column(Unicode(256), nullable=False)
+    priority: Mapped[str | None] = mapped_column(Unicode(256))
+    valid: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     types = relationship("TaskType", secondary=task_type_map, back_populates="tasks")
     excluded_osmajors = relationship("OSMajor", secondary="task_exclude_osmajor")
     exclusive_osmajors = relationship("OSMajor", secondary="task_exclusive_osmajor")
@@ -771,8 +774,8 @@ class TaskType(DeclarativeMappedObject):
 
     __tablename__ = "task_type"
     __table_args__ = {"mysql_engine": "InnoDB"}
-    id = Column(Integer, primary_key=True)
-    type = Column(Unicode(255), nullable=False, unique=True)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    type: Mapped[str] = mapped_column(Unicode(255), nullable=False, unique=True)
     tasks = relationship(Task, secondary=task_type_map, back_populates="types")
 
     @classmethod
@@ -788,9 +791,9 @@ class TaskPropertyNeeded(DeclarativeMappedObject):
 
     __tablename__ = "task_property_needed"
     __table_args__ = {"mysql_engine": "InnoDB"}
-    id = Column(Integer, primary_key=True)
-    task_id = Column(Integer, ForeignKey("task.id"))
-    property = Column(Unicode(2048))
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    task_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("task.id"))
+    property: Mapped[str | None] = mapped_column(Unicode(2048))
 
 
 class TaskBugzilla(DeclarativeMappedObject):
@@ -800,7 +803,7 @@ class TaskBugzilla(DeclarativeMappedObject):
 
     __tablename__ = "task_bugzilla"
     __table_args__ = {"mysql_engine": "InnoDB"}
-    id = Column(Integer, primary_key=True)
-    bugzilla_id = Column(Integer)
-    task_id = Column(Integer, ForeignKey("task.id"), nullable=False)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    bugzilla_id: Mapped[int | None] = mapped_column(Integer)
+    task_id: Mapped[int] = mapped_column(Integer, ForeignKey("task.id"), nullable=False)
     task = relationship(Task, back_populates="bugzillas")

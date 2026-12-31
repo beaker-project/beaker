@@ -344,7 +344,7 @@ class TestBeakerd(DatabaseTestCase):
             self.assertEqual(r2.status, TaskStatus.queued)
             # Free the possible r2 system in lab B
             user = data_setup.create_user()
-            system_B2 = System.by_id(system_B2_id, user)
+            system_B2 = System.by_id(system_B2_id)
             system_B2.user = None
 
         # Check the job is scheduled once the relevant system becomes free
@@ -358,7 +358,7 @@ class TestBeakerd(DatabaseTestCase):
             r2 = Recipe.by_id(r2_id)
             self.assertEqual(r2.status, TaskStatus.scheduled)
             user = data_setup.create_user()
-            system_B2 = System.by_id(system_B2_id, user)
+            system_B2 = System.by_id(system_B2_id)
             self.assertEqual(r2.resource.system.fqdn, system_B2.fqdn)
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=977562
@@ -512,7 +512,7 @@ class TestBeakerd(DatabaseTestCase):
         beakerd.process_new_recipes()
         beakerd.update_dirty_jobs()
         with session.begin():
-            job = session.get(Job, job.id)
+            job = session.get_one(Job, job.id)
             self.assertEqual(job.status, TaskStatus.processed)
 
     def test_like_named_machine(self):
@@ -535,7 +535,7 @@ class TestBeakerd(DatabaseTestCase):
         beakerd.update_dirty_jobs()
 
         with session.begin():
-            job = session.get(Job, job.id)
+            job = session.get_one(Job, job.id)
             self.assertEqual(job.status, TaskStatus.processed)
             self.assertEqual(len(job.recipesets[0].recipes[0].systems), 1)
             system = job.recipesets[0].recipes[0].systems[0]
@@ -559,9 +559,9 @@ class TestBeakerd(DatabaseTestCase):
         beakerd.update_dirty_jobs()
 
         with session.begin():
-            job = session.get(Job, job.id)
-            system = session.get(System, system.id)
-            user = session.get(User, user.user_id)
+            job = session.get_one(Job, job.id)
+            system = session.get_one(System, system.id)
+            user = session.get_one(User, user.user_id)
             self.assertEqual(job.status, TaskStatus.scheduled)
             self.assertEqual(system.reservations[0].type, "recipe")
             self.assertEqual(system.reservations[0].user, user)
@@ -586,7 +586,7 @@ class TestBeakerd(DatabaseTestCase):
         beakerd.update_dirty_jobs()
 
         with session.begin():
-            job = session.get(Job, job.id)
+            job = session.get_one(Job, job.id)
             self.assertEqual(job.status, TaskStatus.processed)
 
     def test_or_lab_controller(self):
@@ -618,10 +618,10 @@ class TestBeakerd(DatabaseTestCase):
         beakerd.update_dirty_jobs()
 
         with session.begin():
-            job = session.get(Job, job_id)
-            system1 = session.get(System, system1_id)
-            system2 = session.get(System, system2_id)
-            system3 = session.get(System, system3_id)
+            job = session.get_one(Job, job_id)
+            system1 = session.get_one(System, system1_id)
+            system2 = session.get_one(System, system2_id)
+            system3 = session.get_one(System, system3_id)
             self.assertEqual(job.status, TaskStatus.processed)
             candidate_systems = job.recipesets[0].recipes[0].systems
             self.assertEqual(len(candidate_systems), 2)
@@ -642,7 +642,7 @@ class TestBeakerd(DatabaseTestCase):
         beakerd.process_new_recipes()
         beakerd.update_dirty_jobs()
         with session.begin():
-            job = session.get(Job, job.id)
+            job = session.get_one(Job, job.id)
             self.assertEqual(job.status, TaskStatus.aborted)
         return job.id
 
@@ -660,7 +660,7 @@ class TestBeakerd(DatabaseTestCase):
         beakerd.process_new_recipes()
         beakerd.update_dirty_jobs()
         with session.begin():
-            job = session.get(Job, job.id)
+            job = session.get_one(Job, job.id)
             self.assertEqual(job.status, TaskStatus.processed)
         return job.id
 
@@ -762,16 +762,16 @@ class TestBeakerd(DatabaseTestCase):
         beakerd.queue_processed_recipesets()
         beakerd.update_dirty_jobs()
         with session.begin():
-            job = session.get(Job, job_id)
+            job = session.get_one(Job, job_id)
             self.assertEqual(job.status, TaskStatus.queued)
         # Even though the system is free the job should stay queued while
         # the loan is in place.
         beakerd.schedule_pending_systems()
         beakerd.update_dirty_jobs()
         with session.begin():
-            job = session.get(Job, job_id)
+            job = session.get_one(Job, job_id)
             self.assertEqual(job.status, TaskStatus.queued)
-            system = session.get(System, system.id)
+            system = session.get_one(System, system.id)
             self.assertEqual(system.user, None)
 
     def test_loaned_system_with_loanee(self):
@@ -784,9 +784,9 @@ class TestBeakerd(DatabaseTestCase):
         beakerd.queue_processed_recipesets()
         beakerd.update_dirty_jobs()
         with session.begin():
-            job = session.get(Job, job_id)
+            job = session.get_one(Job, job_id)
             self.assertEqual(job.status, TaskStatus.scheduled)
-            system = session.get(System, system.id)
+            system = session.get_one(System, system.id)
             self.assertEqual(system.user.user_id, loanee.user_id)
 
     def test_loaned_system_with_not_loanee(self):
@@ -800,16 +800,16 @@ class TestBeakerd(DatabaseTestCase):
         beakerd.queue_processed_recipesets()
         beakerd.update_dirty_jobs()
         with session.begin():
-            job = session.get(Job, job_id)
+            job = session.get_one(Job, job_id)
             self.assertEqual(job.status, TaskStatus.queued)
         # Even though the system is free the job should stay queued while
         # the loan is in place.
         beakerd.schedule_pending_systems()
         beakerd.update_dirty_jobs()
         with session.begin():
-            job = session.get(Job, job_id)
+            job = session.get_one(Job, job_id)
             self.assertEqual(job.status, TaskStatus.queued)
-            system = session.get(System, system.id)
+            system = session.get_one(System, system.id)
             self.assertEqual(system.user, None)
 
     def test_loaned_system_with_owner(self):
@@ -825,16 +825,16 @@ class TestBeakerd(DatabaseTestCase):
         beakerd.queue_processed_recipesets()
         beakerd.update_dirty_jobs()
         with session.begin():
-            job = session.get(Job, job_id)
+            job = session.get_one(Job, job_id)
             self.assertEqual(job.status, TaskStatus.queued)
         # Even though the system is free the job should stay queued while
         # the loan is in place.
         beakerd.schedule_pending_systems()
         beakerd.update_dirty_jobs()
         with session.begin():
-            job = session.get(Job, job_id)
+            job = session.get_one(Job, job_id)
             self.assertEqual(job.status, TaskStatus.queued)
-            system = session.get(System, system.id)
+            system = session.get_one(System, system.id)
             self.assertEqual(system.user, None)
 
     def test_disabled_lab_controller(self):
@@ -858,7 +858,7 @@ class TestBeakerd(DatabaseTestCase):
             self.assertEqual(recipeset.status, TaskStatus.queued)
         # now re-enable it
         with session.begin():
-            session.get(LabController, self.lab_controller.id).disabled = False
+            session.get_one(LabController, self.lab_controller.id).disabled = False
         beakerd.schedule_pending_systems()
         beakerd.update_dirty_jobs()
         with session.begin():
@@ -1082,9 +1082,9 @@ class TestBeakerd(DatabaseTestCase):
         beakerd.update_dirty_jobs()
 
         with session.begin():
-            job = session.get(Job, job.id)
+            job = session.get_one(Job, job.id)
             self.assertEqual(job.status, TaskStatus.waiting)
-            system = session.get(System, system.id)
+            system = session.get_one(System, system.id)
             self.assertEqual(system.command_queue[0].action, "on")
             self.assertEqual(system.command_queue[1].action, "off")
             self.assertEqual(system.command_queue[2].action, "configure_netboot")
@@ -1112,7 +1112,7 @@ class TestBeakerd(DatabaseTestCase):
         beakerd.update_dirty_jobs()
 
         with session.begin():
-            job = session.get(Job, job.id)
+            job = session.get_one(Job, job.id)
             self.assertEqual(job.recipesets[0].recipes[0].tasks[0].version, task.version)
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=880852
@@ -1150,9 +1150,9 @@ class TestBeakerd(DatabaseTestCase):
         beakerd.queue_processed_recipesets()
         beakerd.update_dirty_jobs()
         with session.begin():
-            job = session.get(Job, job.id)
-            system1 = session.get(System, system1.id)
-            system2 = session.get(System, system2.id)
+            job = session.get_one(Job, job.id)
+            system1 = session.get_one(System, system1.id)
+            system2 = session.get_one(System, system2.id)
             self.assertEqual(job.status, TaskStatus.queued)
             candidate_systems = job.recipesets[0].recipes[0].systems
             self.assertEqual(candidate_systems, [system1, system2])
@@ -1165,8 +1165,8 @@ class TestBeakerd(DatabaseTestCase):
         beakerd.schedule_pending_systems()
         beakerd.update_dirty_jobs()
         with session.begin():
-            job = session.get(Job, job.id)
-            system2 = session.get(System, system2.id)
+            job = session.get_one(Job, job.id)
+            system2 = session.get_one(System, system2.id)
             self.assertEqual(job.status, TaskStatus.queued)
             candidate_systems = job.recipesets[0].recipes[0].systems
             self.assertEqual(candidate_systems, [system2])
@@ -1176,8 +1176,8 @@ class TestBeakerd(DatabaseTestCase):
         beakerd.schedule_pending_systems()
         beakerd.update_dirty_jobs()
         with session.begin():
-            job = session.get(Job, job.id)
-            system2 = session.get(System, system2.id)
+            job = session.get_one(Job, job.id)
+            system2 = session.get_one(System, system2.id)
             self.assertEqual(job.status, TaskStatus.scheduled)
             picked_system = job.recipesets[0].recipes[0].resource.system
             self.assertEqual(picked_system, system2)
@@ -1209,7 +1209,7 @@ class TestBeakerd(DatabaseTestCase):
         beakerd.update_dirty_jobs()
 
         with session.begin():
-            job = session.get(Job, job.id)
+            job = session.get_one(Job, job.id)
             self.assertEqual(job.status, TaskStatus.waiting)
             self.assertNotIn("vnc", job.recipesets[0].recipes[0].installation.kernel_options)
 
@@ -1239,7 +1239,7 @@ class TestBeakerd(DatabaseTestCase):
         beakerd.update_dirty_jobs()
 
         with session.begin():
-            job = session.get(Job, job.id)
+            job = session.get_one(Job, job.id)
             self.assertEqual(job.status, TaskStatus.waiting)
             self.assertIn(bad_arg, job.recipesets[0].recipes[0].installation.kernel_options)
 
@@ -1472,7 +1472,7 @@ class TestBeakerd(DatabaseTestCase):
         beakerd.update_dirty_jobs()
 
         with session.begin():
-            job = session.get(Job, job.id)
+            job = session.get_one(Job, job.id)
             for x in range(2):
                 self.assertEqual(job.recipesets[x].recipes[0].status, TaskStatus.queued)
             for x in range(2, 3):
@@ -1507,13 +1507,13 @@ class TestBeakerd(DatabaseTestCase):
         beakerd.update_dirty_jobs()
 
         with session.begin():
-            job = session.get(Job, job1.id)
+            job = session.get_one(Job, job1.id)
             self.assertEqual(job.recipesets[0].recipes[0].status, TaskStatus.scheduled)
-            job = session.get(Job, job2.id)
+            job = session.get_one(Job, job2.id)
             self.assertEqual(job.recipesets[0].recipes[0].status, TaskStatus.scheduled)
             # this job should be aborted because the distro is not available
             # on the LC to which the system is attached
-            job = session.get(Job, job3.id)
+            job = session.get_one(Job, job3.id)
             recipetask_id = job.recipesets[0].recipes[0].tasks[0].id
             self.assertEqual(job.recipesets[0].recipes[0].status, TaskStatus.aborted)
             result = RecipeTaskResult.query.filter(
@@ -1545,9 +1545,9 @@ class TestBeakerd(DatabaseTestCase):
         beakerd.process_new_recipes()
         beakerd.update_dirty_jobs()
         with session.begin():
-            job = session.get(Job, job1.id)
+            job = session.get_one(Job, job1.id)
             self.assertEqual(job.status, TaskStatus.aborted)
-            job = session.get(Job, job2.id)
+            job = session.get_one(Job, job2.id)
             self.assertEqual(job.status, TaskStatus.processed)
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1162451
@@ -1573,9 +1573,9 @@ class TestBeakerd(DatabaseTestCase):
         beakerd.abort_dead_recipes()
         beakerd.update_dirty_jobs()
         with session.begin():
-            job1 = session.get(Job, job1.id)
+            job1 = session.get_one(Job, job1.id)
             self.assertEqual(job1.status, TaskStatus.scheduled)
-            job2 = session.get(Job, job2.id)
+            job2 = session.get_one(Job, job2.id)
             self.assertEqual(job2.status, TaskStatus.queued)
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1384527
@@ -1602,7 +1602,7 @@ class TestBeakerd(DatabaseTestCase):
         beakerd.queue_processed_recipesets()
         beakerd.update_dirty_jobs()
         with session.begin():
-            job = session.get(Job, job.id)
+            job = session.get_one(Job, job.id)
             self.assertEqual(job.status, TaskStatus.scheduled)
 
     def test_recipe_state_reserved(self):
@@ -1655,7 +1655,7 @@ class TestBeakerd(DatabaseTestCase):
         beakerd.process_new_recipes()
         beakerd.update_dirty_jobs()
         with session.begin():
-            job = session.get(Job, job.id)
+            job = session.get_one(Job, job.id)
             self.assertEqual(job.status, TaskStatus.aborted)
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1558828
@@ -1686,7 +1686,7 @@ class TestBeakerd(DatabaseTestCase):
         beakerd.queue_processed_recipesets()
         beakerd.update_dirty_jobs()
         with session.begin():
-            job = session.get(Job, job.id)
+            job = session.get_one(Job, job.id)
             self.assertEqual(job.recipesets[0].recipes[0].status, TaskStatus.queued)
             self.assertEqual(job.recipesets[0].recipes[1].status, TaskStatus.queued)
 
@@ -1723,7 +1723,7 @@ class TestBeakerd(DatabaseTestCase):
         beakerd.queue_processed_recipesets()
         beakerd.update_dirty_jobs()
         with session.begin():
-            job = session.get(Job, job.id)
+            job = session.get_one(Job, job.id)
             self.assertEqual(job.recipesets[0].status, TaskStatus.aborted)
             expected_msg = (
                 "Recipe ID %s does not match any systems" % job.recipesets[0].recipes[2].id
@@ -1742,7 +1742,7 @@ class TestBeakerd(DatabaseTestCase):
         beakerd.process_new_recipes()
         beakerd.update_dirty_jobs()
         with session.begin():
-            job = session.get(Job, job.id)
+            job = session.get_one(Job, job.id)
             self.assertEqual(job.status, TaskStatus.processed)
             self.assertEqual(job.recipesets[0].priority, TaskPriority.medium)
             # https://bugzilla.redhat.com/show_bug.cgi?id=1369599
@@ -1790,7 +1790,7 @@ class TestBeakerd(DatabaseTestCase):
         beakerd.update_dirty_jobs()
         beakerd.provision_scheduled_recipesets()
         with session.begin():
-            job = session.get(Job, job.id)
+            job = session.get_one(Job, job.id)
             recipe = job.recipesets[0].recipes[0]
             self.assertEqual(
                 recipe.installation.tree_url,
@@ -1839,7 +1839,7 @@ class TestBeakerd(DatabaseTestCase):
         beakerd.update_dirty_jobs()
         beakerd.provision_scheduled_recipesets()
         with session.begin():
-            job = session.get(Job, job.id)
+            job = session.get_one(Job, job.id)
             recipe = job.recipesets[0].recipes[0]
             self.assertIn(
                 "Awesome kickstart stuff", recipe.installation.rendered_kickstart.kickstart
@@ -1865,7 +1865,7 @@ class TestBeakerd(DatabaseTestCase):
         beakerd.update_dirty_jobs()
 
         with session.begin():
-            job = session.get(Job, job.id)
+            job = session.get_one(Job, job.id)
             self.assertEqual(job.status, TaskStatus.waiting)
 
     def test_user_defined_distro_provisioning_uses_correct_exclusions_and_kernel_options(self):
@@ -1898,9 +1898,9 @@ class TestBeakerd(DatabaseTestCase):
         beakerd.update_dirty_jobs()
 
         with session.begin():
-            job = session.get(Job, job_id)
-            excluded_system = session.get(System, excluded_system_id)
-            included_system = session.get(System, included_system_id)
+            job = session.get_one(Job, job_id)
+            excluded_system = session.get_one(System, excluded_system_id)
+            included_system = session.get_one(System, included_system_id)
             self.assertEqual(job.status, TaskStatus.processed)
             candidate_systems = job.recipesets[0].recipes[0].systems
             # assert that system without excluded osmajor is chosen
@@ -1914,14 +1914,14 @@ class TestBeakerd(DatabaseTestCase):
         beakerd.update_dirty_jobs()
 
         with session.begin():
-            job = session.get(Job, job_id)
+            job = session.get_one(Job, job_id)
             self.assertEqual(job.status, TaskStatus.scheduled)
 
         beakerd.provision_scheduled_recipesets()
         beakerd.update_dirty_jobs()
 
         with session.begin():
-            job = session.get(Job, job_id)
+            job = session.get_one(Job, job_id)
             self.assertEqual(job.status, TaskStatus.waiting)
             # assert correct kernel options are used
             self.assertIn("anwesha", job.recipesets[0].recipes[0].installation.kernel_options)
@@ -1950,14 +1950,14 @@ class TestBeakerd(DatabaseTestCase):
         beakerd.update_dirty_jobs()
 
         with session.begin():
-            job = session.get(Job, job_id)
+            job = session.get_one(Job, job_id)
             self.assertEqual(job.status, TaskStatus.scheduled)
 
         beakerd.provision_scheduled_recipesets()
         beakerd.update_dirty_jobs()
 
         with session.begin():
-            job = session.get(Job, job_id)
+            job = session.get_one(Job, job_id)
             self.assertEqual(job.status, TaskStatus.waiting)
 
     def test_recipesets_provisioned_when_host_recipe_is_user_defined(self):
@@ -1983,7 +1983,7 @@ class TestBeakerd(DatabaseTestCase):
         beakerd.update_dirty_jobs()
 
         with session.begin():
-            job = session.get(Job, job_id)
+            job = session.get_one(Job, job_id)
             self.assertEqual(job.status, TaskStatus.waiting)
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1568224c12
@@ -2013,7 +2013,7 @@ class TestBeakerd(DatabaseTestCase):
         beakerd.update_dirty_jobs()
 
         with session.begin():
-            job = session.get(Job, job_id)
+            job = session.get_one(Job, job_id)
             self.assertFalse(job.is_dirty)
             self.assertEqual(1, len(job.recipesets))
             recipeset = job.recipesets[0]
@@ -2053,7 +2053,7 @@ class TestProvisionVirtRecipes(DatabaseTestCase):
 
     def tearDown(self):
         with session.begin():
-            recipe = session.get(Recipe, self.recipe.id)
+            recipe = session.get_one(Recipe, self.recipe.id)
             if recipe.resource and not recipe.resource.instance_deleted:
                 self.virt_manager.destroy_vm(recipe.resource)
 
@@ -2068,8 +2068,7 @@ class TestProvisionVirtRecipes(DatabaseTestCase):
     def test_openstack_instance_created(self):
         self._run_beakerd_once()
         with session.begin():
-            recipe = session.get(Recipe, self.recipe.id)
-            self.assertIsNotNone(recipe, "Failed to get recipe ID %s" % self.recipe.id)
+            recipe = session.get_one(Recipe, self.recipe.id)
             self.assertIsNotNone(
                 recipe.resource, "Recipe ID %s does not have a resource" % self.recipe.id
             )
@@ -2090,7 +2089,7 @@ class TestProvisionVirtRecipes(DatabaseTestCase):
     def test_after_reboot_watchdog_killtime_extended_on_virt_recipes(self):
         self._run_beakerd_once()
         with session.begin():
-            recipe = session.get(Recipe, self.recipe.id)
+            recipe = session.get_one(Recipe, self.recipe.id)
             self.assertEqual(recipe.status, TaskStatus.installing)
             self.assertIsNotNone(recipe.installation.rebooted)
             self.assertIsNotNone(recipe.watchdog.kill_time)
@@ -2104,8 +2103,7 @@ class TestProvisionVirtRecipes(DatabaseTestCase):
     def test_cheapest_OpenStack_flavor_should_be_picked(self):
         self._run_beakerd_once()
         with session.begin():
-            recipe = session.get(Recipe, self.recipe.id)
-            self.assertIsNotNone(recipe, "Failed to get recipe ID %s" % self.recipe.id)
+            recipe = session.get_one(Recipe, self.recipe.id)
             self.assertIsNotNone(
                 recipe.resource, "Recipe ID %s does not have a resource" % self.recipe.id
             )
@@ -2131,8 +2129,7 @@ class TestProvisionVirtRecipes(DatabaseTestCase):
             raise SkipTest("create_floating_ip is False")
         self._run_beakerd_once()
         with session.begin():
-            recipe = session.get(Recipe, self.recipe.id)
-            self.assertIsNotNone(recipe, "Failed to get recipe ID %s" % self.recipe.id)
+            recipe = session.get_one(Recipe, self.recipe.id)
             self.assertIsNotNone(
                 recipe.resource, "Recipe ID %s does not have a resource" % self.recipe.id
             )
@@ -2148,8 +2145,7 @@ class TestProvisionVirtRecipes(DatabaseTestCase):
     def test_cleanup_openstack(self):
         self._run_beakerd_once()
         with session.begin():
-            recipe = session.get(Recipe, self.recipe.id)
-            self.assertIsNotNone(recipe, "Failed to get recipe ID %s" % self.recipe.id)
+            recipe = session.get_one(Recipe, self.recipe.id)
             self.assertIsNotNone(
                 recipe.resource, "Recipe ID %s does not have a resource" % self.recipe.id
             )
@@ -2158,40 +2154,22 @@ class TestProvisionVirtRecipes(DatabaseTestCase):
             recipe.recipeset.job.cancel()
             recipe.recipeset.job.update_status()
         # the instance should be deleted
-        try:
+        with self.assertRaisesRegex(
+            Exception, "Instance %s could not be found" % recipe.resource.instance_id
+        ):
             self.virt_manager.novaclient.servers.get(recipe.resource.instance_id)
-            self.fail("should raise")
-        except Exception as e:
-            self.assertIn("Instance %s could not be found" % recipe.resource.instance_id, e.message)
         if self.virt_manager.is_create_floating_ip:
+            from neutronclient.common.exceptions import NotFound
+
             # the network should be deleted
-            try:
+            with self.assertRaises(NotFound):
                 self.virt_manager.neutronclient.show_network(recipe.resource.network_id)
-                self.fail("should raise")
-            except Exception as e:
-                # neutronclient on RHEL7+ raise NetworkNotFoundClient for missing nets
-                if hasattr(e, "status_code"):
-                    self.assertEqual(e.status_code, 404)
-                else:
-                    self.assertEqual(e.response.status_code, 404)
             # the subnet should be deleted
-            try:
+            with self.assertRaises(NotFound):
                 self.virt_manager.neutronclient.show_subnet(recipe.resource.subnet_id)
-                self.fail("should raise")
-            except Exception as e:
-                if hasattr(e, "status_code"):
-                    self.assertEqual(e.status_code, 404)
-                else:
-                    self.assertEqual(e.response.status_code, 404)
             # the router should be deleted
-            try:
+            with self.assertRaises(NotFound):
                 self.virt_manager.neutronclient.show_router(recipe.resource.router_id)
-                self.fail("should raise")
-            except Exception as e:
-                if hasattr(e, "status_code"):
-                    self.assertEqual(e.status_code, 404)
-                else:
-                    self.assertEqual(e.response.status_code, 404)
             # the floating IP address should be deleted
             self.assertFalse(
                 self.virt_manager.neutronclient.list_floatingips(

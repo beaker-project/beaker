@@ -8,14 +8,15 @@ import random
 import re
 import string
 import urllib.parse
-from datetime import timedelta
+from datetime import datetime, timedelta
+from typing import TYPE_CHECKING
 
 import ldap
 import ldap.filter
 import passlib.context
 
 # TODO: Use sha512_crypt after we finish the migration
-from passlib.hash import md5_crypt
+from passlib.handlers.md5_crypt import md5_crypt
 from sqlalchemy import (
     Boolean,
     Column,
@@ -29,7 +30,7 @@ from sqlalchemy import (
     UniqueConstraint,
 )
 from sqlalchemy.ext.hybrid import hybrid_method, hybrid_property
-from sqlalchemy.orm import relationship, synonym, validates
+from sqlalchemy.orm import DynamicMapped, Mapped, mapped_column, relationship, synonym, validates
 from sqlalchemy.orm.exc import NoResultFound
 from sqlalchemy.sql import and_, not_, or_, select
 
@@ -75,8 +76,10 @@ group_permission_table = Table(
 class GroupActivity(Activity):
     __tablename__ = "group_activity"
     __table_args__ = {"mysql_engine": "InnoDB"}
-    id = Column(Integer, ForeignKey("activity.id"), primary_key=True)
-    group_id = Column(Integer, ForeignKey("tg_group.group_id"), nullable=False, index=True)
+    id: Mapped[int] = mapped_column(Integer, ForeignKey("activity.id"), primary_key=True)
+    group_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("tg_group.group_id"), nullable=False, index=True
+    )
     object_id = synonym("group_id")
     object = relationship("Group", back_populates="activity")
     __mapper_args__ = {"polymorphic_identity": "group_activity"}
@@ -93,8 +96,10 @@ class GroupActivity(Activity):
 class UserActivity(Activity):
     __tablename__ = "user_activity"
     __table_args__ = {"mysql_engine": "InnoDB"}
-    id = Column(Integer, ForeignKey("activity.id"), primary_key=True)
-    object_id = Column("user_id", Integer, ForeignKey("tg_user.user_id"), nullable=False)
+    id: Mapped[int] = mapped_column(Integer, ForeignKey("activity.id"), primary_key=True)
+    object_id: Mapped[int] = mapped_column(
+        "user_id", Integer, ForeignKey("tg_user.user_id"), nullable=False
+    )
     object = relationship(
         "User", back_populates="user_activity", primaryjoin="UserActivity.object_id == User.user_id"
     )
@@ -117,9 +122,11 @@ class SubmissionDelegate(DeclarativeMappedObject):
     __tablename__ = "submission_delegate"
     __table_args__ = (UniqueConstraint("user_id", "delegate_id"), {"mysql_engine": "InnoDB"})
 
-    id = Column(Integer, nullable=False, primary_key=True)
-    user_id = Column(Integer, ForeignKey("tg_user.user_id", name="tg_user_id_fk1"), nullable=False)
-    delegate_id = Column(
+    id: Mapped[int] = mapped_column(Integer, nullable=False, primary_key=True)
+    user_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("tg_user.user_id", name="tg_user_id_fk1"), nullable=False
+    )
+    delegate_id: Mapped[int] = mapped_column(
         Integer, ForeignKey("tg_user.user_id", name="tg_user_id_fk2"), nullable=False
     )
 
@@ -132,24 +139,28 @@ class User(DeclarativeMappedObject, ActivityMixin):
 
     __tablename__ = "tg_user"
     __table_args__ = {"mysql_engine": "InnoDB"}
-    user_id = Column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(Integer, primary_key=True)
     id = synonym("user_id")
-    user_name = Column(Unicode(255), unique=True)
-    email_address = Column(Unicode(255), index=True)
-    display_name = Column(Unicode(255))
-    _password = Column("password", UnicodeText, nullable=True, default=None)
-    _root_password = Column("root_password", String(255), nullable=True, default=None)
-    rootpw_changed = Column(DateTime, nullable=True, default=None)
-    openstack_trust_id = Column(Unicode(4000))
-    use_old_job_page = Column(Boolean, nullable=False, default=False)
-    notify_job_completion = Column(Boolean, nullable=False, default=True)
-    notify_broken_system = Column(Boolean, nullable=False, default=True)
-    notify_system_loan = Column(Boolean, nullable=False, default=True)
-    notify_group_membership = Column(Boolean, nullable=False, default=True)
-    notify_reservesys = Column(Boolean, nullable=False, default=True)
-    created = Column(DateTime, default=utcnow)
-    disabled = Column(Boolean, nullable=False, default=False)
-    removed = Column(DateTime, nullable=True, default=None)
+    user_name: Mapped[str] = mapped_column(Unicode(255), unique=True, nullable=True)
+    email_address: Mapped[str | None] = mapped_column(Unicode(255), index=True)
+    display_name: Mapped[str | None] = mapped_column(Unicode(255))
+    _password: Mapped[str | None] = mapped_column(
+        "password", UnicodeText, nullable=True, default=None
+    )
+    _root_password: Mapped[str | None] = mapped_column(
+        "root_password", String(255), nullable=True, default=None
+    )
+    rootpw_changed: Mapped[datetime | None] = mapped_column(DateTime, nullable=True, default=None)
+    openstack_trust_id: Mapped[str | None] = mapped_column(Unicode(4000))
+    use_old_job_page: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    notify_job_completion: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    notify_broken_system: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    notify_system_loan: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    notify_group_membership: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    notify_reservesys: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    created: Mapped[datetime | None] = mapped_column(DateTime, default=utcnow)
+    disabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    removed: Mapped[datetime | None] = mapped_column(DateTime, nullable=True, default=None)
     submission_delegates = relationship(
         "User",
         secondary=SubmissionDelegate.__table__,
@@ -252,13 +263,12 @@ class User(DeclarativeMappedObject, ActivityMixin):
             data["can_edit_keystone_trust"] = False
         return data
 
+    @property
     def permissions(self):
         perms = set()
         for g in self.groups:
             perms |= set(g.permissions)
         return perms
-
-    permissions = property(permissions)
 
     # XXX I would rather do this as a setter on 'submission_delegates'
     # but don't think I can with non declarative
@@ -301,12 +311,12 @@ class User(DeclarativeMappedObject, ActivityMixin):
         return "/users/%s" % urllib.parse.quote(self.user_name.encode("utf8"))
 
     @classmethod
-    def by_id(cls, user_id):
+    def by_id(cls, id):
         """
         A class method that permits to search users
         based on their user_id attribute.
         """
-        return cls.query.filter_by(user_id=user_id).first()
+        return cls.query.filter_by(user_id=id).first()
 
     @classmethod
     def by_user_name(cls, user_name):
@@ -529,7 +539,7 @@ class User(DeclarativeMappedObject, ActivityMixin):
         if not self._root_password:
             return None
         validity = ConfigItem.by_name("root_password_validity").current_value()
-        if validity:
+        if validity and self.rootpw_changed:
             return self.rootpw_changed + timedelta(days=validity)
 
     @property
@@ -552,11 +562,12 @@ class User(DeclarativeMappedObject, ActivityMixin):
                 return True
         return False
 
-    @in_group.expression
-    def in_group(cls, group):
-        if group.membership_type == GroupMembershipType.inverted:
-            return not_(cls.excluded_group_user_assocs.any(ExcludedUserGroup.group == group))
-        return cls.group_user_assocs.any(UserGroup.group == group)
+    @in_group.inplace.expression
+    @classmethod
+    def _in_group_expression(cls, check_groups):
+        if check_groups.membership_type == GroupMembershipType.inverted:
+            return not_(cls.excluded_group_user_assocs.any(ExcludedUserGroup.group == check_groups))
+        return cls.group_user_assocs.any(UserGroup.group == check_groups)
 
     def has_permission(self, requested_permission):
         """Check if user has requested permission"""
@@ -570,7 +581,9 @@ class User(DeclarativeMappedObject, ActivityMixin):
 
     @property
     def groups(self):
-        return session.object_session(self).query(Group).filter(Group.has_member(self)).all()
+        object_session = session.object_session(self)
+        assert object_session is not None
+        return object_session.query(Group).filter(Group.has_member(self)).all()
 
 
 class Group(DeclarativeMappedObject, ActivityMixin):
@@ -578,22 +591,27 @@ class Group(DeclarativeMappedObject, ActivityMixin):
     A group definition that records changes to the group
     """
 
+    if TYPE_CHECKING:
+        dyn_owners: DynamicMapped[User]
+
     __tablename__ = "tg_group"
     __table_args__ = {"mysql_engine": "InnoDB"}
 
-    group_id = Column(Integer, primary_key=True)
+    group_id: Mapped[int] = mapped_column(Integer, primary_key=True)
     id = synonym("group_id")
-    group_name = Column(Unicode(255), unique=True, nullable=False)
-    display_name = Column(Unicode(255))
-    description = Column(Unicode(4000))
-    _root_password = Column("root_password", String(255), nullable=True, default=None)
-    membership_type = Column(
+    group_name: Mapped[str] = mapped_column(Unicode(255), unique=True, nullable=False)
+    display_name: Mapped[str | None] = mapped_column(Unicode(255))
+    description: Mapped[str | None] = mapped_column(Unicode(4000))
+    _root_password: Mapped[str | None] = mapped_column(
+        "root_password", String(255), nullable=True, default=None
+    )
+    membership_type: Mapped[GroupMembershipType] = mapped_column(
         GroupMembershipType.db_type(),
         nullable=False,
         default=GroupMembershipType.normal,
         index=True,
     )
-    created = Column(DateTime, default=utcnow)
+    created: Mapped[datetime | None] = mapped_column(DateTime, default=utcnow)
     activity = relationship(GroupActivity, back_populates="object", cascade="all, delete-orphan")
     permissions = relationship(
         "Permission", back_populates="groups", secondary=group_permission_table
@@ -935,8 +953,9 @@ class Group(DeclarativeMappedObject, ActivityMixin):
             and not any(user.id == assoc.user.id for assoc in self.excluded_user_group_assocs)
         )
 
-    @has_member.expression
-    def has_member(cls, user):
+    @has_member.inplace.expression
+    @classmethod
+    def _has_member_expression(cls, user):
         return or_(
             and_(
                 cls.membership_type != GroupMembershipType.inverted,
@@ -950,7 +969,9 @@ class Group(DeclarativeMappedObject, ActivityMixin):
 
     @hybrid_property
     def dyn_users(self):
-        return session.object_session(self).query(User).filter(User.in_group(self))
+        object_session = session.object_session(self)
+        assert object_session is not None
+        return object_session.query(User).filter(User.in_group(self))
 
     @dyn_users.expression
     def dyn_users(cls):
@@ -988,34 +1009,34 @@ class Group(DeclarativeMappedObject, ActivityMixin):
 class UserGroup(DeclarativeMappedObject):
     __tablename__ = "user_group"
     __table_args__ = {"mysql_engine": "InnoDB"}
-    user_id = Column(
+    user_id: Mapped[int] = mapped_column(
         Integer,
         ForeignKey("tg_user.user_id", onupdate="CASCADE", ondelete="CASCADE"),
         primary_key=True,
         index=True,
     )
     user = relationship(User, back_populates="group_user_assocs")
-    group_id = Column(
+    group_id: Mapped[int] = mapped_column(
         Integer,
         ForeignKey("tg_group.group_id", onupdate="CASCADE", ondelete="CASCADE"),
         primary_key=True,
         index=True,
     )
     group = relationship(Group, back_populates="user_group_assocs")
-    is_owner = Column(Boolean, nullable=False, default=False)
+    is_owner: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
 
 
 class ExcludedUserGroup(DeclarativeMappedObject):
     __tablename__ = "excluded_user_group"
     __table_args__ = {"mysql_engine": "InnoDB"}
-    user_id = Column(
+    user_id: Mapped[int] = mapped_column(
         Integer,
         ForeignKey("tg_user.user_id", onupdate="CASCADE", ondelete="CASCADE"),
         primary_key=True,
         index=True,
     )
     user = relationship(User, back_populates="excluded_group_user_assocs")
-    group_id = Column(
+    group_id: Mapped[int] = mapped_column(
         Integer,
         ForeignKey("tg_group.group_id", onupdate="CASCADE", ondelete="CASCADE"),
         primary_key=True,
@@ -1031,9 +1052,9 @@ class Permission(DeclarativeMappedObject):
 
     __tablename__ = "permission"
     __table_args__ = {"mysql_engine": "InnoDB"}
-    permission_id = Column(Integer, primary_key=True)
-    permission_name = Column(Unicode(16), unique=True)
-    description = Column(Unicode(255))
+    permission_id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    permission_name: Mapped[str | None] = mapped_column(Unicode(16), unique=True)
+    description: Mapped[str | None] = mapped_column(Unicode(255))
     groups = relationship(Group, back_populates="permissions", secondary=group_permission_table)
 
     @classmethod
@@ -1055,18 +1076,20 @@ class Permission(DeclarativeMappedObject):
 
 
 class SSHPubKey(DeclarativeMappedObject):
+    MAX_LENGTH = 255
+
     __tablename__ = "sshpubkey"
     __table_args__ = {"mysql_engine": "InnoDB"}
-    id = Column(Integer, autoincrement=True, primary_key=True)
-    user_id = Column(
+    id: Mapped[int] = mapped_column(Integer, autoincrement=True, primary_key=True)
+    user_id: Mapped[int] = mapped_column(
         Integer,
         ForeignKey("tg_user.user_id", onupdate="CASCADE", ondelete="CASCADE"),
         nullable=False,
     )
     user = relationship(User, back_populates="sshpubkeys")
-    keytype = Column(Unicode(255), nullable=False)
-    pubkey = Column(UnicodeText, nullable=False)
-    ident = Column(Unicode(255), nullable=False)
+    keytype: Mapped[str] = mapped_column(Unicode(MAX_LENGTH), nullable=False)
+    pubkey: Mapped[str] = mapped_column(UnicodeText, nullable=False)
+    ident: Mapped[str] = mapped_column(Unicode(MAX_LENGTH), nullable=False)
 
     def __init__(self, keytype, pubkey, ident):
         super().__init__()
@@ -1084,7 +1107,3 @@ class SSHPubKey(DeclarativeMappedObject):
             "pubkey": self.pubkey,
             "ident": self.ident,
         }
-
-    @classmethod
-    def by_id(cls, id):
-        return cls.query.filter_by(id=id).one()

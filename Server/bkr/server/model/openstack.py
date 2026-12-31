@@ -3,8 +3,10 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-from sqlalchemy.orm import relationship
-from sqlalchemy.schema import Column, ForeignKey
+import uuid
+
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy.schema import ForeignKey
 from sqlalchemy.types import Integer
 
 from bkr.server.model.base import DeclarativeMappedObject
@@ -20,12 +22,12 @@ class OpenStackRegion(DeclarativeMappedObject):
     __tablename__ = "openstack_region"
     __table_args__ = {"mysql_engine": "InnoDB"}
 
-    id = Column(Integer, autoincrement=True, nullable=False, primary_key=True)
-    lab_controller_id = Column(
+    id: Mapped[int] = mapped_column(Integer, autoincrement=True, nullable=False, primary_key=True)
+    lab_controller_id: Mapped[int] = mapped_column(
         Integer,
         ForeignKey("lab_controller.id", name="openstack_region_lab_controller_id_fk"),
         nullable=False,
     )
     lab_controller = relationship(LabController, back_populates="openstack_regions")
     # NULL ipxe_image_id means not uploaded yet
-    ipxe_image_id = Column(UUID)
+    ipxe_image_id: Mapped[uuid.UUID | None] = mapped_column(UUID)

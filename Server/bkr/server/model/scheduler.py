@@ -3,7 +3,6 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-import decimal
 import logging
 import numbers
 import os
@@ -15,13 +14,15 @@ import urllib.parse
 import uuid
 import xml.dom.minidom
 from collections import defaultdict
-from datetime import timedelta
+from datetime import datetime, timedelta
+from decimal import Decimal
 from itertools import chain
+from typing import TYPE_CHECKING, ClassVar
 
 import netaddr
 from lxml import etree
 from lxml.builder import E
-from passlib.hash import md5_crypt
+from passlib.handlers.md5_crypt import md5_crypt
 from sqlalchemy import (
     Boolean,
     Column,
@@ -41,9 +42,11 @@ from sqlalchemy.exc import InvalidRequestError
 from sqlalchemy.ext.associationproxy import association_proxy
 from sqlalchemy.ext.hybrid import hybrid_method, hybrid_property
 from sqlalchemy.orm import (
+    Mapped,
     aliased,
     contains_eager,
     dynamic_loader,
+    mapped_column,
     object_mapper,
     relationship,
     synonym,
@@ -57,7 +60,7 @@ from bkr.common.helpers import utcnow
 from bkr.server import identity, mail, metrics
 from bkr.server.bexceptions import BX, BeakerException, StaleTaskStatusException
 from bkr.server.config import get
-from bkr.server.database import session
+from bkr.server.database import query_with_lockmode, session
 from bkr.server.installopts import InstallOptions
 from bkr.server.messaging import send_scheduler_update
 from bkr.server.util import absolute_url, url
@@ -96,8 +99,6 @@ from .types import (
 
 log = logging.getLogger(__name__)
 
-xmldoc = xml.dom.minidom.Document()
-
 
 def node(element, value):
     node = etree.Element(element)
@@ -108,8 +109,10 @@ def node(element, value):
 class RecipeActivity(Activity):
     __tablename__ = "recipe_activity"
     __table_args__ = {"mysql_engine": "InnoDB"}
-    id = Column(Integer, ForeignKey("activity.id", name="recipe_activity_id_fk"), primary_key=True)
-    recipe_id = Column(
+    id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("activity.id", name="recipe_activity_id_fk"), primary_key=True
+    )
+    recipe_id: Mapped[int] = mapped_column(
         Integer, ForeignKey("recipe.id", name="recipe_activity_recipe_id_fk"), nullable=False
     )
     object_id = synonym("recipe_id")
@@ -136,8 +139,8 @@ class RecipeActivity(Activity):
 class RecipeSetActivity(Activity):
     __tablename__ = "recipeset_activity"
     __table_args__ = {"mysql_engine": "InnoDB"}
-    id = Column(Integer, ForeignKey("activity.id"), primary_key=True)
-    recipeset_id = Column(Integer, ForeignKey("recipe_set.id"), nullable=False)
+    id: Mapped[int] = mapped_column(Integer, ForeignKey("activity.id"), primary_key=True)
+    recipeset_id: Mapped[int] = mapped_column(Integer, ForeignKey("recipe_set.id"), nullable=False)
     object_id = synonym("recipeset_id")
     object = relationship("RecipeSet", back_populates="activity")
     __mapper_args__ = {"polymorphic_identity": "recipeset_activity"}
@@ -252,8 +255,8 @@ task_packages_custom_map = Table(
 class JobActivity(Activity):
     __tablename__ = "job_activity"
     __table_args__ = {"mysql_engine": "InnoDB"}
-    id = Column(Integer, ForeignKey("activity.id"), primary_key=True)
-    job_id = Column(Integer, ForeignKey("job.id"), nullable=False)
+    id: Mapped[int] = mapped_column(Integer, ForeignKey("activity.id"), primary_key=True)
+    job_id: Mapped[int] = mapped_column(Integer, ForeignKey("job.id"), nullable=False)
     object_id = synonym("job_id")
     object = relationship("Job", back_populates="activity")
     __mapper_args__ = {"polymorphic_identity": "job_activity"}
@@ -274,13 +277,13 @@ class Watchdog(DeclarativeMappedObject):
 
     __tablename__ = "watchdog"
     __table_args__ = {"mysql_engine": "InnoDB"}
-    id = Column(Integer, autoincrement=True, primary_key=True)
-    recipe_id = Column(Integer, ForeignKey("recipe.id"), nullable=False)
+    id: Mapped[int] = mapped_column(Integer, autoincrement=True, primary_key=True)
+    recipe_id: Mapped[int] = mapped_column(Integer, ForeignKey("recipe.id"), nullable=False)
     recipe = relationship("Recipe")
-    recipetask_id = Column(Integer, ForeignKey("recipe_task.id"))
+    recipetask_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("recipe_task.id"))
     recipetask = relationship("RecipeTask")
-    subtask = Column(Unicode(255))
-    kill_time = Column(DateTime)
+    subtask: Mapped[str | None] = mapped_column(Unicode(255))
+    kill_time: Mapped[datetime | None] = mapped_column(DateTime)
 
     @classmethod
     def by_system(cls, system):
@@ -362,14 +365,22 @@ class Log(DeclarativeMappedObject):
     #       the remote system. XXX we shouldn't need to store this!
     #       Always NULL if log transferring is not enabled (CACHE=False).
 
-    id = Column(Integer, primary_key=True)
-    path = Column(UnicodeText())
-    filename = Column(UnicodeText(), nullable=False)
-    start_time = Column(DateTime, default=utcnow)
-    server = Column(UnicodeText)
-    basepath = Column(UnicodeText)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    path: Mapped[str | None] = mapped_column(UnicodeText())
+    filename: Mapped[str] = mapped_column(UnicodeText(), nullable=False)
+    start_time: Mapped[datetime | None] = mapped_column(DateTime, default=utcnow)
+    server: Mapped[str | None] = mapped_column(UnicodeText)
+    basepath: Mapped[str | None] = mapped_column(UnicodeText)
 
     MAX_ENTRIES_PER_DIRECTORY = 100
+
+    type: ClassVar[str]
+    if TYPE_CHECKING:
+        parent: Mapped["Recipe | RecipeTask | RecipeTaskResult"]
+
+    @property
+    def href(self):
+        raise NotImplementedError
 
     @staticmethod
     def _normalized_path(path):
@@ -386,9 +397,10 @@ class Log(DeclarativeMappedObject):
     def lazy_create(cls, path=None, **kwargs):
         return super().lazy_create(path=cls._normalized_path(path), **kwargs)
 
-    def __init__(self, path=None, filename=None, server=None, basepath=None, parent=None):
+    def __init__(self, path=None, *, filename, server=None, basepath=None, parent=None):
         super().__init__()
-        self.parent = parent
+        if parent is not None:
+            self.parent = parent
         self.path = self._normalized_path(path)
         self.filename = filename
         self.server = server
@@ -403,10 +415,9 @@ class Log(DeclarativeMappedObject):
             self.basepath,
         )
 
+    @property
     def result(self):
         return self.parent.result
-
-    result = property(result)
 
     @property
     def combined_path(self):
@@ -457,10 +468,6 @@ class Log(DeclarativeMappedObject):
     def to_xml(self):
         return E.log(href=absolute_url(self.href), name=self.combined_path)
 
-    @classmethod
-    def by_id(cls, id):
-        return cls.query.filter_by(id=id).one()
-
     def __json__(self):
         return {
             "id": self.id,
@@ -476,7 +483,7 @@ class LogRecipe(Log):
     __tablename__ = "log_recipe"
     __table_args__ = {"mysql_engine": "InnoDB"}
     # common column definitions are inherited from Log
-    recipe_id = Column(Integer, ForeignKey("recipe.id"), nullable=False)
+    recipe_id: Mapped[int] = mapped_column(Integer, ForeignKey("recipe.id"), nullable=False)
     parent = relationship("Recipe", back_populates="logs")
 
     @property
@@ -490,11 +497,14 @@ class LogRecipeTask(Log):
     __tablename__ = "log_recipe_task"
     __table_args__ = {"mysql_engine": "InnoDB"}
     # common column definitions are inherited from Log
-    recipe_task_id = Column(Integer, ForeignKey("recipe_task.id"), nullable=False)
+    recipe_task_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("recipe_task.id"), nullable=False
+    )
     parent = relationship("RecipeTask", back_populates="logs")
 
     @property
     def href(self):
+        assert isinstance(self.parent, RecipeTask)
         return "/recipes/%s/tasks/%s/logs/%s" % (
             self.parent.recipe.id,
             self.parent.id,
@@ -508,11 +518,14 @@ class LogRecipeTaskResult(Log):
     __tablename__ = "log_recipe_task_result"
     __table_args__ = {"mysql_engine": "InnoDB"}
     # common column definitions are inherited from Log
-    recipe_task_result_id = Column(Integer, ForeignKey("recipe_task_result.id"), nullable=False)
+    recipe_task_result_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("recipe_task_result.id"), nullable=False
+    )
     parent = relationship("RecipeTaskResult", back_populates="logs")
 
     @property
     def href(self):
+        assert isinstance(self.parent, RecipeTaskResult)
         return "/recipes/%s/tasks/%s/results/%s/logs/%s" % (
             self.parent.recipetask.recipe.id,
             self.parent.recipetask.id,
@@ -527,9 +540,16 @@ class TaskBase(DeclarativeMappedObject):
     t_id_types = dict(T="RecipeTask", TR="RecipeTaskResult", R="Recipe", RS="RecipeSet", J="Job")
 
     # Defined on subclasses
-    id = 0
-    result = None
-    tasks = None
+    if TYPE_CHECKING:
+        id: Mapped[int]
+        status: Mapped[TaskStatus]
+        result: Mapped[TaskResult]
+        tasks: Mapped[list["RecipeTask"]]
+
+    @classmethod
+    def by_id(cls, id, lockmode=False):
+        return query_with_lockmode(cls.query.filter_by(id=id), lockmode).one()
+
     ttasks = 0
     ntasks = 0
     ptasks = 0
@@ -602,8 +622,9 @@ class TaskBase(DeclarativeMappedObject):
         """
         return self.status.finished
 
-    @is_finished.expression
-    def is_finished(cls):
+    @is_finished.inplace.expression
+    @classmethod
+    def _is_finished_expression(cls):
         return cls.status.in_([status for status in TaskStatus if status.finished])
 
     def is_queued(self):
@@ -619,8 +640,9 @@ class TaskBase(DeclarativeMappedObject):
         """
         return self.result in [TaskResult.warn, TaskResult.fail, TaskResult.panic]
 
-    @is_failed.expression
-    def is_failed(cls):
+    @is_failed.inplace.expression
+    @classmethod
+    def _is_failed_expression(cls):
         """
         Return SQL expression that is true if the task has failed
         """
@@ -632,19 +654,19 @@ class TaskBase(DeclarativeMappedObject):
         that all tasks in a recipe are aborted."""
         return all([task.status == TaskStatus.aborted for task in self.tasks])
 
-    @is_suspiciously_aborted.expression
-    def is_suspiciously_aborted(cls):
+    @is_suspiciously_aborted.inplace.expression
+    @classmethod
+    def _is_suspiciously_aborted_expression(cls):
         """Returns an SQL expression evaluating to TRUE if the recipe abort was
         suspicious. Note: There is no 'ALL' operator in SQL to get rid of the
         double negation."""
         return not_(cls.tasks.any(RecipeTask.status != TaskStatus.aborted))
 
+    @property
     def t_id(self):
         for t, class_ in self.t_id_types.items():
             if self.__class__.__name__ == class_:
                 return "%s:%s" % (t, self.id)
-
-    t_id = property(t_id)
 
 
 class Job(TaskBase, ActivityMixin):
@@ -654,36 +676,46 @@ class Job(TaskBase, ActivityMixin):
 
     __tablename__ = "job"
     __table_args__ = {"mysql_engine": "InnoDB"}
-    id = Column(Integer, primary_key=True)
-    is_dirty = Column(Boolean, nullable=False, index=True)
-    owner_id = Column(Integer, ForeignKey("tg_user.user_id"), index=True)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    is_dirty: Mapped[bool] = mapped_column(Boolean, nullable=False, index=True)
+    owner_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("tg_user.user_id"), index=True)
     owner = relationship(User, back_populates="jobs", primaryjoin=owner_id == User.user_id)
-    submitter_id = Column(Integer, ForeignKey("tg_user.user_id", name="job_submitter_id_fk"))
+    submitter_id: Mapped[int | None] = mapped_column(
+        Integer, ForeignKey("tg_user.user_id", name="job_submitter_id_fk")
+    )
     submitter = relationship(User, primaryjoin=submitter_id == User.user_id)
-    group_id = Column(Integer, ForeignKey("tg_group.group_id", name="job_group_id_fk"))
+    group_id: Mapped[int | None] = mapped_column(
+        Integer, ForeignKey("tg_group.group_id", name="job_group_id_fk")
+    )
     group = relationship(Group, back_populates="jobs")
-    whiteboard = Column(Unicode(4096))
-    extra_xml = Column(UnicodeText, nullable=True)
-    retention_tag_id = Column(Integer, ForeignKey("retention_tag.id"), nullable=False)
+    whiteboard: Mapped[str | None] = mapped_column(Unicode(4096))
+    extra_xml: Mapped[str | None] = mapped_column(UnicodeText, nullable=True)
+    retention_tag_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("retention_tag.id"), nullable=False
+    )
     retention_tag = relationship("RetentionTag", back_populates="jobs")
-    product_id = Column(Integer, ForeignKey("product.id"), nullable=True)
+    product_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("product.id"), nullable=True)
     product = relationship("Product", back_populates="jobs")
-    result = Column(TaskResult.db_type(), nullable=False, default=TaskResult.new, index=True)
-    status = Column(TaskStatus.db_type(), nullable=False, default=TaskStatus.new, index=True)
-    purged = Column(DateTime, default=None, index=True)
-    deleted = Column(DateTime, default=None, index=True)
+    result: Mapped[TaskResult] = mapped_column(
+        TaskResult.db_type(), nullable=False, default=TaskResult.new, index=True
+    )
+    status: Mapped[TaskStatus] = mapped_column(
+        TaskStatus.db_type(), nullable=False, default=TaskStatus.new, index=True
+    )
+    purged: Mapped[datetime | None] = mapped_column(DateTime, default=None, index=True)
+    deleted: Mapped[datetime | None] = mapped_column(DateTime, default=None, index=True)
     # Total tasks
-    ttasks = Column(Integer, default=0)
+    ttasks: Mapped[int] = mapped_column(Integer, default=0, nullable=True)
     # Total tasks completed with no result
-    ntasks = Column(Integer, default=0)
+    ntasks: Mapped[int] = mapped_column(Integer, default=0, nullable=True)
     # Total Passing tasks
-    ptasks = Column(Integer, default=0)
+    ptasks: Mapped[int] = mapped_column(Integer, default=0, nullable=True)
     # Total Warning tasks
-    wtasks = Column(Integer, default=0)
+    wtasks: Mapped[int] = mapped_column(Integer, default=0, nullable=True)
     # Total Failing tasks
-    ftasks = Column(Integer, default=0)
+    ftasks: Mapped[int] = mapped_column(Integer, default=0, nullable=True)
     # Total Panic tasks
-    ktasks = Column(Integer, default=0)
+    ktasks: Mapped[int] = mapped_column(Integer, default=0, nullable=True)
     recipesets = relationship("RecipeSet", back_populates="job")
     _job_ccs = relationship("JobCc", back_populates="job", cascade="all, delete-orphan")
 
@@ -940,7 +972,7 @@ class Job(TaskBase, ActivityMixin):
             # Don't report panic's for reserve workflow.
             recipe.panic = "ignore"
             if pick == "fqdn":
-                system = kw.get("system")
+                system = kw["system"]
                 # Some extra sanity checks, to help out the user
                 if system.status == SystemStatus.removed:
                     raise BX("%s is removed" % system)
@@ -958,7 +990,7 @@ class Job(TaskBase, ActivityMixin):
                 recipe.host_requires = '<hostRequires force="%s" />' % system.fqdn
                 recipe.systems.append(system)
             elif pick == "lab":
-                lab_controller = kw.get("lab")
+                lab_controller = kw["lab"]
                 if not distro_tree.url_in_lab(lab_controller):
                     raise BX("%s is not available on %s" % (distro_tree, lab_controller))
                 if not MachineRecipe.hypothetical_candidate_systems(
@@ -1028,7 +1060,7 @@ class Job(TaskBase, ActivityMixin):
         # Include the XML definition so that cloning this job will act as expected.
         recipe.distro_requires = etree.tostring(distro_tree.to_xml(), encoding=str)
         recipe.distro_tree = distro_tree
-        system = kw.get("system")
+        system = kw["system"]
         recipe.installation = Installation(
             distro_tree=recipe.distro_tree,
             arch=distro_tree.arch,
@@ -1200,7 +1232,7 @@ class Job(TaskBase, ActivityMixin):
             job.set("product", "%s" % self.product.name)
         job.append(node("whiteboard", self.whiteboard or ""))
         if self.extra_xml:
-            job.extend(etree.fromstring("<dummy>%s</dummy>" % self.extra_xml).getchildren())
+            job.extend(list(etree.fromstring("<dummy>%s</dummy>" % self.extra_xml)))
         return job
 
     def to_xml(self, clone=False, include_enclosing_job=True, **kwargs):
@@ -1244,6 +1276,7 @@ class Job(TaskBase, ActivityMixin):
             group=f"{self.group}",
         )
 
+    @property
     def all_recipes(self):
         """
         Return all recipes
@@ -1251,8 +1284,6 @@ class Job(TaskBase, ActivityMixin):
         for recipeset in self.recipesets:
             for recipe in recipeset.recipes:
                 yield recipe
-
-    all_recipes = property(all_recipes)
 
     @property
     def recipe_count(self):
@@ -1378,11 +1409,11 @@ class Job(TaskBase, ActivityMixin):
 class JobCc(DeclarativeMappedObject):
     __tablename__ = "job_cc"
     __table_args__ = {"mysql_engine": "InnoDB"}
-    job_id = Column(
+    job_id: Mapped[int] = mapped_column(
         Integer, ForeignKey("job.id", ondelete="CASCADE", onupdate="CASCADE"), primary_key=True
     )
     job = relationship(Job, back_populates="_job_ccs")
-    email_address = Column(Unicode(255), primary_key=True, index=True)
+    email_address: Mapped[str] = mapped_column(Unicode(255), primary_key=True, index=True)
 
     def __init__(self, email_address):
         super().__init__()
@@ -1392,9 +1423,9 @@ class JobCc(DeclarativeMappedObject):
 class Product(DeclarativeMappedObject):
     __tablename__ = "product"
     __table_args__ = {"mysql_engine": "InnoDB"}
-    id = Column(Integer, autoincrement=True, primary_key=True)
-    name = Column(Unicode(100), unique=True, index=True, nullable=False)
-    created = Column(DateTime, nullable=False, default=utcnow)
+    id: Mapped[int] = mapped_column(Integer, autoincrement=True, primary_key=True)
+    name: Mapped[str] = mapped_column(Unicode(100), unique=True, index=True, nullable=False)
+    created: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=utcnow)
     jobs = relationship(Job, back_populates="product")
 
     @validates("name")
@@ -1417,10 +1448,6 @@ class Product(DeclarativeMappedObject):
         return {"name": self.name}
 
     @classmethod
-    def by_id(cls, id):
-        return cls.query.filter(cls.id == id).one()
-
-    @classmethod
     def by_name(cls, name):
         try:
             return cls.query.filter(cls.name == name).one()
@@ -1431,9 +1458,9 @@ class Product(DeclarativeMappedObject):
 class BeakerTag(DeclarativeMappedObject):
     __tablename__ = "beaker_tag"
     __table_args__ = (UniqueConstraint("tag", "type"), {"mysql_engine": "InnoDB"})
-    id = Column(Integer, primary_key=True, nullable=False)
-    tag = Column(Unicode(20), nullable=False)
-    type = Column(Unicode(40), nullable=False)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, nullable=False)
+    tag: Mapped[str] = mapped_column(Unicode(20), nullable=False)
+    type: Mapped[str] = mapped_column(Unicode(40), nullable=False)
     __mapper_args__ = {"polymorphic_on": type, "polymorphic_identity": "tag"}
 
     def can_delete(self):
@@ -1455,14 +1482,14 @@ class BeakerTag(DeclarativeMappedObject):
 class RetentionTag(BeakerTag):
     __tablename__ = "retention_tag"
     __table_args__ = {"mysql_engine": "InnoDB"}
-    id = Column(
+    id: Mapped[int] = mapped_column(
         Integer,
         ForeignKey("beaker_tag.id", onupdate="CASCADE", ondelete="CASCADE"),
         primary_key=True,
     )
-    is_default = Column("default_", Boolean(create_constraint=False))
-    expire_in_days = Column(Integer, default=0, nullable=False)
-    needs_product = Column(Boolean, default=False, nullable=False)
+    is_default: Mapped[bool | None] = mapped_column("default_", Boolean(create_constraint=False))
+    expire_in_days: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    needs_product: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     __mapper_args__ = {"polymorphic_identity": "retention_tag"}
     jobs = relationship(Job, back_populates="retention_tag")
 
@@ -1546,43 +1573,47 @@ class RecipeSet(TaskBase, ActivityMixin):
 
     __tablename__ = "recipe_set"
     __table_args__ = {"mysql_engine": "InnoDB"}
-    id = Column(Integer, primary_key=True)
-    job_id = Column(Integer, ForeignKey("job.id"), nullable=False)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    job_id: Mapped[int] = mapped_column(Integer, ForeignKey("job.id"), nullable=False)
     job = relationship(Job, back_populates="recipesets")
-    priority = Column(
+    priority: Mapped[TaskPriority] = mapped_column(
         TaskPriority.db_type(), nullable=False, default=TaskPriority.default_priority(), index=True
     )
-    queue_time = Column(DateTime, nullable=False, default=utcnow)
-    result = Column(TaskResult.db_type(), nullable=False, default=TaskResult.new, index=True)
-    status = Column(TaskStatus.db_type(), nullable=False, default=TaskStatus.new, index=True)
-    lab_controller_id = Column(Integer, ForeignKey("lab_controller.id"))
+    queue_time: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=utcnow)
+    result: Mapped[TaskResult] = mapped_column(
+        TaskResult.db_type(), nullable=False, default=TaskResult.new, index=True
+    )
+    status: Mapped[TaskStatus] = mapped_column(
+        TaskStatus.db_type(), nullable=False, default=TaskStatus.new, index=True
+    )
+    lab_controller_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("lab_controller.id"))
     lab_controller = relationship(LabController)
     # Total tasks
-    ttasks = Column(Integer, default=0)
+    ttasks: Mapped[int] = mapped_column(Integer, default=0, nullable=True)
     # Total tasks completed with no result
-    ntasks = Column(Integer, default=0)
+    ntasks: Mapped[int] = mapped_column(Integer, default=0, nullable=True)
     # Total Passing tasks
-    ptasks = Column(Integer, default=0)
+    ptasks: Mapped[int] = mapped_column(Integer, default=0, nullable=True)
     # Total Warning tasks
-    wtasks = Column(Integer, default=0)
+    wtasks: Mapped[int] = mapped_column(Integer, default=0, nullable=True)
     # Total Failing tasks
-    ftasks = Column(Integer, default=0)
+    ftasks: Mapped[int] = mapped_column(Integer, default=0, nullable=True)
     # Total Panic tasks
-    ktasks = Column(Integer, default=0)
+    ktasks: Mapped[int] = mapped_column(Integer, default=0, nullable=True)
     recipes = relationship("Recipe", back_populates="recipeset")
     activity = relationship(
         RecipeSetActivity,
         back_populates="object",
         order_by=[RecipeSetActivity.created.desc(), RecipeSetActivity.id.desc()],
     )
-    waived = Column(Boolean, nullable=False, default=False)
+    waived: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     comments = relationship("RecipeSetComment", cascade="all, delete-orphan")
 
     activity_type = RecipeSetActivity
 
     stop_types = ["abort", "cancel"]
 
-    def __init__(self, ttasks=0, priority=None):
+    def __init__(self, ttasks=0, priority=TaskPriority.default_priority()):
         super().__init__()
         self.ttasks = ttasks
         self.priority = priority
@@ -1679,10 +1710,9 @@ class RecipeSet(TaskBase, ActivityMixin):
         """
         return self.job.can_change_priority(user)
 
+    @property
     def owner(self):
         return self.job.owner
-
-    owner = property(owner)
 
     def to_xml(self, clone=False, include_enclosing_job=False, **kwargs):
         recipeSet = etree.Element("recipeSet")
@@ -1744,25 +1774,10 @@ class RecipeSet(TaskBase, ActivityMixin):
         ]
 
     @classmethod
-    def by_tag(cls, tag, query=None):
-        if query is None:
-            query = cls.query
-        if type(tag) is list:
-            tag_query = cls.retention_tag_id.in_([RetentionTag.by_tag(str(t)).id for t in tag])
-        else:
-            tag_query = cls.retention_tag == RetentionTag.by_tag(str(tag))
-
-        return query.filter(tag_query)
-
-    @classmethod
     def by_datestamp(cls, datestamp, query=None):
         if not query:
             query = cls.query
         return query.filter(RecipeSet.queue_time <= datestamp)
-
-    @classmethod
-    def by_id(cls, id):
-        return cls.query.filter_by(id=id).one()
 
     @classmethod
     def by_job_id(cls, job_id):
@@ -1905,10 +1920,10 @@ class RecipeReservationRequest(DeclarativeMappedObject):
     __tablename__ = "recipe_reservation"
     __table_args__ = {"mysql_engine": "InnoDB"}
 
-    id = Column(Integer, primary_key=True)
-    recipe_id = Column(Integer, ForeignKey("recipe.id"), nullable=False)
-    duration = Column(Integer, default=86400, nullable=False)
-    when = Column(
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    recipe_id: Mapped[int] = mapped_column(Integer, ForeignKey("recipe.id"), nullable=False)
+    duration: Mapped[int] = mapped_column(Integer, default=86400, nullable=False)
+    when: Mapped[RecipeReservationCondition] = mapped_column(
         RecipeReservationCondition.db_type(),
         nullable=False,
         default=RecipeReservationCondition.always,
@@ -1945,47 +1960,51 @@ class Recipe(TaskBase, ActivityMixin):
 
     __tablename__ = "recipe"
     __table_args__ = {"mysql_engine": "InnoDB"}
-    id = Column(Integer, primary_key=True)
-    recipe_set_id = Column(Integer, ForeignKey("recipe_set.id"), nullable=False)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    recipe_set_id: Mapped[int] = mapped_column(Integer, ForeignKey("recipe_set.id"), nullable=False)
     recipeset = relationship(RecipeSet, back_populates="recipes")
-    distro_tree_id = Column(Integer, ForeignKey("distro_tree.id"))
+    distro_tree_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("distro_tree.id"))
     distro_tree = relationship(DistroTree)
     installation = relationship(Installation, uselist=False, back_populates="recipe")
-    result = Column(TaskResult.db_type(), nullable=False, default=TaskResult.new, index=True)
-    status = Column(TaskStatus.db_type(), nullable=False, default=TaskStatus.new, index=True)
+    result: Mapped[TaskResult] = mapped_column(
+        TaskResult.db_type(), nullable=False, default=TaskResult.new, index=True
+    )
+    status: Mapped[TaskStatus] = mapped_column(
+        TaskStatus.db_type(), nullable=False, default=TaskStatus.new, index=True
+    )
     reservation_request = relationship(RecipeReservationRequest, uselist=False)
-    start_time = Column(DateTime, index=True)
-    finish_time = Column(DateTime)
-    _host_requires = Column(UnicodeText())
-    _distro_requires = Column(UnicodeText())
+    start_time: Mapped[datetime | None] = mapped_column(DateTime, index=True)
+    finish_time: Mapped[datetime | None] = mapped_column(DateTime)
+    _host_requires: Mapped[str | None] = mapped_column(UnicodeText())
+    _distro_requires: Mapped[str | None] = mapped_column(UnicodeText())
     # This column is actually a custom user-supplied kickstart *template*
     # (if not NULL), the generated kickstart for the recipe is stored on the
     # installation
-    kickstart = Column(UnicodeText())
+    kickstart: Mapped[str | None] = mapped_column(UnicodeText())
     # type = recipe, machine_recipe or guest_recipe
-    type = Column(String(30), nullable=False)
+    type: Mapped[str] = mapped_column(String(30), nullable=False)
     # Total tasks
-    ttasks = Column(Integer, default=0)
+    ttasks: Mapped[int] = mapped_column(Integer, default=0, nullable=True)
     # Total tasks completed with no result
-    ntasks = Column(Integer, default=0)
+    ntasks: Mapped[int] = mapped_column(Integer, default=0, nullable=True)
     # Total Passing tasks
-    ptasks = Column(Integer, default=0)
+    ptasks: Mapped[int] = mapped_column(Integer, default=0, nullable=True)
     # Total Warning tasks
-    wtasks = Column(Integer, default=0)
+    wtasks: Mapped[int] = mapped_column(Integer, default=0, nullable=True)
     # Total Failing tasks
-    ftasks = Column(Integer, default=0)
+    ftasks: Mapped[int] = mapped_column(Integer, default=0, nullable=True)
     # Total Panic tasks
-    ktasks = Column(Integer, default=0)
-    whiteboard = Column(Unicode(4096))
-    ks_meta = Column(String(1024))
-    kernel_options = Column(String(1024))
-    kernel_options_post = Column(String(1024))
-    role = Column(Unicode(255))
-    panic = Column(Unicode(20))
-    _partitions = Column(UnicodeText())
-    autopick_random = Column(Boolean, nullable=False, default=False)
-    log_server = Column(Unicode(255), index=True)
-    virt_status = Column(
+    ktasks: Mapped[int] = mapped_column(Integer, default=0, nullable=True)
+    whiteboard: Mapped[str | None] = mapped_column(Unicode(4096))
+    ks_meta: Mapped[str | None] = mapped_column(String(1024))
+    kernel_options: Mapped[str | None] = mapped_column(String(1024))
+    kernel_options_post: Mapped[str | None] = mapped_column(String(1024))
+    role: Mapped[str | None] = mapped_column(Unicode(255))
+    panic: Mapped[str | None] = mapped_column(Unicode(20))
+    _partitions: Mapped[str | None] = mapped_column(UnicodeText())
+    autopick_random: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    log_server: Mapped[str | None] = mapped_column(Unicode(255), index=True)
+    virt_status: Mapped[RecipeVirtStatus] = mapped_column(
         RecipeVirtStatus.db_type(), index=True, nullable=False, default=RecipeVirtStatus.possible
     )
     __mapper_args__ = {"polymorphic_on": type, "polymorphic_identity": "recipe"}
@@ -2014,6 +2033,9 @@ class Recipe(TaskBase, ActivityMixin):
         order_by=[RecipeActivity.created.desc(), RecipeActivity.id.desc()],
     )
     activity_type = RecipeActivity
+
+    xml_element_name: ClassVar[str]
+    systemtype: ClassVar[str]
 
     def __init__(self, ttasks=0):
         super().__init__()
@@ -2053,6 +2075,7 @@ class Recipe(TaskBase, ActivityMixin):
         """return link to clone this recipe"""
         return url("/jobs/clone?recipeset_id=%s" % self.recipeset.id)
 
+    @property
     def filepath(self):
         """
         Return file path for this recipe
@@ -2066,12 +2089,9 @@ class Recipe(TaskBase, ActivityMixin):
             self.id,
         )
 
-    filepath = property(filepath)
-
+    @property
     def owner(self):
         return self.recipeset.job.owner
-
-    owner = property(owner)
 
     def purge(self):
         """
@@ -2095,9 +2115,7 @@ class Recipe(TaskBase, ActivityMixin):
             for (task_id,) in session.query(RecipeTask.id).filter(RecipeTask.recipe_id == self.id)
         ]
         if task_ids:
-            query = delete(RecipeTaskResult.__table__).where(
-                RecipeTaskResult.recipe_task_id.in_(task_ids)
-            )
+            query = delete(RecipeTaskResult).where(RecipeTaskResult.recipe_task_id.in_(task_ids))
             session.connection().execute(query)
 
     def task_repo(self):
@@ -2140,7 +2158,7 @@ class Recipe(TaskBase, ActivityMixin):
 
         return InstallOptions(ks_meta, {}, {})
 
-    def to_xml(self, clone=False, include_enclosing_job=True, include_logs=True, **kwargs):
+    def to_xml(self, clone=False, *, include_enclosing_job=True, include_logs=True, **kwargs):
         recipe = etree.Element(self.xml_element_name)
         if not clone:
             recipe.set("id", "%s" % self.id)
@@ -2169,11 +2187,9 @@ class Recipe(TaskBase, ActivityMixin):
             recipe.set("finish_time", str(self.finish_time))
         if self.duration and not clone:
             recipe.set("duration", "%s" % self.duration)
-        if self.result and not clone:
-            recipe.set("result", "%s" % self.result)
-        if self.status and not clone:
-            recipe.set("status", "%s" % self.status)
         if not clone:
+            recipe.set("result", "%s" % self.result)
+            recipe.set("status", "%s" % self.status)
             if self.distro_tree:
                 recipe.set("distro", "%s" % self.distro_tree.distro.name)
                 recipe.set("arch", "%s" % self.distro_tree.arch)
@@ -2266,11 +2282,18 @@ class Recipe(TaskBase, ActivityMixin):
         job.append(recipeSet)
         return job
 
+    def _get_distro_requires(self):
+        return self._distro_requires
+
+    def _set_distro_requires(self, value):
+        self._distro_requires = value
+
+    distro_requires = property(_get_distro_requires, _set_distro_requires)
+
     def _get_duration(self):
-        try:
+        if self.finish_time and self.start_time:
             return self.finish_time - self.start_time
-        except TypeError:
-            return None
+        return None
 
     duration = property(_get_duration)
 
@@ -2295,9 +2318,9 @@ class Recipe(TaskBase, ActivityMixin):
 
     @property
     def host_requires(self):
-        try:
+        if self._host_requires:
             hrs = etree.fromstring(self._host_requires)
-        except (TypeError, ValueError):
+        else:
             hrs = etree.Element("hostRequires")
 
         # If no system_type or system/type is not specified then add default value
@@ -2319,9 +2342,9 @@ class Recipe(TaskBase, ActivityMixin):
     @property
     def partitions(self):
         """get _partitions"""
-        try:
+        if self._partitions:
             prs = etree.fromstring(self._partitions)
-        except (TypeError, ValueError):
+        else:
             prs = etree.Element("partitions")
         return etree.tostring(prs, encoding=str)
 
@@ -2333,12 +2356,7 @@ class Recipe(TaskBase, ActivityMixin):
     def _parse_partitions(self):
         """Parse partitions xml"""
         partitions = []
-        try:
-            prs = xml.dom.minidom.parseString(self.partitions)
-        except TypeError:
-            prs = xmldoc.createElement("partitions")
-        except xml.parsers.expat.ExpatError:
-            prs = xmldoc.createElement("partitions")
+        prs = xml.dom.minidom.parseString(self.partitions)
         for partition in prs.getElementsByTagName("partition"):
             fs = partition.getAttribute("fs")
             name = partition.getAttribute("name")
@@ -2911,9 +2929,10 @@ class Recipe(TaskBase, ActivityMixin):
         # Delayed import to avoid circular dependency
         from bkr.server.model import RecipeReviewedState
 
+        object_session = session.object_session(self)
+        assert object_session is not None
         rrs = (
-            session.object_session(self)
-            .query(RecipeReviewedState)
+            object_session.query(RecipeReviewedState)
             .filter_by(recipe_id=self.id, user_id=user.user_id)
             .first()
         )
@@ -2939,7 +2958,7 @@ class Recipe(TaskBase, ActivityMixin):
     def __json__(self):
         return self.to_json()
 
-    def to_json(self, include_recipeset=False, include_tasks=True, include_results=True):
+    def to_json(self, *, include_recipeset=False, include_tasks=True, include_results=True):
         data = self.minimal_json_content()
         data.update(
             {
@@ -3048,9 +3067,9 @@ event.listen(Installation.postinstall_finished, "set", _mark_installation_recipe
 class GuestRecipe(Recipe):
     __tablename__ = "guest_recipe"
     __table_args__ = {"mysql_engine": "InnoDB"}
-    id = Column(Integer, ForeignKey("recipe.id"), primary_key=True)
-    guestname = Column(UnicodeText)
-    guestargs = Column(UnicodeText)
+    id: Mapped[int] = mapped_column(Integer, ForeignKey("recipe.id"), primary_key=True)
+    guestname: Mapped[str | None] = mapped_column(UnicodeText)
+    guestargs: Mapped[str | None] = mapped_column(UnicodeText)
     __mapper_args__ = {"polymorphic_identity": "guest_recipe"}
     hostrecipe = relationship(
         "MachineRecipe", secondary=machine_guest_map, uselist=False, back_populates="guests"
@@ -3059,7 +3078,7 @@ class GuestRecipe(Recipe):
     xml_element_name = "guestrecipe"
     systemtype = "Virtual"
 
-    def to_json(self, include_hostrecipe=True, **kwargs):
+    def to_json(self, *, include_hostrecipe=True, **kwargs):
         data = super().to_json(**kwargs)
         data["guestname"] = self.guestname
         data["guestargs"] = self.guestargs
@@ -3108,28 +3127,26 @@ class GuestRecipe(Recipe):
                 recipe.set(attr, location)
         return node
 
-    def _add_to_job_element(self, guestrecipe, clone):
-        recipe = etree.Element("recipe")
+    def _add_to_job_element(self, recipe, clone):
+        hostrecipe = etree.Element("recipe")
         if self.resource and not clone:
-            recipe.set("system", "%s" % self.hostrecipe.resource.fqdn)
-        recipe.append(guestrecipe)
-        job = super()._add_to_job_element(recipe, clone)
-        return job
+            hostrecipe.set("system", "%s" % self.hostrecipe.resource.fqdn)
+        hostrecipe.append(recipe)
+        return super()._add_to_job_element(hostrecipe, clone)
 
     def _get_distro_requires(self):
-        try:
+        if self._distro_requires:
             drs = etree.fromstring(self._distro_requires)
-        except TypeError:
+        else:
             drs = etree.Element("distroRequires")
         return etree.tostring(drs, encoding=str)
 
     def _set_distro_requires(self, value):
         self._distro_requires = value
 
+    @property
     def t_id(self):
         return "R:%s" % self.id
-
-    t_id = property(t_id)
 
     distro_requires = property(_get_distro_requires, _set_distro_requires)
 
@@ -3142,14 +3159,14 @@ class MachineRecipe(Recipe):
 
     __tablename__ = "machine_recipe"
     __table_args__ = {"mysql_engine": "InnoDB"}
-    id = Column(Integer, ForeignKey("recipe.id"), primary_key=True)
+    id: Mapped[int] = mapped_column(Integer, ForeignKey("recipe.id"), primary_key=True)
     __mapper_args__ = {"polymorphic_identity": "machine_recipe"}
     guests = relationship(GuestRecipe, secondary=machine_guest_map, back_populates="hostrecipe")
 
     xml_element_name = "recipe"
     systemtype = "Machine"
 
-    def to_json(self, include_guests=True, **kwargs):
+    def to_json(self, *, include_guests=True, **kwargs):
         data = super().to_json(**kwargs)
         if include_guests:
             data["guest_recipes"] = [
@@ -3162,7 +3179,7 @@ class MachineRecipe(Recipe):
             ]
         return data
 
-    def to_xml(self, clone=False, include_enclosing_job=True, **kwargs):
+    def to_xml(self, clone=False, *, include_enclosing_job=True, **kwargs):
         recipe = super().to_xml(clone=clone, include_enclosing_job=include_enclosing_job, **kwargs)
         # insert <guestrecipe>s at the top above other child elements
         recipe[0:0] = [
@@ -3257,18 +3274,9 @@ class MachineRecipe(Recipe):
             result[group][status.name] = count
         return result
 
-    def _get_distro_requires(self):
-        return self._distro_requires
-
-    def _set_distro_requires(self, value):
-        self._distro_requires = value
-
+    @property
     def t_id(self):
         return "R:%s" % self.id
-
-    t_id = property(t_id)
-
-    distro_requires = property(_get_distro_requires, _set_distro_requires)
 
     def candidate_systems(self, only_in_lab=True):
         """
@@ -3435,8 +3443,8 @@ class RecipeTag(DeclarativeMappedObject):
 
     __tablename__ = "recipe_tag"
     __table_args__ = {"mysql_engine": "InnoDB"}
-    id = Column(Integer, primary_key=True)
-    tag = Column(Unicode(255))
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    tag: Mapped[str | None] = mapped_column(Unicode(255))
     recipes = relationship(Recipe, secondary=recipe_tag_map, back_populates="tags")
 
 
@@ -3447,21 +3455,25 @@ class RecipeTask(TaskBase):
 
     __tablename__ = "recipe_task"
     __table_args__ = {"mysql_engine": "InnoDB"}
-    id = Column(Integer, primary_key=True)
-    recipe_id = Column(Integer, ForeignKey("recipe.id"), nullable=False)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    recipe_id: Mapped[int] = mapped_column(Integer, ForeignKey("recipe.id"), nullable=False)
     recipe = relationship(Recipe, back_populates="tasks")
-    name = Column(Unicode(255), nullable=False, index=True)
-    version = Column(Unicode(255), index=True)
+    name: Mapped[str] = mapped_column(Unicode(255), nullable=False, index=True)
+    version: Mapped[str | None] = mapped_column(Unicode(255), index=True)
     # each RecipeTask must have either a fetch_url or a task reference
-    fetch_url = Column(Unicode(2048))
-    fetch_subdir = Column(Unicode(2048), nullable=False, default="")
-    task_id = Column(Integer, ForeignKey("task.id"))
+    fetch_url: Mapped[str | None] = mapped_column(Unicode(2048))
+    fetch_subdir: Mapped[str] = mapped_column(Unicode(2048), nullable=False, default="")
+    task_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("task.id"))
     task = relationship(Task)
-    start_time = Column(DateTime)
-    finish_time = Column(DateTime)
-    result = Column(TaskResult.db_type(), nullable=False, default=TaskResult.new)
-    status = Column(TaskStatus.db_type(), nullable=False, default=TaskStatus.new)
-    role = Column(Unicode(255))
+    start_time: Mapped[datetime | None] = mapped_column(DateTime)
+    finish_time: Mapped[datetime | None] = mapped_column(DateTime)
+    result: Mapped[TaskResult] = mapped_column(
+        TaskResult.db_type(), nullable=False, default=TaskResult.new
+    )
+    status: Mapped[TaskStatus] = mapped_column(
+        TaskStatus.db_type(), nullable=False, default=TaskStatus.new
+    )
+    role: Mapped[str | None] = mapped_column(Unicode(255))
     results = relationship("RecipeTaskResult", back_populates="recipetask")
     rpms = relationship("RecipeTaskRpm")
     comments = relationship("RecipeTaskComment", back_populates="recipetask")
@@ -3552,6 +3564,7 @@ class RecipeTask(TaskBase):
             "result": self.result,
         }
 
+    @property
     def filepath(self):
         """
         Return file path for this task
@@ -3566,8 +3579,6 @@ class RecipeTask(TaskBase):
             recipe.id,
             self.id,
         )
-
-    filepath = property(filepath)
 
     def to_xml(self, clone=False, include_logs=True, **kwargs):
         task = etree.Element("task")
@@ -3717,10 +3728,9 @@ class RecipeTask(TaskBase):
         self.recipe.recipeset.job._mark_dirty()
         return True
 
+    @property
     def owner(self):
         return self.recipe.recipeset.job.owner
-
-    owner = property(owner)
 
     def cancel(self, msg=None):
         """
@@ -3793,7 +3803,7 @@ class RecipeTask(TaskBase):
             if not number_match:
                 score = 0
             else:
-                score = round(decimal.Decimal(number_match.group()))
+                score = round(Decimal(number_match.group()))
         if score is not None:
             score = min(score, RecipeTaskResult.max_score)
         recipeTaskResult = RecipeTaskResult(
@@ -3874,10 +3884,12 @@ class RecipeTaskParam(DeclarativeMappedObject):
 
     __tablename__ = "recipe_task_param"
     __table_args__ = {"mysql_engine": "InnoDB"}
-    id = Column(Integer, primary_key=True)
-    recipe_task_id = Column(Integer, ForeignKey("recipe_task.id"), nullable=False)
-    name = Column(Unicode(255))
-    value = Column(UnicodeText)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    recipe_task_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("recipe_task.id"), nullable=False
+    )
+    name: Mapped[str | None] = mapped_column(Unicode(255))
+    value: Mapped[str | None] = mapped_column(UnicodeText)
 
     def __init__(self, name, value):
         super().__init__()
@@ -3901,10 +3913,10 @@ class RecipeRepo(DeclarativeMappedObject):
 
     __tablename__ = "recipe_repo"
     __table_args__ = {"mysql_engine": "InnoDB"}
-    id = Column(Integer, primary_key=True)
-    recipe_id = Column(Integer, ForeignKey("recipe.id"), nullable=False)
-    name = Column(Unicode(255))
-    url = Column(Unicode(1024))
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    recipe_id: Mapped[int] = mapped_column(Integer, ForeignKey("recipe.id"), nullable=False)
+    name: Mapped[str | None] = mapped_column(Unicode(255))
+    url: Mapped[str | None] = mapped_column(Unicode(1024))
 
     def __init__(self, name, url):
         super().__init__()
@@ -3925,9 +3937,9 @@ class RecipeKSAppend(DeclarativeMappedObject):
 
     __tablename__ = "recipe_ksappend"
     __table_args__ = {"mysql_engine": "InnoDB"}
-    id = Column(Integer, primary_key=True)
-    recipe_id = Column(Integer, ForeignKey("recipe.id"), nullable=False)
-    ks_append = Column(UnicodeText)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    recipe_id: Mapped[int] = mapped_column(Integer, ForeignKey("recipe.id"), nullable=False)
+    ks_append: Mapped[str | None] = mapped_column(UnicodeText)
 
     def __init__(self, ks_append):
         super().__init__()
@@ -3949,15 +3961,15 @@ class RecipeRpm(DeclarativeMappedObject):
 
     __tablename__ = "recipe_rpm"
     __table_args__ = {"mysql_engine": "InnoDB"}
-    id = Column(Integer, primary_key=True)
-    recipe_id = Column(Integer, ForeignKey("recipe.id"), nullable=False)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    recipe_id: Mapped[int] = mapped_column(Integer, ForeignKey("recipe.id"), nullable=False)
     recipe = relationship(Recipe, back_populates="rpms")
-    package = Column(Unicode(255))
-    version = Column(Unicode(255))
-    release = Column(Unicode(255))
-    epoch = Column(Integer)
-    arch = Column(Unicode(255))
-    running_kernel = Column(Boolean)
+    package: Mapped[str | None] = mapped_column(Unicode(255))
+    version: Mapped[str | None] = mapped_column(Unicode(255))
+    release: Mapped[str | None] = mapped_column(Unicode(255))
+    epoch: Mapped[int | None] = mapped_column(Integer)
+    arch: Mapped[str | None] = mapped_column(Unicode(255))
+    running_kernel: Mapped[bool | None] = mapped_column(Boolean)
 
 
 class RecipeTaskRpm(DeclarativeMappedObject):
@@ -3967,13 +3979,15 @@ class RecipeTaskRpm(DeclarativeMappedObject):
 
     __tablename__ = "recipe_task_rpm"
     __table_args__ = {"mysql_engine": "InnoDB"}
-    recipe_task_id = Column(Integer, ForeignKey("recipe_task.id"), primary_key=True)
-    package = Column(Unicode(255))
-    version = Column(Unicode(255))
-    release = Column(Unicode(255))
-    epoch = Column(Integer)
-    arch = Column(Unicode(255))
-    running_kernel = Column(Boolean)
+    recipe_task_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("recipe_task.id"), primary_key=True
+    )
+    package: Mapped[str | None] = mapped_column(Unicode(255))
+    version: Mapped[str | None] = mapped_column(Unicode(255))
+    release: Mapped[str | None] = mapped_column(Unicode(255))
+    epoch: Mapped[int | None] = mapped_column(Integer)
+    arch: Mapped[str | None] = mapped_column(Unicode(255))
+    running_kernel: Mapped[bool | None] = mapped_column(Boolean)
 
 
 class RecipeTaskResult(TaskBase):
@@ -3983,21 +3997,25 @@ class RecipeTaskResult(TaskBase):
 
     __tablename__ = "recipe_task_result"
     __table_args__ = {"mysql_engine": "InnoDB"}
-    id = Column(Integer, primary_key=True)
-    recipe_task_id = Column(Integer, ForeignKey("recipe_task.id"), nullable=False)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    recipe_task_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("recipe_task.id"), nullable=False
+    )
     recipetask = relationship(RecipeTask, back_populates="results")
-    path = Column(Unicode(2048))
-    result = Column(TaskResult.db_type(), nullable=False, default=TaskResult.new)
-    score = Column(Numeric(10, 0))
-    log = Column(UnicodeText)
-    start_time = Column(DateTime, default=utcnow)
+    path: Mapped[str | None] = mapped_column(Unicode(2048))
+    result: Mapped[TaskResult] = mapped_column(
+        TaskResult.db_type(), nullable=False, default=TaskResult.new
+    )
+    score: Mapped[Decimal | None] = mapped_column(Numeric(10, 0))
+    log: Mapped[str | None] = mapped_column(UnicodeText)
+    start_time: Mapped[datetime | None] = mapped_column(DateTime, default=utcnow)
     logs = relationship(LogRecipeTaskResult, back_populates="parent", cascade="all, delete-orphan")
     comments = relationship("RecipeTaskResultComment", back_populates="recipetaskresult")
 
     #: Maximum allowable value for the score column.
-    max_score = 10**score.type.precision - 1
+    max_score = 10**10 - 1
 
-    def __init__(self, recipetask=None, path=None, result=None, score=None, log=None):
+    def __init__(self, recipetask=None, path=None, result=TaskResult.new, score=None, log=None):
         super().__init__()
         self.recipetask = recipetask
         self.path = path
@@ -4005,6 +4023,7 @@ class RecipeTaskResult(TaskBase):
         self.score = score
         self.log = log
 
+    @property
     def filepath(self):
         """
         Return file path for this result
@@ -4021,8 +4040,6 @@ class RecipeTaskResult(TaskBase):
             task_id,
             self.id,
         )
-
-    filepath = property(filepath)
 
     def to_xml(self, include_logs=True, **kwargs):
         """
@@ -4061,10 +4078,9 @@ class RecipeTaskResult(TaskBase):
             is_failed=False,
         )
 
+    @property
     def t_id(self):
         return "TR:%s" % self.id
-
-    t_id = property(t_id)
 
     @property
     def duration(self):
@@ -4140,8 +4156,8 @@ class RecipeResource(DeclarativeMappedObject):
 
     __tablename__ = "recipe_resource"
     __table_args__ = {"mysql_engine": "InnoDB"}
-    id = Column(Integer, autoincrement=True, primary_key=True)
-    recipe_id = Column(
+    id: Mapped[int] = mapped_column(Integer, autoincrement=True, primary_key=True)
+    recipe_id: Mapped[int] = mapped_column(
         Integer,
         ForeignKey(
             "recipe.id", name="recipe_resource_recipe_id_fk", onupdate="CASCADE", ondelete="CASCADE"
@@ -4150,8 +4166,8 @@ class RecipeResource(DeclarativeMappedObject):
         unique=True,
     )
     recipe = relationship(Recipe, back_populates="resource")
-    type = Column(ResourceType.db_type(), nullable=False)
-    fqdn = Column(Unicode(255), default=None, index=True)
+    type: Mapped[ResourceType] = mapped_column(ResourceType.db_type(), nullable=False)
+    fqdn: Mapped[str | None] = mapped_column(Unicode(255), default=None, index=True)
     __mapper_args__ = {"polymorphic_on": type, "polymorphic_identity": None}
 
     def __str__(self):
@@ -4169,12 +4185,12 @@ class RecipeResource(DeclarativeMappedObject):
         session.flush()
         # This subquery gives all MAC addresses in use right now
         guest_mac_query = (
-            session.query(GuestResource.mac_address.label("mac_address"))
+            select(GuestResource.mac_address.label("mac_address"))
             .select_from(GuestResource)
-            .filter(GuestResource.mac_address != None)
+            .where(GuestResource.mac_address != None)
             .join(GuestResource.recipe)
             .join(Recipe.recipeset)
-            .filter(not_(RecipeSet.status.in_([s for s in TaskStatus if s.finished])))
+            .where(not_(RecipeSet.status.in_([s for s in TaskStatus if s.finished])))
         )
         # This trickery finds "gaps" of unused MAC addresses by filtering for MAC
         # addresses where address + 1 is not in use.
@@ -4203,14 +4219,14 @@ class SystemResource(RecipeResource):
 
     __tablename__ = "system_resource"
     __table_args__ = {"mysql_engine": "InnoDB"}
-    id = Column(
+    id: Mapped[int] = mapped_column(
         Integer, ForeignKey("recipe_resource.id", name="system_resource_id_fk"), primary_key=True
     )
-    system_id = Column(
+    system_id: Mapped[int] = mapped_column(
         Integer, ForeignKey("system.id", name="system_resource_system_id_fk"), nullable=False
     )
     system = relationship(System)
-    reservation_id = Column(
+    reservation_id: Mapped[int | None] = mapped_column(
         Integer, ForeignKey("reservation.id", name="system_resource_reservation_id_fk")
     )
     reservation = relationship(Reservation)
@@ -4269,20 +4285,22 @@ class VirtResource(RecipeResource):
 
     __tablename__ = "virt_resource"
     __table_args__ = {"mysql_engine": "InnoDB"}
-    id = Column(
+    id: Mapped[int] = mapped_column(
         Integer, ForeignKey("recipe_resource.id", name="virt_resource_id_fk"), primary_key=True
     )
     # OpenStack treats these ids as opaque strings, but we rely on them being
     # 128-bit numbers because we use the SMBIOS UUID field in our iPXE hackery.
     # So we store it as an actual UUID, not an opaque string.
-    instance_id = Column(UUID, nullable=False)
-    network_id = Column(UUID, nullable=True)
-    subnet_id = Column(UUID, nullable=True)
-    router_id = Column(UUID, nullable=True)
-    floating_ip = Column(IPAddress(), nullable=True, default=None)
-    instance_created = Column(DateTime, nullable=True, default=None)
-    instance_deleted = Column(DateTime, nullable=True, default=None)
-    lab_controller_id = Column(
+    instance_id: Mapped[uuid.UUID] = mapped_column(UUID, nullable=False)
+    network_id: Mapped[uuid.UUID | None] = mapped_column(UUID, nullable=True)
+    subnet_id: Mapped[uuid.UUID | None] = mapped_column(UUID, nullable=True)
+    router_id: Mapped[uuid.UUID | None] = mapped_column(UUID, nullable=True)
+    floating_ip: Mapped[netaddr.IPAddress | None] = mapped_column(
+        IPAddress(), nullable=True, default=None
+    )
+    instance_created: Mapped[datetime | None] = mapped_column(DateTime, nullable=True, default=None)
+    instance_deleted: Mapped[datetime | None] = mapped_column(DateTime, nullable=True, default=None)
+    lab_controller_id: Mapped[int | None] = mapped_column(
         Integer, ForeignKey("lab_controller.id", name="virt_resource_lab_controller_id_fk")
     )
     lab_controller = relationship(LabController)
@@ -4396,10 +4414,10 @@ class GuestResource(RecipeResource):
 
     __tablename__ = "guest_resource"
     __table_args__ = {"mysql_engine": "InnoDB"}
-    id = Column(
+    id: Mapped[int] = mapped_column(
         Integer, ForeignKey("recipe_resource.id", name="guest_resource_id_fk"), primary_key=True
     )
-    mac_address = Column(MACAddress(), index=True, default=None)
+    mac_address: Mapped[netaddr.EUI | None] = mapped_column(MACAddress(), index=True, default=None)
     __mapper_args__ = {"polymorphic_identity": ResourceType.guest}
 
     def __repr__(self):

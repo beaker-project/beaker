@@ -22,7 +22,7 @@ from bkr.server.database import session
 from bkr.server.installopts import InstallOptions
 
 from .activity import Activity, ActivityMixin
-from .base import DeclarativeMappedObject, MappedObject
+from .base import DeclarativeMappedObject
 from .config import ConfigItem
 from .distrolibrary import (
     Arch,

@@ -7,8 +7,10 @@ import logging
 import urllib.parse
 import xml.dom.minidom
 from collections import defaultdict
-from datetime import timedelta
+from datetime import datetime, timedelta
+from decimal import Decimal
 from hashlib import md5
+from typing import TYPE_CHECKING
 
 from sqlalchemy import (
     TEXT,
@@ -32,9 +34,12 @@ from sqlalchemy.exc import InvalidRequestError
 from sqlalchemy.ext.associationproxy import association_proxy
 from sqlalchemy.ext.hybrid import hybrid_method, hybrid_property
 from sqlalchemy.orm import (
+    DynamicMapped,
+    Mapped,
     aliased,
     contains_eager,
     dynamic_loader,
+    mapped_column,
     object_mapper,
     relationship,
     synonym,
@@ -83,6 +88,9 @@ from .types import (
     TaskStatus,
 )
 
+if TYPE_CHECKING:
+    from .scheduler import Recipe
+
 log = logging.getLogger(__name__)
 
 xmldoc = xml.dom.minidom.Document()
@@ -91,8 +99,10 @@ xmldoc = xml.dom.minidom.Document()
 class SystemActivity(Activity):
     __tablename__ = "system_activity"
     __table_args__ = {"mysql_engine": "InnoDB"}
-    id = Column(Integer, ForeignKey("activity.id"), primary_key=True)
-    system_id = Column(Integer, ForeignKey("system.id"), nullable=False, index=True)
+    id: Mapped[int] = mapped_column(Integer, ForeignKey("activity.id"), primary_key=True)
+    system_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("system.id"), nullable=False, index=True
+    )
     object_id = synonym("system_id")
     object = relationship("System", back_populates="activity")
     __mapper_args__ = {"polymorphic_identity": "system_activity"}
@@ -109,27 +119,31 @@ class SystemActivity(Activity):
 class Command(DeclarativeMappedObject):
     __tablename__ = "command_queue"
     __table_args__ = {"mysql_engine": "InnoDB"}
-    id = Column(Integer, autoincrement=True, primary_key=True)
-    user_id = Column(Integer, ForeignKey("tg_user.user_id"), index=True)
+    id: Mapped[int] = mapped_column(Integer, autoincrement=True, primary_key=True)
+    user_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("tg_user.user_id"), index=True)
     user = relationship("User")
-    service = Column(Unicode(100), nullable=False, index=True)
-    queue_time = Column(DateTime, nullable=False, default=utcnow, index=True)
+    service: Mapped[str] = mapped_column(Unicode(100), nullable=False, index=True)
+    queue_time: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, default=utcnow, index=True
+    )
     # Note that commands from < 24.0 will have NULL for start_time and finish_time
-    start_time = Column(DateTime, index=True)
-    finish_time = Column(DateTime, index=True)
-    system_id = Column(
+    start_time: Mapped[datetime | None] = mapped_column(DateTime, index=True)
+    finish_time: Mapped[datetime | None] = mapped_column(DateTime, index=True)
+    system_id: Mapped[int] = mapped_column(
         Integer, ForeignKey("system.id", onupdate="CASCADE", ondelete="CASCADE"), nullable=False
     )
     system = relationship("System", back_populates="command_queue")
-    action = Column(Unicode(40), nullable=False, index=True)
-    status = Column("status", CommandStatus.db_type(), nullable=False, index=True)
-    delay_until = Column(DateTime, default=None)
-    quiescent_period = Column(Integer, default=0)
-    error_message = Column(Unicode(4000))
+    action: Mapped[str] = mapped_column(Unicode(40), nullable=False, index=True)
+    status: Mapped[CommandStatus] = mapped_column(
+        "status", CommandStatus.db_type(), nullable=False, index=True
+    )
+    delay_until: Mapped[datetime | None] = mapped_column(DateTime, default=None)
+    quiescent_period: Mapped[int | None] = mapped_column(Integer, default=0)
+    error_message: Mapped[str | None] = mapped_column(Unicode(4000))
     # If this command was triggered as part of an installation, it will be
     # referenced here. Note that commands can also be manually triggered by
     # a user outside of any installation, so this is optional.
-    installation_id = Column(
+    installation_id: Mapped[int | None] = mapped_column(
         Integer, ForeignKey("installation.id", name="command_queue_installation_id_fk")
     )
     installation = relationship("Installation", back_populates="commands")
@@ -188,17 +202,17 @@ class Command(DeclarativeMappedObject):
     def finished(self):
         return self.status.finished
 
-    @finished.expression
-    def finished(cls):
+    @finished.inplace.expression
+    @classmethod
+    def _finished_expression(cls):
         return cls.status.in_([s for s in CommandStatus if s.finished])
 
     def change_status(self, new_status):
         current_status = self.status
-        updated = session.execute(
+        updated = session.connection().execute(
             update(Command)
             .where(Command.id == self.id, Command.status == current_status)
             .values(status=new_status)
-            .execution_options(synchronize_session=False)
         )
         if updated.rowcount != 1:
             raise StaleCommandStatusException(
@@ -242,17 +256,22 @@ class Command(DeclarativeMappedObject):
 
 
 class Reservation(DeclarativeMappedObject):
+    if TYPE_CHECKING:
+        recipe: Mapped["Recipe | None"]
+
     __tablename__ = "reservation"
     __table_args__ = {"mysql_engine": "InnoDB"}
-    id = Column(Integer, primary_key=True)
-    system_id = Column(Integer, ForeignKey("system.id"), nullable=False)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    system_id: Mapped[int] = mapped_column(Integer, ForeignKey("system.id"), nullable=False)
     system = relationship("System", back_populates="reservations")
-    user_id = Column(Integer, ForeignKey("tg_user.user_id"), nullable=False)
-    start_time = Column(DateTime, index=True, nullable=False, default=utcnow)
-    finish_time = Column(DateTime, index=True)
+    user_id: Mapped[int] = mapped_column(Integer, ForeignKey("tg_user.user_id"), nullable=False)
+    start_time: Mapped[datetime] = mapped_column(
+        DateTime, index=True, nullable=False, default=utcnow
+    )
+    finish_time: Mapped[datetime | None] = mapped_column(DateTime, index=True)
     # type = 'manual' or 'recipe'
     # XXX Use Enum types
-    type = Column(Unicode(30), index=True, nullable=False)
+    type: Mapped[str] = mapped_column(Unicode(30), index=True, nullable=False)
     user = relationship(User, back_populates="reservations")
 
     def __json__(self):
@@ -269,12 +288,14 @@ class Reservation(DeclarativeMappedObject):
 class SystemStatusDuration(DeclarativeMappedObject):
     __tablename__ = "system_status_duration"
     __table_args__ = {"mysql_engine": "InnoDB"}
-    id = Column(Integer, primary_key=True)
-    system_id = Column(Integer, ForeignKey("system.id"), nullable=False)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    system_id: Mapped[int] = mapped_column(Integer, ForeignKey("system.id"), nullable=False)
     system = relationship("System", back_populates="status_durations")
-    status = Column(SystemStatus.db_type(), nullable=False)
-    start_time = Column(DateTime, index=True, nullable=False, default=utcnow)
-    finish_time = Column(DateTime, index=True)
+    status: Mapped[SystemStatus] = mapped_column(SystemStatus.db_type(), nullable=False)
+    start_time: Mapped[datetime] = mapped_column(
+        DateTime, index=True, nullable=False, default=utcnow
+    )
+    finish_time: Mapped[datetime | None] = mapped_column(DateTime, index=True)
 
 
 system_device_map = Table(
@@ -307,44 +328,49 @@ system_arch_map = Table(
 
 
 class System(DeclarativeMappedObject, ActivityMixin):
+    if TYPE_CHECKING:
+        dyn_recipes: DynamicMapped["Recipe"]
+
     __tablename__ = "system"
     __table_args__ = {"mysql_engine": "InnoDB"}
-    id = Column(Integer, autoincrement=True, primary_key=True)
-    fqdn = Column(Unicode(255), nullable=False, unique=True)
-    serial = Column(Unicode(1024))
-    date_added = Column(DateTime, default=utcnow, nullable=False)
-    date_modified = Column(DateTime)
-    date_lastcheckin = Column(DateTime)
-    location = Column(String(255))
-    vendor = Column(Unicode(255))
-    model = Column(Unicode(255))
-    lender = Column(Unicode(255))
-    owner_id = Column(Integer, ForeignKey("tg_user.user_id"), nullable=False)
+    id: Mapped[int] = mapped_column(Integer, autoincrement=True, primary_key=True)
+    fqdn: Mapped[str] = mapped_column(Unicode(255), nullable=False, unique=True)
+    serial: Mapped[str | None] = mapped_column(Unicode(1024))
+    date_added: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)
+    date_modified: Mapped[datetime | None] = mapped_column(DateTime)
+    date_lastcheckin: Mapped[datetime | None] = mapped_column(DateTime)
+    location: Mapped[str | None] = mapped_column(String(255))
+    vendor: Mapped[str | None] = mapped_column(Unicode(255))
+    model: Mapped[str | None] = mapped_column(Unicode(255))
+    lender: Mapped[str | None] = mapped_column(Unicode(255))
+    owner_id: Mapped[int] = mapped_column(Integer, ForeignKey("tg_user.user_id"), nullable=False)
     owner = relationship(User, primaryjoin=owner_id == User.user_id)
-    user_id = Column(Integer, ForeignKey("tg_user.user_id"))
+    user_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("tg_user.user_id"))
     user = relationship(User, primaryjoin=user_id == User.user_id)
-    type = Column(SystemType.db_type(), nullable=False)
-    scheduler_status = Column(
+    type: Mapped[SystemType] = mapped_column(SystemType.db_type(), nullable=False)
+    scheduler_status: Mapped[SystemSchedulerStatus] = mapped_column(
         SystemSchedulerStatus.db_type(), nullable=False, default=SystemSchedulerStatus.idle
     )
-    status = Column(SystemStatus.db_type(), nullable=False)
-    status_reason = Column(Unicode(4000))
-    memory = Column(Integer)
-    checksum = Column(String(32))
-    lab_controller_id = Column(Integer, ForeignKey("lab_controller.id"))
+    status: Mapped[SystemStatus] = mapped_column(SystemStatus.db_type(), nullable=False)
+    status_reason: Mapped[str | None] = mapped_column(Unicode(4000))
+    memory: Mapped[int | None] = mapped_column(Integer)
+    checksum: Mapped[str | None] = mapped_column(String(32))
+    lab_controller_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("lab_controller.id"))
     lab_controller = relationship(LabController, back_populates="systems")
-    mac_address = Column(String(18))
-    loan_id = Column(Integer, ForeignKey("tg_user.user_id"))
+    mac_address: Mapped[str | None] = mapped_column(String(18))
+    loan_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("tg_user.user_id"))
     loaned = relationship(User, primaryjoin=loan_id == User.user_id)
-    loan_comment = Column(Unicode(1000))
-    release_action = Column(
+    loan_comment: Mapped[str | None] = mapped_column(Unicode(1000))
+    release_action: Mapped[ReleaseAction] = mapped_column(
         ReleaseAction.db_type(), default=ReleaseAction.power_off, nullable=False
     )
-    reprovision_distro_tree_id = Column(Integer, ForeignKey("distro_tree.id"))
+    reprovision_distro_tree_id: Mapped[int | None] = mapped_column(
+        Integer, ForeignKey("distro_tree.id")
+    )
     reprovision_distro_tree = relationship(DistroTree)
-    hypervisor_id = Column(Integer, ForeignKey("hypervisor.id"))
+    hypervisor_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("hypervisor.id"))
     hypervisor = relationship("Hypervisor")
-    kernel_type_id = Column(
+    kernel_type_id: Mapped[int] = mapped_column(
         Integer,
         ForeignKey("kernel_type.id"),
         default=select(KernelType.id)
@@ -444,7 +470,7 @@ class System(DeclarativeMappedObject, ActivityMixin):
         "Recipe", secondary="system_recipe_map", overlaps="queued_recipes,systems,dyn_systems"
     )
 
-    custom_access_policy_id = Column(
+    custom_access_policy_id: Mapped[int | None] = mapped_column(
         Integer, ForeignKey("system_access_policy.id", name="custom_access_policy_id_fk")
     )
     custom_access_policy = relationship(
@@ -454,7 +480,7 @@ class System(DeclarativeMappedObject, ActivityMixin):
         cascade="all, delete",
         foreign_keys=[custom_access_policy_id],
     )
-    active_access_policy_id = Column(
+    active_access_policy_id: Mapped[int | None] = mapped_column(
         Integer, ForeignKey("system_access_policy.id", name="active_access_policy_id_fk")
     )
     active_access_policy = relationship(
@@ -467,7 +493,7 @@ class System(DeclarativeMappedObject, ActivityMixin):
 
     def __init__(
         self,
-        fqdn=None,
+        fqdn,
         status=SystemStatus.broken,
         contact=None,
         location=None,
@@ -737,8 +763,7 @@ class System(DeclarativeMappedObject, ActivityMixin):
         else:
             data["can_change_fqdn"] = False
             data["can_add_to_pool"] = False
-            for pool in self.pools:
-                data["can_remove_from_pool"][pool.name] = False
+            data["can_remove_from_pool"] = {pool.name: False for pool in self.pools}
             data["can_change_owner"] = False
             data["can_edit_policy"] = False
             data["can_change_notify_cc"] = False
@@ -862,8 +887,9 @@ class System(DeclarativeMappedObject, ActivityMixin):
             return False
         return True
 
-    @compatible_with_distro_tree.expression
-    def compatible_with_distro_tree(cls, arch, osmajor, osminor):
+    @compatible_with_distro_tree.inplace.expression
+    @classmethod
+    def _compatible_with_distro_tree_expression(cls, arch, osmajor, osminor=None):
         clauses = []
         clauses.append(cls.arch.contains(arch))
         clauses.append(
@@ -950,10 +976,6 @@ class System(DeclarativeMappedObject, ActivityMixin):
         based on the fqdn since it is unique.
         """
         return System.all(user).filter(System.fqdn.like("%%%s%%" % fqdn))
-
-    @classmethod
-    def by_id(cls, id, user):
-        return System.all(user).filter(System.id == id).one()
 
     def has_manual_reservation(self, user):
         """Does the specified user currently have a manual reservation?"""
@@ -1785,17 +1807,15 @@ class System(DeclarativeMappedObject, ActivityMixin):
         return query
 
     def distro_tree_for_inventory(self):
-        supported_distro_trees = None
-        inventory_osmajors = config.get("beaker.inventory_osmajors")
-        for osmajor in inventory_osmajors:
-            supported_distro_trees = self.distro_trees(osmajor_name=ensure_text(osmajor))
-            if supported_distro_trees.count():
-                break
         # if none of the "preferred" distro trees were found
         # pick the most recent RELEASED tree
         # If no RELEASED tree, pick the most recent one
-        if not supported_distro_trees.count():
-            supported_distro_trees = self.distro_trees()
+        supported_distro_trees = self.distro_trees()
+        for osmajor in config.get("beaker.inventory_osmajors"):
+            preferred_distro_trees = self.distro_trees(osmajor_name=ensure_text(osmajor))
+            if preferred_distro_trees.count():
+                supported_distro_trees = preferred_distro_trees
+                break
 
         # Prefer x86_64 over i386, ppc64 over ppc64le, s390x over s390
         if supported_distro_trees.count():
@@ -2068,11 +2088,10 @@ class System(DeclarativeMappedObject, ActivityMixin):
     def _reserve(self, service, user, reservation_type):
         # Atomic operation to reserve the system
         session.flush()
-        updated = session.execute(
+        updated = session.connection().execute(
             update(System)
             .where(System.id == self.id, System.user_id == None)
             .values(user_id=user.user_id)
-            .execution_options(synchronize_session=False)
         )
         if updated.rowcount != 1:
             raise StaleSystemUserException("System %r is already reserved" % self)
@@ -2092,7 +2111,7 @@ class System(DeclarativeMappedObject, ActivityMixin):
         )
         return reservation
 
-    def unreserve(self, service=None, reservation=None, user=None):
+    def unreserve(self, reservation, service=None, user=None):
         if user is None:
             user = identity.current.user
 
@@ -2105,11 +2124,10 @@ class System(DeclarativeMappedObject, ActivityMixin):
 
         # Update reservation atomically first, to avoid races
         session.flush()
-        updated = session.execute(
+        updated = session.connection().execute(
             update(Reservation)
             .where(Reservation.id == reservation.id, Reservation.finish_time == None)
             .values(finish_time=utcnow())
-            .execution_options(synchronize_session=False)
         )
         if updated.rowcount != 1:
             raise BX("System does not have an open reservation")
@@ -2305,8 +2323,8 @@ system_pool_map = Table(
 class SystemPoolActivity(Activity):
     __tablename__ = "system_pool_activity"
     __table_args__ = {"mysql_engine": "InnoDB"}
-    id = Column(Integer, ForeignKey("activity.id"), primary_key=True)
-    pool_id = Column(Integer, ForeignKey("system_pool.id"), nullable=False)
+    id: Mapped[int] = mapped_column(Integer, ForeignKey("activity.id"), primary_key=True)
+    pool_id: Mapped[int] = mapped_column(Integer, ForeignKey("system_pool.id"), nullable=False)
     object_id = synonym("pool_id")
     object = relationship("SystemPool", back_populates="activity")
     __mapper_args__ = {"polymorphic_identity": "system_pool_activity"}
@@ -2323,12 +2341,12 @@ class SystemPoolActivity(Activity):
 class SystemPool(DeclarativeMappedObject, ActivityMixin):
     __tablename__ = "system_pool"
     __table_args__ = {"mysql_engine": "InnoDB"}
-    id = Column(Integer, autoincrement=True, primary_key=True)
-    name = Column(Unicode(255), unique=True, nullable=False)
-    description = Column(Unicode(4000))
-    owning_group_id = Column(Integer, ForeignKey("tg_group.group_id"))
+    id: Mapped[int] = mapped_column(Integer, autoincrement=True, primary_key=True)
+    name: Mapped[str] = mapped_column(Unicode(255), unique=True, nullable=False)
+    description: Mapped[str | None] = mapped_column(Unicode(4000))
+    owning_group_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("tg_group.group_id"))
     owning_group = relationship("Group", uselist=False, back_populates="system_pools")
-    owning_user_id = Column(Integer, ForeignKey("tg_user.user_id"))
+    owning_user_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("tg_user.user_id"))
     owning_user = relationship(User, uselist=False, back_populates="system_pools")
     systems = relationship("System", secondary="system_pool_map", back_populates="pools")
     activity = relationship(
@@ -2338,7 +2356,7 @@ class SystemPool(DeclarativeMappedObject, ActivityMixin):
         order_by=[SystemPoolActivity.__table__.c.id.desc()],
     )
     activity_type = SystemPoolActivity
-    access_policy_id = Column(
+    access_policy_id: Mapped[int] = mapped_column(
         Integer,
         ForeignKey("system_access_policy.id", name="system_pool_access_policy_id_fk"),
         nullable=False,
@@ -2455,11 +2473,11 @@ class SystemPool(DeclarativeMappedObject, ActivityMixin):
 class SystemCc(DeclarativeMappedObject):
     __tablename__ = "system_cc"
     __table_args__ = {"mysql_engine": "InnoDB"}
-    system_id = Column(
+    system_id: Mapped[int] = mapped_column(
         Integer, ForeignKey("system.id", ondelete="CASCADE", onupdate="CASCADE"), primary_key=True
     )
     system = relationship(System, back_populates="_system_ccs")
-    email_address = Column(Unicode(255), primary_key=True, index=True)
+    email_address: Mapped[str] = mapped_column(Unicode(255), primary_key=True, index=True)
 
     def __init__(self, email_address):
         super().__init__()
@@ -2469,8 +2487,8 @@ class SystemCc(DeclarativeMappedObject):
 class Hypervisor(DeclarativeMappedObject):
     __tablename__ = "hypervisor"
     __table_args__ = {"mysql_engine": "InnoDB"}
-    id = Column(Integer, autoincrement=True, primary_key=True)
-    hypervisor = Column(Unicode(100), nullable=False)
+    id: Mapped[int] = mapped_column(Integer, autoincrement=True, primary_key=True)
+    hypervisor: Mapped[str] = mapped_column(Unicode(100), nullable=False)
 
     def __repr__(self):
         return "%s(%r)" % (self.__class__.__name__, self.hypervisor)
@@ -2507,7 +2525,7 @@ class SystemAccessPolicy(DeclarativeMappedObject):
 
     __tablename__ = "system_access_policy"
     __table_args__ = {"mysql_engine": "InnoDB"}
-    id = Column(Integer, nullable=False, primary_key=True)
+    id: Mapped[int] = mapped_column(Integer, nullable=False, primary_key=True)
     # Depending on whether a policy belongs to a System or a SystemPool,
     # system or system_pool will be either set or None. They are mutually
     # exclusive.
@@ -2625,8 +2643,8 @@ class SystemAccessPolicyRule(DeclarativeMappedObject):
     # but we can't because user_id and group_id are NULLable and MySQL has
     # non-standard behaviour for that which makes the constraint useless :-(
 
-    id = Column(Integer, nullable=False, primary_key=True)
-    policy_id = Column(
+    id: Mapped[int] = mapped_column(Integer, nullable=False, primary_key=True)
+    policy_id: Mapped[int] = mapped_column(
         Integer,
         ForeignKey("system_access_policy.id", name="system_access_policy_rule_policy_id_fk"),
         nullable=False,
@@ -2634,15 +2652,15 @@ class SystemAccessPolicyRule(DeclarativeMappedObject):
     policy = relationship(SystemAccessPolicy, back_populates="rules")
     # Either user or group is set, to indicate who the rule applies to.
     # If both are NULL, the rule applies to everyone.
-    user_id = Column(
+    user_id: Mapped[int | None] = mapped_column(
         Integer, ForeignKey("tg_user.user_id", name="system_access_policy_rule_user_id_fk")
     )
     user = relationship(User, back_populates="system_access_policy_rules")
-    group_id = Column(
+    group_id: Mapped[int | None] = mapped_column(
         Integer, ForeignKey("tg_group.group_id", name="system_access_policy_rule_group_id_fk")
     )
     group = relationship(Group, back_populates="system_access_policy_rules")
-    permission = Column(SystemPermission.db_type(), nullable=False)
+    permission: Mapped[SystemPermission] = mapped_column(SystemPermission.db_type(), nullable=False)
 
     def __repr__(self):
         return "<grant %s to %s>" % (self.permission, self.group or self.user or "everybody")
@@ -2702,15 +2720,15 @@ class SystemAccessPolicyRule(DeclarativeMappedObject):
 class Provision(DeclarativeMappedObject):
     __tablename__ = "provision"
     __table_args__ = {"mysql_engine": "InnoDB"}
-    id = Column(Integer, autoincrement=True, primary_key=True)
-    system_id = Column(
+    id: Mapped[int] = mapped_column(Integer, autoincrement=True, primary_key=True)
+    system_id: Mapped[int] = mapped_column(
         Integer, ForeignKey("system.id", onupdate="CASCADE", ondelete="CASCADE"), nullable=False
     )
     system = relationship(System, back_populates="provisions")
-    ks_meta = Column(String(1024))
-    kernel_options = Column(String(1024))
-    kernel_options_post = Column(String(1024))
-    arch_id = Column(Integer, ForeignKey("arch.id"), nullable=False)
+    ks_meta: Mapped[str | None] = mapped_column(String(1024))
+    kernel_options: Mapped[str | None] = mapped_column(String(1024))
+    kernel_options_post: Mapped[str | None] = mapped_column(String(1024))
+    arch_id: Mapped[int] = mapped_column(Integer, ForeignKey("arch.id"), nullable=False)
     arch = relationship(Arch)
     provision_families = relationship(
         "ProvisionFamily",
@@ -2722,15 +2740,15 @@ class Provision(DeclarativeMappedObject):
 class ProvisionFamily(DeclarativeMappedObject):
     __tablename__ = "provision_family"
     __table_args__ = {"mysql_engine": "InnoDB"}
-    id = Column(Integer, autoincrement=True, primary_key=True)
-    provision_id = Column(
+    id: Mapped[int] = mapped_column(Integer, autoincrement=True, primary_key=True)
+    provision_id: Mapped[int] = mapped_column(
         Integer, ForeignKey("provision.id", onupdate="CASCADE", ondelete="CASCADE"), nullable=False
     )
-    osmajor_id = Column(Integer, ForeignKey("osmajor.id"), nullable=False)
+    osmajor_id: Mapped[int] = mapped_column(Integer, ForeignKey("osmajor.id"), nullable=False)
     osmajor = relationship(OSMajor)
-    ks_meta = Column(String(1024))
-    kernel_options = Column(String(1024))
-    kernel_options_post = Column(String(1024))
+    ks_meta: Mapped[str | None] = mapped_column(String(1024))
+    kernel_options: Mapped[str | None] = mapped_column(String(1024))
+    kernel_options_post: Mapped[str | None] = mapped_column(String(1024))
     provision_family_updates = relationship(
         "ProvisionFamilyUpdate",
         collection_class=attribute_mapped_collection("osversion"),
@@ -2741,61 +2759,65 @@ class ProvisionFamily(DeclarativeMappedObject):
 class ProvisionFamilyUpdate(DeclarativeMappedObject):
     __tablename__ = "provision_update_family"
     __table_args__ = {"mysql_engine": "InnoDB"}
-    id = Column(Integer, autoincrement=True, primary_key=True)
-    provision_family_id = Column(
+    id: Mapped[int] = mapped_column(Integer, autoincrement=True, primary_key=True)
+    provision_family_id: Mapped[int] = mapped_column(
         Integer,
         ForeignKey("provision_family.id", onupdate="CASCADE", ondelete="CASCADE"),
         nullable=False,
     )
-    osversion_id = Column(Integer, ForeignKey("osversion.id"), nullable=False)
+    osversion_id: Mapped[int] = mapped_column(Integer, ForeignKey("osversion.id"), nullable=False)
     osversion = relationship(OSVersion)
-    ks_meta = Column(String(1024))
-    kernel_options = Column(String(1024))
-    kernel_options_post = Column(String(1024))
+    ks_meta: Mapped[str | None] = mapped_column(String(1024))
+    kernel_options: Mapped[str | None] = mapped_column(String(1024))
+    kernel_options_post: Mapped[str | None] = mapped_column(String(1024))
 
 
 class ExcludeOSMajor(DeclarativeMappedObject):
     __tablename__ = "exclude_osmajor"
     __table_args__ = {"mysql_engine": "InnoDB"}
-    id = Column(Integer, autoincrement=True, primary_key=True)
-    system_id = Column(
+    id: Mapped[int] = mapped_column(Integer, autoincrement=True, primary_key=True)
+    system_id: Mapped[int] = mapped_column(
         Integer, ForeignKey("system.id", onupdate="CASCADE", ondelete="CASCADE"), nullable=False
     )
     system = relationship(System, back_populates="excluded_osmajor")
-    arch_id = Column(Integer, ForeignKey("arch.id"), nullable=False)
+    arch_id: Mapped[int] = mapped_column(Integer, ForeignKey("arch.id"), nullable=False)
     arch = relationship(Arch)
-    osmajor_id = Column(Integer, ForeignKey("osmajor.id"), nullable=False)
+    osmajor_id: Mapped[int] = mapped_column(Integer, ForeignKey("osmajor.id"), nullable=False)
     osmajor = relationship(OSMajor, back_populates="excluded_osmajors")
 
 
 class ExcludeOSVersion(DeclarativeMappedObject):
     __tablename__ = "exclude_osversion"
     __table_args__ = {"mysql_engine": "InnoDB"}
-    id = Column(Integer, autoincrement=True, primary_key=True)
-    system_id = Column(
+    id: Mapped[int] = mapped_column(Integer, autoincrement=True, primary_key=True)
+    system_id: Mapped[int] = mapped_column(
         Integer, ForeignKey("system.id", onupdate="CASCADE", ondelete="CASCADE"), nullable=False
     )
     system = relationship(System, back_populates="excluded_osversion")
-    arch_id = Column(Integer, ForeignKey("arch.id"), nullable=False)
+    arch_id: Mapped[int] = mapped_column(Integer, ForeignKey("arch.id"), nullable=False)
     arch = relationship(Arch)
-    osversion_id = Column(Integer, ForeignKey("osversion.id"), nullable=False)
+    osversion_id: Mapped[int] = mapped_column(Integer, ForeignKey("osversion.id"), nullable=False)
     osversion = relationship(OSVersion, back_populates="excluded_osversions")
 
 
 class LabInfo(DeclarativeMappedObject):
     __tablename__ = "labinfo"
     __table_args__ = {"mysql_engine": "InnoDB"}
-    id = Column(Integer, autoincrement=True, primary_key=True)
-    system_id = Column(
+    id: Mapped[int] = mapped_column(Integer, autoincrement=True, primary_key=True)
+    system_id: Mapped[int] = mapped_column(
         Integer, ForeignKey("system.id", onupdate="CASCADE", ondelete="CASCADE"), nullable=False
     )
     system = relationship(System, back_populates="labinfo")
-    orig_cost = Column(Numeric(precision=16, scale=2, asdecimal=True))
-    curr_cost = Column(Numeric(precision=16, scale=2, asdecimal=True))
-    dimensions = Column(String(255))
-    weight = Column(Numeric(10, 0, asdecimal=False))
-    wattage = Column(Numeric(10, 0, asdecimal=False))
-    cooling = Column(Numeric(10, 0, asdecimal=False))
+    orig_cost: Mapped[Decimal | None] = mapped_column(
+        Numeric(precision=16, scale=2, asdecimal=True)
+    )
+    curr_cost: Mapped[Decimal | None] = mapped_column(
+        Numeric(precision=16, scale=2, asdecimal=True)
+    )
+    dimensions: Mapped[str | None] = mapped_column(String(255))
+    weight: Mapped[float | None] = mapped_column(Numeric(10, 0, asdecimal=False))
+    wattage: Mapped[float | None] = mapped_column(Numeric(10, 0, asdecimal=False))
+    cooling: Mapped[float | None] = mapped_column(Numeric(10, 0, asdecimal=False))
 
     fields = ["orig_cost", "curr_cost", "dimensions", "weight", "wattage", "cooling"]
 
@@ -2803,21 +2825,21 @@ class LabInfo(DeclarativeMappedObject):
 class Cpu(DeclarativeMappedObject):
     __tablename__ = "cpu"
     __table_args__ = {"mysql_engine": "InnoDB"}
-    id = Column(Integer, autoincrement=True, primary_key=True)
-    system_id = Column(
+    id: Mapped[int] = mapped_column(Integer, autoincrement=True, primary_key=True)
+    system_id: Mapped[int] = mapped_column(
         Integer, ForeignKey("system.id", onupdate="CASCADE", ondelete="CASCADE"), nullable=False
     )
     system = relationship(System, back_populates="cpu")
-    vendor = Column(String(255))
-    model = Column(Integer)
-    model_name = Column(String(255))
-    family = Column(Integer)
-    stepping = Column(Integer)
-    speed = Column(Float)
-    processors = Column(Integer)
-    cores = Column(Integer)
-    sockets = Column(Integer)
-    hyper = Column(Boolean)
+    vendor: Mapped[str | None] = mapped_column(String(255))
+    model: Mapped[int | None] = mapped_column(Integer)
+    model_name: Mapped[str | None] = mapped_column(String(255))
+    family: Mapped[int | None] = mapped_column(Integer)
+    stepping: Mapped[int | None] = mapped_column(Integer)
+    speed: Mapped[float | None] = mapped_column(Float)
+    processors: Mapped[int | None] = mapped_column(Integer)
+    cores: Mapped[int | None] = mapped_column(Integer)
+    sockets: Mapped[int | None] = mapped_column(Integer)
+    hyper: Mapped[bool | None] = mapped_column(Boolean)
     flags = relationship("CpuFlag", cascade="all, delete, delete-orphan")
 
     def __init__(
@@ -2859,11 +2881,11 @@ class Cpu(DeclarativeMappedObject):
 class CpuFlag(DeclarativeMappedObject):
     __tablename__ = "cpu_flag"
     __table_args__ = {"mysql_engine": "InnoDB"}
-    id = Column(Integer, autoincrement=True, primary_key=True)
-    cpu_id = Column(
+    id: Mapped[int] = mapped_column(Integer, autoincrement=True, primary_key=True)
+    cpu_id: Mapped[int] = mapped_column(
         Integer, ForeignKey("cpu.id", onupdate="CASCADE", ondelete="CASCADE"), nullable=False
     )
-    flag = Column(String(255))
+    flag: Mapped[str | None] = mapped_column(String(255))
 
     def __init__(self, flag=None):
         super().__init__()
@@ -2872,21 +2894,20 @@ class CpuFlag(DeclarativeMappedObject):
     def __repr__(self):
         return self.flag
 
+    @classmethod
     def by_flag(cls, flag):
         return cls.query.filter_by(flag=flag)
-
-    by_flag = classmethod(by_flag)
 
 
 class Numa(DeclarativeMappedObject):
     __tablename__ = "numa"
     __table_args__ = {"mysql_engine": "InnoDB"}
-    id = Column(Integer, autoincrement=True, primary_key=True)
-    system_id = Column(
+    id: Mapped[int] = mapped_column(Integer, autoincrement=True, primary_key=True)
+    system_id: Mapped[int] = mapped_column(
         Integer, ForeignKey("system.id", onupdate="CASCADE", ondelete="CASCADE"), nullable=False
     )
     system = relationship(System, back_populates="numa")
-    nodes = Column(Integer)
+    nodes: Mapped[int | None] = mapped_column(Integer)
 
     def __init__(self, nodes=None):
         super().__init__()
@@ -2899,9 +2920,9 @@ class Numa(DeclarativeMappedObject):
 class DeviceClass(DeclarativeMappedObject):
     __tablename__ = "device_class"
     __table_args__ = {"mysql_engine": "InnoDB"}
-    id = Column(Integer, autoincrement=True, primary_key=True)
-    device_class = Column(VARCHAR(24), nullable=False, unique=True)
-    description = Column(TEXT)
+    id: Mapped[int] = mapped_column(Integer, autoincrement=True, primary_key=True)
+    device_class: Mapped[str] = mapped_column(VARCHAR(24), nullable=False, unique=True)
+    description: Mapped[str | None] = mapped_column(TEXT)
 
     @classmethod
     def lazy_create(cls, device_class=None, **kwargs):
@@ -2941,19 +2962,21 @@ class Device(DeclarativeMappedObject):
         ),
         {"mysql_engine": "InnoDB"},
     )
-    id = Column(Integer, autoincrement=True, primary_key=True)
-    vendor_id = Column(String(4))
-    device_id = Column(String(4))
-    subsys_device_id = Column(String(4))
-    subsys_vendor_id = Column(String(4))
-    bus = Column(String(255))
-    driver = Column(String(255), index=True)
-    description = Column(String(255))
-    device_class_id = Column(Integer, ForeignKey("device_class.id"), nullable=False)
+    id: Mapped[int] = mapped_column(Integer, autoincrement=True, primary_key=True)
+    vendor_id: Mapped[str | None] = mapped_column(String(4))
+    device_id: Mapped[str | None] = mapped_column(String(4))
+    subsys_device_id: Mapped[str | None] = mapped_column(String(4))
+    subsys_vendor_id: Mapped[str | None] = mapped_column(String(4))
+    bus: Mapped[str | None] = mapped_column(String(255))
+    driver: Mapped[str | None] = mapped_column(String(255), index=True)
+    description: Mapped[str | None] = mapped_column(String(255))
+    device_class_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("device_class.id"), nullable=False
+    )
     device_class = relationship(DeviceClass)
-    date_added = Column(DateTime, default=utcnow, nullable=False)
+    date_added: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)
     systems = relationship(System, secondary=system_device_map, back_populates="devices")
-    fw_version = Column(Unicode(241))
+    fw_version: Mapped[str | None] = mapped_column(Unicode(241))
 
 
 Index("ix_device_pciid", Device.vendor_id, Device.device_id)
@@ -2962,16 +2985,16 @@ Index("ix_device_pciid", Device.vendor_id, Device.device_id)
 class Disk(DeclarativeMappedObject):
     __tablename__ = "disk"
     __table_args__ = {"mysql_engine": "InnoDB"}
-    id = Column(Integer, autoincrement=True, primary_key=True)
-    system_id = Column(Integer, ForeignKey("system.id"), nullable=False)
+    id: Mapped[int] = mapped_column(Integer, autoincrement=True, primary_key=True)
+    system_id: Mapped[int] = mapped_column(Integer, ForeignKey("system.id"), nullable=False)
     system = relationship(System, back_populates="disks")
-    model = Column(String(255))
+    model: Mapped[str | None] = mapped_column(String(255))
     # sizes are in bytes
-    size = Column(BigInteger)
-    sector_size = Column(Integer)
-    phys_sector_size = Column(Integer)
+    size: Mapped[int | None] = mapped_column(BigInteger)
+    sector_size: Mapped[int | None] = mapped_column(Integer)
+    phys_sector_size: Mapped[int | None] = mapped_column(Integer)
 
-    def __init__(self, size=None, sector_size=None, phys_sector_size=None, model=None):
+    def __init__(self, size, sector_size, phys_sector_size, model=None):
         super().__init__()
         self.size = int(size)
         self.sector_size = int(sector_size)
@@ -3003,10 +3026,10 @@ class Disk(DeclarativeMappedObject):
 class PowerType(DeclarativeMappedObject):
     __tablename__ = "power_type"
     __table_args__ = {"mysql_engine": "InnoDB"}
-    id = Column(Integer, autoincrement=True, primary_key=True)
-    name = Column(String(255), nullable=False)
+    id: Mapped[int] = mapped_column(Integer, autoincrement=True, primary_key=True)
+    name: Mapped[str] = mapped_column(String(255), nullable=False)
 
-    def __init__(self, name=None):
+    def __init__(self, name):
         super().__init__()
         self.name = name
 
@@ -3021,10 +3044,6 @@ class PowerType(DeclarativeMappedObject):
     @classmethod
     def by_name(cls, name):
         return cls.query.filter_by(name=name).one()
-
-    @classmethod
-    def by_id(cls, id):
-        return cls.query.filter_by(id=id).one()
 
     @classmethod
     def list_by_name(cls, name, find_anywhere=False):
@@ -3043,18 +3062,20 @@ class Power(DeclarativeMappedObject):
     __table_args__ = {"mysql_engine": "InnoDB"}
     # 5(seconds) was the default sleep time for commands in beaker-provision
     default_quiescent_period = 5
-    id = Column(Integer, autoincrement=True, primary_key=True)
-    power_type_id = Column(Integer, ForeignKey("power_type.id"), nullable=False)
+    id: Mapped[int] = mapped_column(Integer, autoincrement=True, primary_key=True)
+    power_type_id: Mapped[int] = mapped_column(Integer, ForeignKey("power_type.id"), nullable=False)
     power_type = relationship(PowerType)
-    system_id = Column(
+    system_id: Mapped[int] = mapped_column(
         Integer, ForeignKey("system.id", onupdate="CASCADE", ondelete="CASCADE"), nullable=False
     )
     system = relationship(System, back_populates="power")
-    power_address = Column(String(255), nullable=False)
-    power_user = Column(String(255))
-    power_passwd = Column(String(255))
-    power_id = Column(String(255))
-    power_quiescent_period = Column(Integer, default=default_quiescent_period, nullable=False)
+    power_address: Mapped[str] = mapped_column(String(255), nullable=False)
+    power_user: Mapped[str | None] = mapped_column(String(255))
+    power_passwd: Mapped[str | None] = mapped_column(String(255))
+    power_id: Mapped[str | None] = mapped_column(String(255))
+    power_quiescent_period: Mapped[int] = mapped_column(
+        Integer, default=default_quiescent_period, nullable=False
+    )
 
     def __json__(self):
         return {
@@ -3103,18 +3124,18 @@ class Power(DeclarativeMappedObject):
 class Note(DeclarativeMappedObject):
     __tablename__ = "note"
     __table_args__ = {"mysql_engine": "InnoDB"}
-    id = Column(Integer, primary_key=True)
-    system_id = Column(
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    system_id: Mapped[int] = mapped_column(
         Integer, ForeignKey("system.id", onupdate="CASCADE", ondelete="CASCADE"), nullable=False
     )
-    user_id = Column(Integer, ForeignKey("tg_user.user_id"), index=True)
+    user_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("tg_user.user_id"), index=True)
     user = relationship(User, back_populates="notes")
-    created = Column(DateTime, nullable=False, default=utcnow)
-    text = Column(TEXT, nullable=False)
-    deleted = Column(DateTime, nullable=True, default=None)
+    created: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=utcnow)
+    text: Mapped[str] = mapped_column(TEXT, nullable=False)
+    deleted: Mapped[datetime | None] = mapped_column(DateTime, nullable=True, default=None)
     system = relationship(System, back_populates="notes")
 
-    def __init__(self, user=None, text=None):
+    def __init__(self, user=None, *, text):
         super().__init__()
         self.user = user
         self.text = text
@@ -3142,9 +3163,9 @@ class Note(DeclarativeMappedObject):
 class Key(DeclarativeMappedObject):
     __tablename__ = "key_"
     __table_args__ = {"mysql_engine": "InnoDB"}
-    id = Column(Integer, autoincrement=True, primary_key=True)
-    key_name = Column(String(50), nullable=False, unique=True)
-    numeric = Column(Boolean, default=False)
+    id: Mapped[int] = mapped_column(Integer, autoincrement=True, primary_key=True)
+    key_name: Mapped[str] = mapped_column(String(50), nullable=False, unique=True)
+    numeric: Mapped[bool | None] = mapped_column(Boolean, default=False)
     key_value_string = relationship(
         "Key_Value_String", back_populates="key", cascade="all, delete-orphan"
     )
@@ -3184,11 +3205,7 @@ class Key(DeclarativeMappedObject):
             q = cls.query.filter(Key.key_name.like("%s%%" % name))
         return q
 
-    @classmethod
-    def by_id(cls, id):
-        return cls.query.filter_by(id=id).one()
-
-    def __init__(self, key_name=None, numeric=False):
+    def __init__(self, key_name, numeric=False):
         super().__init__()
         self.key_name = key_name
         self.numeric = numeric
@@ -3201,22 +3218,22 @@ class Key(DeclarativeMappedObject):
 class Key_Value_String(DeclarativeMappedObject):
     __tablename__ = "key_value_string"
     __table_args__ = {"mysql_engine": "InnoDB"}
-    id = Column(Integer, autoincrement=True, primary_key=True)
-    system_id = Column(
+    id: Mapped[int] = mapped_column(Integer, autoincrement=True, primary_key=True)
+    system_id: Mapped[int] = mapped_column(
         Integer,
         ForeignKey("system.id", onupdate="CASCADE", ondelete="CASCADE"),
         nullable=False,
         index=True,
     )
     system = relationship(System, back_populates="key_values_string")
-    key_id = Column(
+    key_id: Mapped[int] = mapped_column(
         Integer,
         ForeignKey("key_.id", onupdate="CASCADE", ondelete="CASCADE"),
         nullable=False,
         index=True,
     )
     key = relationship(Key, back_populates="key_value_string")
-    key_value = Column(TEXT, nullable=False)
+    key_value: Mapped[str] = mapped_column(TEXT, nullable=False)
 
     key_type = "string"
 
@@ -3243,22 +3260,22 @@ class Key_Value_String(DeclarativeMappedObject):
 class Key_Value_Int(DeclarativeMappedObject):
     __tablename__ = "key_value_int"
     __table_args__ = {"mysql_engine": "InnoDB"}
-    id = Column(Integer, autoincrement=True, primary_key=True)
-    system_id = Column(
+    id: Mapped[int] = mapped_column(Integer, autoincrement=True, primary_key=True)
+    system_id: Mapped[int] = mapped_column(
         Integer,
         ForeignKey("system.id", onupdate="CASCADE", ondelete="CASCADE"),
         nullable=False,
         index=True,
     )
     system = relationship(System, back_populates="key_values_int")
-    key_id = Column(
+    key_id: Mapped[int] = mapped_column(
         Integer,
         ForeignKey("key_.id", onupdate="CASCADE", ondelete="CASCADE"),
         nullable=False,
         index=True,
     )
     key = relationship(Key, back_populates="key_value_int")
-    key_value = Column(Integer, nullable=False)
+    key_value: Mapped[int] = mapped_column(Integer, nullable=False)
 
     key_type = "int"
 
