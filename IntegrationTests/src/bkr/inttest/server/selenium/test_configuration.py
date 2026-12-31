@@ -33,9 +33,8 @@ class ConfigurationTest(WebDriverTestCase):
         return name
 
     def add_value(self, item, value, offset):
-        session.add(
+        (item.int_values if item.numeric else item.string_values).append(
             item.value_class(
-                item,
                 value,
                 User.by_user_name(data_setup.ADMIN_USER),
                 utcnow().replace(microsecond=0) + offset,

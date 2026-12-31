@@ -32,16 +32,11 @@ def set_value(
 ) -> int:
     """Set the value now or at the given time, and return the id of the new value."""
     new_value = _get(session, name).set_value(value, user, valid_from)
-    session.add(new_value)
     session.flush()
     return new_value.id
 
 
 def delete_value(session: AnySession, name: str, value_id: int) -> None:
     """Delete a value which is not in effect yet."""
-    item = _get(session, name)
-    value = repository.get_value(session, item, value_id)
-    if value is None:
-        raise NotFoundError("Setting %s has no value with id %s" % (name, value_id))
-    item.remove_value(value)
+    _get(session, name).remove_value(value_id)
     session.flush()
