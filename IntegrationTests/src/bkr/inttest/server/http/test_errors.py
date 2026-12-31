@@ -1,10 +1,15 @@
 # Copyright Contributors to the Beaker project.
 # SPDX-License-Identifier: GPL-2.0-or-later
 
+import threading
+import time
+
 import requests
 
-from bkr.inttest import DatabaseTestCase, get_server_base
-from bkr.inttest.server.requests_utils import login
+from bkr.inttest import DatabaseTestCase, data_setup, get_server_base
+from bkr.inttest.server.requests_utils import login, post_json
+from bkr.server.database import session
+from bkr.server.model import Key
 
 
 class ErrorsHTTPTest(DatabaseTestCase):
@@ -48,3 +53,22 @@ class ErrorsHTTPTest(DatabaseTestCase):
         )
         self.assertEqual(404, response.status_code)
         self.assertEqual("Retention tag missing does not exist", response.text)
+
+    def test_duplicate_saved_by_another_request(self):
+        login(self.s)
+        name = data_setup.unique_name("KEY%s")
+        responses = []
+
+        def create():
+            url = get_server_base() + "key-types"
+            responses.append(post_json(url, session=self.s, data={"key_name": name}))
+
+        request = threading.Thread(target=create)
+        with session.begin():
+            session.add(Key(name))
+            session.flush()
+            request.start()
+            time.sleep(2)
+            self.assertEqual([], responses)
+        request.join()
+        self.assert_problem(responses[0], 409, "Conflict", "already exists")
