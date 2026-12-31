@@ -164,6 +164,14 @@ class DistroHTTPTest(DatabaseTestCase):
             response.json(),
         )
 
+    # https://bugzilla.redhat.com/show_bug.cgi?id=830940
+    def test_tree_which_is_not_in_any_lab(self):
+        with session.begin():
+            self.tree.lab_controller_assocs[:] = []
+        (tree,) = self.s.get(self.url).json()["trees"]
+        self.assertEqual(self.tree.id, tree["id"])
+        self.assertEqual([], tree["lab_controllers"])
+
     def test_unknown_distro(self):
         self.login_as_tagger()
         url = get_server_base() + "distros/0"
