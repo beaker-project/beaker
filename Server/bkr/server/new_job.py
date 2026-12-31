@@ -9,7 +9,7 @@ from sqlalchemy.exc import InvalidRequestError
 
 from bkr.server.app import app
 from bkr.server.flask_util import auth_required
-from bkr.server.jobs import redirect_to_jobs
+from bkr.server.jobs.pages import redirect_to_jobs
 from bkr.server.model import Job, RecipeSet
 from bkr.server.util import absolute_url
 
