@@ -40,6 +40,15 @@ FILE_NAMES = {
 DOMAIN_SERVICES = {"jobs/submission.py"}
 SERVICES = sorted([*SERVER.glob("*/service.py"), *(SERVER / name for name in DOMAIN_SERVICES)])
 
+CURRENT_USER_IN_MODELS = {
+    "activity.py": 2,
+    "distrolibrary.py": 1,
+    "identity.py": 6,
+    "inventory.py": 45,
+    "scheduler.py": 11,
+    "tasklibrary.py": 1,
+}
+
 
 def module_name(path: Path) -> str:
     return ".".join(("bkr.server", *path.relative_to(SERVER).with_suffix("").parts))
@@ -99,6 +108,14 @@ def test_repositories_do_not_write_sql(path):
         if isinstance(node, ast.Attribute)
     }
     assert names.isdisjoint({"connection", "values"})
+
+
+def test_models_do_not_use_the_current_user_more_often():
+    counts = {
+        path.name: path.read_text().count("identity.current")
+        for path in (SERVER / "model").glob("*.py")
+    }
+    assert {name: count for name, count in counts.items() if count} == CURRENT_USER_IN_MODELS
 
 
 @pytest.mark.parametrize("path", REPOSITORIES, ids=module_name)

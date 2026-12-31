@@ -107,3 +107,69 @@ source_modules = [
 forbidden_modules = ["sqlalchemy"]
 ignored_imports = ["bkr.server.jobs.pages -> sqlalchemy"]
 allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "Models do not use the logged-in user, the database session, mail, metrics or settings"
+type = "forbidden"
+source_modules = ["bkr.server.model"]
+forbidden_modules = [
+    "bkr.server.config",
+    "bkr.server.database",
+    "bkr.server.identity",
+    "bkr.server.mail",
+    "bkr.server.metrics",
+]
+ignored_imports = [
+    "bkr.server.model -> bkr.server.database",
+    "bkr.server.model.activity -> bkr.server.database",
+    "bkr.server.model.activity -> bkr.server.identity",
+    "bkr.server.model.base -> bkr.server.database",
+    "bkr.server.model.distrolibrary -> bkr.server.identity",
+    "bkr.server.model.identity -> bkr.server.config",
+    "bkr.server.model.identity -> bkr.server.database",
+    "bkr.server.model.identity -> bkr.server.identity",
+    "bkr.server.model.inventory -> bkr.server.config",
+    "bkr.server.model.inventory -> bkr.server.database",
+    "bkr.server.model.inventory -> bkr.server.identity",
+    "bkr.server.model.inventory -> bkr.server.mail",
+    "bkr.server.model.inventory -> bkr.server.metrics",
+    "bkr.server.model.migration -> bkr.server.database",
+    "bkr.server.model.scheduler -> bkr.server.config",
+    "bkr.server.model.scheduler -> bkr.server.database",
+    "bkr.server.model.scheduler -> bkr.server.identity",
+    "bkr.server.model.scheduler -> bkr.server.mail",
+    "bkr.server.model.scheduler -> bkr.server.metrics",
+    "bkr.server.model.tasklibrary -> bkr.server.config",
+    "bkr.server.model.tasklibrary -> bkr.server.database",
+    "bkr.server.model.tasklibrary -> bkr.server.identity",
+]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "Only controllers use queries.py"
+type = "protected"
+protected_modules = ["bkr.server.*.queries"]
+allowed_importers = ["bkr.server.*.api", "bkr.server.*.pages", "bkr.server.*.rpc"]
+ignored_imports = [
+    "bkr.server.system_list -> bkr.server.key_types.queries",
+    "bkr.server.user -> bkr.server.configuration.queries",
+]
+
+[[tool.importlinter.contracts]]
+name = "Only the web application and pages.py use api.py"
+type = "protected"
+protected_modules = ["bkr.server.*.api"]
+allowed_importers = ["bkr.server.*.pages", "bkr.server.wsgi"]
+
+[[tool.importlinter.contracts]]
+name = "Only the files of a feature use schemas.py"
+type = "protected"
+protected_modules = ["bkr.server.*.schemas"]
+allowed_importers = [
+    "bkr.server.*.api",
+    "bkr.server.*.pages",
+    "bkr.server.*.queries",
+    "bkr.server.*.schemas",
+    "bkr.server.*.service",
+    "bkr.server.core",
+]
