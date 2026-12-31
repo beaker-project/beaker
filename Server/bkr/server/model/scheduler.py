@@ -6,10 +6,8 @@
 import logging
 import numbers
 import os
-import random
 import re
 import shutil
-import string
 import urllib.parse
 import uuid
 import xml.dom.minidom
@@ -22,7 +20,6 @@ from typing import TYPE_CHECKING, ClassVar
 import netaddr
 from lxml import etree
 from lxml.builder import E
-from passlib.handlers.md5_crypt import md5_crypt
 from sqlalchemy import (
     Boolean,
     Column,
@@ -75,7 +72,7 @@ from .distrolibrary import (
     OSVersion,
     install_options_for_distro,
 )
-from .identity import Group, User
+from .identity import Group, User, crypt_password
 from .installation import Installation
 from .inventory import Reservation, System
 from .lab import LabController
@@ -1983,12 +1980,7 @@ class Recipe(TaskBase, ActivityMixin):
         if self.recipeset.job.group:
             group_pw = self.recipeset.job.group.root_password
             if group_pw:
-                if len(group_pw.split("$")) != 4:
-                    salt = "".join(
-                        random.choice(string.digits + string.ascii_letters) for i in range(8)
-                    )
-                    return md5_crypt.using(salt=salt).hash(group_pw)
-                return group_pw
+                return crypt_password(group_pw)
         # if it is not a group job or the group password is not set
         return self.owner.root_password
 

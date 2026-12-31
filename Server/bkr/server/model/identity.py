@@ -4,9 +4,7 @@
 # (at your option) any later version.
 
 import logging
-import random
 import re
-import string
 import urllib.parse
 from datetime import datetime, timedelta
 from typing import TYPE_CHECKING
@@ -14,9 +12,7 @@ from typing import TYPE_CHECKING
 import ldap
 import ldap.filter
 import passlib.context
-
-# TODO: Use sha512_crypt after we finish the migration
-from passlib.handlers.md5_crypt import md5_crypt
+from passlib.handlers.sha2_crypt import sha512_crypt
 from sqlalchemy import (
     Boolean,
     Column,
@@ -129,6 +125,18 @@ class SubmissionDelegate(DeclarativeMappedObject):
     delegate_id: Mapped[int] = mapped_column(
         Integer, ForeignKey("tg_user.user_id", name="tg_user_id_fk2"), nullable=False
     )
+
+
+def is_crypt_hash(password: str) -> bool:
+    """Return True if the password is a crypt(5) hash, for example `$6$salt$hash`."""
+    return re.match(r"\$[0-9a-z]+(\$[^$]*)+\$[^$]+$", password) is not None
+
+
+def crypt_password(password: str) -> str:
+    """Return the SHA-512 crypt(5) hash of the password, or the password if it is a hash."""
+    if is_crypt_hash(password):
+        return password
+    return sha512_crypt.using(rounds=5000).hash(password)
 
 
 def _current_setting(name: str) -> int | str | None:
@@ -516,14 +524,9 @@ class User(DeclarativeMappedObject, ActivityMixin):
     def _set_root_password(self, password):
         "Set the password to be used for root on provisioned systems, hashing if necessary"
         if password:
-            if len(password.split("$")) != 4:
+            if not is_crypt_hash(password):
                 check_password_strength("root password", password)
-                salt = "".join(
-                    random.choice(string.digits + string.ascii_letters) for i in range(8)
-                )
-                self._root_password = md5_crypt.using(salt=salt).hash(password)
-            else:
-                self._root_password = password
+            self._root_password = crypt_password(password)
             self.rootpw_changed = utcnow()
         else:
             self._root_password = None
@@ -534,8 +537,7 @@ class User(DeclarativeMappedObject, ActivityMixin):
             return self._root_password
         pw = _current_setting("root_password")
         if pw:
-            salt = "".join(random.choice(string.digits + string.ascii_letters) for i in range(8))
-            return md5_crypt.using(salt=salt).hash(pw)
+            return crypt_password(str(pw))
 
     root_password = property(_get_root_password, _set_root_password)
 

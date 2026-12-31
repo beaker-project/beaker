@@ -15,7 +15,7 @@ import unittest
 from importlib.resources import files
 
 import lxml.etree
-from passlib.handlers.md5_crypt import md5_crypt
+from passlib.handlers.sha2_crypt import sha512_crypt
 
 from bkr.common.helpers import ensure_binary, ensure_str
 from bkr.inttest import Process, data_setup
@@ -246,12 +246,12 @@ class KickstartTest(unittest.TestCase):
         for line in recipe.installation.rendered_kickstart.kickstart.splitlines():
             if line.startswith("rootpw"):
                 crypted_root_password = line.split()[2]
-                self.assertTrue(md5_crypt.verify(root_password, crypted_root_password))
+                self.assertTrue(sha512_crypt.verify(root_password, crypted_root_password))
                 break
 
     def test_group_job_crypted_password(self):
         # set crypted password
-        crypted_root_password = md5_crypt.hash("blappy7")
+        crypted_root_password = sha512_crypt.using(rounds=5000).hash("blappy7")
         group = data_setup.create_group(group_name="group1", root_password=crypted_root_password)
         group.add_member(self.user)
         system = data_setup.create_system(
@@ -521,7 +521,7 @@ install
         for line in recipe.installation.rendered_kickstart.kickstart.split("\n"):
             match = re.match("rootpw --iscrypted (.*)", line)
             if match:
-                self.assertTrue(md5_crypt.verify("beaker", match.group(1)))
+                self.assertTrue(sha512_crypt.verify("beaker", match.group(1)))
                 break
         else:
             self.fail("Password missing from kickstart")
