@@ -1,0 +1,167 @@
+nfs --server lab.test-kickstart.invalid --dir /distros/CentOS-Stream-10/BaseOS/x86_64/os/
+#url --url=nfs://lab.test-kickstart.invalid:/distros/CentOS-Stream-10/BaseOS/x86_64/os/
+
+text
+# System bootloader configuration
+bootloader --location=mbr
+network --bootproto=dhcp --hostname=test01.test-kickstart.invalid
+
+repo --name=beaker-BaseOS-debuginfo --cost=100 --baseurl=http://lab.test-kickstart.invalid/distros/CentOS-Stream-10/BaseOS/x86_64/debug/tree
+repo --name=beaker-AppStream --cost=100 --baseurl=http://lab.test-kickstart.invalid/distros/CentOS-Stream-10/AppStream/x86_64/os
+repo --name=beaker-BaseOS --cost=100 --baseurl=http://lab.test-kickstart.invalid/distros/CentOS-Stream-10/BaseOS/x86_64/os
+
+firewall --disabled
+# Run the Setup Agent on first boot
+firstboot --disable
+# System keyboard
+keyboard us
+# System language
+lang en_US.UTF-8
+
+reboot
+#Root password
+rootpw --iscrypted $1$beaker$yMeLK4p1IVkFa80RyTkpE.
+# SELinux configuration
+selinux --enforcing
+
+
+# System timezone
+timezone America/New_York
+
+zerombr
+clearpart --all --initlabel
+
+autopart
+# no snippet data for CentOSStream10
+# no snippet data for CentOSStream
+# no snippet data for system
+
+%packages --ignoremissing --default
+# no snippet data for packages
+chrony
+%end
+
+
+
+%pre --log=/dev/console
+set -x
+function fetch() {
+    curl -L --retry 20 --remote-time -o "$1" "$2"
+}
+
+
+# no snippet data for CentOSStream10_pre
+# no snippet data for CentOSStream_pre
+# no snippet data for system_pre
+%end
+
+%post --log=/dev/console
+set -x
+function fetch() {
+    curl -L --retry 20 --remote-time -o "$1" "$2"
+}
+
+fetch - http://lab.test-kickstart.invalid:8000/nopxe/test01.test-kickstart.invalid
+
+# If netboot_method= is found in /proc/cmdline record it to /root
+netboot_method=$(grep -oP "(?<=netboot_method=)[^\s]+(?=)" /proc/cmdline)
+if [ -n "$netboot_method" ]; then
+echo $netboot_method >/root/NETBOOT_METHOD.TXT
+fi
+
+# Enable post-install boot notification
+
+if [ -e /etc/chrony.conf ] ; then
+    cp /etc/chrony.conf{,.orig}
+    # use only DHCP-provided time servers, no default pool servers
+    sed -i '/^server /d' /etc/chrony.conf
+    cp /etc/sysconfig/network{,.orig}
+    # setting iburst should speed up initial sync
+    # https://bugzilla.redhat.com/show_bug.cgi?id=787042#c12
+    echo NTPSERVERARGS=iburst >>/etc/sysconfig/network
+    systemctl enable chronyd.service
+    systemctl enable chrony-wait.service
+fi
+
+if efibootmgr &>/dev/null ; then
+    # The installer should have added a new boot entry for the OS
+    # at the top of the boot order. We move it to the end of the order
+    # and set it as BootNext instead.
+    boot_order=$(efibootmgr | awk '/BootOrder/ { print $2 }')
+    os_boot_entry=$(cut -d, -f1 <<<"$boot_order")
+    new_boot_order=$(cut -d, -f2- <<<"$boot_order"),"$os_boot_entry"
+    efibootmgr -o "$new_boot_order"
+    efibootmgr -n "$os_boot_entry"
+    # save the boot entry for later, so that rhts-reboot can set BootNext as well
+    echo "$os_boot_entry" >/root/EFI_BOOT_ENTRY.TXT
+fi
+
+
+
+
+# Add distro and custom Repos
+cat <<"EOF" >/etc/yum.repos.d/beaker-BaseOS-debuginfo.repo
+[beaker-BaseOS-debuginfo]
+name=beaker-BaseOS-debuginfo
+baseurl=http://lab.test-kickstart.invalid/distros/CentOS-Stream-10/BaseOS/x86_64/debug/tree
+enabled=1
+gpgcheck=0
+skip_if_unavailable=1
+EOF
+cat <<"EOF" >/etc/yum.repos.d/beaker-AppStream.repo
+[beaker-AppStream]
+name=beaker-AppStream
+baseurl=http://lab.test-kickstart.invalid/distros/CentOS-Stream-10/AppStream/x86_64/os
+enabled=1
+gpgcheck=0
+skip_if_unavailable=1
+EOF
+cat <<"EOF" >/etc/yum.repos.d/beaker-BaseOS.repo
+[beaker-BaseOS]
+name=beaker-BaseOS
+baseurl=http://lab.test-kickstart.invalid/distros/CentOS-Stream-10/BaseOS/x86_64/os
+enabled=1
+gpgcheck=0
+skip_if_unavailable=1
+EOF
+
+
+
+#Add test user account
+useradd --password '$6$oIW3o2Mr$XbWZKaM7nA.cQqudfDJScupXOia5h1u517t6Htx/Q/MgXm82Pc/OcytatTeI4ULNWOMJzvpCigWiL4xKP9PX4.' test
+cat <<"EOF" >/etc/profile.d/beaker.sh
+export BEAKER="@BEAKER@"
+export BEAKER_JOB_WHITEBOARD=''
+export BEAKER_RECIPE_WHITEBOARD=''
+EOF
+cat <<"EOF" >/etc/profile.d/beaker.csh
+setenv BEAKER "@BEAKER@"
+setenv BEAKER_JOB_WHITEBOARD ''
+setenv BEAKER_RECIPE_WHITEBOARD ''
+EOF
+cat << EOF > /etc/profile.d/rh-env.sh
+export LAB_CONTROLLER=lab.test-kickstart.invalid
+#export DUMPSERVER=
+#export NFSSERVERS="RHEL3,fqdn:path RHEL4,fqdn:path RHEL5,fqdn:path RHEL6,fqdn:path NETAPP,fqdn:path SOLARIS,fqdn:path"
+#export LOOKASIDE=
+#export BUILDURL=
+EOF
+cat << EOF > /etc/profile.d/rh-env.csh
+setenv LAB_CONTROLLER lab.test-kickstart.invalid
+#setenv DUMPSERVER
+#setenv NFSSERVERS "RHEL3,fqdn:path RHEL4,fqdn:path RHEL5,fqdn:path RHEL6,fqdn:path NETAPP,fqdn:path SOLARIS,fqdn:path"
+#setenv LOOKASIDE
+#setenv BUILDURL
+EOF
+sed -i '/^#PermitRootLogin /s/^#//' /etc/ssh/sshd_config
+sed -i 's|PermitRootLogin .*|PermitRootLogin yes|' /etc/ssh/sshd_config
+systemctl restart sshd
+# Disable rhts-compat.
+cat >> /etc/profile.d/task-overrides-rhts.sh <<END
+export RHTS_OPTION_COMPATIBLE=
+export RHTS_OPTION_COMPAT_SERVICE=
+END
+# no snippet data for CentOSStream10_post
+# no snippet data for CentOSStream_post
+# no snippet data for system_post
+%end

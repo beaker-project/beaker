@@ -48,52 +48,18 @@ chrony
 
 %pre --log=/dev/console
 set -x
-# Some distros have curl in their minimal install set, others have wget.
-# We define a wrapper function around the best available implementation
-# so that the rest of the script can use that for making HTTP requests.
-if command -v curl >/dev/null ; then
-    # Older curl versions lack --retry
-    if curl --help all 2>&1 | grep -q .*--retry || \
-       curl --help 2>&1 | grep -q .*--retry ; then
-        function fetch() {
-            curl -L --retry 20 --remote-time -o "$1" "$2"
-        }
-    else
-        function fetch() {
-            curl -L --remote-time -o "$1" "$2"
-        }
-    fi
-elif command -v wget >/dev/null ; then
-    # In Anaconda images wget is actually busybox
-    if wget --help 2>&1 | grep -q BusyBox ; then
-        function fetch() {
-            wget -O "$1" "$2"
-        }
-    else
-        function fetch() {
-            wget --tries 20 -O "$1" "$2"
-        }
-    fi
-else
-    echo "No HTTP client command available!"
-    function fetch() {
-        false
-    }
-fi
+function fetch() {
+    curl -L --retry 20 --remote-time -o "$1" "$2"
+}
 
 # Check in with Beaker Server
 fetch - http://lab.example.com:8000/install_start/1
 
+fetch /tmp/anamon http://lab.example.com/beaker/anamon3
 if command -v python3 >/dev/null ; then
-   fetch /tmp/anamon http://lab.example.com/beaker/anamon3
    python_command="python3"
-elif [ -f /usr/libexec/platform-python ] && \
-     /usr/libexec/platform-python --version 2>&1 | grep -q "Python 3" ; then
-   fetch /tmp/anamon http://lab.example.com/beaker/anamon3
-   python_command="/usr/libexec/platform-python"
 else
-   fetch /tmp/anamon http://lab.example.com/beaker/anamon
-   python_command="python"
+   python_command="/usr/libexec/platform-python"
 fi
 $python_command /tmp/anamon --recipe-id 1 --xmlrpc-url 'http://lab.example.com:8000/RPC2'
 # no snippet data for RedHatEnterpriseLinux10_pre
@@ -103,38 +69,9 @@ $python_command /tmp/anamon --recipe-id 1 --xmlrpc-url 'http://lab.example.com:8
 
 %post --log=/dev/console
 set -x
-# Some distros have curl in their minimal install set, others have wget.
-# We define a wrapper function around the best available implementation
-# so that the rest of the script can use that for making HTTP requests.
-if command -v curl >/dev/null ; then
-    # Older curl versions lack --retry
-    if curl --help all 2>&1 | grep -q .*--retry || \
-       curl --help 2>&1 | grep -q .*--retry ; then
-        function fetch() {
-            curl -L --retry 20 --remote-time -o "$1" "$2"
-        }
-    else
-        function fetch() {
-            curl -L --remote-time -o "$1" "$2"
-        }
-    fi
-elif command -v wget >/dev/null ; then
-    # In Anaconda images wget is actually busybox
-    if wget --help 2>&1 | grep -q BusyBox ; then
-        function fetch() {
-            wget -O "$1" "$2"
-        }
-    else
-        function fetch() {
-            wget --tries 20 -O "$1" "$2"
-        }
-    fi
-else
-    echo "No HTTP client command available!"
-    function fetch() {
-        false
-    }
-fi
+function fetch() {
+    curl -L --retry 20 --remote-time -o "$1" "$2"
+}
 
 # Check in with Beaker Server, let it know our hostname, and
 # record our install time.
@@ -149,17 +86,11 @@ function find_fqdn() {
     # hostname -f is the most future-proof approach, but it isn't always reliable
     fqdn=$(hostname -f)
     if [[ "$fqdn" == *.* && "$fqdn" != localhost.* ]] ; then echo "$fqdn" ; return ; fi
-    # Preferred fallback if the OS is recent enough to provide it
     fqdn=$(cat /etc/hostname)
-    if [[ "$fqdn" == *.* && "$fqdn" != localhost.* ]] ; then echo "$fqdn" ; return ; fi
-    # Red Hat-based systems prior to systemd will have this
-    fqdn=$(grep ^HOSTNAME= /etc/sysconfig/network | cut -f2- -d=)
     if [[ "$fqdn" == *.* && "$fqdn" != localhost.* ]] ; then echo "$fqdn" ; return ; fi
     # Getting desperate... pick the first local IP address
     ipaddr=$(hostname -i)
     if [[ "$ipaddr" != "127.0.0.1" ]] ; then echo "$ipaddr" ; return ; fi
-    # Getting even more desperate (RHEL5 and earlier)
-    ip addr show | grep -v ' lo' | grep -Po '(?<=inet )[0-9.]+'
 }
 REPORTED_FQDN=$(find_fqdn)
 fetch - "http://lab.example.com:8000/install_done/1/$REPORTED_FQDN"
@@ -174,14 +105,9 @@ fi
 
 # Enable post-install boot notification
 
-if command -v python3 >/dev/null ; then
-    fetch /usr/local/sbin/anamon http://lab.example.com/beaker/anamon3
-elif [ -f /usr/libexec/platform-python ] && \
-     /usr/libexec/platform-python --version 2>&1 | grep -q "Python 3" ; then
-    fetch /usr/local/sbin/anamon http://lab.example.com/beaker/anamon3
+fetch /usr/local/sbin/anamon http://lab.example.com/beaker/anamon3
+if ! command -v python3 >/dev/null ; then
     sed -i 's/#!\/usr\/bin\/python3/#!\/usr\/libexec\/platform-python/' /usr/local/sbin/anamon
-else
-    fetch /usr/local/sbin/anamon http://lab.example.com/beaker/anamon
 fi
 chmod 755 /usr/local/sbin/anamon
 
@@ -206,32 +132,7 @@ RECIPE_ID="1"
 LOGFILES="/var/log/boot.log /var/log/messages /var/log/dmesg"
 __EOT__
 
-if [ -f /etc/sysconfig/readahead ] ; then
-    :
-    cat >>/etc/sysconfig/readahead <<EOF
 
-# readahead conflicts with auditd, see bug 561486 for detailed explanation.
-#
-# Should a task need to change these settings, it must revert to this state
-# when test is done.
-
-READAHEAD_COLLECT="no"
-READAHEAD_COLLECT_ON_RPM="no"
-EOF
-fi
-systemctl disable systemd-readahead-collect.service
-
-if [ -e /etc/sysconfig/ntpdate ] ; then
-    systemctl enable ntpdate.service
-fi
-if [ -e "/etc/sysconfig/ntpd" ]; then
-    systemctl enable ntpd.service
-    GOT_G=$(/bin/cat /etc/sysconfig/ntpd | grep -E '^OPTIONS' | grep '\-g')
-
-    if [ -z "$GOT_G" ]; then
-        /bin/sed -i -r 's/(^OPTIONS\s*=\s*)(['\''|"])(.+)$/\1\2\-x \3 /' /etc/sysconfig/ntpd
-    fi
-fi
 if [ -e /etc/chrony.conf ] ; then
     cp /etc/chrony.conf{,.orig}
     # use only DHCP-provided time servers, no default pool servers
@@ -240,8 +141,6 @@ if [ -e /etc/chrony.conf ] ; then
     # setting iburst should speed up initial sync
     # https://bugzilla.redhat.com/show_bug.cgi?id=787042#c12
     echo NTPSERVERARGS=iburst >>/etc/sysconfig/network
-    systemctl disable ntpd.service
-    systemctl disable ntpdate.service
     systemctl enable chronyd.service
     systemctl enable chrony-wait.service
 fi
@@ -258,7 +157,6 @@ if efibootmgr &>/dev/null ; then
     # save the boot entry for later, so that rhts-reboot can set BootNext as well
     echo "$os_boot_entry" >/root/EFI_BOOT_ENTRY.TXT
 fi
-
 
 
 
@@ -314,15 +212,8 @@ skip_if_unavailable=1
 EOF
 
 
-if command -v dnf >/dev/null ; then
-   package_command="dnf"
-else
-   package_command="yum"
-fi
-# fill the yum cache and redirect output to /dev/null
-# This speeds up yum because of a bug where it will update stdout too often.
-# http://lists.baseurl.org/pipermail/yum-devel/2011-December/008857.html
-$package_command check-update -y > /dev/null 2>&1 || true
+# fill the dnf cache
+dnf check-update -y > /dev/null 2>&1 || true
 cat <<"EOF" >/etc/profile.d/beaker-harness-env.sh
 export BEAKER_LAB_CONTROLLER_URL="http://lab.example.com:8000/"
 export BEAKER_LAB_CONTROLLER=lab.example.com
@@ -336,12 +227,7 @@ setenv BEAKER_RECIPE_ID 1
 setenv BEAKER_HUB_URL "http://beaker.example.com/"
 EOF
 
-if command -v dnf >/dev/null ; then
-   package_command="dnf"
-else
-   package_command="yum"
-fi
-$package_command -y install restraint-rhts
+dnf -y install restraint-rhts
 
 #Add test user account
 useradd --password '$6$oIW3o2Mr$XbWZKaM7nA.cQqudfDJScupXOia5h1u517t6Htx/Q/MgXm82Pc/OcytatTeI4ULNWOMJzvpCigWiL4xKP9PX4.' test
@@ -372,7 +258,7 @@ EOF
 sed -i '/^#PermitRootLogin /s/^#//' /etc/ssh/sshd_config
 sed -i 's|PermitRootLogin .*|PermitRootLogin yes|' /etc/ssh/sshd_config
 systemctl restart sshd
-# Disable rhts-compat for Fedora15/RHEL7 and newer.
+# Disable rhts-compat.
 cat >> /etc/profile.d/task-overrides-rhts.sh <<END
 export RHTS_OPTION_COMPATIBLE=
 export RHTS_OPTION_COMPAT_SERVICE=
@@ -384,76 +270,18 @@ END
 
 %onerror
 set -x
-# Some distros have curl in their minimal install set, others have wget.
-# We define a wrapper function around the best available implementation
-# so that the rest of the script can use that for making HTTP requests.
-if command -v curl >/dev/null ; then
-    # Older curl versions lack --retry
-    if curl --help all 2>&1 | grep -q .*--retry || \
-       curl --help 2>&1 | grep -q .*--retry ; then
-        function fetch() {
-            curl -L --retry 20 --remote-time -o "$1" "$2"
-        }
-    else
-        function fetch() {
-            curl -L --remote-time -o "$1" "$2"
-        }
-    fi
-elif command -v wget >/dev/null ; then
-    # In Anaconda images wget is actually busybox
-    if wget --help 2>&1 | grep -q BusyBox ; then
-        function fetch() {
-            wget -O "$1" "$2"
-        }
-    else
-        function fetch() {
-            wget --tries 20 -O "$1" "$2"
-        }
-    fi
-else
-    echo "No HTTP client command available!"
-    function fetch() {
-        false
-    }
-fi
+function fetch() {
+    curl -L --retry 20 --remote-time -o "$1" "$2"
+}
 fetch - http://lab.example.com:8000/install_fail/1
 sleep 10
 %end
 
 %post
 set -x
-# Some distros have curl in their minimal install set, others have wget.
-# We define a wrapper function around the best available implementation
-# so that the rest of the script can use that for making HTTP requests.
-if command -v curl >/dev/null ; then
-    # Older curl versions lack --retry
-    if curl --help all 2>&1 | grep -q .*--retry || \
-       curl --help 2>&1 | grep -q .*--retry ; then
-        function fetch() {
-            curl -L --retry 20 --remote-time -o "$1" "$2"
-        }
-    else
-        function fetch() {
-            curl -L --remote-time -o "$1" "$2"
-        }
-    fi
-elif command -v wget >/dev/null ; then
-    # In Anaconda images wget is actually busybox
-    if wget --help 2>&1 | grep -q BusyBox ; then
-        function fetch() {
-            wget -O "$1" "$2"
-        }
-    else
-        function fetch() {
-            wget --tries 20 -O "$1" "$2"
-        }
-    fi
-else
-    echo "No HTTP client command available!"
-    function fetch() {
-        false
-    }
-fi
+function fetch() {
+    curl -L --retry 20 --remote-time -o "$1" "$2"
+}
 # Check in with Beaker Server, record our postinstall time.
 fetch - http://lab.example.com:8000/postinstall_done/1
 # Give anamon a chance to finish collecting logs.

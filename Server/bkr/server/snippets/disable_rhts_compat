@@ -1,7 +1,5 @@
-{% if has_systemd is defined %}
-# Disable rhts-compat for Fedora15/RHEL7 and newer.
+# Disable rhts-compat.
 cat >> /etc/profile.d/task-overrides-rhts.sh <<END
 export RHTS_OPTION_COMPATIBLE=
 export RHTS_OPTION_COMPAT_SERVICE=
 END
-{% endif %}

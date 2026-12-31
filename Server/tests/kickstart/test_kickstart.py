@@ -232,8 +232,8 @@ def test_defaults(render: Render, distro: tuple[str, str]) -> None:
             "fetch remote_script http://example.com/script "
             "&& chmod +x remote_script && ./remote_script",
         ),
-        ("harness=my-harness", "$package_command -y install my-harness"),
-        ("harness=one harness=two", "$package_command -y install one two"),
+        ("harness=my-harness", "dnf -y install my-harness"),
+        ("harness=one harness=two", "dnf -y install one two"),
     ],
 )
 def test_ks_meta(render: Render, ks_meta: str, line: str) -> None:
@@ -256,6 +256,36 @@ def test_ks_meta(render: Render, ks_meta: str, line: str) -> None:
 def test_ks_meta_removes(render: Render, ks_meta: str, text: str) -> None:
     assert text in render(RHEL10)
     assert text not in render(RHEL10, ks_meta)
+
+
+def test_contained_harness(render: Render) -> None:
+    expected = (DATA / "Fedora45-contained-harness.ks").read_text()
+    assert render(FEDORA, "contained_harness").splitlines() == expected.splitlines()
+
+
+def test_contained_harness_with_custom_image(render: Render) -> None:
+    content = render(
+        FEDORA,
+        "contained_harness contained_harness_entrypoint=/usr/bin/mybinary "
+        "harness_docker_base_image=registry.example.com/fedora:latest",
+    )
+    assert "\nFROM registry.example.com/fedora:latest\n" in content
+    assert "\nCMD /usr/bin/mybinary\n" in content
+    assert "install systemd" not in content
+
+
+@pytest.mark.parametrize(
+    ("distro", "groups"),
+    [(RHEL10, "-@conflicts-baseos\n"), (CENTOS_STREAM10, ""), (FEDORA, "")],
+)
+def test_conflicts_groups(render: Render, distro: tuple[str, str], groups: str) -> None:
+    template = """%packages
+*
+{% for group in conflicts_groups %}
+-@{{ group }}
+{% endfor %}
+%end"""
+    assert f"%packages\n*\n{groups}%end" in render(distro, template=template)
 
 
 def test_kernel_options_post(render: Render) -> None:
@@ -566,7 +596,7 @@ mysillypackage
         "lang en_AU.UTF-8\n%packages\nmysillypackage\n"
     )
     assert "fetch - http://lab.example.com:8000/install_start/1\n" in content
-    assert "$package_command -y install restraint-rhts\n" in content
+    assert "dnf -y install restraint-rhts\n" in content
     assert "autopart" not in content
 
 

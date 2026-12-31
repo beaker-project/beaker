@@ -11,8 +11,8 @@ from bkr.common import __version__
 from bkr.inttest import DatabaseTestCase, data_setup
 from bkr.inttest.kickstart_helpers import (
     compare_expected,
+    create_centos_stream10_x86_64,
     create_lab_controller,
-    create_rhel62_server_x86_64,
     create_user,
     create_x86_64_automated,
 )
@@ -38,11 +38,11 @@ class CreateKickstartTest(DatabaseTestCase):
             install_task = Task.by_name("/distribution/check-install")
             reserve_task = Task.by_name("/distribution/reservesys")
             lc = create_lab_controller()
-            rhel62_server_x86_64 = create_rhel62_server_x86_64(lab_controller=lc)
+            centos_stream10_x86_64 = create_centos_stream10_x86_64(lab_controller=lc)
             if not system:
                 system = create_x86_64_automated(lc)
             recipe = data_setup.create_recipe(
-                distro_tree=rhel62_server_x86_64, task_list=[install_task, reserve_task]
+                distro_tree=centos_stream10_x86_64, task_list=[install_task, reserve_task]
             )
             data_setup.create_job_for_recipes([recipe], owner=create_user(), whiteboard="")
             data_setup.mark_recipe_complete(recipe, system=system)
@@ -71,17 +71,20 @@ class CreateKickstartTest(DatabaseTestCase):
         self.recipe_id = recipe.id
         return recipe
 
-    def _create_i386_distro(self, lc):
-        i386_distro = data_setup.create_distro(
-            osmajor="RedHatEnterpriseLinux6", arches=[Arch.by_name("i386")]
+    def _create_aarch64_distro(self, lc):
+        aarch64_distro = data_setup.create_distro(
+            osmajor="CentOSStream9", arches=[Arch.by_name("aarch64")]
         )
-        i386_distro_tree = data_setup.create_distro_tree(
-            distro=i386_distro,
+        data_setup.create_distro_tree(
+            distro=aarch64_distro,
+            arch="aarch64",
             lab_controllers=[lc],
-            urls=["http://lab.test-kickstart.example.com/distros/RHEL-6.3/Workstation/i386/os/"],
-            variant="Workstation",
+            urls=[
+                "http://lab.test-kickstart.example.com/distros/CentOS-Stream-9/BaseOS/aarch64/os/"
+            ],
+            variant="BaseOS",
         )
-        return i386_distro
+        return aarch64_distro
 
     def _run_create_kickstart(self, args):
         return run_command("create_kickstart.py", "beaker-create-kickstart", args)
@@ -146,7 +149,7 @@ class CreateKickstartTest(DatabaseTestCase):
         # Assert that snippets are still being pulled from the normal
         # places as well
         self.assertIn(
-            "nfs --server lab.test-kickstart.invalid --dir /distros/RHEL-6.2/Server/x86_64/os/",
+            "nfs --server lab.test-kickstart.invalid --dir /distros/CentOS-Stream-10/BaseOS/x86_64/os/",
             output.splitlines(),
             output,
         )
@@ -164,7 +167,7 @@ class CreateKickstartTest(DatabaseTestCase):
             ]
         )
         self.assertIn(
-            "url --url=http://lab.test-kickstart.invalid/distros/RHEL-6.2/Server/x86_64/os/",
+            "url --url=http://lab.test-kickstart.invalid/distros/CentOS-Stream-10/BaseOS/x86_64/os/",
             output.splitlines(),
             output,
         )
@@ -174,23 +177,23 @@ class CreateKickstartTest(DatabaseTestCase):
             output,
         )
 
-    def test_rhel6_defaults_recipe(self):
+    def test_centos_stream10_defaults_recipe(self):
         recipe = self._create_recipe()
         generated_ks = self._run_create_kickstart(["--recipe-id", str(recipe.id)])
         compare_expected(
-            "RedHatEnterpriseLinux6-scheduler-defaults-beaker-create-kickstart",
+            "CentOSStream10-scheduler-defaults-beaker-create-kickstart",
             recipe.id,
             generated_ks,
         )
 
-    def test_rhel6_defaults_no_recipe(self):
+    def test_centos_stream10_defaults_no_recipe(self):
         with session.begin():
             lc = create_lab_controller()
             system = create_x86_64_automated(lc)
-            self.rhel62_server_x86_64 = create_rhel62_server_x86_64(lab_controller=lc)
+            self.centos_stream10_x86_64 = create_centos_stream10_x86_64(lab_controller=lc)
             user = create_user()
         session.expire_all()
-        distro_tree_id = self.rhel62_server_x86_64.id
+        distro_tree_id = self.centos_stream10_x86_64.id
         generated_ks = self._run_create_kickstart(
             [
                 "--distro-tree-id",
@@ -202,7 +205,7 @@ class CreateKickstartTest(DatabaseTestCase):
             ]
         )
         compare_expected(
-            "RedHatEnterpriseLinux6-manual-defaults-beaker-create-kickstart", None, generated_ks
+            "CentOSStream10-manual-defaults-beaker-create-kickstart", None, generated_ks
         )
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1058156
@@ -237,16 +240,16 @@ class CreateKickstartTest(DatabaseTestCase):
         with session.begin():
             lc = data_setup.create_labcontroller()
             system1 = data_setup.create_system(lab_controller=lc, arch="x86_64")
-            i386_distro = self._create_i386_distro(lc)
-            osmajor = i386_distro.osversion.osmajor
+            aarch64_distro = self._create_aarch64_distro(lc)
+            osmajor = aarch64_distro.osversion.osmajor
             io = OSMajorInstallOptions.lazy_create(
-                osmajor_id=osmajor.id, arch_id=Arch.by_name("i386").id
+                osmajor_id=osmajor.id, arch_id=Arch.by_name("aarch64").id
             )
             io.ks_meta = "lang=en_UK.UTF-8"
             session.expire(osmajor, ["install_options_by_arch"])
         recipe = self._create_recipe(system1)
         with session.begin():
-            distro_tree_id = i386_distro.trees[0].id
+            distro_tree_id = aarch64_distro.trees[0].id
         kickstart = self._run_create_kickstart(
             [
                 "--recipe-id",
@@ -258,11 +261,12 @@ class CreateKickstartTest(DatabaseTestCase):
 
         # Make sure we are using the tree from --distro-tree-id
         self.assertIn(
-            "url=http://lab.test-kickstart.example.com/distros/RHEL-6.3/Workstation/i386/os/",
+            "url=http://lab.test-kickstart.example.com/distros/CentOS-Stream-9/BaseOS/aarch64/os/",
             kickstart,
         )
         self.assertNotIn(
-            "url=http://lab.test-kickstart.invalid/distros/RHEL-6.2/Server/x86_64/os/", kickstart
+            "url=http://lab.test-kickstart.invalid/distros/CentOS-Stream-10/BaseOS/x86_64/os/",
+            kickstart,
         )
         self.assertIn("lang en_UK.UTF-8", kickstart)
         self.assertNotIn("lang en_US.UTF-8", kickstart)
@@ -271,18 +275,18 @@ class CreateKickstartTest(DatabaseTestCase):
 
         with session.begin():
             lc = data_setup.create_labcontroller()
-            i386_distro = self._create_i386_distro(lc)
+            aarch64_distro = self._create_aarch64_distro(lc)
             system1 = data_setup.create_system(lab_controller=lc, arch="x86_64")
-            system2 = data_setup.create_system(lab_controller=lc, arch="i386")
+            system2 = data_setup.create_system(lab_controller=lc, arch="aarch64")
             system2.provisions[system2.arch[0]] = Provision(
                 arch=system2.arch[0], kernel_options_post="usshopper"
             )
         recipe = self._create_recipe(system1)
 
-        # recipe uses system1 + x86_64 distro. We pass in system2 and i386
-        # distro, so we should pick up the provision options of system2 + i386
+        # recipe uses system1 + x86_64 distro. We pass in system2 and aarch64
+        # distro, so we should pick up the provision options of system2 + aarch64
         with session.begin():
-            distro_tree_id = i386_distro.trees[0].id
+            distro_tree_id = aarch64_distro.trees[0].id
         kickstart = self._run_create_kickstart(
             [
                 "--recipe-id",
@@ -296,7 +300,7 @@ class CreateKickstartTest(DatabaseTestCase):
 
         # Make sure we are using the tree from --distro-tree-id
         self.assertIn(
-            "url=http://lab.test-kickstart.example.com/distros/RHEL-6.3/Workstation/i386/os/",
+            "url=http://lab.test-kickstart.example.com/distros/CentOS-Stream-9/BaseOS/aarch64/os/",
             kickstart,
         )
         self.assertIn("usshopper", kickstart)

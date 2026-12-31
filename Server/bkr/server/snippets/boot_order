@@ -3,8 +3,7 @@
  # boot order. If efibootmgr fails, we assume this is not an EFI system.
  #
  # In addition, we skip the snippet for guest recipes because we don't need to
- # worry about boot order there, and efibootmgr can apparently crash ia64 Xen
- # domains (bug 1029681).
+ # worry about boot order there.
  #}
 {% if not recipe|attr('hostrecipe') %}
 if efibootmgr &>/dev/null ; then
