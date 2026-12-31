@@ -62,6 +62,7 @@ class UpdateInventoryTest(ClientTestCase):
         out = run_client(["bkr", "update-inventory", "--prettyxml", self.system1.fqdn])
         self.assertIn('<hostRequires force="%s"/>' % self.system1.fqdn, out)
         self.assertIn('<task name="/distribution/inventory" role="STANDALONE"/>', out)
+        self.assertTrue(out.startswith("<?xml"), out)
 
     def test_server_error_is_printed(self):
         with self.assertRaises(ClientError) as error:

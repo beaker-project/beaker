@@ -160,7 +160,7 @@ class Update_Inventory(BeakerCommand):
                 if xml:
                     print(res_data["job_xml"])
                 if prettyxml:
-                    print(parseString(res_data["job_xml"]).toprettyxml(encoding="utf8"))
+                    print(parseString(res_data["job_xml"]).toprettyxml())
                 if not dryrun:
                     submitted_jobs.append(res_data["job_id"])
         if not dryrun:
