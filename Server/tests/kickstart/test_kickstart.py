@@ -448,6 +448,7 @@ def test_fedora_repos(render: Render) -> None:
     [
         (RHEL9, "network --bootproto=dhcp --hostname=test.example.com"),
         (RHEL10, "network  --hostname=test.example.com"),
+        (CENTOS_STREAM10, "network  --hostname=test.example.com"),
         (FEDORA, "network --bootproto=dhcp --hostname=test.example.com"),
     ],
 )

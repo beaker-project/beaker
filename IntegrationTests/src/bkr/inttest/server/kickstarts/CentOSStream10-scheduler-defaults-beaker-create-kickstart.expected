@@ -4,7 +4,7 @@ nfs --server lab.test-kickstart.invalid --dir /distros/CentOS-Stream-10/BaseOS/x
 text
 # System bootloader configuration
 bootloader --location=mbr
-network --bootproto=dhcp --hostname=test01.test-kickstart.invalid
+network  --hostname=test01.test-kickstart.invalid
 
 repo --name=beaker-BaseOS-debuginfo --cost=100 --baseurl=http://lab.test-kickstart.invalid/distros/CentOS-Stream-10/BaseOS/x86_64/debug/tree
 repo --name=beaker-AppStream --cost=100 --baseurl=http://lab.test-kickstart.invalid/distros/CentOS-Stream-10/AppStream/x86_64/os
