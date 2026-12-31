@@ -259,7 +259,6 @@ class User(DeclarativeMappedObject, ActivityMixin):
             if data["can_edit"]:
                 data["root_password"] = self._root_password
                 data["root_password_changed"] = self.rootpw_changed
-                data["root_password_expiry"] = self.rootpw_expiry
                 data["ssh_public_keys"] = self.sshpubkeys
                 data["submission_delegates"] = self.submission_delegates
                 data["notify_job_completion"] = self.notify_job_completion
@@ -541,19 +540,16 @@ class User(DeclarativeMappedObject, ActivityMixin):
 
     root_password = property(_get_root_password, _set_root_password)
 
-    @property
-    def rootpw_expiry(self):
-        if not self._root_password:
+    def root_password_expiry(self, validity_days: int | None) -> datetime | None:
+        """Return the time when the root password expires, or None if it never does."""
+        if not self._root_password or not self.rootpw_changed or not validity_days:
             return None
-        validity = _current_setting("root_password_validity")
-        if isinstance(validity, int) and validity and self.rootpw_changed:
-            return self.rootpw_changed + timedelta(days=validity)
+        return self.rootpw_changed + timedelta(days=validity_days)
 
-    @property
-    def rootpw_expired(self):
-        if self.rootpw_expiry and self.rootpw_expiry < utcnow():
-            return True
-        return False
+    def is_root_password_expired(self, validity_days: int | None) -> bool:
+        """Return True if the user must change or clear the root password."""
+        expiry = self.root_password_expiry(validity_days)
+        return expiry is not None and expiry < utcnow()
 
     def __repr__(self):
         return self.user_name

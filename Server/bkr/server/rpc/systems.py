@@ -20,6 +20,7 @@ from bkr.server.model import (
     System,
 )
 from bkr.server.rpc import expose, register
+from bkr.server.users import service as users
 
 
 @register("systems")
@@ -186,7 +187,7 @@ class SystemsController:
                 "Distro tree %s is not available in lab %s" % (distro_tree, system.lab_controller)
             )
 
-        if identity.current.user.rootpw_expired:
+        if users.is_root_password_expired(session, identity.current.user):
             raise BX(
                 "Your root password has expired, please change or clear it in order to submit jobs."
             )

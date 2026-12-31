@@ -41,6 +41,7 @@ from bkr.server.model import (
     SystemStatus,
     User,
 )
+from bkr.server.users import service as users
 from bkr.server.util import absolute_url
 
 log = logging.getLogger(__name__)
@@ -177,6 +178,8 @@ def user_full_json(user):
     # objects (system owner, system user, etc) but we need more info here on
     # the user page.
     attributes = user.to_json()
+    if attributes["can_edit"]:
+        attributes["root_password_expiry"] = users.get_root_password_expiry(session, user)
     attributes["job_count"] = (
         Job.query.filter(not_(Job.is_finished())).filter(Job.owner == user).count()
     )

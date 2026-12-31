@@ -65,6 +65,7 @@ from bkr.server.model import (
     User,
     VirtResource,
 )
+from bkr.server.users import service as users
 from bkr.server.util import absolute_url
 
 log = logging.getLogger(__name__)
@@ -1004,7 +1005,7 @@ def provision_system(fqdn):
             raise BadRequest400("No distro tree specified")
         distro_tree = DistroTree.by_id(data["distro_tree"]["id"])
         user = identity.current.user
-        if user.rootpw_expired:
+        if users.is_root_password_expired(session, user):
             raise Forbidden403(
                 "Your root password has expired, you must change or clear it in order to provision."
             )
