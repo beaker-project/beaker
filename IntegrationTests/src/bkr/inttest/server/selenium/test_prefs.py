@@ -5,7 +5,7 @@
 
 from unittest import SkipTest
 
-from passlib.handlers.md5_crypt import md5_crypt
+from passlib.handlers.sha2_crypt import sha512_crypt
 from selenium.webdriver.common.by import By
 
 from bkr.inttest import data_setup, get_server_base
@@ -108,7 +108,7 @@ class UserPrefs(WebDriverTestCase):
         )
         new_hash = pane.find_element(By.XPATH, "p[1]/code").text
         self.assertTrue(new_hash)
-        self.assertTrue(md5_crypt.verify(self.clear_password, new_hash))
+        self.assertTrue(sha512_crypt.verify(self.clear_password, new_hash))
 
     def test_dictionary_password_rejected(self):
         b = self.browser

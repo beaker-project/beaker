@@ -6,7 +6,7 @@
 from unittest import SkipTest
 
 import requests
-from passlib.handlers.md5_crypt import md5_crypt
+from passlib.handlers.sha2_crypt import sha512_crypt
 
 from bkr.common.helpers import utcnow
 from bkr.inttest import DatabaseTestCase, data_setup, get_server_base
@@ -323,7 +323,7 @@ class UserHTTPTest(DatabaseTestCase):
 
     def test_set_plaintext_and_hashed_root_password(self):
         clear_password = "gyfrinachol"
-        hashed_password = "$1$NaCl$O34mAzBXtER6obhoIodu8."
+        hashed_password = sha512_crypt.using(rounds=5000).hash(clear_password)
         with session.begin():
             user = data_setup.create_user(password="password")
         s = requests.Session()
@@ -339,7 +339,7 @@ class UserHTTPTest(DatabaseTestCase):
                 session.expire_all()
                 new_hash = user.root_password
                 self.assertNotEqual(new_hash, clear_password)
-                self.assertTrue(md5_crypt.verify(clear_password, new_hash))
+                self.assertTrue(sha512_crypt.verify(clear_password, new_hash))
         self.assertEqual(new_hash, hashed_password)
 
     def test_weak_root_password_is_rejected(self):
