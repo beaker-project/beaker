@@ -36,24 +36,23 @@ jobs:
   validate-docs:
     runs-on: ubuntu-latest
     container:
-      image: quay.io/centos/centos:stream10
+      image: ghcr.io/beaker-project/beaker/test-py3:latest
     env:
       BKR_SERVER: 1
     steps:
-    - name: Install utils
-      run: |
-        dnf install -y git make 'dnf-command(builddep)' 'dnf-command(config-manager)'
-        dnf config-manager --set-enabled crb
-        dnf install -y epel-release
     - uses: actions/checkout@v7
-    - name: Install Beaker dependency from specfile
+    - uses: astral-sh/setup-uv@v10.4.2
+    - name: Install the locked Python packages
       run: |
-        dnf builddep -y *.spec
-    - run: python3 -m pip install sphinxcontrib-httpdomain==2.0.0
+        dnf install -y gcc krb5-devel make mariadb-connector-c-devel openldap-devel python3-devel
+        uv venv --system-site-packages --python /usr/bin/python3
+        cd documentation
+        uv sync --locked
     - name: Build documentation
       run: |
-        make -C documentation html SPHINXOPTS="-W"
-        mv documentation/_build/html /__w
+        cd documentation
+        uv run make html SPHINXOPTS="-W"
+        mv _build/html /__w
     - uses: actions/upload-artifact@v7
       with:
         name: beaker-docs
