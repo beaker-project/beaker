@@ -62,6 +62,9 @@ def update(session: AnySession, tag: str, changes: UpdateRetentionTagRequest) ->
     if changes.expire_in_days is not MISSING:
         retention_tag.set_expire_in_days(changes.expire_in_days)
     if changes.needs_product is not MISSING:
+        is_default = RetentionTagRepository(session).get_default() is retention_tag
+        if changes.needs_product and is_default:
+            raise InvalidError("Retention tag %s is the default, it cannot require a product" % tag)
         retention_tag.set_needs_product(changes.needs_product)
     if changes.default is not MISSING:
         if changes.default:

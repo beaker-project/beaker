@@ -82,10 +82,19 @@ class DefaultRetentionTag(AggregateRoot, DeclarativeMappedObject):
     retention_tag: Mapped[RetentionTag] = relationship(RetentionTag)
 
     def __init__(self, retention_tag: RetentionTag) -> None:
+        self._require_no_product(retention_tag)
         super().__init__()
         self.id = 1
         self.retention_tag = retention_tag
 
+    @staticmethod
+    def _require_no_product(retention_tag: RetentionTag) -> None:
+        if retention_tag.requires_product():
+            raise InvalidError(
+                "Retention tag %s requires a product, so it cannot be the default" % retention_tag
+            )
+
     def change(self, retention_tag: RetentionTag) -> None:
         """Use another tag as the default."""
+        self._require_no_product(retention_tag)
         self.retention_tag = retention_tag
