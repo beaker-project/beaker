@@ -3,24 +3,15 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-import base64
 import os
 import ssl
-import tempfile
-import urllib.parse as urlparse
 import xmlrpc.client
 
-import gssapi
-import gssapi.exceptions
-
+from bkr.common.auth import AuthenticationError, get_strategy
 from bkr.common.pyconfig import ImproperlyConfigured, PyConfigParser
 from bkr.common.xmlrpc3 import CookieTransport, SafeCookieTransport, retry_request_decorator
 
-
-class AuthenticationError(Exception):
-    """
-    Authentication failed for some reason.
-    """
+__all__ = ["AuthenticationError", "HubProxy"]
 
 
 class HubProxy:
@@ -54,7 +45,6 @@ class HubProxy:
         # initialize properties
         self._client_type = client_type or "client"
         self._hub_url = self._conf["HUB_URL"]
-        self._auth_method = self._conf["AUTH_METHOD"]
         self._logger = logger
         self._logged_in = False
 
@@ -115,17 +105,13 @@ class HubProxy:
         - self._hub instance is created in this method
         - session information is stored in a cookie in self._transport
         """
-        if self._auth_method == "none" or not self._auth_method:
+        strategy = get_strategy(self._conf)
+        if strategy is None:
             return
-
-        login_method_name = "_login_%s" % self._auth_method
-        if not hasattr(self, login_method_name):
-            raise ImproperlyConfigured("Unknown authentication method: %s" % self._auth_method)
 
         self._logger and self._logger.info("Creating new session...")
         try:
-            login_method = getattr(self, login_method_name)
-            login_method()
+            strategy.login(self._hub)
             self._logged_in = True
         except KeyboardInterrupt:
             raise
@@ -137,88 +123,3 @@ class HubProxy:
 
     def _logout(self):
         """No-op for backwards compatibility."""
-
-    def _login_password(self):
-        """Login using username and password."""
-        username = self._conf.get("USERNAME")
-        password = self._conf.get("PASSWORD")
-        proxyuser = self._conf.get("PROXY_USER")
-        if not username:
-            raise AuthenticationError("USERNAME is not set")
-        self._hub.auth.login_password(username, password, proxyuser)
-
-    def _login_oauth2(self):
-        """Login using OAuth2 access token."""
-        access_token = self._conf.get("ACCESS_TOKEN")
-        if not access_token:
-            raise AuthenticationError("ACCESS_TOKEN is not set")
-        self._hub.auth.login_oauth2(access_token)
-
-    def _login_krbv(self):
-        """
-        Login using kerberos credentials (uses python-gssapi).
-        """
-
-        def get_server_principal(service=None, realm=None):
-            """
-            Convert hub url to kerberos principal.
-            """
-            hostname = urlparse.urlparse(self._hub_url)[1]
-            # remove port from hostname
-            hostname = hostname.split(":")[0]
-
-            if realm is None:
-                # guess realm: last two parts from hostname
-                realm = ".".join(hostname.split(".")[-2:]).upper()
-            if service is None:
-                service = "HTTP"
-            return "%s/%s@%s" % (service, hostname, realm)
-
-        # read default values from settings
-        principal = self._conf.get("KRB_PRINCIPAL")
-        keytab = self._conf.get("KRB_KEYTAB")
-        service = self._conf.get("KRB_SERVICE")
-        realm = self._conf.get("KRB_REALM")
-        ccache = self._conf.get("KRB_CCACHE")
-        proxyuser = self._conf.get("PROXY_USER")
-        krb5kdc_err_s_principal_unknown = 2529638919  # Server not found in Kerberos database
-
-        name = None
-        if principal:
-            name = gssapi.Name(principal, gssapi.NameType.kerberos_principal)
-
-        store: dict[bytes | str, bytes | str] | None = None  # Default ccache
-        if keytab:
-            # Make sure we are using always APP ccache or user specified ccache
-            # instead of MIT krb5 default one with keytabs. Default ccache can be occupied by
-            # system application
-            store = {
-                "client_keytab": keytab,
-                "ccache": ccache or tempfile.NamedTemporaryFile(prefix="krb5cc_bkr_").name,
-            }
-        elif ccache:
-            store = {"ccache": ccache}
-
-        creds = gssapi.Credentials(name=name, store=store, usage="initiate")
-
-        target_name = gssapi.Name(get_server_principal(service, realm))
-
-        try:
-            token = gssapi.SecurityContext(
-                name=target_name,
-                creds=creds,
-                mech=gssapi.MechType.kerberos,
-                flags=(
-                    gssapi.RequirementFlag.out_of_sequence_detection
-                    | gssapi.RequirementFlag.replay_detection
-                ),
-                usage="initiate",
-            ).step()
-        except gssapi.exceptions.GSSError as ex:
-            if ex.min_code == krb5kdc_err_s_principal_unknown:
-                message = str(ex)
-                message += ". Make sure you correctly set KRB_REALM (current value: %s)." % realm
-                ex.args = (message,)
-            raise ex
-        req_enc = base64.encodebytes(token).decode("utf-8")
-        self._hub.auth.login_krbv(req_enc, proxyuser)
