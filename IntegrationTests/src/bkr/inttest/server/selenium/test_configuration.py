@@ -44,7 +44,7 @@ class ConfigurationTest(WebDriverTestCase):
 
     def schedule(self, name, value):
         with session.begin():
-            self.add_value(ConfigItem.by_name(name), value, timedelta(days=1))
+            self.add_value(data_setup.get_setting(name), value, timedelta(days=1))
 
     def open_page(self, name):
         b = self.browser
@@ -72,7 +72,7 @@ class ConfigurationTest(WebDriverTestCase):
     def assert_values(self, name, expected):
         with session.begin():
             session.expire_all()
-            item = ConfigItem.by_name(name)
+            item = data_setup.get_setting(name)
             self.assertEqual(
                 expected, [value.value for value in item.values().order_by(item.value_class.id)]
             )

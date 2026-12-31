@@ -9,8 +9,9 @@ import xmlrpc.client
 from bkr.common.helpers import ensure_str, utcnow
 from bkr.inttest import data_setup
 from bkr.inttest.server.rpc import XmlRpcTestCase
+from bkr.server.configuration import service as configuration
 from bkr.server.database import session
-from bkr.server.model import ConfigItem, Job, TaskBase, User
+from bkr.server.model import Job, TaskBase, User
 
 
 class JobUploadTest(XmlRpcTestCase):
@@ -79,8 +80,8 @@ class JobUploadTest(XmlRpcTestCase):
 
     def test_reject_expired_root_password(self):
         with session.begin():
-            ConfigItem.by_name("root_password_validity").set(
-                90, user=User.by_user_name(data_setup.ADMIN_USER)
+            configuration.set_value(
+                session, "root_password_validity", 90, user=User.by_user_name(data_setup.ADMIN_USER)
             )
             self.user.root_password = "donttellanyone"
             self.user.rootpw_changed = utcnow() - datetime.timedelta(days=99)

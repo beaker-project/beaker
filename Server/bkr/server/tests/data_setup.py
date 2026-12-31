@@ -22,6 +22,7 @@ from bkr.server.database import get_engine, session
 from bkr.server.model import (
     Arch,
     CommandStatus,
+    ConfigItem,
     Device,
     DeviceClass,
     Distro,
@@ -726,6 +727,10 @@ def get_default_retention_tag():
 
 def get_key_type(key_name):
     return session.scalars(select(Key).where(Key.key_name == key_name)).one()
+
+
+def get_setting(name):
+    return session.scalars(select(ConfigItem).where(ConfigItem.name == name)).one()
 
 
 def create_retention_tag(name=None, default=False, needs_product=False):

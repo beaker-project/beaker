@@ -69,7 +69,6 @@ import bkr.server.api.products
 import bkr.server.api.recipes
 import bkr.server.api.reservations
 import bkr.server.api.reserve_workflow
-import bkr.server.api.settings
 import bkr.server.api.system_excluded_families
 import bkr.server.api.system_install_options
 import bkr.server.api.system_key_values
@@ -80,7 +79,8 @@ import bkr.server.api.task_xml
 import bkr.server.api.tasks
 import bkr.server.api.watchdogs
 import bkr.server.authentication
-import bkr.server.configuration
+import bkr.server.configuration.api
+import bkr.server.configuration.pages
 import bkr.server.csv_export
 import bkr.server.csv_import
 import bkr.server.devices

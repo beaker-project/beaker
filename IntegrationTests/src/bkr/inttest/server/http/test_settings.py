@@ -48,7 +48,7 @@ class SettingsHTTPTest(DatabaseTestCase):
 
     def schedule(self, name, value):
         with session.begin():
-            return self.add_value(ConfigItem.by_name(name), value, self.now + timedelta(days=1))
+            return self.add_value(data_setup.get_setting(name), value, self.now + timedelta(days=1))
 
     def values_url(self, name):
         return "%s/%s/values" % (self.url, name)
@@ -59,7 +59,7 @@ class SettingsHTTPTest(DatabaseTestCase):
     def assert_values(self, name, expected):
         with session.begin():
             session.expire_all()
-            item = ConfigItem.by_name(name)
+            item = data_setup.get_setting(name)
             self.assertEqual(
                 expected, [value.value for value in item.values().order_by(item.value_class.id)]
             )
@@ -186,6 +186,7 @@ class SettingsHTTPTest(DatabaseTestCase):
             {"value": "x", "valid_from_at": "2099-02-30T00:00:00Z"},
             {"value": "x", "valid_from_at": "9999-12-31T23:59:59-01:00"},
             {"value": "x", "valid_from_at": 5},
+            {"value": "x", "color": "red"},
         ]:
             response = self.set_value(self.name, **data)
             self.assertEqual(400, response.status_code, response.text)

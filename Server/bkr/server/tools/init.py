@@ -23,6 +23,7 @@ from sqlalchemy.sql import func, select
 from bkr.common import __version__
 from bkr.common.helpers import ensure_text, utcnow
 from bkr.log import log_to_stream, log_to_syslog
+from bkr.server.configuration import service as configuration
 from bkr.server.database import get_engine, metadata, session
 from bkr.server.model import (
     Arch,
@@ -269,10 +270,12 @@ def populate_db(user_name=None, password=None, user_display_name=None, user_emai
     ]
     for name, description, numeric in config_items:
         ConfigItem.lazy_create(name=name, description=description, numeric=numeric)
-    if ConfigItem.by_name("root_password").current_value() is None:
-        ConfigItem.by_name("root_password").set("beaker", user=admin.users[0])
-    if ConfigItem.by_name("guest_private_network").current_value() is None:
-        ConfigItem.by_name("guest_private_network").set("192.168.10.0/24", user=admin.users[0])
+    if configuration.get_current_value(session, "root_password") is None:
+        configuration.set_value(session, "root_password", "beaker", user=admin.users[0])
+    if configuration.get_current_value(session, "guest_private_network") is None:
+        configuration.set_value(
+            session, "guest_private_network", "192.168.10.0/24", user=admin.users[0]
+        )
 
     session.commit()
     session.close()

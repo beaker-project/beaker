@@ -10,10 +10,10 @@ from bkr.common.helpers import utcnow
 from bkr.inttest import data_setup, with_transaction
 from bkr.inttest.assertions import assert_datetime_within, assert_durations_not_overlapping
 from bkr.inttest.server.rpc import XmlRpcTestCase
+from bkr.server.configuration import service as configuration
 from bkr.server.database import session
 from bkr.server.model import (
     Arch,
-    ConfigItem,
     Hypervisor,
     Key_Value_String,
     Provision,
@@ -396,8 +396,8 @@ class SystemProvisionXmlRpcTest(XmlRpcTestCase):
         with session.begin():
             user.root_password = "gyfrinachol"
             user.rootpw_changed = utcnow() - datetime.timedelta(days=99)
-            ConfigItem.by_name("root_password_validity").set(
-                90, user=User.by_user_name(data_setup.ADMIN_USER)
+            configuration.set_value(
+                session, "root_password_validity", 90, user=User.by_user_name(data_setup.ADMIN_USER)
             )
         self.server.auth.login_password(user.user_name, "password")
         try:

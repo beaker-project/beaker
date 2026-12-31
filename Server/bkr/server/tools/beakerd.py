@@ -20,11 +20,11 @@ from bkr.common import __version__
 from bkr.common.helpers import utcnow
 from bkr.log import log_to_stream, log_to_syslog
 from bkr.server import config, dynamic_virt, metrics, utilisation
+from bkr.server.configuration import service as configuration
 from bkr.server.database import get_engine, query_with_lockmode, session
 from bkr.server.model import (
     Arch,
     Command,
-    ConfigItem,
     DataMigration,
     DistroTree,
     GuestResource,
@@ -597,7 +597,7 @@ def provision_virt_recipe(recipe_id):
         # id guarantees consistency of our results
         flavor = min(possible_flavors, key=lambda flavor: (flavor.ram, flavor.disk, flavor.id))
         vm_name = "%srecipe-%s" % (
-            ConfigItem.by_name("guest_name_prefix").current_value("beaker-"),
+            configuration.get_current_value(session, "guest_name_prefix", default="beaker-"),
             recipe.id,
         )
         log.debug("Creating VM named %s as flavor %s", vm_name, flavor)
