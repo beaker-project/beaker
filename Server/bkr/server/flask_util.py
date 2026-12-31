@@ -10,9 +10,10 @@ Utilities to help with Flask based web interfaces
 import contextlib
 import functools
 import json
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 
-from flask import redirect, request
+from flask import Flask, redirect, request
+from flask.typing import ResponseReturnValue
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm.exc import NoResultFound
 from werkzeug.exceptions import HTTPException
@@ -31,6 +32,8 @@ from bkr.server.database import is_duplicate_error, session
 from bkr.server.search_utility import lucene_to_sqlalchemy
 from bkr.server.util import absolute_url, strip_webpath
 
+type View = Callable[..., ResponseReturnValue]
+
 
 # http://flask.pocoo.org/snippets/45/
 def request_wants_json():
@@ -39,6 +42,24 @@ def request_wants_json():
         best == "application/json"
         and request.accept_mimetypes[best] > request.accept_mimetypes["text/html"]
     )
+
+
+def html_page(app: Flask, api_view: str) -> Callable[[View], View]:
+    """Show the decorated page to browsers which open the URL of the API view."""
+
+    def decorator(page: View) -> View:
+        view = app.view_functions[api_view]
+
+        @functools.wraps(view)
+        def wrapper(*args, **kwargs) -> ResponseReturnValue:
+            if request_wants_json():
+                return app.ensure_sync(view)(*args, **kwargs)
+            return page(*args, **kwargs)
+
+        app.view_functions[api_view] = wrapper
+        return page
+
+    return decorator
 
 
 class PaginationRequiredException(HTTPException):

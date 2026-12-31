@@ -3,6 +3,7 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 
 import requests
@@ -95,6 +96,13 @@ class DistrosHTTPTest(DatabaseTestCase):
         for name in ("id", "name", "osmajor", "osminor", "created_at"):
             self.assertEqual(ids, self.get_ids(sort_by=name))
             self.assertEqual(ids[::-1], self.get_ids(sort_by=name, order="desc"))
+
+    def test_rejects_unknown_query_parameters(self):
+        for params in ({"sort_by": "tags"}, {"colour": "red"}):
+            response = requests.get(
+                get_server_base() + "distros", params=params, headers={"Accept": "application/json"}
+            )
+            self.assertEqual(400, response.status_code)
 
     def test_pages(self):
         result = self.get(page_size=1, page=2)
@@ -205,7 +213,13 @@ class DistroHTTPTest(DatabaseTestCase):
 
     def test_rejects_an_invalid_tag(self):
         self.login_as_tagger()
-        for data in ({"tag": " "}, {"tag": 1}, {"name": "HAPPY"}):
+        for data in (
+            {"tag": " "},
+            {"tag": 1},
+            {"tag": "x" * 256},
+            {"name": "HAPPY"},
+            {"tag": "HAPPY", "name": "HAPPY"},
+        ):
             response = post_json(self.url + "/tags/", session=self.s, data=data)
             self.assertEqual(400, response.status_code)
 
@@ -215,6 +229,20 @@ class DistroHTTPTest(DatabaseTestCase):
         self.assertEqual([], self.s.get(self.url).json()["tags"])
         self.check_activity("Removed", "SAD", None)
         self.assertEqual(404, self.s.delete(self.url + "/tags/SAD").status_code)
+
+    def test_same_tag_is_changed_by_parallel_requests(self):
+        self.login_as_tagger()
+        url = self.url + "/tags/"
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            for _ in range(5):
+                added = pool.map(
+                    lambda _: post_json(url, session=self.s, data={"tag": "PARALLEL"}), range(4)
+                )
+                self.assertEqual([204] * 4, [response.status_code for response in added])
+                removed = pool.map(lambda _: self.s.delete(url + "PARALLEL"), range(4))
+                self.assertEqual(
+                    [204, 404, 404, 404], sorted(response.status_code for response in removed)
+                )
 
     def test_permission_is_needed_to_change_tags(self):
         def statuses():
