@@ -14,8 +14,6 @@ import ldap
 import ldap.filter
 import passlib.context
 import pwquality
-from formencode import validators
-from formencode.api import Invalid
 
 # TODO: Use sha512_crypt after we finish the migration
 from passlib.hash import md5_crypt
@@ -41,7 +39,7 @@ from bkr.server import identity
 from bkr.server.bexceptions import BX, NoChangeException
 from bkr.server.config import get
 from bkr.server.database import query_with_lockmode, session
-from bkr.server.util import convert_db_lookup_error
+from bkr.server.util import convert_db_lookup_error, validate_email_address
 
 from .activity import Activity, ActivityMixin
 from .base import DeclarativeMappedObject
@@ -208,10 +206,9 @@ class User(DeclarativeMappedObject, ActivityMixin):
     def validate_email_address(self, key, value):
         if not value:
             raise ValueError("Email address must not be empty")
-        email_validator = validators.Email(not_empty=True)
         try:
-            value = email_validator.to_python(value)
-        except Invalid as e:
+            value = validate_email_address(value)
+        except ValueError as e:
             raise ValueError("Invalid email address: %s" % e)
         return value
 

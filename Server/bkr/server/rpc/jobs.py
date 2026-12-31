@@ -7,8 +7,6 @@ import logging
 from importlib.resources import files
 
 import lxml.etree
-from formencode import validators
-from formencode.api import Invalid
 from sqlalchemy import and_, not_
 from sqlalchemy.exc import InvalidRequestError
 from sqlalchemy.orm.exc import NoResultFound
@@ -44,7 +42,7 @@ from bkr.server.model import (
 )
 from bkr.server.needpropertyxml import XmlHost
 from bkr.server.rpc import expose, register
-from bkr.server.util import parse_untrusted_xml
+from bkr.server.util import parse_untrusted_xml, validate_email_address
 
 log = logging.getLogger(__name__)
 
@@ -419,13 +417,12 @@ class Jobs:
             )
         job.product = product
         job.retention_tag = tag
-        email_validator = validators.Email(not_empty=True)
         for addr in xmljob.xpath("notify/cc"):
             try:
-                addr = email_validator.to_python(addr.text.strip())
+                addr = validate_email_address(addr.text)
                 if addr not in job.cc:
                     job.cc.append(addr)
-            except Invalid as e:
+            except ValueError as e:
                 raise BX("Invalid e-mail address %r in <cc/>: %s" % (addr, str(e)))
         for xmlrecipeSet in xmljob.iter("recipeSet"):
             recipe_set = self._handle_recipe_set(

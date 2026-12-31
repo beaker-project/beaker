@@ -8,7 +8,6 @@ import sys
 from xmlrpc.client import Fault, dumps, loads
 
 from flask import Response, request
-from formencode.api import Invalid
 
 from bkr.common.helpers import utcnow
 from bkr.server import identity
@@ -58,9 +57,6 @@ def rpc2():
     except XMLRPCMethodDoesNotExist as e:
         session.rollback()
         body = dumps(Fault(1, "XML-RPC method %s not implemented by this server" % e.args[0]))
-    except Invalid as e:
-        session.rollback()
-        body = dumps(Fault(1, str(e)))
     except Exception:
         session.rollback()
         log.exception("Error handling XML-RPC method")

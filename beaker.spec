@@ -101,7 +101,7 @@ BuildRequires:  python3-daemon
 BuildRequires:  python3-jinja2
 BuildRequires:  python3-gssapi
 BuildRequires:  python3-configobj
-BuildRequires:  python3-formencode
+BuildRequires:  python3-email-validator
 %endif
 
 %if %{with server}
@@ -134,7 +134,7 @@ Requires:       python3-daemon
 Requires:       python3-decorator
 Requires:       python3-dnf
 Requires:       python3-flask
-Requires:       python3-formencode
+Requires:       python3-email-validator
 Requires:       python3-gssapi
 Requires:       python3-isodate
 Requires:       python3-itsdangerous

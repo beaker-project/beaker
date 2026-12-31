@@ -4,12 +4,11 @@
 # (at your option) any later version.
 
 from flask import render_template, request
-from formencode.variabledecode import variable_decode
 
 from bkr.server.api.distrotrees import describe_distro_tree, list_distro_trees
 from bkr.server.flask_util import convert_internal_errors
 from bkr.server.model import LabController
-from bkr.server.search_redirects import redirect_to_search, search_term
+from bkr.server.search_redirects import indexed_searches, redirect_to_search, search_term
 from bkr.server.util import url
 
 _SEARCH_FORM_FIELDS = {
@@ -24,14 +23,13 @@ _SEARCH_FORM_FIELDS = {
 
 
 def _search_form_terms():
-    args = variable_decode(request.args.to_dict())
-    if "simplesearch" in args:
-        return [search_term("distro", "contains", args["simplesearch"])]
+    if "simplesearch" in request.args:
+        return [search_term("distro", "contains", request.args["simplesearch"])]
     return [
         search_term(
             _SEARCH_FORM_FIELDS[search["table"]], search.get("operation"), search.get("value", "")
         )
-        for search in args.get("search", [])
+        for search in indexed_searches(request.args, "search")
         if search.get("table") in _SEARCH_FORM_FIELDS
     ]
 
