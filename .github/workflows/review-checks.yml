@@ -173,7 +173,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        component: ["Common", "Client"]
+        component: ["Common", "Client", "LabController"]
         python: ["3.12", "3.13", "3.14", "3.15"]
     defaults:
       run:
