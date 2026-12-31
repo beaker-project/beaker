@@ -337,8 +337,7 @@ def create_distro_tree(
     # make it available in all lab controllers by default
     if lab_controllers is None:
         lab_controllers = LabController.query
-    for lc in lab_controllers:
-        add_distro_tree_to_lab(distro_tree, lc, urls=urls)
+    add_distro_tree_to_labs(distro_tree, lab_controllers, urls=urls)
 
     if osmajor_installopts_arch:
         io = OSMajorInstallOptions.lazy_create(
@@ -352,38 +351,35 @@ def create_distro_tree(
     return distro_tree
 
 
-def add_distro_tree_to_lab(distro_tree, lab_controller, urls=None):
-    if urls is None:
-        urls = [
-            "%s://%s%s/distros/%s/%s/%s/os/"
-            % (
-                scheme,
-                lab_controller.fqdn,
-                (scheme == "nfs" and ":") or "",
-                distro_tree.distro.name,
-                distro_tree.variant,
-                distro_tree.arch.arch,
-            )
-            for scheme in ["nfs", "http", "ftp"]
-        ]
+def add_distro_tree_to_labs(distro_tree, lab_controllers, urls=None):
+    rows = [
+        {"distro_tree_id": distro_tree.id, "lab_controller_id": lab_controller.id, "url": url}
+        for lab_controller in lab_controllers
+        for url in (default_distro_tree_urls(distro_tree, lab_controller) if urls is None else urls)
+    ]
     # Instead of using the LabControllerDistroTree model like normal,
     # we hack the rows directly into the database. This is specifically to
     # avoid firing the mark_systems_pending_when_distro_tree_added_to_lab
     # event listener, which is not necessary when we are setting up test data,
     # and can be potentially quite expensive.
-    session.execute(
-        insert(LabControllerDistroTree).values(
-            [
-                {
-                    "distro_tree_id": distro_tree.id,
-                    "lab_controller_id": lab_controller.id,
-                    "url": url,
-                }
-                for url in urls
-            ]
-        )
-    )
+    if rows:
+        session.execute(insert(LabControllerDistroTree), rows)
     session.expire(distro_tree, ["lab_controller_assocs"])
+
+
+def default_distro_tree_urls(distro_tree, lab_controller):
+    return [
+        "%s://%s%s/distros/%s/%s/%s/os/"
+        % (
+            scheme,
+            lab_controller.fqdn,
+            (scheme == "nfs" and ":") or "",
+            distro_tree.distro.name,
+            distro_tree.variant,
+            distro_tree.arch.arch,
+        )
+        for scheme in ["nfs", "http", "ftp"]
+    ]
 
 
 def get_test_name():
@@ -1034,7 +1030,7 @@ def mark_recipe_scheduled(
                     mac_address, dialect=mac_unix_padded_dialect
                 )
     if recipe.distro_tree and not recipe.distro_tree.url_in_lab(recipe.recipeset.lab_controller):
-        add_distro_tree_to_lab(recipe.distro_tree, recipe.recipeset.lab_controller)
+        add_distro_tree_to_labs(recipe.distro_tree, [recipe.recipeset.lab_controller])
     recipe.watchdog = Watchdog()
     log.debug("Marked %s as scheduled with system %s", recipe.t_id, recipe.resource.fqdn)
 
