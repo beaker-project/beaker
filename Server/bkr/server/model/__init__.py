@@ -85,7 +85,7 @@ from .inventory import (
 from .lab import LabController, LabControllerActivity
 from .migration import DataMigration
 from .openstack import OpenStackRegion
-from .retention_tag import RetentionTag
+from .retention_tag import DefaultRetentionTag, RetentionTag
 from .reviewing import (
     RecipeReviewedState,
     RecipeSetComment,

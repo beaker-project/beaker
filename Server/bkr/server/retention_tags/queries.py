@@ -10,21 +10,22 @@ from bkr.server.core.errors import NotFoundError
 from bkr.server.core.paging import paginate
 from bkr.server.core.schemas import Page
 from bkr.server.database import AnySession
-from bkr.server.model import RetentionTag
+from bkr.server.model import DefaultRetentionTag, RetentionTag
 from bkr.server.retention_tags.schemas import RetentionTagListQuery
 
+_IS_DEFAULT = DefaultRetentionTag.id.is_not(None)
 _COLUMNS = {
     "tag": RetentionTag.tag,
-    "default": RetentionTag.is_default,
+    "default": _IS_DEFAULT,
     "expire_in_days": RetentionTag.expire_in_days,
     "needs_product": RetentionTag.needs_product,
 }
 _SELECT = select(
     RetentionTag.tag,
-    RetentionTag.is_default,
+    _IS_DEFAULT,
     RetentionTag.expire_in_days,
     RetentionTag.needs_product,
-)
+).outerjoin(DefaultRetentionTag, DefaultRetentionTag.retention_tag_id == RetentionTag.id)
 
 
 @dataclass(frozen=True)
@@ -35,9 +36,8 @@ class RetentionTagItem:
     needs_product: bool
 
 
-def _to_item(row: Row[tuple[str, bool | None, int, bool]]) -> RetentionTagItem:
-    tag, is_default, expire_in_days, needs_product = row
-    return RetentionTagItem(tag, bool(is_default), expire_in_days, needs_product)
+def _to_item(row: Row[tuple[str, bool, int, bool]]) -> RetentionTagItem:
+    return RetentionTagItem(*row)
 
 
 def list_retention_tags(

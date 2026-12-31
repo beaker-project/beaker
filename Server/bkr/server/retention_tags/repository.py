@@ -6,7 +6,7 @@ from collections.abc import Sequence
 from sqlalchemy.sql import select
 
 from bkr.server.core.repository import Repository
-from bkr.server.model import Job, RetentionTag
+from bkr.server.model import DefaultRetentionTag, Job, RetentionTag
 
 
 class RetentionTagRepository(Repository[RetentionTag]):
@@ -21,7 +21,9 @@ class RetentionTagRepository(Repository[RetentionTag]):
     def get_default(self) -> RetentionTag | None:
         """Return the tag which is used for jobs without a retention tag, or None."""
         return self.session.scalars(
-            select(RetentionTag).where(RetentionTag.is_default.is_(True))
+            select(RetentionTag).join(
+                DefaultRetentionTag, DefaultRetentionTag.retention_tag_id == RetentionTag.id
+            )
         ).one_or_none()
 
     def list_all(self) -> Sequence[RetentionTag]:

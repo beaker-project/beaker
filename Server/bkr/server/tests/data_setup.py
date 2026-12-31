@@ -722,7 +722,7 @@ def get_retention_tag(tag):
 
 
 def get_default_retention_tag():
-    return session.scalars(select(RetentionTag).where(RetentionTag.is_default.is_(True))).one()
+    return retention_tags.get_default(session)
 
 
 def get_key_type(key_name):
@@ -737,9 +737,9 @@ def create_retention_tag(name=None, default=False, needs_product=False):
     if name is None:
         name = unique_name("tag%s")
     new_tag = RetentionTag(tag=name, needs_product=needs_product)
+    session.add(new_tag)
     if default:
         retention_tags.set_default(session, new_tag)
-    session.add(new_tag)
     return new_tag
 
 
