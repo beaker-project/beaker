@@ -1,10 +1,10 @@
 # Copyright Contributors to the Beaker project.
 # SPDX-License-Identifier: GPL-2.0-or-later
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 
 from pydantic import MISSING
-from sqlalchemy import Row, Select
+from sqlalchemy import ColumnElement, Row, Select
 from sqlalchemy.orm import InstrumentedAttribute
 from sqlalchemy.sql import func, select
 
@@ -14,27 +14,34 @@ from bkr.server.search_utility import lucene_to_sqlalchemy
 
 MAX_PAGE_SIZE = 500
 
+type SortableColumn = InstrumentedAttribute | ColumnElement
+
 
 def paginate[Columns: tuple, Entry](
     session: AnySession,
     statement: Select[Columns],
-    columns: Mapping[str, InstrumentedAttribute],
+    columns: Mapping[str, SortableColumn],
     query: ListQuery,
     to_entry: Callable[[Row[Columns]], Entry],
+    *,
+    default_order: Sequence[SortableColumn],
 ) -> Page[Entry]:
-    """Return one page of the rows, filtered and sorted by the query parameters."""
+    """Return one page of the rows, filtered and sorted by the query parameters.
+
+    The default order must be unique. It also sorts the rows which are equal in
+    the column of sort_by, so that no row is missing or repeated between pages.
+    """
     if query.q:
         statement = statement.where(
             lucene_to_sqlalchemy(
                 query.q, search_columns=columns, default_columns=set(columns.values())
             )
         )
-    count = session.scalar(select(func.count()).select_from(statement.order_by(None).subquery()))
+    count = session.scalar(select(func.count()).select_from(statement.subquery()))
     if query.sort_by is not MISSING:
         column = columns[query.sort_by]
-        statement = statement.order_by(None).order_by(
-            column.desc() if query.order == "desc" else column
-        )
+        statement = statement.order_by(column.desc() if query.order == "desc" else column)
+    statement = statement.order_by(*default_order)
     page_size = MAX_PAGE_SIZE
     if query.page_size is not MISSING:
         page_size = min(query.page_size, MAX_PAGE_SIZE)

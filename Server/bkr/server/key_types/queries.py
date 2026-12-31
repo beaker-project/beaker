@@ -30,7 +30,7 @@ def _to_item(row: Row[tuple[str, bool | None]]) -> KeyTypeItem:
 
 def list_key_types(session: AnySession, query: KeyTypeListQuery) -> Page[KeyTypeItem]:
     """Return one page of key types."""
-    return paginate(session, _SELECT.order_by(Key.key_name), _COLUMNS, query, _to_item)
+    return paginate(session, _SELECT, _COLUMNS, query, _to_item, default_order=[Key.key_name])
 
 
 def list_searchable_key_types(session: AnySession) -> list[KeyTypeItem]:

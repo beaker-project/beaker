@@ -77,8 +77,14 @@ def _to_items(session: AnySession, rows: Sequence[_VersionRow]) -> list[OSVersio
 
 def list_os_versions(session: AnySession, query: OSVersionListQuery) -> Page[OSVersionItem]:
     """Return one page of OS versions."""
-    statement = _SELECT.order_by(OSMajor.osmajor, OSVersion.osminor)
-    page = paginate(session, statement, _COLUMNS, query, lambda row: row)
+    page = paginate(
+        session,
+        _SELECT,
+        _COLUMNS,
+        query,
+        lambda row: row,
+        default_order=[OSMajor.osmajor, OSVersion.osminor, OSVersion.id],
+    )
     return Page(_to_items(session, page.entries), page.count, page.page, page.page_size)
 
 
