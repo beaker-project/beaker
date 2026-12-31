@@ -11,15 +11,15 @@ from importlib.metadata import entry_points
 from optparse import SUPPRESS_HELP, IndentedHelpFormatter, Option
 from xmlrpc.client import Fault
 
-import gssapi.exceptions
-
 from bkr.client.command import (
     BeakerClientConfigurationError,
     ClientCommandContainer,
     CommandOptionParser,
 )
 from bkr.common import __version__
+from bkr.common.auth import AuthenticationError
 from bkr.common.helpers_six import parse_content_type
+from bkr.common.pyconfig import ImproperlyConfigured
 from bkr.log import log_to_stream
 
 __all__ = ("main",)
@@ -102,23 +102,11 @@ def main():
 
     import requests
 
-    krb5_fcc_nofile = 2529639107  # No credentials cache found
-    krb5krb_ap_err_tkt_expired = 2529638944  # Ticket expired
-    kg_empty_ccache = 39756044  # Credential cache is empty
-
     try:
         return cmd.run(*cmd_args, **cmd_opts.__dict__)
-    except gssapi.exceptions.GSSError as e:
-        if e.min_code == krb5krb_ap_err_tkt_expired:
-            sys.stderr.write("Kerberos ticket expired (run kinit to obtain a new ticket)\n")
-            return 1
-        if e.min_code == krb5_fcc_nofile:
-            sys.stderr.write("No Kerberos credential cache file found (run kinit to create one)\n")
-            return 1
-        if e.min_code == kg_empty_ccache:
-            sys.stderr.write("Kerberos credential cache is empty (run kinit to create one)\n")
-            return 1
-        raise
+    except (AuthenticationError, ImproperlyConfigured) as e:
+        sys.stderr.write("%s\n" % e)
+        return 1
     except Fault as e:
         sys.stderr.write("XML-RPC fault: %s\n" % e.faultString)
         return 1
