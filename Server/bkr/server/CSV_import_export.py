@@ -103,21 +103,20 @@ def import_csv(csv_file):
     """Import rows from the given file and return a list of errors."""
     log = []
     try:
-        missing = object()
-        reader = csv.DictReader(_reject_nul(csv_file), restkey=missing, restval=missing)
+        reader = csv.DictReader(_reject_nul(csv_file))
         is_empty = True
 
         for data in reader:
             is_empty = False
 
-            if missing in data:
+            if None in data:
                 log.append(
                     "Too many fields on line %s (expecting %s)"
-                    % (reader.line_num, len(reader.fieldnames))
+                    % (reader.line_num, len(reader.fieldnames or ()))
                 )
                 continue
-            if any(value is missing for value in data.values()):
-                missing_fields = [field for field, value in data.items() if value is missing]
+            if any(value is None for value in data.values()):
+                missing_fields = [field for field, value in data.items() if value is None]
                 log.append(
                     "Missing fields on line %s: %s" % (reader.line_num, ", ".join(missing_fields))
                 )
@@ -173,7 +172,7 @@ class CSV:
                 writer.writerow(dict((k, ensure_str(str(v))) for k, v in data.items()))
 
     @classmethod
-    def from_csv(cls, system, data, log):
+    def from_csv(cls, system, /, data, log):
         """
         Process data file
         """
@@ -930,7 +929,7 @@ class CSV_GroupUser(CSV):
                 yield CSV_GroupUser(user, group)
 
     @classmethod
-    def from_csv(cls, user, data, log):
+    def from_csv(cls, user, /, data, log):
         """
         Import data from CSV file into user.groups
         """

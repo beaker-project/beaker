@@ -99,16 +99,12 @@ class ElementWrapper:
         "<=": "__le__",
     }
 
-    subclassDict = []
+    subclassDict: dict[str, type["ElementWrapper"]] | None = {}
 
     def get_subclass(self, element):
-        name = element.tag
-
-        if name in self.subclassDict:
-            return self.subclassDict[name]
         # As a kindness to the user we treat unrecognised elements like <and/>,
         # so that valid elements inside the unrecognised one are not ignored.
-        return XmlAnd
+        return (self.subclassDict or {}).get(element.tag, XmlAnd)
 
     def __init__(self, wrappedEl, subclassDict=None):
         self.wrappedEl = wrappedEl
@@ -1046,7 +1042,7 @@ class XmlArch(ElementWrapper):
                 query = not_(System.arch.any(Arch.id == arch.id))
         return (joins, query)
 
-    def filter_openstack_flavors(self, flavors, lab_controllers):
+    def filter_openstack_flavors(self, flavors, lab_controller):
         if self._matches_x86():
             return flavors
         return []

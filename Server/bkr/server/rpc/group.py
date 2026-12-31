@@ -16,7 +16,7 @@ class GroupOwnerModificationForbidden(BX):
     def __init__(self, message):
         # XXX: Call base class __init__?
         self._message = message
-        self.args = [message]
+        self.args = (message,)
 
 
 @register("groups")

@@ -179,7 +179,7 @@ class Forbidden403(PlainTextHTTPException):
     code = 403
 
     def get_body(self, environ=None, scope=None):
-        return "Insufficient permissions: " + self.description
+        return "Insufficient permissions: %s" % self.description
 
 
 class NotFound404(PlainTextHTTPException):

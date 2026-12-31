@@ -105,6 +105,8 @@ def main(*args):
                 raise RuntimeError("Recipe must have (or had) a resource assigned to it")
             if not system:
                 system = getattr(recipe.resource, "system", None)
+            if not system:
+                raise RuntimeError("Recipe id '%s' has no system" % options.recipe_id)
             if not distro_tree:
                 distro_tree = recipe.distro_tree
 
@@ -139,10 +141,10 @@ def main(*args):
             user = recipe.recipeset.job.owner
 
         # Render the kickstart
-        installation = (
-            recipe.installation
-            if recipe and recipe.installation
-            else FakeInstallation(
+        if recipe and recipe.installation:
+            installation = recipe.installation
+        elif distro_tree and system:
+            installation = FakeInstallation(
                 distro_tree.distro.osversion.osmajor.osmajor,
                 distro_tree.distro.osversion.osminor,
                 distro_tree.distro.name,
@@ -150,7 +152,8 @@ def main(*args):
                 distro_tree.arch,
                 distro_tree.url_in_lab(lab_controller=system.lab_controller),
             )
-        )
+        else:
+            raise RuntimeError("Recipe id '%s' has no distro tree" % options.recipe_id)
         rendered_kickstart = generate_kickstart(
             install_options=install_options,
             distro_tree=distro_tree,

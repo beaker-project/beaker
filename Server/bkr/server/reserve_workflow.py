@@ -16,14 +16,14 @@ from bkr.server.model import DistroTag, DistroTree, LabController, OSMajor
 @auth_required
 def reserve_workflow_page():
     selection = request.args.to_dict()
-    selection["distro_tree_id"] = request.args.getlist("distro_tree_id", type=int)
+    distro_tree_ids = request.args.getlist("distro_tree_id", type=int)
     # If we got a distro_tree_id but no osmajor or distro, fill those in
     # with the right values so that the distro picker is populated properly
-    if selection["distro_tree_id"]:
+    if distro_tree_ids:
         try:
-            distro_tree = DistroTree.by_id(selection["distro_tree_id"][0])
+            distro_tree = DistroTree.by_id(distro_tree_ids[0])
         except NoResultFound:
-            raise BadRequest400("Distro tree %s does not exist" % selection["distro_tree_id"][0])
+            raise BadRequest400("Distro tree %s does not exist" % distro_tree_ids[0])
         if not selection.get("distro"):
             selection["distro"] = distro_tree.distro.name
         if not selection.get("osmajor"):
@@ -33,7 +33,7 @@ def reserve_workflow_page():
     return render_template(
         "reserve_workflow.html",
         title="Reserve Workflow",
-        selection=selection,
+        selection={**selection, "distro_tree_id": distro_tree_ids},
         options={
             "tag": [tag.tag for tag in DistroTag.used()],
             "osmajor": [

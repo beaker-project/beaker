@@ -70,7 +70,7 @@ def _testsuite_for_recipe(recipe):
     if recipe.resource and recipe.resource.fqdn:
         testsuite.set("hostname", recipe.resource.fqdn)
     for task in recipe.tasks:
-        testsuite.extend(_testcases_for_task(task))
+        testsuite.extend(list(_testcases_for_task(task)))
     testsuite.set("tests", str(len(testsuite.findall("testcase"))))
     testsuite.set("skipped", str(len(testsuite.findall("testcase/skipped"))))
     testsuite.set("failures", str(len(testsuite.findall("testcase/failure"))))

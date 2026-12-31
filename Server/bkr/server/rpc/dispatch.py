@@ -13,6 +13,7 @@ from bkr.common.helpers import utcnow
 from bkr.server import identity
 from bkr.server.app import app
 from bkr.server.database import session
+from bkr.server.flask_util import BadRequest400
 from bkr.server.rpc import _NAMESPACES
 
 log = logging.getLogger(__name__)
@@ -35,6 +36,8 @@ def _resolve(method):
 @app.route("/client/", methods=["POST"], strict_slashes=False)
 def rpc2():
     params, method = loads(request.get_data(), use_datetime=True)
+    if method is None:
+        raise BadRequest400("Not an XML-RPC method call")
     if method.startswith("auth."):
         description = method
     else:
@@ -45,7 +48,7 @@ def rpc2():
         if method == "RPC2":
             raise AssertionError("method cannot be 'RPC2'")
         result = _resolve(method)(*params)
-        body = dumps((result,), methodresponse=1, allow_none=True)
+        body = dumps((result,), methodresponse=True, allow_none=True)
         session.flush()
     except identity.IdentityFailure as e:
         session.rollback()

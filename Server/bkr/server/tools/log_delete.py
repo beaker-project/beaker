@@ -14,6 +14,7 @@ import urllib.parse
 from optparse import OptionParser
 
 import requests
+from requests.auth import AuthBase, HTTPDigestAuth
 from sqlalchemy.sql import and_
 
 from bkr.common import __version__
@@ -62,15 +63,15 @@ def remove_descendants(paths):
             yield path
 
 
-class MultipleAuth(requests.auth.AuthBase):
+class MultipleAuth(AuthBase):
     def __init__(self, auths, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.auths = auths
 
-    def __call__(self, request):
+    def __call__(self, r):
         for auth in self.auths:
-            request = auth(request)
-        return request
+            r = auth(r)
+        return r
 
 
 def main(argv=None):
@@ -128,9 +129,7 @@ def log_delete(print_logs=False, dry=False, limit=None):
             available_auth_names.append("Kerberos")
 
         if log_delete_user and log_delete_password:
-            available_auths.append(
-                requests.auth.HTTPDigestAuth(log_delete_user, log_delete_password)
-            )
+            available_auths.append(HTTPDigestAuth(log_delete_user, log_delete_password))
             available_auth_names.append("HTTPDigestAuth")
         requests_session.auth = MultipleAuth(available_auths)
         logger.debug("Available authentication methods: %s" % ", ".join(available_auth_names))

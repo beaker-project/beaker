@@ -16,7 +16,7 @@ from bkr.server.model import User
 
 log = logging.getLogger(__name__)
 
-OAUTH2_TOKEN_INFO_URL = app.config.get("identity.oauth2_token_info_url")
+OAUTH2_TOKEN_INFO_URL = app.config.get("identity.oauth2_token_info_url", "")
 OAUTH2_CLIENT_ID = app.config.get("identity.oauth2_client_id")
 OAUTH2_CLIENT_SECRET = app.config.get("identity.oauth2_client_secret")
 
