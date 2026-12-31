@@ -54,6 +54,8 @@ See also
 :manpage:`bkr(1)`
 """
 
+from urllib.parse import quote
+
 from bkr.client import BeakerCommand
 
 
@@ -73,4 +75,5 @@ class System_Reserve(BeakerCommand):
         fqdn = args[0]
 
         self.set_hub(**kwargs)
-        self.hub.systems.reserve(fqdn)
+        response = self.requests_session().post("systems/%s/reservations/" % quote(fqdn, safe=""))
+        response.raise_for_status()
