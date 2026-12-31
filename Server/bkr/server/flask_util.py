@@ -27,7 +27,7 @@ from bkr.server.bexceptions import (
     InsufficientSystemPermissions,
     StaleTaskStatusException,
 )
-from bkr.server.core.errors import DomainError, NotFoundError
+from bkr.server.core.errors import ConflictError, DomainError, ForbiddenError, NotFoundError
 from bkr.server.database import is_duplicate_error, session
 from bkr.server.search_utility import lucene_to_sqlalchemy
 from bkr.server.util import absolute_url, strip_webpath
@@ -255,9 +255,13 @@ class ServiceUnavailable503(ProblemException):
 
 
 def handle_domain_error(error: DomainError) -> Response:
-    """Return 404 for a missing object and 400 for a change which breaks a rule."""
+    """Return the HTTP error for a domain error, 400 for a broken rule."""
+    if isinstance(error, ForbiddenError):
+        return handle_http_exception(Forbidden403(str(error)))
     if isinstance(error, NotFoundError):
         return handle_http_exception(NotFound404(str(error)))
+    if isinstance(error, ConflictError):
+        return handle_http_exception(Conflict409(str(error)))
     return handle_http_exception(BadRequest400(str(error)))
 
 
