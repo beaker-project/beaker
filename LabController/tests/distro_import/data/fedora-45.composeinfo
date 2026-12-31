@@ -1,0 +1,61 @@
+[variant-Everything.src]
+arch = src
+os_dir = Everything/source/tree
+
+[variant-Everything.aarch64]
+arch = aarch64
+os_dir = Everything/aarch64/os
+
+[variant-Everything.ppc64le]
+arch = ppc64le
+os_dir = Everything/ppc64le/os
+
+[variant-Everything.s390x]
+arch = s390x
+os_dir = Everything/s390x/os
+
+[variant-Everything.x86_64]
+arch = x86_64
+os_dir = Everything/x86_64/os
+
+[variant-Server.s390x]
+arch = s390x
+os_dir = Server/s390x/os
+
+[variant-Server.ppc64le]
+arch = ppc64le
+os_dir = Server/ppc64le/os
+
+[variant-Server.aarch64]
+arch = aarch64
+os_dir = Server/aarch64/os
+
+[variant-Server.x86_64]
+arch = x86_64
+os_dir = Server/x86_64/os
+
+[variant-Server.src]
+arch = src
+os_dir = Server/source/tree
+
+[product]
+family = Fedora
+name = Fedora-45
+version = 45
+release_type = Final
+variants = Everything,Server
+
+[variant-Everything]
+arches = src,aarch64,ppc64le,s390x,x86_64
+id = Everything
+name = Everything
+type = variant
+variants = 
+
+[variant-Server]
+arches = s390x,ppc64le,aarch64,x86_64,src
+id = Server
+name = Server
+type = variant
+variants = 
+

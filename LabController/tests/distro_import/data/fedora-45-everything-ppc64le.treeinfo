@@ -1,0 +1,51 @@
+[checksums]
+images/boot.iso = sha256:c70ce5e37b7d8134da90258eee767ed5f47b8c47c2a5d10db10442ad8026f440
+images/install.img = sha256:e8e8b8d8755b1d754136aa4c415f502d4368d630339601dab130543ca30acf16
+ppc/ppc64/initrd.img = sha256:490bb4ebf222fb4ce101ed31f71acbee0b4e1991d84a3d76d6030b8f9e55a2f2
+ppc/ppc64/vmlinuz = sha256:dcf07c6f55ebc86708fac4c0e5071742f482b4d727430a06e0a4dea13432f343
+
+[general]
+; WARNING.0 = This section provides compatibility with pre-productmd treeinfos.
+; WARNING.1 = Read productmd documentation for details about new format.
+arch = ppc64le
+family = Fedora
+name = Fedora 45
+packagedir = Packages
+platforms = ppc64le
+repository = .
+timestamp = 1793218686
+variant = Everything
+variants = Everything
+version = 45
+
+[header]
+type = productmd.treeinfo
+version = 1.2
+
+[images-ppc64le]
+boot.iso = images/boot.iso
+initrd = ppc/ppc64/initrd.img
+kernel = ppc/ppc64/vmlinuz
+
+[release]
+name = Fedora
+short = Fedora
+version = 45
+
+[stage2]
+mainimage = images/install.img
+
+[tree]
+arch = ppc64le
+build_timestamp = 1793218686
+platforms = ppc64le
+variants = Everything
+
+[variant-Everything]
+id = Everything
+name = Everything
+packages = Packages
+repository = .
+type = variant
+uid = Everything
+

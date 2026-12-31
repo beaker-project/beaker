@@ -1,0 +1,63 @@
+[checksums]
+images/boot.iso = sha256:311620accec40721b3e3d57f2feec2d7c782c8581d13091db2f946c6d9438c26
+images/eltorito.img = sha256:86ab1fb0659ae078f386c8f518596a41440d8540bde58b8873429779ddec8571
+images/install.img = sha256:1fed9a62e1fd3db8f55f0888daf39a560afeaa6dbb096b1f8ee43df118d132fb
+images/pxeboot/initrd.img = sha256:86e6c14de2ecdc479f27d88a9618e308f4348083015170ae6d01fc5053af7534
+images/pxeboot/vmlinuz = sha256:8b333282da7f4f88c451387b34a73beaf6f7c8de0156d291c4c032796e116e54
+
+[general]
+arch = x86_64
+family = CentOS Stream
+name = CentOS Stream 10
+packagedir = Packages
+platforms = x86_64,xen
+repository = .
+timestamp = 1797308407
+variant = BaseOS
+variants = BaseOS
+version = 10
+
+[header]
+type = productmd.treeinfo
+version = 1.2
+
+[images-x86_64]
+boot.iso = images/boot.iso
+eltorito.img = images/eltorito.img
+initrd = images/pxeboot/initrd.img
+kernel = images/pxeboot/vmlinuz
+
+[images-xen]
+initrd = images/pxeboot/initrd.img
+kernel = images/pxeboot/vmlinuz
+
+[release]
+name = CentOS Stream
+short = CentOS-Stream
+version = 10
+
+[stage2]
+mainimage = images/install.img
+
+[tree]
+arch = x86_64
+build_timestamp = 1797308407
+platforms = x86_64,xen
+variants = BaseOS,AppStream
+
+[variant-BaseOS]
+id = BaseOS
+name = BaseOS
+packages = Packages
+repository = .
+type = variant
+uid = BaseOS
+
+[variant-AppStream]
+id = AppStream
+name = AppStream
+packages = ../../../AppStream/x86_64/os/Packages
+repository = ../../../AppStream/x86_64/os/
+type = variant
+uid = AppStream
+
