@@ -13,8 +13,6 @@
 # Required sudoers entry to allow beaker-proxy access:
 #
 #     apache ALL=(ALL) NOPASSWD:  /usr/bin/beaker-clear-netboot
-#
-# Lab controller RPM installs it as: /etc/sudoers.d/beaker_proxy_clear_netboot
 
 
 import sys
