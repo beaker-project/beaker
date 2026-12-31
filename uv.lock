@@ -11,7 +11,7 @@ resolution-markers = [
 ]
 
 [options]
-exclude-newer = "2026-12-24T16:12:24.463766Z"
+exclude-newer = "2026-12-24T16:52:56.002435Z"
 exclude-newer-span = "P7D"
 
 [manifest]
@@ -35,6 +35,7 @@ build-constraints = [
 
 [manifest.dependency-groups]
 dev = [
+    { name = "pykickstart" },
     { name = "pytest" },
     { name = "python-bugzilla" },
     { name = "ruff" },
@@ -296,6 +297,7 @@ kerberos = [
 
 [package.dev-dependencies]
 dev = [
+    { name = "pykickstart" },
     { name = "pytest" },
 ]
 
@@ -331,7 +333,10 @@ requires-dist = [
 provides-extras = ["kerberos"]
 
 [package.metadata.requires-dev]
-dev = [{ name = "pytest" }]
+dev = [
+    { name = "pykickstart" },
+    { name = "pytest" },
+]
 
 [[package]]
 name = "beautifulsoup4"
@@ -1357,6 +1362,15 @@ sdist = { url = "https://files.pythonhosted.org/packages/79/ed/5d12f19e8ad5e6a2b
 wheels = [
     { url = "https://files.pythonhosted.org/packages/1e/69/7571ad1e4f4bc84a53d917d18e4cf0b75c2c71b2ee5baeb44637a91c47f6/pygments-2.21.1-py3-none-any.whl", hash = "sha256:25abec17e464ad42ce80606a0f2f9d9097c59868e168ec41f28620c1d74f15e6", size = 1256096, upload-time = "2026-12-22T15:21:59.604Z" },
 ]
+
+[[package]]
+name = "pykickstart"
+version = "3.78"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "requests" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/3d/1b/077a0fa781d37f41fce16bb36952f72a4e2f99959be71af82c9041ff0b69/pykickstart-3.78.tar.gz", hash = "sha256:f9752920e48408a21588cf734a49cab6f4bdf7ab80c3262099a775bc9abb1895", size = 903330, upload-time = "2026-08-18T17:55:58.15Z" }
 
 [[package]]
 name = "pysocks"

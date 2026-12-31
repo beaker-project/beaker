@@ -1,5 +1,6 @@
 [dependency-groups]
 dev = [
+    "pykickstart",
     "pytest",
     "python-bugzilla",
     "ruff",
