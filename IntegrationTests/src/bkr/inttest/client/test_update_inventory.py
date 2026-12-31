@@ -6,7 +6,7 @@
 import re
 
 from bkr.inttest import data_setup
-from bkr.inttest.client import ClientTestCase, run_client, start_client
+from bkr.inttest.client import ClientError, ClientTestCase, run_client, start_client
 from bkr.server.database import session
 from bkr.server.model import Job
 
@@ -62,6 +62,14 @@ class UpdateInventoryTest(ClientTestCase):
         out = run_client(["bkr", "update-inventory", "--prettyxml", self.system1.fqdn])
         self.assertIn('<hostRequires force="%s"/>' % self.system1.fqdn, out)
         self.assertIn('<task name="/distribution/inventory" role="STANDALONE"/>', out)
+
+    def test_server_error_is_printed(self):
+        with self.assertRaises(ClientError) as error:
+            run_client(["bkr", "update-inventory", "no.such.system.invalid"])
+        self.assertEqual(1, error.exception.status)
+        self.assertIn("HTTP error: no.such.system.invalid, 400", error.exception.stderr_output)
+        self.assertIn("\tSystem not found", error.exception.stderr_output)
+        self.assertNotIn("Traceback", error.exception.stderr_output)
 
     def test_update_inventory_wait(self):
         args = ["bkr", "update-inventory", "--wait", self.system1.fqdn]
