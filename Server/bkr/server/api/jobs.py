@@ -112,7 +112,7 @@ def list_jobs(*criteria):
 def _jobs_response(title, *criteria):
     if request_wants_json():
         return jsonify(list_jobs(*criteria))
-    from bkr.server.jobs import render_jobs_page
+    from bkr.server.jobs.pages import render_jobs_page
 
     return render_jobs_page(title, *criteria)
 
