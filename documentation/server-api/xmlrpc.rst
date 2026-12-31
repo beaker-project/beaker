@@ -70,15 +70,11 @@ Beaker's inventory.
 
 .. currentmodule:: bkr.server.rpc.systems
 
-.. automethod:: SystemsController.reserve
-
 .. automethod:: SystemsController.release
 
 .. automethod:: SystemsController.power
 
 .. automethod:: SystemsController.provision
-
-.. automethod:: SystemsController.history
 
 .. automethod:: SystemsController.get_osmajor_arches
 
