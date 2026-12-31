@@ -32,6 +32,7 @@ dependencies = [
     "rcssmin",
     "rdflib",
     "requests",
+    "rpmfile[zstd]",
     "SQLAlchemy >= 2.0, < 2.1",
     "Werkzeug",
     "zxcvbn",

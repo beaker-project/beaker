@@ -85,7 +85,6 @@ BuildRequires:  python3-lxml
 BuildRequires:  python3-ldap
 BuildRequires:  python3-rdflib
 BuildRequires:  python3-isodate
-BuildRequires:  python3-rpm
 BuildRequires:  python3-netaddr
 BuildRequires:  python3-itsdangerous
 BuildRequires:  python3-decorator
@@ -143,7 +142,6 @@ Requires:       python3-passlib
 Requires:       python3-rdflib
 Requires:       python3-requests
 Requires:       python3-requests-kerberos
-Requires:       python3-rpm
 Requires:       python3-sqlalchemy
 BuildRequires:  systemd
 BuildRequires:  pkgconfig(systemd)

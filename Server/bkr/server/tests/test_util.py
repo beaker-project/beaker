@@ -7,7 +7,12 @@ import unittest
 
 from bkr.server.app import app
 from bkr.server.search_redirects import indexed_searches
-from bkr.server.util import check_password_strength, url, validate_email_address
+from bkr.server.util import (
+    check_password_strength,
+    rpm_version_key,
+    url,
+    validate_email_address,
+)
 
 
 class UrlTest(unittest.TestCase):
@@ -78,3 +83,12 @@ class IndexedSearchesTest(unittest.TestCase):
             indexed_searches(args, "search"),
             [{"table": "Arch", "value": "x86_64"}, {"table": "Name"}],
         )
+
+
+class RpmVersionKeyTest(unittest.TestCase):
+    def test_orders_versions(self):
+        versions = ["1.0~rc1", "1.0", "1.0^git1", "1.0a", "1.0.1", "1.2", "1.10", "2"]
+        self.assertEqual(sorted(reversed(versions), key=rpm_version_key), versions)
+
+    def test_ignores_separators_and_leading_zeros(self):
+        self.assertEqual(rpm_version_key("1.05"), rpm_version_key("1_5"))
