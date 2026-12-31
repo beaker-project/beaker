@@ -46,7 +46,7 @@ class SystemCommandsHTTPTest(DatabaseTestCase):
             get_server_base() + "systems/%s/commands/" % self.system.fqdn, data=dict(action="on")
         )
         self.assertEqual(response.status_code, 401)
-        self.assertEqual(response.text, "Authenticated user required")
+        self.assertEqual(response.json()["detail"], "Authenticated user required")
 
     def test_cannot_power_without_permission(self):
         self.check_cannot_run_command(

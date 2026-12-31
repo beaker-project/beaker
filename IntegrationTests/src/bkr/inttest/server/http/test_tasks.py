@@ -76,7 +76,7 @@ class TaskHTTPTest(DatabaseTestCase):
             get_server_base() + "tasks/%s" % fake_id, session=req_sess, data={"disabled": True}
         )
         self.assertEqual(response.status_code, 404)
-        self.assertEqual(response.text, "No such task with ID: %s" % fake_id)
+        self.assertEqual(response.json()["detail"], "No such task with ID: %s" % fake_id)
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1614171
     def test_task_404_by_name(self):
@@ -98,7 +98,7 @@ class TaskHTTPTest(DatabaseTestCase):
 
         response = requests.get(get_server_base() + "tasks/%s" % task_id)
         self.assertEqual(response.status_code, 404)
-        self.assertEqual(response.text, "No such task with ID: %s" % task_id)
+        self.assertEqual(response.json()["detail"], "No such task with ID: %s" % task_id)
 
     def test_get_task(self):
         with session.begin():
@@ -139,7 +139,7 @@ class TaskUploadHTTPTest(DatabaseTestCase):
 
     def assert_rejected(self, status_code, message, response):
         self.assertEqual(status_code, response.status_code, response.text)
-        self.assertEqual(message, response.text)
+        self.assertEqual(message, response.json()["detail"])
 
     def test_adds_and_updates_task(self):
         rpm = "tmp-distribution-beaker-task_test-%s.noarch.rpm"

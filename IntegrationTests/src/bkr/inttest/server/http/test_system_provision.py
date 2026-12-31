@@ -34,7 +34,9 @@ class SystemProvisionHTTPTest(DatabaseTestCase):
             data={"distro_tree": {"id": -1}},
         )
         self.assertEqual(response.status_code, 403)
-        self.assertEqual(response.text, "Insufficient permissions: Cannot provision system")
+        self.assertEqual(
+            response.json()["detail"], "Insufficient permissions: Cannot provision system"
+        )
 
 
 class ManualProvisionHTTPTest(DatabaseTestCase):

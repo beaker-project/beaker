@@ -53,7 +53,7 @@ class SystemNoteHTTPTest(DatabaseTestCase):
             get_server_base() + "systems/%s/notes/" % self.system.fqdn, session=s, data={"text": ""}
         )
         self.assertEqual(response.status_code, 400)
-        self.assertEqual(response.text, "Note text cannot be empty")
+        self.assertEqual(response.json()["detail"], "Note text cannot be empty")
 
     def test_get_note(self):
         with session.begin():

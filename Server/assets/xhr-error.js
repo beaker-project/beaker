@@ -17,11 +17,15 @@ var error_message = function (xhr) {
     // and no response. So let's translate that to something a bit nicer.
     if (!content_type && xhr.statusText == 'error')
         return 'Unknown HTTP request failure';
-    // Beaker will serve up text/plain error messages for API requests, but we 
-    // might be seeing an Apache HTML error page instead. We only show the 
-    // response to the user if it's plain text.
-    if (content_type && content_type.substr(0, 'text/plain'.length) == 'text/plain')
-        return xhr.statusText + ': ' + xhr.responseText;
+    // Beaker will serve up application/problem+json error messages for API 
+    // requests, but we might be seeing an Apache HTML error page instead.
+    if (content_type && content_type.split(';')[0] == 'application/problem+json') {
+        var problem = JSON.parse(xhr.responseText);
+        var messages = _.map(problem.errors, function (error) {
+            return error.field ? error.field + ': ' + error.message : error.message;
+        });
+        return xhr.statusText + ': ' + [problem.detail || ''].concat(messages).join('\n');
+    }
     // This won't look great but it's the best we can do...
     return xhr.status + ' ' + xhr.statusText;
 }

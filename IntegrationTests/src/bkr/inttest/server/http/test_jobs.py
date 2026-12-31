@@ -76,7 +76,7 @@ class JobHTTPTest(DatabaseTestCase):
             get_server_base() + "jobs/0", headers={"Accept": "application/json"}
         )
         self.assertEqual(response.status_code, 404)
-        self.assertEqual(response.text, "Job not found")
+        self.assertEqual(response.json()["detail"], "Job not found")
 
     def test_get_job_which_does_not_have_submitter(self):
         # A job may not have a submitter prior to Beaker 14.
@@ -204,7 +204,8 @@ class JobHTTPTest(DatabaseTestCase):
         )
         self.assertEqual(response.status_code, 400)
         self.assertEqual(
-            "Cannot change retention tag as it does not support a product", response.text
+            "Cannot change retention tag as it does not support a product",
+            response.json()["detail"],
         )
         # Same thing, but the retention tag is already set and we are just setting the product.
         with session.begin():
@@ -215,7 +216,7 @@ class JobHTTPTest(DatabaseTestCase):
         self.assertEqual(response.status_code, 400)
         self.assertEqual(
             "Cannot change product as the current retention tag does not support a product",
-            response.text,
+            response.json()["detail"],
         )
 
     def test_set_retention_tag_without_product(self):
@@ -290,7 +291,9 @@ class JobHTTPTest(DatabaseTestCase):
             data={"retention_tag": retention_tag.tag},
         )
         self.assertEqual(response.status_code, 400)
-        self.assertEqual("Cannot change retention tag as it requires a product", response.text)
+        self.assertEqual(
+            "Cannot change retention tag as it requires a product", response.json()["detail"]
+        )
         # Same thing, but with {product: null} which is equivalent.
         response = patch_json(
             get_server_base() + "jobs/%s" % self.job.id,
@@ -298,7 +301,9 @@ class JobHTTPTest(DatabaseTestCase):
             data={"retention_tag": retention_tag.tag, "product": None},
         )
         self.assertEqual(response.status_code, 400)
-        self.assertEqual("Cannot change retention tag as it requires a product", response.text)
+        self.assertEqual(
+            "Cannot change retention tag as it requires a product", response.json()["detail"]
+        )
 
     def test_set_product(self):
         with session.begin():
@@ -354,7 +359,7 @@ class JobHTTPTest(DatabaseTestCase):
         self.assertEqual(
             "Invalid email address %s in cc: "
             "An email address must have an @-sign." % repr("bork;one1"),
-            response.text,
+            response.json()["detail"],
         )
 
     def test_other_users_cannot_delete_job(self):
@@ -365,7 +370,7 @@ class JobHTTPTest(DatabaseTestCase):
         requests_login(s, user=user, password="other")
         response = s.delete(get_server_base() + "jobs/%s" % self.job.id)
         self.assertEqual(response.status_code, 403)
-        self.assertEqual("Insufficient permissions: Cannot delete job", response.text)
+        self.assertEqual("Insufficient permissions: Cannot delete job", response.json()["detail"])
 
     def test_delete_job(self):
         with session.begin():
@@ -385,7 +390,7 @@ class JobHTTPTest(DatabaseTestCase):
         requests_login(s, user=self.owner, password="theowner")
         response = s.delete(get_server_base() + "jobs/%s" % self.job.id)
         self.assertEqual(response.status_code, 400)
-        self.assertEqual("Cannot delete running job", response.text)
+        self.assertEqual("Cannot delete running job", response.json()["detail"])
 
     def test_cannot_delete_already_deleted_job(self):
         with session.begin():
@@ -395,7 +400,7 @@ class JobHTTPTest(DatabaseTestCase):
         requests_login(s, user=self.owner, password="theowner")
         response = s.delete(get_server_base() + "jobs/%s" % self.job.id)
         self.assertEqual(response.status_code, 409)
-        self.assertEqual("Job has already been deleted", response.text)
+        self.assertEqual("Job has already been deleted", response.json()["detail"])
 
     def test_anonymous_cannot_update_status(self):
         response = post_json(

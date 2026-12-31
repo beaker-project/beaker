@@ -32,7 +32,9 @@ class SystemReturnHTTPTest(DatabaseTestCase):
             data=dict(finish_time="now"),
         )
         self.assertEqual(response.status_code, 400)
-        self.assertEqual(response.text, "Cannot return system with running %s" % recipe.t_id)
+        self.assertEqual(
+            response.json()["detail"], "Cannot return system with running %s" % recipe.t_id
+        )
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=747328
     def test_cant_return_sneakily(self):

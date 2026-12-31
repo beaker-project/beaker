@@ -40,7 +40,7 @@ class RecipeHTTPTest(DatabaseTestCase):
             get_server_base() + "recipes/0", headers={"Accept": "application/json"}
         )
         self.assertEqual(response.status_code, 404)
-        self.assertEqual(response.text, "Recipe not found")
+        self.assertEqual(response.json()["detail"], "Recipe not found")
 
     def test_get_recipe(self):
         response = requests.get(
@@ -313,7 +313,7 @@ class RecipeHTTPTest(DatabaseTestCase):
         )
         self.assertEqual(response.status_code, 400)
         self.assertEqual(
-            response.text,
+            response.json()["detail"],
             "Invalid value for RecipeReservationCondition: "
             "%s is not one of onabort, onfail, onwarn, always" % repr("slartibartfast"),
         )

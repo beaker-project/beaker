@@ -9,10 +9,13 @@ Utilities to help with Flask based web interfaces
 
 import contextlib
 import functools
+import json
+from collections.abc import Mapping, Sequence
 
 from flask import redirect, request
 from sqlalchemy.orm.exc import NoResultFound
 from werkzeug.exceptions import HTTPException
+from werkzeug.wrappers import Response
 
 from bkr.common.helpers import ensure_str
 from bkr.server import identity
@@ -151,54 +154,70 @@ def delete_flash_cookie(response):
     return response
 
 
-# Error handling helpers that play nice with the Beaker CLI.
-# These report HTTP errors as plain text responses containing just the
-# error message details, which the client then intercepts and displays as
-# the error message for a failed command.
+class ProblemException(HTTPException):
+    """An HTTP error whose description and field errors are shown to the user."""
 
-
-class PlainTextHTTPException(HTTPException):
-    """A base class for returning error details as plain text"""
+    def __init__(
+        self, description: str | None = None, errors: Sequence[Mapping[str, object]] = ()
+    ) -> None:
+        super().__init__(description)
+        self.errors = errors
 
     def get_body(self, environ=None, scope=None):
-        return self.description
+        return self.description or ""
 
     def get_headers(self, environ=None, scope=None):
         return [("Content-Type", "text/plain; charset=UTF-8")]
 
 
-class BadRequest400(PlainTextHTTPException):
+def handle_http_exception(error: HTTPException) -> Response:
+    """Return the error as application/problem+json (RFC 9457), except to a web browser."""
+    response = error.get_response()
+    accept = request.accept_mimetypes
+    if error.response is not None or accept["text/html"] > accept["application/json"]:
+        return response
+    problem: dict[str, object] = {"title": error.name, "status": error.code}
+    if error.description:
+        problem["detail"] = error.description
+    if isinstance(error, ProblemException) and error.errors:
+        problem["errors"] = error.errors
+    response.data = json.dumps(problem)
+    response.content_type = "application/problem+json"
+    return response
+
+
+class BadRequest400(ProblemException):
     code = 400
 
 
-class Unauthorised401(PlainTextHTTPException):
+class Unauthorised401(ProblemException):
     code = 401
 
 
-class Forbidden403(PlainTextHTTPException):
+class Forbidden403(ProblemException):
     code = 403
 
-    def get_body(self, environ=None, scope=None):
-        return "Insufficient permissions: %s" % self.description
+    def __init__(self, description: str) -> None:
+        super().__init__("Insufficient permissions: %s" % description)
 
 
-class NotFound404(PlainTextHTTPException):
+class NotFound404(ProblemException):
     code = 404
 
 
-class MethodNotAllowed405(PlainTextHTTPException):
+class MethodNotAllowed405(ProblemException):
     code = 405
 
 
-class Conflict409(PlainTextHTTPException):
+class Conflict409(ProblemException):
     code = 409
 
 
-class Gone410(PlainTextHTTPException):
+class Gone410(ProblemException):
     code = 410
 
 
-class UnsupportedMediaType415(PlainTextHTTPException):
+class UnsupportedMediaType415(ProblemException):
     """
     HTTP error response for when the *request* content type is not supported.
     Not the same as 406 Not Acceptable.
@@ -207,7 +226,7 @@ class UnsupportedMediaType415(PlainTextHTTPException):
     code = 415
 
 
-class ServiceUnavailable503(PlainTextHTTPException):
+class ServiceUnavailable503(ProblemException):
     code = 503
 
 

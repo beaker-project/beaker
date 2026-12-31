@@ -15,10 +15,13 @@ import logging
 import os
 import sys
 
+from werkzeug.exceptions import HTTPException
+
 from bkr.common import __version__
 from bkr.server import config, identity
 from bkr.server.app import app
 from bkr.server.database import session
+from bkr.server.flask_util import handle_http_exception
 
 log = logging.getLogger(__name__)
 
@@ -179,5 +182,6 @@ def close_session(exception=None):
         os.abort()
 
 
+app.register_error_handler(HTTPException, handle_http_exception)
 app.before_request(identity.check_authentication)
 app.after_request(identity.update_response)

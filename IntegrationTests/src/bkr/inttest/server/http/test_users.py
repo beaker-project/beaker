@@ -109,7 +109,7 @@ class UserHTTPTest(DatabaseTestCase):
             },
         )
         self.assertEqual(response.status_code, 400)
-        self.assertEqual(response.text, "Display name must not be empty")
+        self.assertEqual(response.json()["detail"], "Display name must not be empty")
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1337812
     def test_does_not_create_user_with_empty_email_address(self):
@@ -142,7 +142,7 @@ class UserHTTPTest(DatabaseTestCase):
             },
         )
         self.assertEqual(response.status_code, 400)
-        self.assertEqual(response.text, "Username must not be empty")
+        self.assertEqual(response.json()["detail"], "Username must not be empty")
         response = post_json(
             get_server_base() + "users/",
             session=s,
@@ -153,7 +153,7 @@ class UserHTTPTest(DatabaseTestCase):
             },
         )
         self.assertEqual(response.status_code, 400)
-        self.assertEqual(response.text, "Display name must not be empty")
+        self.assertEqual(response.json()["detail"], "Display name must not be empty")
         response = post_json(
             get_server_base() + "users/",
             session=s,
@@ -164,7 +164,7 @@ class UserHTTPTest(DatabaseTestCase):
             },
         )
         self.assertEqual(response.status_code, 400)
-        self.assertEqual(response.text, "Email address must not be empty")
+        self.assertEqual(response.json()["detail"], "Email address must not be empty")
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1086505
     def test_non_ascii_username_and_display_name(self):
@@ -227,7 +227,7 @@ class UserHTTPTest(DatabaseTestCase):
             data={"user_name": other_user.user_name},
         )
         self.assertEqual(response.status_code, 409)
-        self.assertEqual(response.text, "User %s already exists" % other_user.user_name)
+        self.assertEqual(response.json()["detail"], "User %s already exists" % other_user.user_name)
 
     def test_regular_users_cannot_rename_themselves(self):
         with session.begin():
@@ -488,7 +488,7 @@ class UserHTTPTest(DatabaseTestCase):
             user, "ssh-rsa AAAAw00t me@example.com\nssh-rsa AAAAlol another key"
         )
         self.assertEqual(response.status_code, 400)
-        self.assertEqual(response.text, "SSH public keys may not contain newlines")
+        self.assertEqual(response.json()["detail"], "SSH public keys may not contain newlines")
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1175584
     def test_duplicate_ssh_key_not_accepted(self):
@@ -497,7 +497,7 @@ class UserHTTPTest(DatabaseTestCase):
             user.sshpubkeys.append(SSHPubKey("ssh-rsa", "uniquekey", "domain@example.com"))
         response = self.post_ssh_public_key(user, "ssh-rsa uniquekey different_domain@xample.com")
         self.assertEqual(response.status_code, 400)
-        self.assertEqual(response.text, "Duplicate SSH public key")
+        self.assertEqual(response.json()["detail"], "Duplicate SSH public key")
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=830475
     def test_invalid_ssh_key_not_accepted(self):
@@ -505,7 +505,7 @@ class UserHTTPTest(DatabaseTestCase):
             user = data_setup.create_user()
         response = self.post_ssh_public_key(user, "gibberish")
         self.assertEqual(response.status_code, 400)
-        self.assertEqual(response.text, "Invalid SSH public key")
+        self.assertEqual(response.json()["detail"], "Invalid SSH public key")
 
     def test_does_not_add_ssh_public_key_with_too_long_fields(self):
         with session.begin():
@@ -518,14 +518,14 @@ class UserHTTPTest(DatabaseTestCase):
             data="%s abc dummypassword@example.invalid" % ("x" * 256),
         )
         self.assertEqual(response.status_code, 400)
-        self.assertEqual(response.text, "SSH public key type is too long")
+        self.assertEqual(response.json()["detail"], "SSH public key type is too long")
         response = s.post(
             get_server_base() + "users/%s/ssh-public-keys/" % user.user_name,
             headers={"Content-Type": "text/plain"},
             data="ssh-rsa abc %s" % ("x" * 256),
         )
         self.assertEqual(response.status_code, 400)
-        self.assertEqual(response.text, "SSH public key identity is too long")
+        self.assertEqual(response.json()["detail"], "SSH public key identity is too long")
 
     def test_delete_ssh_public_key(self):
         with session.begin():
@@ -571,7 +571,9 @@ class UserHTTPTest(DatabaseTestCase):
             data={"user_name": "randuseriosgfsy89238"},
         )
         self.assertEqual(response.status_code, 400)
-        self.assertEqual(response.text, "Submission delegate randuseriosgfsy89238 does not exist")
+        self.assertEqual(
+            response.json()["detail"], "Submission delegate randuseriosgfsy89238 does not exist"
+        )
 
     def test_adding_duplicate_delegate(self):
         with session.begin():

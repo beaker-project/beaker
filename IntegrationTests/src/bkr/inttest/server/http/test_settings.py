@@ -203,7 +203,7 @@ class SettingsHTTPTest(DatabaseTestCase):
         login(self.s)
         response = self.set_value(self.readonly, value="changed")
         self.assertEqual(400, response.status_code)
-        self.assertEqual("Setting %s is read-only" % self.readonly, response.text)
+        self.assertEqual("Setting %s is read-only" % self.readonly, response.json()["detail"])
         response = self.s.delete("%s/%s" % (self.values_url(self.readonly), id))
         self.assertEqual(400, response.status_code)
         self.assert_values(self.readonly, ["fixed", "soon"])

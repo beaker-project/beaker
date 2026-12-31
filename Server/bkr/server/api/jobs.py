@@ -167,9 +167,7 @@ def submit_job():
         log.exception("Failed to import job")
         raise BadRequest400("Failed to import job because of: %s" % e)
     if errors:
-        response = jsonify({"errors": errors})
-        response.status_code = 400
-        return response
+        raise BadRequest400("The job XML does not match the schema", errors=errors)
     response = jsonify({"id": job.id, "t_id": job.t_id})
     response.status_code = 201
     response.headers.add("Location", absolute_url("/jobs/%s" % job.id))
