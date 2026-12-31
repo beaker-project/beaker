@@ -415,6 +415,22 @@ class OSMajor(DeclarativeMappedObject):
     def __repr__(self):
         return "%s" % self.osmajor
 
+    def set_install_options(
+        self, arch: Arch | None, ks_meta: str, kernel_options: str, kernel_options_post: str
+    ) -> None:
+        """Replace the install options of the arch, or of all arches if arch is None."""
+        options = self.install_options_by_arch.get(arch)
+        if options is None:
+            options = OSMajorInstallOptions(arch=arch)
+            self.install_options_by_arch[arch] = options
+        options.ks_meta = ks_meta
+        options.kernel_options = kernel_options
+        options.kernel_options_post = kernel_options_post
+
+    def remove_install_options(self, arch: Arch | None) -> None:
+        """Remove the install options of the arch, or of all arches if arch is None."""
+        del self.install_options_by_arch[arch]
+
     def arches(self):
         return (
             Arch.query.distinct()
