@@ -1,0 +1,53 @@
+# Copyright Contributors to the Beaker project.
+# SPDX-License-Identifier: GPL-2.0-or-later
+
+from sqlalchemy import Boolean, ForeignKey, Integer, Unicode, UniqueConstraint
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from .base import DeclarativeMappedObject
+
+
+class BeakerTag(DeclarativeMappedObject):
+    __tablename__ = "beaker_tag"
+    __table_args__ = (UniqueConstraint("tag", "type"), {"mysql_engine": "InnoDB"})
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, nullable=False)
+    tag: Mapped[str] = mapped_column(Unicode(20), nullable=False)
+    type: Mapped[str] = mapped_column(Unicode(40), nullable=False)
+    __mapper_args__ = {"polymorphic_on": type, "polymorphic_identity": "tag"}
+
+
+class RetentionTag(BeakerTag):
+    __tablename__ = "retention_tag"
+    __table_args__ = {"mysql_engine": "InnoDB"}
+    id: Mapped[int] = mapped_column(
+        Integer,
+        ForeignKey("beaker_tag.id", onupdate="CASCADE", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    is_default: Mapped[bool | None] = mapped_column(
+        "default_", Boolean(create_constraint=False), default=False
+    )
+    expire_in_days: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    needs_product: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    __mapper_args__ = {"polymorphic_identity": "retention_tag"}
+    jobs = relationship("Job", back_populates="retention_tag")
+
+    def requires_product(self):
+        return self.needs_product
+
+    def __repr__(self):
+        return "%s(tag=%r, needs_product=%r, expire_in_days=%r)" % (
+            self.__class__.__name__,
+            self.tag,
+            self.needs_product,
+            self.expire_in_days,
+        )
+
+    def __str__(self):
+        return self.tag
+
+    def __json__(self):
+        return {
+            "tag": self.tag,
+            "needs_product": self.needs_product,
+        }
