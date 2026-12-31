@@ -22,16 +22,10 @@ jobs:
     name: Build python package
     runs-on: ubuntu-latest
     steps:
-    - name: Checkout source code
-      uses: actions/checkout@v3
-    - name: Set up Python
-      uses: actions/setup-python@v4
-      with:
-        python-version: "3.x"
-    - name: Install python dependencies
-      run: pip install --upgrade pip && pip install build
+    - uses: actions/checkout@v7
+    - uses: astral-sh/setup-uv@v10.4.2
     - name: Build python package
-      run: cd ${{ matrix.component }} && python -m build
+      run: cd ${{ matrix.component }} && uv build --out-dir dist
     - name: Upload python artifacts
       uses: actions/upload-artifact@v4
       with:
