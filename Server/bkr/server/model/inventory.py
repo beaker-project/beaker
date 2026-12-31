@@ -63,7 +63,7 @@ from bkr.server.installopts import InstallOptions
 from bkr.server.util import convert_db_lookup_error, is_valid_fqdn, url
 
 from .activity import Activity, ActivityMixin
-from .base import DeclarativeMappedObject
+from .base import AggregateRoot, DeclarativeMappedObject
 from .distrolibrary import (
     Arch,
     Distro,
@@ -3142,7 +3142,7 @@ class Note(DeclarativeMappedObject):
         }
 
 
-class Key(DeclarativeMappedObject):
+class Key(AggregateRoot, DeclarativeMappedObject):
     __tablename__ = "key_"
     __table_args__ = {"mysql_engine": "InnoDB"}
     id: Mapped[int] = mapped_column(Integer, autoincrement=True, primary_key=True)

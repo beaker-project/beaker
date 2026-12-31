@@ -19,6 +19,10 @@ from .sql import conditional_insert
 log = logging.getLogger(__name__)
 
 
+class AggregateRoot:
+    """Marks a model which is loaded and saved as a whole, with its own repository."""
+
+
 class DeclarativeMappedObject(DeclarativeBase):
     metadata = metadata
     query = session.query_property()

@@ -4,7 +4,7 @@
 from sqlalchemy import Boolean, ForeignKey, Integer, Unicode, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from .base import DeclarativeMappedObject
+from .base import AggregateRoot, DeclarativeMappedObject
 
 
 class BeakerTag(DeclarativeMappedObject):
@@ -16,7 +16,7 @@ class BeakerTag(DeclarativeMappedObject):
     __mapper_args__ = {"polymorphic_on": type, "polymorphic_identity": "tag"}
 
 
-class RetentionTag(BeakerTag):
+class RetentionTag(AggregateRoot, BeakerTag):
     __tablename__ = "retention_tag"
     __table_args__ = {"mysql_engine": "InnoDB"}
     id: Mapped[int] = mapped_column(

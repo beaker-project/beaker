@@ -15,7 +15,7 @@ from sqlalchemy.sql import and_
 from bkr.common.helpers import utcnow
 from bkr.server.core.errors import InvalidError, NotFoundError
 
-from .base import DeclarativeMappedObject
+from .base import AggregateRoot, DeclarativeMappedObject
 
 if TYPE_CHECKING:
     from .identity import User
@@ -25,7 +25,7 @@ _MAX_INT = 2**31 - 1
 _MAX_TEXT_BYTES = 2**16 - 1
 
 
-class ConfigItem(DeclarativeMappedObject):
+class ConfigItem(AggregateRoot, DeclarativeMappedObject):
     __tablename__ = "config_item"
     __table_args__ = {"mysql_engine": "InnoDB"}
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
