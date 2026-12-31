@@ -12,10 +12,11 @@ import urllib.parse
 import uuid
 import xml.dom.minidom
 from collections import defaultdict
+from collections.abc import Mapping, Sequence
 from datetime import datetime, timedelta
 from decimal import Decimal
 from itertools import chain
-from typing import TYPE_CHECKING, ClassVar
+from typing import TYPE_CHECKING, ClassVar, Self
 
 import netaddr
 from lxml import etree
@@ -1972,9 +1973,50 @@ class Recipe(TaskBase, ActivityMixin):
     xml_element_name: ClassVar[str]
     systemtype: ClassVar[str]
 
-    def __init__(self, ttasks=0):
-        super().__init__()
-        self.ttasks = ttasks
+    @classmethod
+    def for_distro_tree(
+        cls,
+        distro_tree: DistroTree,
+        tasks: "Sequence[RecipeTask]",
+        whiteboard: str | None = None,
+        panic: str | None = None,
+        ks_meta: str | None = None,
+        kernel_options: str | None = None,
+        kernel_options_post: str | None = None,
+    ) -> Self:
+        """Return a new recipe which installs the distro tree and runs the tasks."""
+        recipe = cls(
+            distro_tree=distro_tree,
+            distro_requires=etree.tostring(distro_tree.to_xml(), encoding=str),
+            installation=distro_tree.create_installation_from_tree(),
+            whiteboard=whiteboard,
+            panic=panic,
+            ks_meta=ks_meta,
+            kernel_options=kernel_options,
+            kernel_options_post=kernel_options_post,
+        )
+        for task in tasks:
+            recipe.add_task(task)
+        return recipe
+
+    def add_task(self, task: "RecipeTask") -> None:
+        """Run the task after the other tasks."""
+        self.tasks.append(task)
+        self.ttasks += 1
+
+    def force_system(self, system: System) -> None:
+        """Run the recipe on this system only."""
+        self.host_requires = '<hostRequires force="%s" />' % system.fqdn
+        self.systems.append(system)
+
+    def require_lab_controller(self, lab_controller: LabController) -> None:
+        """Run the recipe on a machine in this lab only."""
+        self.host_requires = (
+            "<hostRequires>"
+            '<labcontroller op="=" value="%s" />'
+            '<system_type op="=" value="Machine" />'
+            "</hostRequires>" % lab_controller.fqdn
+        )
 
     def crypt_root_password(self):
         if self.recipeset.job.group:
@@ -3417,11 +3459,13 @@ class RecipeTask(TaskBase):
         """
 
     @classmethod
-    def from_task(cls, task):
-        """
-        Constructs a RecipeTask for the given Task from the task library.
-        """
-        return cls(name=task.name, task=task)
+    def from_task(cls, task: Task, params: "Mapping[str, str] | None" = None) -> Self:
+        """Return a new RecipeTask for a task from the task library."""
+        return cls(
+            name=task.name,
+            task=task,
+            params=[RecipeTaskParam(name, value) for name, value in (params or {}).items()],
+        )
 
     @classmethod
     def from_fetch_url(cls, url, subdir=None, name=None):
