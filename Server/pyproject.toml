@@ -11,8 +11,29 @@ license = {text = "GPL-2.0-or-later"}
 authors = [{name = "Red Hat, Inc.", email = "beaker-devel@lists.fedorahosted.org"}]
 requires-python = ">=3.12"
 dependencies = [
+    "alembic",
+    "beaker-common",
+    "configobj",
+    "decorator",
     "Flask",
-    "SQLAlchemy >= 0.6",
+    "FormEncode",
+    "gssapi",
+    "isodate",
+    "itsdangerous",
+    "Jinja2",
+    "lesscpy",
+    "lockfile",
+    "lxml",
+    "mysqlclient",
+    "netaddr",
+    "passlib",
+    "python-daemon",
+    "python-ldap",
+    "rcssmin",
+    "rdflib",
+    "requests",
+    "SQLAlchemy >= 2.0, < 2.1",
+    "Werkzeug",
 ]
 classifiers = [
     "Development Status :: 5 - Production/Stable",
@@ -20,6 +41,12 @@ classifiers = [
     "Programming Language :: Python",
     "License :: OSI Approved :: GNU General Public License (GPL)",
 ]
+
+[project.optional-dependencies]
+kerberos = ["requests-kerberos"]
+
+[dependency-groups]
+dev = ["pytest"]
 
 [project.scripts]
 beaker-init = "bkr.server.tools.init:main"
@@ -45,3 +72,6 @@ exclude = [
     "bkr/server/group_acls.txt",
     "bkr/server/reporting-queries/README",
 ]
+
+[tool.pytest.ini_options]
+testpaths = ["bkr/server/tests"]

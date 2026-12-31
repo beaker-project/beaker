@@ -32,7 +32,9 @@ def workaround_sqlite_begin():
         conn.exec_driver_sql("BEGIN")
 
 
-_config_file = os.environ.get("BEAKER_CONFIG_FILE")
+_config_file = os.environ.setdefault(
+    "BEAKER_CONFIG_FILE", os.path.join(os.path.dirname(__file__), "unit-test.cfg")
+)
 
 
 def setup_package():

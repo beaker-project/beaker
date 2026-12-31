@@ -11,10 +11,13 @@ build-constraint-dependencies = [
 ]
 
 [tool.uv.workspace]
-members = ["Client", "Common", "LabController"]
+members = ["Client", "Common", "IntegrationTests", "LabController", "Server"]
 
 [tool.uv.sources]
+beaker-client = { workspace = true }
 beaker-common = { workspace = true }
+beaker-lab-controller = { workspace = true }
+beaker-server = { workspace = true }
 
 [tool.ruff]
 target-version = "py312"
