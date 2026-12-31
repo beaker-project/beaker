@@ -12,7 +12,7 @@ import urllib.parse
 import uuid
 import xml.dom.minidom
 from collections import defaultdict
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from datetime import datetime, timedelta
 from decimal import Decimal
 from itertools import chain
@@ -57,10 +57,10 @@ from bkr.common.helpers import utcnow
 from bkr.server import identity, mail, metrics
 from bkr.server.bexceptions import BX, BeakerException, StaleTaskStatusException
 from bkr.server.config import get
-from bkr.server.core.errors import InvalidError
+from bkr.server.core.errors import ConflictError, InvalidError
 from bkr.server.database import query_with_lockmode, session
 from bkr.server.installopts import InstallOptions
-from bkr.server.util import absolute_url, url
+from bkr.server.util import absolute_url, url, validate_email_address
 
 from .activity import Activity, ActivityMixin
 from .base import AggregateRoot, DeclarativeMappedObject
@@ -729,7 +729,7 @@ class Job(AggregateRoot, TaskBase, ActivityMixin):
         self,
         *,
         owner: User,
-        retention_tag: "RetentionTag",
+        retention_tag: RetentionTag,
         recipesets: "Sequence[RecipeSet]",
         submitter: User | None = None,
         whiteboard: str | None = None,
@@ -738,6 +738,7 @@ class Job(AggregateRoot, TaskBase, ActivityMixin):
     ) -> None:
         if not recipesets:
             raise InvalidError("No RecipeSets! You can not have a Job with no recipeSets!")
+        self._require_matching_product(retention_tag, product)
         super().__init__()
         self.recipesets = list(recipesets)
         self.ttasks = sum(recipeset.ttasks for recipeset in recipesets)
@@ -748,6 +749,71 @@ class Job(AggregateRoot, TaskBase, ActivityMixin):
         self.retention_tag = retention_tag
         self.product = product
         self.is_dirty = False
+
+    @staticmethod
+    def _require_matching_product(retention_tag: RetentionTag, product: "Product | None") -> None:
+        if retention_tag.requires_product() and product is None:
+            raise InvalidError("Retention tag %s requires a product" % retention_tag)
+        if product is not None and not retention_tag.requires_product():
+            raise InvalidError("Retention tag %s does not support a product" % retention_tag)
+
+    def set_retention(
+        self, retention_tag: RetentionTag, product: "Product | None", user: User, service: str
+    ) -> None:
+        """Change the retention tag and the product together."""
+        self._require_matching_product(retention_tag, product)
+        if retention_tag != self.retention_tag:
+            self.record_activity(
+                user=user,
+                service=service,
+                field="Retention Tag",
+                old=self.retention_tag,
+                new=retention_tag,
+            )
+            self.retention_tag = retention_tag
+        if product != self.product:
+            self.record_activity(
+                user=user, service=service, field="Product", old=self.product, new=product
+            )
+            self.product = product
+
+    def set_whiteboard(self, whiteboard: str | None, user: User, service: str) -> None:
+        """Change the whiteboard."""
+        if whiteboard == self.whiteboard:
+            return
+        self.record_activity(
+            user=user, service=service, field="Whiteboard", old=self.whiteboard, new=whiteboard
+        )
+        self.whiteboard = whiteboard
+
+    def set_cc(self, addresses: Collection[str], user: User, service: str) -> None:
+        """Replace the email addresses which are notified when the job finishes."""
+        for address in addresses:
+            try:
+                validate_email_address(address)
+            except ValueError as error:
+                raise InvalidError("Invalid email address %r in cc: %s" % (address, error))
+        new, existing = set(addresses), set(self.cc)
+        for address in sorted(new - existing):
+            self._add_cc(address, user, service)
+        for address in sorted(existing - new):
+            self._remove_cc(address, user, service)
+
+    def _add_cc(self, address: str, user: User, service: str) -> None:
+        self.record_activity(user=user, service=service, field="Cc", action="Added", new=address)
+        self.cc.append(address)
+
+    def _remove_cc(self, address: str, user: User, service: str) -> None:
+        self.record_activity(user=user, service=service, field="Cc", action="Removed", old=address)
+        self.cc.remove(address)
+
+    def delete(self) -> None:
+        """Mark the job as deleted, its logs are removed later."""
+        if not self.is_finished():
+            raise InvalidError("Cannot delete running job")
+        if self.is_deleted:
+            raise ConflictError("Job has already been deleted")
+        self.deleted = utcnow()
 
     stop_types = ["abort", "cancel"]
     max_by_whiteboard = 20
