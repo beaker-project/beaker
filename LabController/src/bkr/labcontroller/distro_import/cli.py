@@ -77,7 +77,7 @@ def main():
         "--variant",
         action="append",
         default=[],
-        help="Specify variant. Multiple values are valid when importing a compose >=RHEL7",
+        help="Specify variant. Multiple values are valid when importing a compose",
     )
     parser.add_option("--version", default=None, help="Specify version")
     parser.add_option("--kopts", default=None, help="add kernel options to use for install")

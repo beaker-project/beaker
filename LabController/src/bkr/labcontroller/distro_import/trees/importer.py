@@ -15,12 +15,8 @@ from bkr.labcontroller.distro_import.base import Importer, IncompleteTree, url_e
 from bkr.labcontroller.distro_import.parser import Tparser
 from bkr.labcontroller.distro_import.scheduler import SchedulerProxy
 from bkr.labcontroller.distro_import.trees.base import TreeStrategy
-from bkr.labcontroller.distro_import.trees.fedora import FedoraArmTree, FedoraTree
-from bkr.labcontroller.distro_import.trees.legacy import LegacyTree
-from bkr.labcontroller.distro_import.trees.rhel import RhelArmTree, RhelTree
-from bkr.labcontroller.distro_import.trees.rhel5 import Rhel5Tree
-from bkr.labcontroller.distro_import.trees.rhel6 import Rhel6Tree
-from bkr.labcontroller.distro_import.trees.rhel7 import Rhel7Tree
+from bkr.labcontroller.distro_import.trees.fedora import FedoraTree
+from bkr.labcontroller.distro_import.trees.rhel import RhelTree
 from bkr.labcontroller.distro_tree import ImportedTree
 
 
@@ -33,16 +29,7 @@ def _get_url_by_scheme(urls, scheme):
     return None
 
 
-STRATEGIES: list[TreeStrategy] = [
-    LegacyTree(),
-    Rhel5Tree(),
-    FedoraTree(),
-    FedoraArmTree(),
-    Rhel6Tree(),
-    Rhel7Tree(),
-    RhelTree(),
-    RhelArmTree(),
-]
+STRATEGIES: list[TreeStrategy] = [FedoraTree(), RhelTree()]
 
 
 class TreeInfo(Importer):
@@ -101,18 +88,15 @@ class TreeInfo(Importer):
     def process(self, urls, options, repos=None, tags=None, isos_path=None):
         """
         distro_data = dict(
-                name='RHEL-6-U1',
-                arches=['i386', 'x86_64'], arch='x86_64',
-                osmajor='RedHatEnterpriseLinux6', osminor='1',
-                variant='Workstation', tree_build_time=1305067998.6483951,
-                urls=['nfs://example.invalid:/RHEL-6-Workstation/U1/x86_64/os/',
-                      'file:///net/example.invalid/RHEL-6-Workstation/U1/x86_64/os/',
-                      'http://example.invalid/RHEL-6-Workstation/U1/x86_64/os/'],
+                name='RHEL-10.3',
+                arches=[], arch='x86_64',
+                osmajor='RedHatEnterpriseLinux10', osminor='3',
+                variant='BaseOS', tree_build_time='1793218703',
+                urls=['nfs://example.invalid:/RHEL-10.3/BaseOS/x86_64/os/',
+                      'http://example.invalid/RHEL-10.3/BaseOS/x86_64/os/'],
                 repos=[
-                    dict(repoid='Workstation', type='os', path=''),
-                    dict(repoid='ScalableFileSystem', type='addon', path='ScalableFileSystem/'),
-                    dict(repoid='optional', type='addon', path='../../optional/x86_64/os/'),
-                    dict(repoid='debuginfo', type='debug', path='../debug/'),
+                    dict(repoid='BaseOS', type='variant', path='../../../BaseOS/x86_64/os'),
+                    dict(repoid='AppStream', type='variant', path='../../../AppStream/x86_64/os'),
                 ],
                 images=[
                     dict(type='kernel', path='images/pxeboot/vmlinuz'),
@@ -138,7 +122,7 @@ class TreeInfo(Importer):
             self.tree["variant"] = self.options.variant[0]
         except IndexError:
             self.tree["variant"] = self.parser.get("general", "variant", "")
-        self.tree["arch"] = self.strategy.get_arch(self.parser)
+        self.tree["arch"] = self.parser.get("general", "arch")
         self.tree["tree_build_time"] = self.options.buildtime or self.parser.get(
             "general", "timestamp", self.parser.last_modified
         )
