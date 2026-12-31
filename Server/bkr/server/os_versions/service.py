@@ -33,7 +33,7 @@ def _get_arch(session: AnySession, name: str) -> Arch:
 
 def update_version(session: AnySession, id: int, changes: UpdateOSVersionRequest) -> None:
     """Change the arches of an OS version."""
-    osversion = OSVersionRepository(session).get(id)
+    osversion = OSVersionRepository(session).get_for_update(id)
     if osversion is None:
         raise NotFoundError("OS version %s does not exist" % id)
     if changes.arches is not MISSING:
