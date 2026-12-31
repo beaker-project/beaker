@@ -17,19 +17,8 @@ from bkr.inttest.labcontroller import LabControllerTestCase
 from bkr.server.database import session
 from bkr.server.model import OSMajor
 
-_current_dir = os.path.dirname(__file__)
 _compose_test_dir = str(files("bkr.inttest.labcontroller").joinpath("compose_layout"))
-_git_root_dir = os.path.join(_current_dir, "..", "..", "..", "..", "..")
-
-_source_command = os.path.join(
-    _git_root_dir, "LabController/src/bkr/labcontroller/distro_import.py"
-)
-
-if os.path.exists(_source_command):
-    # Looks like we are in a source checkout
-    _command = _source_command
-else:
-    _command = "/usr/bin/beaker-import"
+_command = [sys.executable, "-m", "bkr.labcontroller.distro_import.cli"]
 
 
 class TreeImportError(Exception):
@@ -1368,7 +1357,7 @@ class DistroImportTest(LabControllerTestCase):
 
     def dry_run_import_trees(self, additional_import_args):
         trees, stderr = self._run_import(
-            [sys.executable, _command, "--debug", "--json", "--dry-run"] + additional_import_args
+            [*_command, "--debug", "--json", "--dry-run"] + additional_import_args
         )
         print(stderr)
         # check logging is working correctly
@@ -1378,9 +1367,7 @@ class DistroImportTest(LabControllerTestCase):
         return trees
 
     def import_trees(self, additional_import_args):
-        trees, stderr = self._run_import(
-            [sys.executable, _command, "--debug", "--json"] + additional_import_args
-        )
+        trees, stderr = self._run_import([*_command, "--debug", "--json"] + additional_import_args)
         # check logging is working correctly
         self.assertIn("Attempting to import: ", stderr)
         # return dumped JSON tree info
