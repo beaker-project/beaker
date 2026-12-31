@@ -46,9 +46,26 @@ RHEL8 = ("RedHatEnterpriseLinux8", "10")
 RHEL9 = ("RedHatEnterpriseLinux9", "9")
 RHEL10 = ("RedHatEnterpriseLinux10", "3")
 CENTOS_STREAM10 = ("CentOSStream10", "0")
+ORACLE10 = ("OracleLinux10", "3")
+ROCKY8 = ("RockyLinux8", "10")
+ROCKY9 = ("RockyLinux9", "9")
+ROCKY10 = ("RockyLinux10", "3")
+ALMA10 = ("AlmaLinux10", "0")
 FEDORA = ("Fedora45", "0")
 RAWHIDE = ("FedoraRawhide", "0")
-DISTROS = [RHEL8, RHEL9, RHEL10, CENTOS_STREAM10, FEDORA, RAWHIDE]
+DISTROS = [
+    RHEL8,
+    RHEL9,
+    RHEL10,
+    CENTOS_STREAM10,
+    ORACLE10,
+    ROCKY8,
+    ROCKY9,
+    ROCKY10,
+    ALMA10,
+    FEDORA,
+    RAWHIDE,
+]
 
 
 class Render(Protocol):
@@ -291,6 +308,9 @@ def test_contained_harness_with_custom_image(render: Render) -> None:
         (RHEL8, "registry.access.redhat.com/ubi8/ubi"),
         (RHEL10, "registry.access.redhat.com/ubi10/ubi"),
         (CENTOS_STREAM10, "quay.io/centos/centos:stream10"),
+        (ORACLE10, "docker.io/oraclelinux:10"),
+        (ROCKY10, "docker.io/rockylinux:10"),
+        (ALMA10, "docker.io/almalinux:10"),
         (FEDORA, "registry.fedoraproject.org/fedora:45"),
         (RAWHIDE, "registry.fedoraproject.org/fedora:rawhide"),
     ],
@@ -362,24 +382,26 @@ chmod go-w /root /root/.ssh /root/.ssh/authorized_keys
 """ in render(RHEL10)
 
 
-@pytest.mark.parametrize("distro", [RHEL9, RHEL10, CENTOS_STREAM10, FEDORA, RAWHIDE])
+@pytest.mark.parametrize("distro", [distro for distro in DISTROS if distro not in (RHEL8, ROCKY8)])
 def test_root_can_log_in_with_password(render: Render, distro: tuple[str, str]) -> None:
     lines = render(distro).splitlines()
     assert "sed -i 's|PermitRootLogin .*|PermitRootLogin yes|' /etc/ssh/sshd_config" in lines
     assert "systemctl restart sshd" in lines
 
 
-def test_sshd_config_is_not_changed_on_rhel8(render: Render) -> None:
-    assert "PermitRootLogin" not in render(RHEL8)
+@pytest.mark.parametrize("distro", [RHEL8, ROCKY8])
+def test_sshd_config_is_not_changed_on_rhel8(render: Render, distro: tuple[str, str]) -> None:
+    assert "PermitRootLogin" not in render(distro)
 
 
 def test_grubport(render: Render) -> None:
     assert "for file in /boot/grub2/grub.cfg /boot/efi/EFI/redhat/grub.cfg ; do" in render(
         RHEL8, "grubport=0x02f8"
     )
-    content = render(RHEL9, "grubport=0x02f8")
-    assert "for file in /boot/grub2/grub.cfg ; do" in content
-    assert "--port=0x02f8" in content
+    for distro in (RHEL9, ORACLE10):
+        content = render(distro, "grubport=0x02f8")
+        assert "for file in /boot/grub2/grub.cfg ; do" in content
+        assert "--port=0x02f8" in content
 
 
 @pytest.mark.parametrize("ks_appends", [["%post\necho Hello World\n%end"]])
@@ -483,6 +505,10 @@ def test_fedora_repos(render: Render) -> None:
         (RHEL9, "network --bootproto=dhcp --hostname=test.example.com"),
         (RHEL10, "network  --hostname=test.example.com"),
         (CENTOS_STREAM10, "network  --hostname=test.example.com"),
+        (ORACLE10, "network  --hostname=test.example.com"),
+        (ROCKY9, "network --bootproto=dhcp --hostname=test.example.com"),
+        (ROCKY10, "network  --hostname=test.example.com"),
+        (ALMA10, "network  --hostname=test.example.com"),
         (FEDORA, "network --bootproto=dhcp --hostname=test.example.com"),
     ],
 )
@@ -648,3 +674,18 @@ mysillypackage
 def test_needs_system_or_recipe() -> None:
     with pytest.raises(ValueError, match="Must specify either a system or a recipe"):
         kickstart.generate_kickstart(InstallOptions({}, {}, {}), None, None, None)
+
+
+@pytest.mark.parametrize("distro", DISTROS, ids=lambda distro: distro[0])
+def test_kernel_options(distro: tuple[str, str]) -> None:
+    osmajor, osminor = distro
+    options = default_install_options_for_distro(osmajor, osminor, "BaseOS", Arch("ppc64le"))
+    assert options.kernel_options["netbootloader"] == "boot/grub2/powerpc-ieee1275/core.elf"
+    if distro in (RHEL8, ROCKY8):
+        assert options.ks_meta["ks_keyword"] == "ks"
+        assert options.kernel_options["ksdevice"] == "bootif"
+        assert "leavebootorder" in options.kernel_options
+    else:
+        assert "ks_keyword" not in options.ks_meta
+        assert "ksdevice" not in options.kernel_options
+        assert "inst.leavebootorder" in options.kernel_options

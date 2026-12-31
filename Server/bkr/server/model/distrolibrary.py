@@ -57,7 +57,7 @@ def default_install_options_for_distro(osmajor_name, osminor, variant, arch):
     # Some convenience variables to make the name-based checks simpler:
     name, version = split_osmajor_name_version(osmajor_name)
     rhel, fedora = False, False
-    rhel_like = ["RedHatEnterpriseLinux", "CentOS", "OracleLinux"]
+    rhel_like = ["RedHatEnterpriseLinux", "CentOS", "OracleLinux", "RockyLinux", "AlmaLinux"]
     if any(distro in name for distro in rhel_like):
         rhel = version
     if name == "Fedora":
@@ -112,9 +112,6 @@ def default_install_options_for_distro(osmajor_name, osminor, variant, arch):
         "ppc64le": "boot/grub2/powerpc-ieee1275/core.elf",
         "aarch64": "aarch64/bootaa64.efi",
     }
-    if rhel and (int(rhel) <= 6 or (int(rhel) == 7 and osminor == "0")):
-        netbootloader["ppc64"] = "yaboot"
-        netbootloader["ppc64le"] = "yaboot"
     # for s390, s390x and armhfp, we default to ''
     kernel_options["netbootloader"] = netbootloader.get(arch.arch, "")
     if arch.arch in ["ppc", "ppc64", "ppc64le"]:

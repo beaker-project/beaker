@@ -1029,7 +1029,7 @@ class TestJob(DatabaseTestCase):
         system = data_setup.create_system(arch=["i386", "x86_64"])
         system.lab_controller = lc
         distro_tree1 = data_setup.create_distro_tree(
-            osmajor="RedHatEnterpriseLinux6", distro_tags=["RELEASED"], lab_controllers=[lc]
+            osmajor="RedHatEnterpriseLinux10", distro_tags=["RELEASED"], lab_controllers=[lc]
         )
         session.flush()
         distro_tree = system.distro_tree_for_inventory()
@@ -1043,7 +1043,7 @@ class TestJob(DatabaseTestCase):
         self.assertIn(
             "<distroRequires>"
             "<and>"
-            '<distro_family op="=" value="RedHatEnterpriseLinux6"/>'
+            '<distro_family op="=" value="RedHatEnterpriseLinux10"/>'
             '<distro_variant op="=" value="Server"/>'
             '<distro_name op="=" value="%s"/>'
             '<distro_arch op="=" value="i386"/>'
@@ -1376,25 +1376,12 @@ class DistroTreeTest(DatabaseTestCase):
         self.assertNotIn("ksdevice", recipe.installation.kernel_options)
 
     def test_custom_netbootloader(self):
-
-        # ppc64, RHEL 6
-        distro_rhel6 = data_setup.create_distro(osmajor="RedHatEnterpriseLinux6", osminor="5")
-        rhel6_ppc64 = data_setup.create_distro_tree(distro=distro_rhel6, arch="ppc64")
-        r1 = self.provision_distro_tree(rhel6_ppc64)
-        self.assertIn("netbootloader=yaboot", r1.installation.kernel_options)
-
-        # ppc64, RHEL 7.0
-        distro_rhel7 = data_setup.create_distro(osmajor="RedHatEnterpriseLinux7", osminor="0")
-        rhel7_ppc64 = data_setup.create_distro_tree(distro=distro_rhel7, arch="ppc64")
-        r2 = self.provision_distro_tree(rhel7_ppc64)
-        self.assertIn("netbootloader=yaboot", r2.installation.kernel_options)
-
-        # ppc64, RHEL 7.1
-        distro_rhel71 = data_setup.create_distro(osmajor="RedHatEnterpriseLinux7", osminor="1")
-        rhel71_ppc64 = data_setup.create_distro_tree(distro=distro_rhel71, arch="ppc64")
-        r3 = self.provision_distro_tree(rhel71_ppc64)
+        # ppc64le, RHEL 10
+        distro_rhel10 = data_setup.create_distro(osmajor="RedHatEnterpriseLinux10", osminor="3")
+        rhel10_ppc64le = data_setup.create_distro_tree(distro=distro_rhel10, arch="ppc64le")
+        r1 = self.provision_distro_tree(rhel10_ppc64le)
         self.assertIn(
-            "netbootloader=boot/grub2/powerpc-ieee1275/core.elf", r3.installation.kernel_options
+            "netbootloader=boot/grub2/powerpc-ieee1275/core.elf", r1.installation.kernel_options
         )
 
         # admin set distro option to override the default netbootloader
@@ -2583,42 +2570,42 @@ class TestSystemInventoryDistro(DatabaseTestCase):
             self.system7 = data_setup.create_system(arch=["aarch64"])
             self.system7.lab_controller = self.lc
             self.distro_tree1 = data_setup.create_distro_tree(
-                osmajor="RedHatEnterpriseLinux6",
+                osmajor="RedHatEnterpriseLinux9",
                 distro_tags=["RELEASED"],
                 lab_controllers=[self.lc],
             )
             self.distro_tree2 = data_setup.create_distro_tree(
-                osmajor="RedHatEnterpriseLinux6",
+                osmajor="RedHatEnterpriseLinux9",
                 arch="x86_64",
                 distro_tags=["RELEASED"],
                 lab_controllers=[self.lc],
             )
             self.distro_tree3 = data_setup.create_distro_tree(
-                osmajor="RedHatEnterpriseLinux7",
+                osmajor="RedHatEnterpriseLinux10",
                 arch="ppc64",
                 distro_tags=["RELEASED"],
                 lab_controllers=[self.lc],
             )
             self.distro_tree4 = data_setup.create_distro_tree(
-                osmajor="RedHatEnterpriseLinux7",
+                osmajor="RedHatEnterpriseLinux10",
                 arch="ppc64le",
                 distro_tags=["RELEASED"],
                 lab_controllers=[self.lc],
             )
             self.distro_tree5 = data_setup.create_distro_tree(
-                osmajor="RedHatEnterpriseLinux6",
+                osmajor="RedHatEnterpriseLinux9",
                 arch="s390x",
                 distro_tags=["RELEASED"],
                 lab_controllers=[self.lc],
             )
             self.distro_tree6 = data_setup.create_distro_tree(
-                osmajor="RedHatEnterpriseLinux6",
+                osmajor="RedHatEnterpriseLinux9",
                 arch="s390",
                 distro_tags=["RELEASED"],
                 lab_controllers=[self.lc],
             )
             self.distro_tree7 = data_setup.create_distro_tree(
-                osmajor="RedHatEnterpriseLinux7", arch="aarch64", lab_controllers=[self.lc]
+                osmajor="RedHatEnterpriseLinux10", arch="aarch64", lab_controllers=[self.lc]
             )
 
             # setup a system in a different LC with only a Fedora distro
@@ -2626,7 +2613,7 @@ class TestSystemInventoryDistro(DatabaseTestCase):
             self.system8 = data_setup.create_system(arch=["i386", "x86_64"])
             self.system8.lab_controller = self.lc1
             self.distro_tree8 = data_setup.create_distro_tree(
-                osmajor="Fedora22",
+                osmajor="Fedora45",
                 arch="i386",
                 distro_tags=["RELEASED"],
                 lab_controllers=[self.lc1],
@@ -2664,7 +2651,7 @@ class TestSystemInventoryDistro(DatabaseTestCase):
         with session.begin():
             self.assertEqual(self.system6.distro_tree_for_inventory(), self.distro_tree6)
 
-        # For system8, the Fedora22 tree should be found
+        # For system8, the Fedora45 tree should be found
         # tests that we keep looking for the recognized distros till
         # we find one.
         with session.begin():

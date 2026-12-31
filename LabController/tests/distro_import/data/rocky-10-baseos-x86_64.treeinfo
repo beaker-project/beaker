@@ -1,0 +1,63 @@
+[checksums]
+images/boot.iso = sha256:3018fdb8c0a648dbf3e13798b9afadae4f739b79d817b05d20277cfcb2dd7ada
+images/eltorito.img = sha256:86ab1fb0659ae078f386c8f518596a41440d8540bde58b8873429779ddec8571
+images/install.img = sha256:72c677502e50ee6463adb9debc3acd15ca3b2d2b30f7ccd9461a7a431cafd556
+images/pxeboot/initrd.img = sha256:379db45680c53d8a2d297025d680ddd523a52725f0ba226bc0fad9c985309dc0
+images/pxeboot/vmlinuz = sha256:5145d92a92ffcb35f3b4396bc34c043b9f7b639309956faffacc3952db47d014
+
+[general]
+arch = x86_64
+family = Rocky Linux
+name = Rocky Linux 10.3
+packagedir = Packages
+platforms = x86_64,xen
+repository = .
+timestamp = 1794533114
+variant = BaseOS
+variants = BaseOS
+version = 10.3
+
+[header]
+type = productmd.treeinfo
+version = 1.2
+
+[images-x86_64]
+boot.iso = images/boot.iso
+eltorito.img = images/eltorito.img
+initrd = images/pxeboot/initrd.img
+kernel = images/pxeboot/vmlinuz
+
+[images-xen]
+initrd = images/pxeboot/initrd.img
+kernel = images/pxeboot/vmlinuz
+
+[release]
+name = Rocky Linux
+short = Rocky
+version = 10.3
+
+[stage2]
+mainimage = images/install.img
+
+[tree]
+arch = x86_64
+build_timestamp = 1794533114
+platforms = x86_64,xen
+variants = BaseOS,AppStream
+
+[variant-BaseOS]
+id = BaseOS
+name = BaseOS
+packages = Packages
+repository = .
+type = variant
+uid = BaseOS
+
+[variant-AppStream]
+id = AppStream
+name = AppStream
+type = variant
+uid = AppStream
+packages = ../../../AppStream/x86_64/os/Packages
+repository = ../../../AppStream/x86_64/os/
+

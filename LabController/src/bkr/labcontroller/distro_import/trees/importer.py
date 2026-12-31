@@ -113,10 +113,8 @@ class TreeInfo(Importer):
         urls = [os.path.join(url, "") for url in urls]
         self.tree["urls"] = urls
         family = self.options.family or self.parser.get("general", "family").replace(" ", "")
-        version = self.options.version or self.parser.get("general", "version").replace("-", ".")
-        self.tree["name"] = self.options.name or self.parser.get(
-            "general", "name", "%s-%s" % (family, version)
-        )
+        version = self.options.version or self.parser.get_version()
+        self.tree["name"] = self.options.name or self.parser.get_name("%s-%s" % (family, version))
 
         try:
             self.tree["variant"] = self.options.variant[0]

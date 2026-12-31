@@ -47,7 +47,15 @@ def _is_newer_distro(osmajor):
         return False
     distro = result.groups()[0]
     version = int(result.groups()[1])
-    if distro in ("RedHatEnterpriseLinux", "CentOSStream") and version > 8:
+    rhel_like = (
+        "RedHatEnterpriseLinux",
+        "CentOS",
+        "CentOSStream",
+        "OracleLinux",
+        "RockyLinux",
+        "AlmaLinux",
+    )
+    if distro in rhel_like and version > 8:
         return True
     if distro == "Fedora" and version > 33:
         return True
