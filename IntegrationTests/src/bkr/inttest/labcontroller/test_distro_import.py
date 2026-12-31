@@ -13,6 +13,7 @@ from importlib.resources import files
 from bkr.common.helpers import ensure_text
 from bkr.inttest import Process
 from bkr.inttest.labcontroller import LabControllerTestCase
+from bkr.labcontroller.distro_tree import ImportedTree
 from bkr.server.database import session
 from bkr.server.model import OSMajor
 
@@ -79,7 +80,7 @@ class DistroImportTest(LabControllerTestCase):
             "ks_meta": None,
         }
 
-        self.i386_rhel5 = {
+        self.i386_rhel5: ImportedTree = {
             "osmajor": "RedHatEnterpriseLinuxServer5",
             "name": "RHEL5.9-Server-20121114.2",
             "tree_build_time": "1352936114.36",
@@ -105,7 +106,7 @@ class DistroImportTest(LabControllerTestCase):
             "ks_meta": None,
         }
 
-        self.x86_64_rhel6 = {
+        self.x86_64_rhel6: ImportedTree = {
             "osmajor": "RedHatEnterpriseLinux6",
             "name": "RHEL6.4-20130130.0",
             "tree_build_time": "1285193176.460470",
@@ -1384,11 +1385,11 @@ class DistroImportTest(LabControllerTestCase):
 
     def test_rhel5_tree_import_compose(self):
         trees = self.dry_run_import_trees(["%sRHEL5-Server/" % self.distro_url])
-        self.assertItemsEqual(trees, [self.i386_rhel5, self.x86_64_rhel5])
+        self.assertCountEqual(trees, [self.i386_rhel5, self.x86_64_rhel5])
 
     def test_rhel6_tree_import_compose(self):
         trees = self.dry_run_import_trees(["%sRHEL6-Server/" % self.distro_url])
-        self.assertItemsEqual(trees, [self.i386_rhel6, self.x86_64_rhel6])
+        self.assertCountEqual(trees, [self.i386_rhel6, self.x86_64_rhel6])
 
     def test_rhel5_tree_import_tree(self):
         trees = self.dry_run_import_trees(["%sRHEL5-Server/i386/os/" % self.distro_url])
@@ -1455,7 +1456,7 @@ class DistroImportTest(LabControllerTestCase):
     def test_rhel7_tree_import_compose(self):
         trees = self.dry_run_import_trees(["%sRHEL7/" % self.distro_url])
         self.assertTrue(len(trees) == 6)
-        self.assertItemsEqual(
+        self.assertCountEqual(
             trees,
             [
                 self.x86_64_rhel7_server_compose,
@@ -1488,17 +1489,17 @@ class DistroImportTest(LabControllerTestCase):
     def test_f17_tree_import_i386(self):
 
         trees = self.dry_run_import_trees(["%sF-17/GOLD/Fedora/i386/os" % self.distro_url])
-        self.assertItemsEqual(trees, [self.i386_f17])
+        self.assertCountEqual(trees, [self.i386_f17])
 
     def test_f17_tree_import_x86_64(self):
 
         trees = self.dry_run_import_trees(["%sF-17/GOLD/Fedora/x86_64/os" % self.distro_url])
-        self.assertItemsEqual(trees, [self.x86_64_f17])
+        self.assertCountEqual(trees, [self.x86_64_f17])
 
     def test_f17_tree_import_compose(self):
 
         trees = self.dry_run_import_trees(["%sF-17/GOLD/Fedora/" % self.distro_url])
-        self.assertItemsEqual(trees, [self.i386_f17_compose, self.x86_64_f17_compose])
+        self.assertCountEqual(trees, [self.i386_f17_compose, self.x86_64_f17_compose])
 
     def test_f18_tree_import_i386_with_iso(self):
 
@@ -1508,22 +1509,22 @@ class DistroImportTest(LabControllerTestCase):
                 "nfs://fake.example.com:/nfs/F-18/GOLD/Fedora/i386/os",
             ]
         )
-        self.assertItemsEqual(trees, [self.i386_f18])
+        self.assertCountEqual(trees, [self.i386_f18])
 
     def test_f18_tree_import_x86_64(self):
 
         trees = self.dry_run_import_trees(["%sF-18/GOLD/Fedora/x86_64/os" % self.distro_url])
-        self.assertItemsEqual(trees, [self.x86_64_f18])
+        self.assertCountEqual(trees, [self.x86_64_f18])
 
     def test_f18_tree_import_compose(self):
 
         trees = self.dry_run_import_trees(["%sF-18/GOLD/Fedora/" % self.distro_url])
-        self.assertItemsEqual(trees, [self.i386_f18_compose, self.x86_64_f18_compose])
+        self.assertCountEqual(trees, [self.i386_f18_compose, self.x86_64_f18_compose])
 
     def test_f21_server_tree_import_compose(self):
 
         trees = self.dry_run_import_trees(["%sF-21/Server/" % self.distro_url])
-        self.assertItemsEqual(trees, [self.i386_f21, self.x86_64_f21, self.armhfp_f21])
+        self.assertCountEqual(trees, [self.i386_f21, self.x86_64_f21, self.armhfp_f21])
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1412487
     def test_f25_tree_import_compose(self):
@@ -1549,51 +1550,51 @@ class DistroImportTest(LabControllerTestCase):
 
         trees = self.dry_run_import_trees(["%sFedora-rawhide/i386/os" % self.distro_url])
         expected_tree = self._rawhide_treeinfo(compose_tree=deepcopy(self.i386_fedora_rawhide))
-        self.assertItemsEqual(trees, [expected_tree])
+        self.assertCountEqual(trees, [expected_tree])
 
     def test_fedora_rawhide_tree_import_x86_64(self):
 
         trees = self.dry_run_import_trees(["%sFedora-rawhide/x86_64/os" % self.distro_url])
         expected_tree = self._rawhide_treeinfo(compose_tree=deepcopy(self.x86_64_fedora_rawhide))
-        self.assertItemsEqual(trees, [expected_tree])
+        self.assertCountEqual(trees, [expected_tree])
 
     def test_fedora_rawhide_tree_import_armhfp(self):
 
         trees = self.dry_run_import_trees(["%sFedora-rawhide/armhfp/os" % self.distro_url])
         expected_tree = self._rawhide_treeinfo(compose_tree=deepcopy(self.armhfp_fedora_rawhide))
-        self.assertItemsEqual(trees, [expected_tree])
+        self.assertCountEqual(trees, [expected_tree])
 
     def test_fedora_rawhide_import_compose(self):
 
         trees = self.dry_run_import_trees(["%sFedora-rawhide/" % self.distro_url])
-        self.assertItemsEqual(
+        self.assertCountEqual(
             trees,
             [self.i386_fedora_rawhide, self.x86_64_fedora_rawhide, self.armhfp_fedora_rawhide],
         )
 
     def test_centos5_tree_import_i386(self):
         trees = self.dry_run_import_trees(["%scentos/5.10/os/i386" % self.distro_url])
-        self.assertItemsEqual(trees, [self.i386_centos5])
+        self.assertCountEqual(trees, [self.i386_centos5])
 
     def test_centos5_tree_import_x86_64(self):
         trees = self.dry_run_import_trees(["%scentos/5.10/os/x86_64" % self.distro_url])
-        self.assertItemsEqual(trees, [self.x86_64_centos5])
+        self.assertCountEqual(trees, [self.x86_64_centos5])
 
     def test_centos6_tree_import_i386(self):
         trees = self.dry_run_import_trees(["%scentos/6.5/os/i386" % self.distro_url])
-        self.assertItemsEqual(trees, [self.i386_centos6])
+        self.assertCountEqual(trees, [self.i386_centos6])
 
     def test_centos6_tree_import_x86_64(self):
         trees = self.dry_run_import_trees(["%scentos/6.5/os/x86_64" % self.distro_url])
-        self.assertItemsEqual(trees, [self.x86_64_centos6])
+        self.assertCountEqual(trees, [self.x86_64_centos6])
 
     def test_centos7_tree_import_x86_64(self):
         trees = self.dry_run_import_trees(["%scentos/7.0.1406/os/x86_64" % self.distro_url])
-        self.assertItemsEqual(trees, [self.x86_64_centos7])
+        self.assertCountEqual(trees, [self.x86_64_centos7])
 
     def test_rhs2_compose_import(self):
         trees = self.dry_run_import_trees(["%sRHS-2.0" % self.distro_url])
-        self.assertItemsEqual(trees, [self.rhs2])
+        self.assertCountEqual(trees, [self.rhs2])
 
     def test_rhs2_tree_import(self):
         trees = self.dry_run_import_trees(["%sRHS-2.0/x86_64/os" % self.distro_url])
@@ -1601,11 +1602,11 @@ class DistroImportTest(LabControllerTestCase):
         # The following is actually a bug, but current behaviour
         # if there is no 'name' in .treeinfo's [general] section
         self.rhs2["name"] = "RedHatStorage-2.0"
-        self.assertItemsEqual(trees, [self.rhs2])
+        self.assertCountEqual(trees, [self.rhs2])
 
     def test_selective_compose_import(self):
         trees = self.dry_run_import_trees(["--arch", "i386", "%sRHEL6-Server/" % self.distro_url])
-        self.assertItemsEqual(trees, [self.i386_rhel6])
+        self.assertCountEqual(trees, [self.i386_rhel6])
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1140995
     def test_incomplete_compose(self):
@@ -1615,7 +1616,7 @@ class DistroImportTest(LabControllerTestCase):
         trees = self.dry_run_import_trees(
             ["%sRHEL-6.6-incomplete" % self.distro_url, "--ignore-missing-tree-compose"]
         )
-        self.assertItemsEqual(trees, [self.x86_64_rhel66_server_nosap])
+        self.assertCountEqual(trees, [self.x86_64_rhel66_server_nosap])
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1140999
     def test_tags_from_composeinfo(self):
@@ -1653,7 +1654,7 @@ class DistroImportTest(LabControllerTestCase):
 
     def test_rhel8_import(self):
         trees = self.dry_run_import_trees(["%sRHEL8Alpha/RHT/8.0-Alpha/" % self.distro_url])
-        self.assertItemsEqual(trees, [self.x86_64_rhel8])
+        self.assertCountEqual(trees, [self.x86_64_rhel8])
 
     def test_preserve_install_options(self):
         trees = self.dry_run_import_trees(
@@ -1662,7 +1663,7 @@ class DistroImportTest(LabControllerTestCase):
         for key in ("kernel_options", "kernel_options_post", "ks_meta"):
             del self.x86_64_rhel8[key]
         # Verify that we do not have any of our Install Option values in the dictionary
-        self.assertItemsEqual(trees, [self.x86_64_rhel8])
+        self.assertCountEqual(trees, [self.x86_64_rhel8])
 
     def test_preserve_install_options_with_install_opt_fail(self):
         # import the tree with --preserve-install-options and one of --kopt,
@@ -1693,10 +1694,10 @@ class DistroImportTest(LabControllerTestCase):
         trees = self.dry_run_import_trees(
             ["%sRHEL8Alpha/Unified/RHEL-8.0-20180531.2/compose" % self.distro_url]
         )
-        self.assertItemsEqual(trees, [self.x86_64_rhel8_unified_partner_compose])
+        self.assertCountEqual(trees, [self.x86_64_rhel8_unified_partner_compose])
 
     def test_rhel8_partner_import(self):
         trees = self.dry_run_import_trees(
             ["%sRHEL8Alpha/Partners/RHEL-8.0-20180531.2/compose" % self.distro_url]
         )
-        self.assertItemsEqual(trees, [self.x86_64_rhel8_partner])
+        self.assertCountEqual(trees, [self.x86_64_rhel8_partner])

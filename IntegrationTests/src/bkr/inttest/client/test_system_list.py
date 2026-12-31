@@ -12,7 +12,7 @@ from bkr.server.model import Cpu, Key, Key_Value_String, System, SystemStatus
 
 
 class SystemListTest(ClientTestCase):
-    def check_systems(self, present=None, absent=None):
+    def check_systems(self, present=(), absent=()):
         for system in present:
             self.assertTrue(system.fqdn in self.returned_systems)
 

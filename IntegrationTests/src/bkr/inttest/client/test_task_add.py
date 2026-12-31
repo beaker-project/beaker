@@ -48,7 +48,7 @@ class TaskAddTest(ClientTestCase):
         self.assertIn("Success", out)
         with session.begin():
             task = Task.by_name("/distribution/beaker/dummy_for_bz1422410")
-            self.assertItemsEqual(
+            self.assertCountEqual(
                 [OSMajor.by_name("RedHatEnterpriseLinux5")], task.exclusive_osmajors
             )
 

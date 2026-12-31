@@ -70,8 +70,7 @@ class TaskHTTPTest(DatabaseTestCase):
     def test_task_update_task_not_available_404(self):
         req_sess = requests.Session()
         with session.begin():
-            result = session.query(func.max(Task.id)).first()
-        fake_id = result[0] + 1
+            fake_id = session.query(func.max(Task.id)).scalar() + 1
         requests_login(req_sess, data_setup.ADMIN_USER, data_setup.ADMIN_PASSWORD)
         response = patch_json(
             get_server_base() + "tasks/%s" % fake_id, session=req_sess, data={"disabled": True}

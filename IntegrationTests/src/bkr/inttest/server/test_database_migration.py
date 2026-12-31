@@ -10,7 +10,10 @@ from importlib.resources import files
 
 import sqlalchemy
 from sqlalchemy import UnicodeText, text
+from sqlalchemy.dialects.mysql import TINYINT
+from sqlalchemy.exc import NoSuchTableError
 from sqlalchemy.orm import Session
+from sqlalchemy.pool import QueuePool
 from sqlalchemy.sql import func
 
 from bkr.common import __version__
@@ -90,7 +93,9 @@ class MigrationTest(DatabaseTestCase):
         # deadlocks with other tests in case the leaked connection was holding
         # an open transaction, which is why we force it to be 0.
         # https://bugzilla.redhat.com/show_bug.cgi?id=1356852
-        self.assertEqual(self.migration_engine.pool.checkedout(), 0)
+        pool = self.migration_engine.pool
+        assert isinstance(pool, QueuePool)
+        self.assertEqual(pool.checkedout(), 0)
 
     def test_check_db(self):
         with self.migration_engine.begin() as connection:
@@ -111,7 +116,7 @@ class MigrationTest(DatabaseTestCase):
         doit(opts, self.migration_engine)
         try:
             doit(opts._replace(check=False), self.migration_engine)
-        except sqlalchemy.exc.NoSuchTableError:
+        except NoSuchTableError:
             # Without the fix in doit() for bug 1350302, an exception will be thrown
             self.fail(
                 "doit() raised NoSuchTableError, tried to update a non-existent database schema"
@@ -353,7 +358,7 @@ class MigrationTest(DatabaseTestCase):
         for ignored_table in ignored_tables:
             if ignored_table in actual_tables:
                 actual_tables.remove(ignored_table)
-        self.assertItemsEqual(expected_tables, actual_tables)
+        self.assertCountEqual(expected_tables, actual_tables)
         for table_name in metadata.tables:
             expected_columns = metadata.tables[table_name].columns.keys()
             actual_columns = list(self.migration_metadata.tables[table_name].columns.keys())
@@ -379,7 +384,7 @@ class MigrationTest(DatabaseTestCase):
                 # may be left over from 0.14
                 if "admin" in actual_columns:
                     actual_columns.remove("admin")
-            self.assertItemsEqual(expected_columns, actual_columns)
+            self.assertCountEqual(expected_columns, actual_columns)
             for column_name in metadata.tables[table_name].columns.keys():
                 self.assert_columns_equivalent(
                     metadata.tables[table_name].columns[column_name],
@@ -387,7 +392,7 @@ class MigrationTest(DatabaseTestCase):
                 )
             expected_indexes = self.find_expected_indexes_for_table(metadata.tables[table_name])
             actual_indexes = dict(
-                (index.name, [col.name for col in index.columns])
+                (str(index.name), [col.name for col in index.columns])
                 for index in self.migration_metadata.tables[table_name].indexes
             )
             if table_name == "command_queue":
@@ -420,7 +425,7 @@ class MigrationTest(DatabaseTestCase):
             # because we have a lot of cases where the SA generated name is
             # ix_<table>_<col> and that will appear in a fresh schema, but an
             # older upgraded schema will have the MySQL generated name <col>.
-            self.assertItemsEqual(
+            self.assertCountEqual(
                 expected_indexes.values(),
                 actual_indexes.values(),
                 "Incorrect indexes on %s" % table_name,
@@ -448,7 +453,7 @@ class MigrationTest(DatabaseTestCase):
             for index in self.migration_metadata.tables[table_name].indexes:
                 if index.unique:
                     actual_uniques.append([col.name for col in index.columns])
-            self.assertItemsEqual(
+            self.assertCountEqual(
                 expected_uniques, actual_uniques, "Incorrect unique constraints on %s" % table_name
             )
 
@@ -490,7 +495,7 @@ class MigrationTest(DatabaseTestCase):
         self.assertEqual(actual.name, expected.name)
         # actual.type is the dialect-specific type so it will not be identical
         # to expected.type
-        if isinstance(actual.type, sqlalchemy.dialects.mysql.TINYINT):
+        if isinstance(actual.type, TINYINT):
             self.assertTrue(
                 isinstance(expected.type, sqlalchemy.Boolean),
                 "Actual type was TINYINT which is equivalent to Boolean, "
@@ -520,7 +525,7 @@ class MigrationTest(DatabaseTestCase):
                 actual.type.scale, expected.type.scale, "%r has wrong numeric scale" % actual
             )
         if hasattr(expected.type, "enums"):
-            self.assertItemsEqual(actual.type.enums, expected.type.enums)
+            self.assertCountEqual(actual.type.enums, expected.type.enums)
         self.assertEqual(
             actual.nullable,
             expected.nullable,
@@ -547,7 +552,7 @@ class MigrationTest(DatabaseTestCase):
             )
         actual_fk_targets = set(fk.target_fullname for fk in actual.foreign_keys)
         expected_fk_targets = set(fk.target_fullname for fk in expected.foreign_keys)
-        self.assertItemsEqual(
+        self.assertCountEqual(
             actual_fk_targets, expected_fk_targets, "%r has incorrect FK targets" % actual
         )
 
@@ -594,8 +599,8 @@ class MigrationTest(DatabaseTestCase):
 
         # check data for system_pool
         created_pools = self.migration_session.query(SystemPool).all()
-        self.assertItemsEqual(["group1", "group2"], [pool.name for pool in created_pools])
-        self.assertItemsEqual(
+        self.assertCountEqual(["group1", "group2"], [pool.name for pool in created_pools])
+        self.assertCountEqual(
             ["Pool migrated from group group1", "Pool migrated from group group2"],
             [pool.description for pool in created_pools],
         )
@@ -617,7 +622,7 @@ class MigrationTest(DatabaseTestCase):
         }
         for system in expected_system_pools_map.keys():
             s = self.migration_session.query(System).filter(System.fqdn == system).one()
-            self.assertItemsEqual([p.name for p in s.pools], expected_system_pools_map[system])
+            self.assertCountEqual([p.name for p in s.pools], expected_system_pools_map[system])
 
         min_user_id = min([user.id for user in self.migration_session.query(User).all()])
         for pool in created_pools:
@@ -790,9 +795,9 @@ class MigrationTest(DatabaseTestCase):
             )
         # run migration
         upgrade_db(self.migration_engine)
-        colonel = self.migration_session.get(Group, 3)
+        colonel = self.migration_session.get_one(Group, 3)
         # check that bob is removed from the group
-        bob = self.migration_session.get(User, 2)
+        bob = self.migration_session.get_one(User, 2)
         self.assertNotIn(colonel, bob.groups)
         self.assertNotIn(bob, colonel.users)
         self.assertEqual(colonel.activity[0].field_name, "User")
@@ -844,7 +849,7 @@ class MigrationTest(DatabaseTestCase):
         # run migration
         upgrade_db(self.migration_engine)
         # check that fred is removed from the system access policy
-        system = self.migration_session.get(System, 1)
+        system = self.migration_session.get_one(System, 1)
         self.assertEqual([], system.custom_access_policy.rules)
         self.assertEqual(system.activity[0].field_name, "Access Policy Rule")
         self.assertEqual(system.activity[0].action, "Removed")
@@ -852,7 +857,7 @@ class MigrationTest(DatabaseTestCase):
         self.assertEqual(system.activity[0].service, "Migration")
         self.assertEqual(system.activity[0].user.user_name, "admin")
         # check that fred is removed from the pool access policy
-        pool = self.migration_session.get(SystemPool, 1)
+        pool = self.migration_session.get_one(SystemPool, 1)
         self.assertEqual([], pool.access_policy.rules)
         self.assertEqual(pool.activity[0].field_name, "Access Policy Rule")
         self.assertEqual(pool.activity[0].action, "Removed")
@@ -932,7 +937,7 @@ class MigrationTest(DatabaseTestCase):
         self.assertEqual(comments[0].user.user_name, "admin")
         self.assertEqual(comments[0].created, datetime.datetime(2015, 11, 5, 16, 32, 40))
         # check that the recipe set is waived
-        recipeset = self.migration_session.query(RecipeSet).first()
+        recipeset = self.migration_session.query(RecipeSet).one()
         self.assertEqual(recipeset.waived, True)
 
     def test_migrate_recipe_reviewed_status_from_nacked(self):
@@ -966,7 +971,7 @@ class MigrationTest(DatabaseTestCase):
         # run migration
         upgrade_db(self.migration_engine)
         # check that the recipe is marked as reviewed by admin
-        recipe = self.migration_session.get(Recipe, 1)
+        recipe = self.migration_session.get_one(Recipe, 1)
         self.assertEqual(recipe.get_reviewed_state(User.by_user_name("admin")), True)
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=991245
@@ -979,7 +984,7 @@ class MigrationTest(DatabaseTestCase):
         # Run migration
         upgrade_db(self.migration_engine)
         # Check that installation has been populated for recipe 1 (system_resource)
-        recipe = self.migration_session.get(Recipe, 1)
+        recipe = self.migration_session.get_one(Recipe, 1)
         self.assertEqual(recipe.installation.distro_tree.distro.name, "distro")
         self.assertEqual(recipe.installation.kernel_options, "")  # populated below
         self.assertEqual(recipe.installation.rendered_kickstart.kickstart, "lol")
@@ -1003,16 +1008,16 @@ class MigrationTest(DatabaseTestCase):
         finished = migration.migrate_one_batch(self.migration_engine)
         self.assertTrue(finished)
         # Check that commands have been associated with their installation
-        recipe = self.migration_session.get(Recipe, 1)
+        recipe = self.migration_session.get_one(Recipe, 1)
         self.assertEqual(recipe.installation.kernel_options, "ks=lol")
-        installation_cmd = self.migration_session.get(Command, 1)
+        installation_cmd = self.migration_session.get_one(Command, 1)
         self.assertEqual(installation_cmd.installation, recipe.installation)
-        manual_cmd = self.migration_session.get(Command, 2)
+        manual_cmd = self.migration_session.get_one(Command, 2)
         self.assertEqual(manual_cmd.installation, None)
-        reprovision_cmd = self.migration_session.get(Command, 3)
+        reprovision_cmd = self.migration_session.get_one(Command, 3)
         self.assertEqual(reprovision_cmd.installation, None)
         # Check that installation has been populated for recipe 2 (guest_resource)
-        recipe = self.migration_session.get(Recipe, 2)
+        recipe = self.migration_session.get_one(Recipe, 2)
         self.assertEqual(recipe.installation.distro_tree.distro.name, "distro")
         self.assertEqual(recipe.installation.kernel_options, "")
         self.assertEqual(recipe.installation.rendered_kickstart.kickstart, "lol2")
@@ -1030,9 +1035,9 @@ class MigrationTest(DatabaseTestCase):
         self.assertEqual(recipe.installation.created, datetime.datetime(2016, 2, 16, 1, 0, 0))
         # Check that installation has been populated for recipes 3 and 4
         # (host and guest that never started)
-        recipe = self.migration_session.get(Recipe, 3)
+        recipe = self.migration_session.get_one(Recipe, 3)
         self.assertEqual(recipe.installation.created, datetime.datetime(2016, 2, 17, 0, 0, 0))
-        recipe = self.migration_session.get(Recipe, 4)
+        recipe = self.migration_session.get_one(Recipe, 4)
         self.assertEqual(recipe.installation.created, datetime.datetime(2016, 2, 17, 0, 0, 0))
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1322700
@@ -1148,7 +1153,7 @@ class MigrationTest(DatabaseTestCase):
         # run migration
         upgrade_db(self.migration_engine)
         # command should be correctly populated
-        cmd = self.migration_session.get(Command, 1)
+        cmd = self.migration_session.get_one(Command, 1)
         self.assertEqual(cmd.user_id, 1)
         self.assertEqual(cmd.service, "Scheduler")
         self.assertEqual(cmd.system_id, 1)
@@ -1358,7 +1363,7 @@ class MigrationTest(DatabaseTestCase):
             1,
         )
 
-        cmd = self.migration_session.get(Command, 9)
+        cmd = self.migration_session.get_one(Command, 9)
         self.assertEqual(cmd.status, CommandStatus.failed)
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1404054
@@ -1426,7 +1431,7 @@ class MigrationTest(DatabaseTestCase):
                 )
             )
         upgrade_db(self.migration_engine)
-        job = self.migration_session.get(Job, 1)
+        job = self.migration_session.get_one(Job, 1)
         self.assertEqual(job.purged, datetime.datetime(2017, 7, 27, 14, 28, 20))
         self.assertEqual(job.deleted, datetime.datetime(2017, 7, 27, 14, 28, 20))
 
@@ -1467,7 +1472,7 @@ class MigrationTest(DatabaseTestCase):
         finished = migration.migrate_one_batch(self.migration_engine)
         self.assertTrue(finished)
         # Job should be deleted, but not purged, so that beaker-log-delete will purge it again
-        job = self.migration_session.get(Job, 1)
+        job = self.migration_session.get_one(Job, 1)
         self.assertEqual(job.purged, None)
         self.assertEqual(job.deleted, datetime.datetime(2017, 7, 27, 14, 28, 20))
 
@@ -1500,7 +1505,7 @@ class MigrationTest(DatabaseTestCase):
             osmajor_ids = connection.execute(
                 text("SELECT osmajor_id FROM task_exclude_osmajor WHERE task_id = 1")
             ).fetchall()
-            self.assertItemsEqual(osmajor_ids, [(2,), (3,)])
+            self.assertCountEqual(osmajor_ids, [(2,), (3,)])
 
     def test_downgrading_task_exclusive_arches_converts_to_excluded_arches(self):
         with self.migration_engine.begin() as connection:
@@ -1534,7 +1539,7 @@ class MigrationTest(DatabaseTestCase):
                     "WHERE task_id = 1"
                 )
             ).fetchall()
-            self.assertItemsEqual(
+            self.assertCountEqual(
                 arches,
                 [
                     ("aarch64",),
@@ -1689,7 +1694,7 @@ class MigrationTest(DatabaseTestCase):
                 )
             )
         upgrade_db(self.migration_engine)
-        group = self.migration_session.get(Group, 41)
+        group = self.migration_session.get_one(Group, 41)
         change_prio = (
             self.migration_session.query(Permission).filter_by(permission_name="change_prio").one()
         )
@@ -1755,7 +1760,7 @@ class MigrationTest(DatabaseTestCase):
             )
         downgrade_db(self.migration_engine, "24.5")
         upgrade_db(self.migration_engine)
-        installation = self.migration_session.get(Installation, 1)
+        installation = self.migration_session.get_one(Installation, 1)
         self.assertEqual("http://download.test/Fedora-27/os", installation.tree_url)
         self.assertEqual(datetime.datetime(2018, 3, 2, 5, 21, 45), installation.created)
         self.assertEqual("initrd.img", installation.initrd_path)
@@ -1860,7 +1865,7 @@ class MigrationTest(DatabaseTestCase):
                     "VALUES ('machine_recipe', 1, 1, 'Scheduled', FALSE)"
                 )
             )
-        recipe = self.migration_session.get(Recipe, 1)
+        recipe = self.migration_session.get_one(Recipe, 1)
         # Recipe has been missed by past migration and has no installation row
         row_count = self.migration_session.execute(
             text("SELECT COUNT(*) FROM installation WHERE recipe_id = :recipe_id"),
@@ -1879,7 +1884,7 @@ class MigrationTest(DatabaseTestCase):
         finished = migration.migrate_one_batch(self.migration_engine)
         self.assertTrue(finished)
 
-        recipe = self.migration_session.get(Recipe, 1)
+        recipe = self.migration_session.get_one(Recipe, 1)
         row = self.migration_session.execute(
             text("""SELECT
             i.distro_tree_id,
@@ -1893,9 +1898,8 @@ class MigrationTest(DatabaseTestCase):
             WHERE i.recipe_id = :recipe_id
             """),
             {"recipe_id": recipe.id},
-        ).fetchone()
+        ).one()
 
-        self.assertIsNotNone(row)
         self.assertEqual(row.distro_tree_id, 1)
         self.assertEqual(row.arch, "i386")
         self.assertEqual(row.variant, "Server")
@@ -2013,11 +2017,7 @@ class MigrationTest(DatabaseTestCase):
                 WHERE i.recipe_id = :recipe_id
                 """),
                 {"recipe_id": recipe.id},
-            ).fetchone()
-            self.assertIsNotNone(
-                row,
-                "Installation row for recipeid %s (%s) should exist" % (recipe.id, recipe.status),
-            )
+            ).one()
             self.assertEqual(row.distro_tree_id, 1)
             self.assertEqual(row.arch, "i386")
             self.assertEqual(row.variant, "Server")

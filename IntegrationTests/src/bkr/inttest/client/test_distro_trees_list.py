@@ -140,7 +140,7 @@ class DistroTreesListTest(DatabaseTestCase):
         with session.begin():
             session.expire_all()
             returned_trees = [
-                session.get(DistroTree, entry["distro_tree_id"]) for entry in json.loads(output)
+                session.get_one(DistroTree, entry["distro_tree_id"]) for entry in json.loads(output)
             ]
             for i in range(1, len(returned_trees)):
                 self.assertGreaterEqual(

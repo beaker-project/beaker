@@ -3,10 +3,9 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-import re
 
 from bkr.inttest import data_setup
-from bkr.inttest.client import ClientError, ClientTestCase, run_client, start_client
+from bkr.inttest.client import ClientError, ClientTestCase, find_job_id, run_client, start_client
 from bkr.server.database import session
 from bkr.server.model import Job
 
@@ -77,8 +76,7 @@ class UpdateInventoryTest(ClientTestCase):
         proc = start_client(args)
         out = proc.stdout.readline().rstrip()
         self.assertTrue(out.startswith("Submitted:"), out)
-        m = re.search(r"J:(\d+)", out)
-        job_id = m.group(1)
+        job_id = find_job_id(out)
         out = proc.stdout.readline().rstrip()
         self.assertTrue(out == "Watching tasks (this may be safely interrupted)...")
         with session.begin():

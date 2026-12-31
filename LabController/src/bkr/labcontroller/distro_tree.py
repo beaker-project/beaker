@@ -30,10 +30,10 @@ class ImportedTree(TypedDict, total=False):
     arches: list[str]
     osmajor: str
     osminor: str
-    tree_build_time: float
+    tree_build_time: float | str
     tags: list[str]
     repos: list[dict[str, str]]
     images: list[dict[str, str]]
-    kernel_options: str
-    kernel_options_post: str
-    ks_meta: str
+    kernel_options: str | None
+    kernel_options_post: str | None
+    ks_meta: str | None

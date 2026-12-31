@@ -174,7 +174,7 @@ class JobCloneTest(ClientTestCase):
             ]
         )
         self.assertTrue("Submitted:" in out)
-        last_job = Job.query.order_by(Job.id.desc()).first()
+        last_job = Job.query.order_by(Job.id.desc()).limit(1).one()
         self.assertEqual(user.user_name, last_job.owner.user_name)
 
     def test_must_provide_job_or_recipeset(self):

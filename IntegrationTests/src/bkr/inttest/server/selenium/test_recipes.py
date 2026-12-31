@@ -15,6 +15,7 @@ from selenium.webdriver.common.by import By
 from bkr.common.helpers import utcnow
 from bkr.inttest import data_setup, get_server_base, mail_capture_thread
 from bkr.inttest.assertions import assert_datetime_within, assert_sorted
+from bkr.inttest.mail_capture import get_mail_body
 from bkr.inttest.server.selenium import WebDriverTestCase
 from bkr.inttest.server.webdriver_utils import login, wait_for_ajax_loading
 from bkr.server.database import session
@@ -113,7 +114,7 @@ class TestRecipesDataGrid(WebDriverTestCase):
                 By.XPATH, '//div[@id="grid"]/table/tbody/tr[%d]/td[%d]' % (row, column)
             ).text
             m = re.match(r"R:(\d+)$", raw_value)
-            assert m.group(1)
+            assert m, raw_value
             cell_values.append(int(m.group(1)))
         assert_sorted(cell_values)
 
@@ -208,7 +209,7 @@ class TestRecipeView(WebDriverTestCase):
         msg = email.message_from_string(captured_mails[0][2])
         self.assertIn(
             "Related to: %s <%srecipes/%s>" % (recipe.t_id, get_server_base(), recipe.id),
-            msg.get_payload(decode=True).decode("utf8"),
+            get_mail_body(msg),
         )
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1335343

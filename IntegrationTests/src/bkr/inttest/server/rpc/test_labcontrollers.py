@@ -11,6 +11,7 @@ from bkr.common.helpers import utcnow
 from bkr.inttest import data_setup
 from bkr.inttest.assertions import assert_datetime_within
 from bkr.inttest.server.rpc import XmlRpcTestCase
+from bkr.labcontroller.distro_tree import ImportedTree
 from bkr.server import identity
 from bkr.server.app import app
 from bkr.server.database import session
@@ -33,7 +34,7 @@ from bkr.server.model import (
 
 
 class AddDistroTreeXmlRpcTest(XmlRpcTestCase):
-    distro_data = dict(
+    distro_data: ImportedTree = dict(
         name="RHEL-6-U1",
         arches=["i386", "x86_64"],
         arch="x86_64",
@@ -131,7 +132,7 @@ class AddDistroTreeXmlRpcTest(XmlRpcTestCase):
         self.server.labcontrollers.add_distro_tree(self.distro_data)
 
         # add it again, but with different urls
-        new_distro_data = dict(self.distro_data)
+        new_distro_data = self.distro_data.copy()
         new_distro_data["urls"] = [
             # nfs:// is not included here, so it shouldn't change
             "nfs+iso://example.invalid:/RHEL-6-Workstation/U1/x86_64/iso/",
@@ -162,7 +163,7 @@ class AddDistroTreeXmlRpcTest(XmlRpcTestCase):
         name = "RHEL6-bz825913"
         with session.begin():
             data_setup.create_distro(name=name, osmajor="RedHatEnterpriseLinux6", osminor="0")
-        distro_data = dict(self.distro_data)
+        distro_data = self.distro_data.copy()
         distro_data.update(
             {
                 "name": name,
@@ -242,7 +243,7 @@ class AddDistroTreeXmlRpcTest(XmlRpcTestCase):
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=874386
     def test_concurrent_different_trees(self):
-        distro_data = dict(self.distro_data)
+        distro_data = self.distro_data.copy()
         # ensure osmajor, osversion, and distro already exist
         with session.begin():
             osmajor = OSMajor.lazy_create(osmajor=distro_data["osmajor"])
@@ -251,12 +252,12 @@ class AddDistroTreeXmlRpcTest(XmlRpcTestCase):
             Distro.lazy_create(name=distro_data["name"], osversion=osversion)
         # ensure two different trees
         distro_data["variant"] = "Workstation"
-        distro_data2 = dict(distro_data)
+        distro_data2 = distro_data.copy()
         distro_data2["variant"] = "Server"
         self.add_distro_trees_concurrently(distro_data, distro_data2)
 
     def test_concurrent_same_tree(self):
-        distro_data = dict(self.distro_data)
+        distro_data = self.distro_data.copy()
         # ensure osmajor, osversion, and distro already exist
         with session.begin():
             osmajor = OSMajor.lazy_create(osmajor=distro_data["osmajor"])
@@ -266,7 +267,7 @@ class AddDistroTreeXmlRpcTest(XmlRpcTestCase):
         self.add_distro_trees_concurrently(distro_data, distro_data)
 
     def test_concurrent_new_distro(self):
-        distro_data = dict(self.distro_data)
+        distro_data = self.distro_data.copy()
         # ensure osmajor and osversion already exist
         with session.begin():
             osmajor = OSMajor.lazy_create(osmajor=distro_data["osmajor"])
@@ -277,7 +278,7 @@ class AddDistroTreeXmlRpcTest(XmlRpcTestCase):
         self.add_distro_trees_concurrently(distro_data, distro_data)
 
     def test_concurrent_new_osversion(self):
-        distro_data = dict(self.distro_data)
+        distro_data = self.distro_data.copy()
         # ensure osmajor already exists
         with session.begin():
             osmajor = OSMajor.lazy_create(osmajor=distro_data["osmajor"])
@@ -286,7 +287,7 @@ class AddDistroTreeXmlRpcTest(XmlRpcTestCase):
         self.add_distro_trees_concurrently(distro_data, distro_data)
 
     def test_concurrent_new_osmajor(self):
-        distro_data = dict(self.distro_data)
+        distro_data = self.distro_data.copy()
         # ensure osmajor is new
         distro_data["osmajor"] = "ConcurrentEnterpriseLinux6"
         self.add_distro_trees_concurrently(distro_data, distro_data)
@@ -294,7 +295,7 @@ class AddDistroTreeXmlRpcTest(XmlRpcTestCase):
     # https://bugzilla.redhat.com/show_bug.cgi?id=1173368
     def test_empty_osmajor_is_invalid(self):
         self.server.auth.login_password(self.lc.user.user_name, "logmein")
-        distro_data = dict(self.distro_data)
+        distro_data = self.distro_data.copy()
         # set osmajor empty
         distro_data["osmajor"] = ""
         try:
@@ -306,7 +307,7 @@ class AddDistroTreeXmlRpcTest(XmlRpcTestCase):
     # https://bugzilla.redhat.com/show_bug.cgi?id=1173368
     def test_empty_name_is_invalid(self):
         self.server.auth.login_password(self.lc.user.user_name, "logmein")
-        distro_data = dict(self.distro_data)
+        distro_data = self.distro_data.copy()
         # set distro name empty
         distro_data["name"] = ""
         try:

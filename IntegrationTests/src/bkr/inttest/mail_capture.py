@@ -12,10 +12,18 @@ See bkr.server.test.selenium.test_systems for an example of how to use this.
 
 import logging
 import threading
+from email.message import Message
 
 from aiosmtpd.controller import Controller
 
 log = logging.getLogger(__name__)
+
+
+def get_mail_body(message: Message) -> str:
+    """Return the decoded text of a message which has only one part"""
+    payload = message.get_payload(decode=True)
+    assert isinstance(payload, bytes)
+    return payload.decode("utf-8")
 
 
 class CapturingHandler:

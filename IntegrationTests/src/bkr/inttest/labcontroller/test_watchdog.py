@@ -17,6 +17,7 @@ from bkr.inttest.labcontroller import LabControllerTestCase
 from bkr.labcontroller.config import get_conf
 from bkr.labcontroller.proxy import (
     ConsoleWatchFile,
+    ConsoleWatchLogFiles,
     InstallFailureDetector,
     Monitor,
     PanicDetector,
@@ -24,10 +25,14 @@ from bkr.labcontroller.proxy import (
 )
 from bkr.labcontroller.watchdog import Watchdog
 from bkr.server.database import session
-from bkr.server.model import LogRecipe, TaskResult, TaskStatus
+from bkr.server.model import LogRecipe, Recipe, TaskResult, TaskStatus
 
 
 class TestHelper(LabControllerTestCase):
+    recipe: Recipe
+    cached_console_log: str
+    cached_console_log_2: str
+
     def assert_panic_detected(self, message):
         with session.begin():
             self.assertEqual(len(self.recipe.tasks[0].results), 1)
@@ -385,6 +390,8 @@ class WatchdogGuestConsoleLogTest(TestHelper):
 
         # Verify Guest recipe handled well and host logfile present.
 
+        assert isinstance(self.monitor.console_watch, ConsoleWatchLogFiles)
+        assert isinstance(self.monitor_guest.console_watch, ConsoleWatchLogFiles)
         self.assertTrue(self.monitor.console_watch.logfiles)
         self.assertTrue(not self.monitor_guest.console_watch.logfiles)
 

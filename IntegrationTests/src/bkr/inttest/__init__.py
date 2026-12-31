@@ -6,7 +6,6 @@
 import logging
 import logging.config
 import os
-import re
 import shutil
 import signal
 import socket
@@ -48,10 +47,6 @@ from bkr.server.util import load_config
 CONFIG_FILE = os.environ.get("BEAKER_CONFIG_FILE")
 
 
-if not hasattr(unittest.TestCase, "assertItemsEqual"):
-    unittest.TestCase.assertItemsEqual = unittest.TestCase.assertCountEqual
-
-
 class DatabaseTestCase(unittest.TestCase):
     """
     Tests which touch the database in any way (session.begin()) should inherit
@@ -81,21 +76,6 @@ class DatabaseTestCase(unittest.TestCase):
     def _clear_captured_mails(self):
         mail_capture_thread.clear()
 
-
-# workaround for delayed log formatting in nose
-# https://groups.google.com/forum/?fromgroups=#!topic/nose-users/5uZVDfDf1ZI
-orig_LogRecord = logging.LogRecord
-
-
-class EagerFormattedLogRecord(orig_LogRecord):
-    def __init__(self, *args, **kwargs):
-        orig_LogRecord.__init__(self, *args, **kwargs)
-        if self.args:
-            self.msg = self.msg % self.args
-            self.args = None
-
-
-logging.LogRecord = EagerFormattedLogRecord
 
 log = logging.getLogger(__name__)
 
@@ -267,8 +247,8 @@ class CommunicateThread(threading.Thread):
         return result
 
 
-slapd_config_dir = None
-slapd_data_dir = None
+slapd_config_dir = ""
+slapd_data_dir = ""
 
 
 def setup_slapd():
@@ -390,42 +370,11 @@ def cleanup_openstack():
         _glance().images.delete(region.ipxe_image_id)
 
 
-processes = None
-
-
-def edit_file(file, old_text, new_text):
-    with open(file) as f:
-        contents = f.read()
-    contents = re.sub(old_text, new_text, contents)
-    tmp_config = tempfile.NamedTemporaryFile()
-    tmp_config.write(contents)
-    tmp_config.flush()
-    return tmp_config
-
-
-def start_process(name, env=None):
-    found = False
-    for p in processes:
-        if name == p.name:
-            p.env = env
-            found = True
-            p.start()
-    if found is False:
-        raise ValueError("%s is not a valid process name")
-
-
-def stop_process(name):
-    found = False
-    for p in processes:
-        if name == p.name:
-            found = True
-            p.stop()
-    if found is False:
-        raise ValueError("%s is not a valid process name")
+processes: list[Process] = []
 
 
 def setup_package():
-    assert os.path.exists(CONFIG_FILE), "Config file %s must exist" % CONFIG_FILE
+    assert CONFIG_FILE and os.path.exists(CONFIG_FILE), "Config file %s must exist" % CONFIG_FILE
     load_config(configfile=CONFIG_FILE)
     log_to_stream(sys.stdout, level=logging.DEBUG)
 

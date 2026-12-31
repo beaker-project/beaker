@@ -35,7 +35,7 @@ CA_CERT = "{directory}/cert.pem"
 class RequestHandler(SimpleXMLRPCRequestHandler):
     rpc_paths = ("/client/",)
 
-    def log_message(self, *args):
+    def log_message(self, format, *args):
         pass
 
 

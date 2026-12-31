@@ -36,7 +36,7 @@ class ReleaseSystemXmlRpcTest(XmlRpcTestCase):
         try:
             server.systems.release(system.fqdn)
             self.fail("should raise")
-        except Exception as e:
+        except xmlrpc.client.Fault as e:
             self.assertTrue("Anonymous access denied" in e.faultString, e.faultString)
 
     def test_cannot_release_when_not_current_user(self):
@@ -711,7 +711,6 @@ class PushXmlRpcTest(XmlRpcTestCase):
     def test_hypervisor_kvm(self):
         with session.begin():
             system = data_setup.create_system()
-            system.hypervisor = None
         self.server.push(system.fqdn, {"Hypervisor": "KVM"})
         with session.begin():
             session.refresh(system)

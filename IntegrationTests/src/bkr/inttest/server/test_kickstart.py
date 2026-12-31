@@ -15,7 +15,7 @@ import unittest
 from importlib.resources import files
 
 import lxml.etree
-from passlib.hash import md5_crypt
+from passlib.handlers.md5_crypt import md5_crypt
 
 from bkr.common.helpers import ensure_binary, ensure_str
 from bkr.inttest import Process, data_setup, get_server_base

@@ -68,7 +68,7 @@ class SystemStatusTest(DatabaseTestCase):
             def run(self):
                 try:
                     session.begin()
-                    system_local = session.get(System, system.id)
+                    system_local = session.get_one(System, system.id)
                     assert system_local.status == SystemStatus.automated
                     self.ready_evt.set()
                     self.continue_evt.wait()

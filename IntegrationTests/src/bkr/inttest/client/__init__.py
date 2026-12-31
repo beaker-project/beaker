@@ -86,9 +86,8 @@ client_command = os.environ.get("BEAKER_CLIENT_COMMAND", dev_client_command)
 
 
 def start_client(args, config=None, env=None, extra_env=None, **kwargs):
-    if config is None:
-        global default_client_config
-        config = default_client_config
+    config = config or default_client_config
+    assert config is not None
     log.debug(
         "Starting client %r as BEAKER_CLIENT_CONF=%s %s",
         client_command,
@@ -125,6 +124,14 @@ def run_client(args, config=None, input=None, **kwargs):
 
 
 default_client_config = None
+default_wizard_config = None
+
+
+def find_job_id(output: str) -> int:
+    """Return the ID of the first job in the output of the client"""
+    match = re.search(r"J:(\d+)", output)
+    assert match, output
+    return int(match.group(1))
 
 
 dev_wizard_command = os.path.join(
@@ -134,9 +141,8 @@ wizard_command = os.environ.get("BEAKER_WIZARD_COMMAND", dev_wizard_command)
 
 
 def start_wizard(args, config=None, env=None, extra_env=None, **kwargs):
-    if config is None:
-        global default_wizard_config
-        config = default_wizard_config
+    config = config or default_wizard_config
+    assert config is not None
     log.debug(
         "Starting beaker-wizard %r as %r in directory %s",
         wizard_command,
@@ -188,9 +194,7 @@ def setup_package():
 
 
 def teardown_package():
-    global default_client_config
     if default_client_config is not None:
         default_client_config.close()
-    global default_wizard_config
     if default_wizard_config is not None:
         default_wizard_config.close()

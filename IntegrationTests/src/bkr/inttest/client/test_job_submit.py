@@ -150,5 +150,5 @@ class JobSubmitTest(ClientTestCase):
             input=self.job_xml_with_encoding("UTF-8", "яяя"),
         )
         self.assertTrue("Submitted:" in out)
-        last_job = Job.query.order_by(Job.id.desc()).first()
+        last_job = Job.query.order_by(Job.id.desc()).limit(1).one()
         self.assertEqual(user_foo_name, last_job.owner.user_name)

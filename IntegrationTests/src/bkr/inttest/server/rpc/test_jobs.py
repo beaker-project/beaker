@@ -480,7 +480,7 @@ class JobFilterTest(XmlRpcTestCase):
             excluded_job = data_setup.create_completed_job(whiteboard="whiteboard")
             included_job = data_setup.create_completed_job(whiteboard="blackboard")
         result = self.server.jobs.filter(dict(whiteboard="blackboard"))
-        self.assertItemsEqual(result, [included_job.t_id])
+        self.assertCountEqual(result, [included_job.t_id])
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1229937
     def test_can_filter_by_whiteboard_in_combination_with_other_filters(self):
@@ -489,4 +489,4 @@ class JobFilterTest(XmlRpcTestCase):
             excluded_job = data_setup.create_completed_job(whiteboard="blackboard")
             included_job = data_setup.create_completed_job(whiteboard="blackboard", owner=job_owner)
         result = self.server.jobs.filter(dict(whiteboard="blackboard", owner=job_owner.user_name))
-        self.assertItemsEqual(result, [included_job.t_id])
+        self.assertCountEqual(result, [included_job.t_id])
