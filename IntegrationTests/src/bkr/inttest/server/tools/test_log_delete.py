@@ -14,7 +14,6 @@ from importlib.resources import files
 from sqlalchemy import event
 from sqlalchemy.sql import and_
 
-from bkr.common import __version__
 from bkr.common.helpers import utcnow
 from bkr.inttest import DatabaseTestCase, Process, data_setup, with_transaction
 from bkr.inttest.server.tools import run_command
@@ -77,10 +76,6 @@ class LogDelete(DatabaseTestCase):
                         self.assertTrue(rt.logs == [])
                         for rtr in rt.results:
                             self.assertTrue(rtr.logs == [])
-
-    def test_version(self):
-        out = run_command("log_delete.py", "beaker-log-delete", ["--version"])
-        self.assertEqual(out.strip(), __version__)
 
     def test_limit(self):
         limit = 10

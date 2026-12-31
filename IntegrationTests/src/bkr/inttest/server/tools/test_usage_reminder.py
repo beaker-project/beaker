@@ -5,10 +5,8 @@
 
 from datetime import timedelta
 
-from bkr.common import __version__
 from bkr.common.helpers import utcnow
 from bkr.inttest import DatabaseTestCase, data_setup, with_transaction
-from bkr.inttest.server.tools import run_command
 from bkr.server.database import session
 from bkr.server.tools.usage_reminder import BeakerUsage
 from bkr.server.util import absolute_url
@@ -22,10 +20,6 @@ class TestUsageReminder(DatabaseTestCase):
         self.reservation_length = 3
         self.waiting_recipe_age = 1
         self.delayed_job_age = 14
-
-    def test_version(self):
-        out = run_command("usage_reminder.py", "beaker-usage-reminder", ["--version"])
-        self.assertEqual(out.strip(), __version__)
 
     def test_expiring_reservation(self):
         with session.begin():

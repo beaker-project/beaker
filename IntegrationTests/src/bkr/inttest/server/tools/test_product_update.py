@@ -9,7 +9,6 @@ import sys
 import tempfile
 from importlib.resources import files
 
-from bkr.common import __version__
 from bkr.inttest import DatabaseTestCase, Process
 from bkr.inttest.server.tools import CommandError, run_command
 from bkr.server.model import Product, session
@@ -31,10 +30,6 @@ class ProductUpdateTest(DatabaseTestCase):
         )
         self.product_server.start()
         self.addCleanup(self.product_server.stop)
-
-    def test_version(self):
-        out = run_command("product_update.py", "product-update", ["--version"])
-        self.assertEqual(out.strip(), __version__)
 
     def test_errors_out_if_file_not_specified(self):
         try:

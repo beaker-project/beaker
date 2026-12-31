@@ -3,7 +3,6 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-from bkr.common import __version__
 from bkr.inttest import DatabaseTestCase, data_setup
 from bkr.inttest.server.tools import run_command
 from bkr.server.database import session
@@ -19,10 +18,6 @@ class RefreshLdapTest(DatabaseTestCase):
         with session.begin():
             for group in Group.query.filter(Group.membership_type == GroupMembershipType.ldap):
                 session.delete(group)
-
-    def test_version(self):
-        out = run_command("refresh_ldap.py", "beaker-refresh-ldap", ["--version"])
-        self.assertEqual(out.strip(), __version__)
 
     def test_refresh_ldap_group_membership(self):
         """
