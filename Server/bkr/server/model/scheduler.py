@@ -58,6 +58,7 @@ from bkr.common.helpers import utcnow
 from bkr.server import identity, mail, metrics
 from bkr.server.bexceptions import BX, BeakerException, StaleTaskStatusException
 from bkr.server.config import get
+from bkr.server.core.errors import InvalidError
 from bkr.server.database import query_with_lockmode, session
 from bkr.server.installopts import InstallOptions
 from bkr.server.util import absolute_url, url
@@ -726,21 +727,22 @@ class Job(TaskBase, ActivityMixin):
 
     def __init__(
         self,
-        ttasks=0,
-        owner=None,
-        whiteboard=None,
-        retention_tag=None,
-        product=None,
-        group=None,
-        submitter=None,
-    ):
+        *,
+        owner: User,
+        retention_tag: "RetentionTag",
+        recipesets: "Sequence[RecipeSet]",
+        submitter: User | None = None,
+        whiteboard: str | None = None,
+        product: "Product | None" = None,
+        group: Group | None = None,
+    ) -> None:
+        if not recipesets:
+            raise InvalidError("No RecipeSets! You can not have a Job with no recipeSets!")
         super().__init__()
-        self.ttasks = ttasks
+        self.recipesets = list(recipesets)
+        self.ttasks = sum(recipeset.ttasks for recipeset in recipesets)
         self.owner = owner
-        if submitter is None:
-            self.submitter = owner
-        else:
-            self.submitter = submitter
+        self.submitter = submitter or owner
         self.group = group
         self.whiteboard = whiteboard
         self.retention_tag = retention_tag
@@ -952,150 +954,6 @@ class Job(TaskBase, ActivityMixin):
         else:
             query = Job.query.filter_by(whiteboard=desc)
         return query
-
-    @classmethod
-    def provision_system_job(cls, distro_trees, pick="auto", **kw):
-        """Create a new reserve job, if system_id is defined schedule it too"""
-        job = Job(ttasks=0, owner=identity.current.user, retention_tag=_default_retention_tag())
-        if kw.get("whiteboard"):
-            job.whiteboard = kw.get("whiteboard")
-        if job.owner.rootpw_expired:
-            raise BX(
-                "Your root password has expired, please change or clear it in order to submit jobs."
-            )
-
-        for distro_tree in distro_trees:
-            recipeSet = RecipeSet(ttasks=2)
-            recipe = MachineRecipe(ttasks=2)
-            # Inlcude the XML definition so that cloning this job will act as expected.
-            recipe.distro_requires = etree.tostring(distro_tree.to_xml(), encoding=str)
-            recipe.distro_tree = distro_tree
-            recipe.installation = recipe.distro_tree.create_installation_from_tree()
-            # Don't report panic's for reserve workflow.
-            recipe.panic = "ignore"
-            if pick == "fqdn":
-                system = kw["system"]
-                # Some extra sanity checks, to help out the user
-                if system.status == SystemStatus.removed:
-                    raise BX("%s is removed" % system)
-                if not system.can_reserve(job.owner):
-                    raise BX("You do not have access to reserve %s" % system)
-                if not system.in_lab_with_distro_tree(distro_tree):
-                    raise BX("%s is not available on %s" % (distro_tree, system.lab_controller))
-                if not system.compatible_with_distro_tree(
-                    arch=distro_tree.arch,
-                    osmajor=distro_tree.distro.osversion.osmajor.osmajor,
-                    osminor=distro_tree.distro.osversion.osminor,
-                ):
-                    raise BX("%s does not support %s" % (system, distro_tree))
-                # Inlcude the XML definition so that cloning this job will act as expected.
-                recipe.host_requires = '<hostRequires force="%s" />' % system.fqdn
-                recipe.systems.append(system)
-            elif pick == "lab":
-                lab_controller = kw["lab"]
-                if not distro_tree.url_in_lab(lab_controller):
-                    raise BX("%s is not available on %s" % (distro_tree, lab_controller))
-                if not MachineRecipe.hypothetical_candidate_systems(
-                    job.owner, distro_tree=distro_tree, lab_controller=lab_controller
-                ).count():
-                    raise BX(
-                        "No available systems compatible with %s on %s"
-                        % (distro_tree, lab_controller)
-                    )
-                recipe.host_requires = (
-                    "<hostRequires>"
-                    '<labcontroller op="=" value="%s" />'
-                    '<system_type op="=" value="Machine" />'
-                    "</hostRequires>" % lab_controller.fqdn
-                )
-                recipeSet.lab_controller = lab_controller
-            elif not MachineRecipe.hypothetical_candidate_systems(
-                job.owner, distro_tree=distro_tree
-            ).count():
-                raise BX("No available systems compatible with %s" % distro_tree)
-                # leave hostrequires completely unset
-            if kw.get("ks_meta"):
-                recipe.ks_meta = kw.get("ks_meta")
-            if kw.get("koptions"):
-                recipe.kernel_options = kw.get("koptions")
-            if kw.get("koptions_post"):
-                recipe.kernel_options_post = kw.get("koptions_post")
-            # Eventually we will want the option to add more tasks.
-            # Add Install task
-            recipe.tasks.append(RecipeTask.from_task(Task.by_name("/distribution/check-install")))
-            # Add Reserve task
-            reserveTask = RecipeTask.from_task(Task.by_name("/distribution/reservesys"))
-            if kw.get("reservetime"):
-                reserveTask.params.append(
-                    RecipeTaskParam(name="RESERVETIME", value=kw.get("reservetime"))
-                )
-            recipe.tasks.append(reserveTask)
-            recipeSet.recipes.append(recipe)
-            job.recipesets.append(recipeSet)
-            job.ttasks += recipeSet.ttasks
-        session.add(job)
-        session.flush()
-        return job
-
-    @classmethod
-    def inventory_system_job(cls, distro_tree, dryrun=False, **kw):
-        """Create a new inventory job and return the job XML.
-        If this is not a dry run, then also submit the job
-        """
-        if not kw.get("owner"):
-            owner = identity.current.user
-        else:
-            owner = kw.get("owner")
-        job = Job(ttasks=0, owner=owner, retention_tag=_default_retention_tag())
-        if kw.get("whiteboard"):
-            job.whiteboard = kw.get("whiteboard")
-        if job.owner.rootpw_expired:
-            raise ValueError(
-                "Your root password has expired,please change or clear it in order to submit jobs."
-            )
-        recipeSet = RecipeSet(ttasks=2)
-        recipe = MachineRecipe(ttasks=2)
-
-        if kw.get("whiteboard"):
-            recipe.whiteboard = kw.get("whiteboard")
-
-        # Include the XML definition so that cloning this job will act as expected.
-        recipe.distro_requires = etree.tostring(distro_tree.to_xml(), encoding=str)
-        recipe.distro_tree = distro_tree
-        system = kw["system"]
-        recipe.installation = Installation(
-            distro_tree=recipe.distro_tree,
-            arch=distro_tree.arch,
-            distro_name=distro_tree.distro.name,
-            osmajor=distro_tree.distro.osversion.osmajor.osmajor,
-            osminor=distro_tree.distro.osversion.osminor,
-            variant=distro_tree.variant,
-        )
-        # Some extra sanity checks, to help out the user
-        if system.status == SystemStatus.removed:
-            raise ValueError("%s is removed" % system)
-        if not system.can_reserve(job.owner):
-            raise ValueError("You do not have access to reserve %s" % system)
-        recipe.host_requires = '<hostRequires force="%s" />' % system.fqdn
-        recipe.systems.append(system)
-        # Add Install task
-        install_task = RecipeTask.from_task(Task.by_name("/distribution/check-install"))
-        recipe.tasks.append(install_task)
-        # Add inventory task
-        inventory_task = RecipeTask.from_task(Task.by_name("/distribution/inventory"))
-        recipe.tasks.append(inventory_task)
-        recipeSet.recipes.append(recipe)
-        job.recipesets.append(recipeSet)
-        job.ttasks += recipeSet.ttasks
-        job_xml = etree.tostring(job.to_xml(clone=True), encoding=str)
-        # We have the XML now, so if dry run, roll back
-        if dryrun:
-            session.rollback()
-        else:
-            session.add(job)
-            system.hardware_scan_recipes.append(recipe)
-            session.flush()
-        return job_xml
 
     @classmethod
     def find_jobs(
@@ -1501,10 +1359,6 @@ class RetentionTag(BeakerTag):
         }
 
 
-def _default_retention_tag() -> RetentionTag:
-    return session.scalars(select(RetentionTag).where(RetentionTag.is_default.is_(True))).one()
-
-
 class RecipeSet(TaskBase, ActivityMixin):
     """
     A Collection of Recipes that must be executed at the same time.
@@ -1552,10 +1406,29 @@ class RecipeSet(TaskBase, ActivityMixin):
 
     stop_types = ["abort", "cancel"]
 
-    def __init__(self, ttasks=0, priority=TaskPriority.default_priority()):
+    def __init__(
+        self,
+        recipes: "Sequence[Recipe]",
+        priority: TaskPriority | None = None,
+        lab_controller: LabController | None = None,
+    ) -> None:
+        if not recipes:
+            raise InvalidError("No Recipes! You can not have a recipeSet with no recipes!")
         super().__init__()
-        self.ttasks = ttasks
-        self.priority = priority
+        for recipe in recipes:
+            self._add_recipe(recipe)
+            if isinstance(recipe, MachineRecipe):
+                for guest in recipe.guests:
+                    if guest not in recipes:
+                        self._add_recipe(guest)
+        self.priority = priority or TaskPriority.default_priority()
+        self.lab_controller = lab_controller
+
+    def _add_recipe(self, recipe: "Recipe") -> None:
+        if not recipe.tasks:
+            raise InvalidError("No Tasks! You can not have a recipe with no tasks!")
+        self.recipes.append(recipe)
+        self.ttasks += recipe.ttasks
 
     def __json__(self):
         return self.to_json()

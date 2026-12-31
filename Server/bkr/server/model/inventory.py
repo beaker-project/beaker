@@ -88,7 +88,7 @@ from .types import (
 )
 
 if TYPE_CHECKING:
-    from .scheduler import Recipe
+    from .scheduler import Job, Recipe
 
 log = logging.getLogger(__name__)
 
@@ -585,6 +585,10 @@ class System(DeclarativeMappedObject, ActivityMixin):
             xmland.appendChild(require)
         host_requires.appendChild(xmland)
         return host_requires
+
+    def add_hardware_scan(self, job: "Job") -> None:
+        """Record that the job scans the hardware of this system."""
+        self.hardware_scan_recipes.extend(job.all_recipes)
 
     def find_current_hardware_scan_recipe(self):
         in_progress_states = [s for s in TaskStatus if not s.finished]

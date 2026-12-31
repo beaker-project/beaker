@@ -12,8 +12,9 @@ from bkr.common.helpers import utcnow
 from bkr.inttest import DatabaseTestCase, data_setup, get_server_base
 from bkr.inttest.server.requests_utils import login as requests_login
 from bkr.inttest.server.requests_utils import patch_json, post_json
+from bkr.server.configuration import service as configuration
 from bkr.server.database import session
-from bkr.server.model import Job, RecipeSetComment, TaskPriority, TaskStatus
+from bkr.server.model import Job, RecipeSetComment, TaskPriority, TaskStatus, User
 
 
 class SystemUpdateInventoryHTTPTest(DatabaseTestCase):
@@ -50,6 +51,21 @@ class SystemUpdateInventoryHTTPTest(DatabaseTestCase):
         )
         self.assertEqual(response.status_code, 400)
         self.assertIn("System not found: i.donotexist.name", response.text)
+
+    def test_inventory_job_with_expired_root_password_is_rejected(self):
+        with session.begin():
+            self.owner.root_password = "gyfrinachol"
+            self.owner.rootpw_changed = utcnow() - datetime.timedelta(days=35)
+            configuration.set_value(
+                session, "root_password_validity", 30, user=User.by_user_name(data_setup.ADMIN_USER)
+            )
+        s = requests.Session()
+        requests_login(s, user=self.owner.user_name, password="theowner")
+        response = post_json(
+            get_server_base() + "jobs/+inventory", session=s, data={"fqdn": self.system1.fqdn}
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("root password has expired", response.text)
 
 
 class JobHTTPTest(DatabaseTestCase):

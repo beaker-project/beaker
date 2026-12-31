@@ -25,6 +25,7 @@ from bkr.inttest import DatabaseTestCase, data_setup, get_server_base
 from bkr.server import config, model
 from bkr.server.database import get_engine, session
 from bkr.server.installopts import InstallOptions
+from bkr.server.jobs.service import submit_inventory_job
 from bkr.server.model import (
     Arch,
     CommandStatus,
@@ -1032,11 +1033,13 @@ class TestJob(DatabaseTestCase):
         )
         session.flush()
         distro_tree = system.distro_tree_for_inventory()
-        job_details = {}
-        job_details["system"] = system
-        job_details["whiteboard"] = "Update Inventory for %s" % system.fqdn
-        job_details["owner"] = User.by_user_name(data_setup.ADMIN_USER)
-        job_xml = Job.inventory_system_job(distro_tree, **job_details)
+        job_xml = submit_inventory_job(
+            session,
+            user=User.by_user_name(data_setup.ADMIN_USER),
+            system=system,
+            distro_tree=distro_tree,
+            whiteboard="Update Inventory for %s" % system.fqdn,
+        )
         self.assertIn(
             "<distroRequires>"
             "<and>"
