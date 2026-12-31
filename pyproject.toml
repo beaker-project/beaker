@@ -67,7 +67,6 @@ allowed-unresolved-imports = [
     "keystoneclient.**",
     "neutronclient.**",
     "novaclient.**",
-    "proton.**",
     "requests_kerberos",
 ]
 replace-imports-with-any = ["ldap.**", "rpmrepo_metadata.**"]

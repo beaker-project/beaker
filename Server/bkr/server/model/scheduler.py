@@ -62,7 +62,6 @@ from bkr.server.bexceptions import BX, BeakerException, StaleTaskStatusException
 from bkr.server.config import get
 from bkr.server.database import query_with_lockmode, session
 from bkr.server.installopts import InstallOptions
-from bkr.server.messaging import send_scheduler_update
 from bkr.server.util import absolute_url, url
 
 from .activity import Activity, ActivityMixin
@@ -1336,11 +1335,9 @@ class Job(TaskBase, ActivityMixin):
                 max_result = recipeset.result
         status_changed = self._change_status(min_status)
         self.result = max_result
-        if status_changed:
-            send_scheduler_update(self)
-            if self.is_finished():
-                # Send email notification
-                mail.job_notify(self)
+        if status_changed and self.is_finished():
+            # Send email notification
+            mail.job_notify(self)
 
     # def t_id(self):
     #    return "J:%s" % self.id
@@ -1851,11 +1848,8 @@ class RecipeSet(TaskBase, ActivityMixin):
                 min_status = recipe.status
             if recipe.result.severity > max_result.severity:
                 max_result = recipe.result
-        status_changed = self._change_status(min_status)
+        self._change_status(min_status)
         self.result = max_result
-
-        if status_changed:
-            send_scheduler_update(self)
 
         # Return systems if recipeSet finished
         if self.is_finished():
@@ -2566,9 +2560,6 @@ class Recipe(TaskBase, ActivityMixin):
         if self.start_time and not self.finish_time and self.is_finished():
             # Record the completion of this Recipe.
             self.finish_time = utcnow()
-
-        if status_changed:
-            send_scheduler_update(self)
 
         if status_changed and self.is_finished():
             metrics.increment("counters.recipes_%s" % self.status.name)
@@ -3674,7 +3665,6 @@ class RecipeTask(TaskBase):
                 if result.result.severity > max_result.severity:
                     max_result = result.result
             self.result = max_result
-            send_scheduler_update(self)
 
     def start(self, watchdog_override=None):
         """
