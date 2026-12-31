@@ -12,7 +12,6 @@ authors = [{name = "Beaker developers", email = "beaker-devel@lists.fedorahosted
 requires-python = ">=3.12"
 dependencies = [
     "beaker-common",
-    "gssapi",
     "Jinja2",
     "lxml",
     "PrettyTable",
@@ -30,6 +29,9 @@ classifiers = [
     "Programming Language :: Python :: 3.15",
     "License :: OSI Approved :: GNU General Public License v2 or later (GPLv2+)",
 ]
+
+[project.optional-dependencies]
+kerberos = ["beaker-common[kerberos]"]
 
 [project.scripts]
 bkr = "bkr.client.main:main"
