@@ -10,12 +10,13 @@ from bkr.common.helpers import utcnow
 from bkr.server.core.errors import InvalidError
 from bkr.server.jobs.submission import create_job
 from bkr.server.model import MachineRecipe, RecipeSet, RecipeTask, RetentionTag, User
+from bkr.server.retention_tags.repository import RetentionTagRepository
 
 
 @pytest.fixture
 def default_tag(monkeypatch: pytest.MonkeyPatch) -> RetentionTag:
     tag = RetentionTag(tag="scratch")
-    monkeypatch.setattr("bkr.server.retention_tags.repository.get_default", Mock(return_value=tag))
+    monkeypatch.setattr(RetentionTagRepository, "get_default", Mock(return_value=tag))
     monkeypatch.setattr("bkr.server.configuration.service.get_current_value", Mock(return_value=30))
     return tag
 

@@ -6,7 +6,8 @@ from collections.abc import Sequence
 from lxml import etree
 
 from bkr.server.database import AnySession
-from bkr.server.jobs import repository, submission
+from bkr.server.jobs import submission
+from bkr.server.jobs.repository import JobRepository
 from bkr.server.model import DistroTree, Job, System, User
 
 
@@ -18,7 +19,7 @@ def submit_reserve_job(
 ) -> Job:
     """Submit a job which reserves one system for each distro tree."""
     job = submission.create_reserve_job(session, user, distro_trees, options)
-    repository.add(session, job)
+    JobRepository(session).add(job)
     return job
 
 
@@ -37,5 +38,5 @@ def submit_inventory_job(
         session.rollback()
         return job_xml
     system.add_hardware_scan(job)
-    repository.add(session, job)
+    JobRepository(session).add(job)
     return job_xml

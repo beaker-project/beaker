@@ -16,7 +16,7 @@ from bkr.common.helpers import utcnow
 from bkr.server import identity, metrics
 from bkr.server.database import session
 from bkr.server.installopts import InstallOptions
-from bkr.server.jobs import repository as job_repository
+from bkr.server.jobs.repository import JobRepository
 from bkr.server.jobs.submission import create_job
 from bkr.server.model import (
     Arch,
@@ -42,7 +42,7 @@ from bkr.server.model import (
     User,
 )
 from bkr.server.needpropertyxml import XmlHost
-from bkr.server.retention_tags import repository as retention_tags
+from bkr.server.retention_tags.repository import RetentionTagRepository
 from bkr.server.rpc import expose, register
 from bkr.server.util import parse_untrusted_xml, validate_email_address
 
@@ -324,20 +324,27 @@ class Jobs:
         Process job retention_tag and product
         """
         if retention_tag:
-            tag = retention_tags.get_by_tag(session, retention_tag.lower())
+            tag = RetentionTagRepository(session).get_by_tag(retention_tag.lower())
         else:
-            tag = retention_tags.get_default(session)
+            tag = RetentionTagRepository(session).get_default()
         if tag is None:
             raise BX(
                 "Invalid retention_tag attribute passed. Needs to be one of %s. You gave: %s"
-                % (",".join([x.tag for x in retention_tags.list_all(session)]), retention_tag)
+                % (
+                    ",".join([x.tag for x in RetentionTagRepository(session).list_all()]),
+                    retention_tag,
+                )
             )
         if product is None and tag.requires_product():
             raise BX(
                 "You've selected a tag which needs a product associated with it, \
             alternatively you could use one of the following tags %s"
                 % ",".join(
-                    [x.tag for x in retention_tags.list_all(session) if not x.requires_product()]
+                    [
+                        x.tag
+                        for x in RetentionTagRepository(session).list_all()
+                        if not x.requires_product()
+                    ]
                 )
             )
         if product is not None and not tag.requires_product():
@@ -346,7 +353,11 @@ class Jobs:
                 % (
                     tag.tag,
                     ",".join(
-                        [x.tag for x in retention_tags.list_all(session) if x.requires_product()]
+                        [
+                            x.tag
+                            for x in RetentionTagRepository(session).list_all()
+                            if x.requires_product()
+                        ]
                     ),
                 )
             )
@@ -420,7 +431,7 @@ class Jobs:
                     job.cc.append(addr)
             except ValueError as e:
                 raise BX("Invalid e-mail address %r in <cc/>: %s" % (addr, str(e)))
-        job_repository.add(session, job)
+        JobRepository(session).add(job)
         metrics.measure("counters.recipes_submitted", len(list(job.all_recipes)))
         return job
 

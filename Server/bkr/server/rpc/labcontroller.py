@@ -29,7 +29,7 @@ from bkr.server.model import (
     System,
     SystemStatus,
 )
-from bkr.server.os_versions import repository as os_versions
+from bkr.server.os_majors.repository import OSMajorRepository
 from bkr.server.rpc import expose, register
 from bkr.server.rpc.distrotrees import DistroTrees
 
@@ -50,7 +50,7 @@ class LabControllers:
         arch = Arch.lazy_create(arch=new_distro["arch"])
 
         osmajor = OSMajor.lazy_create(osmajor=new_distro["osmajor"])
-        aliased = os_versions.get_major_by_alias(session, new_distro["osmajor"])
+        aliased = OSMajorRepository(session).get_by_alias(new_distro["osmajor"])
         if aliased is not None:
             raise BX(
                 "Cannot import distro as %s: it is configured as an alias for %s"

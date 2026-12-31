@@ -6,12 +6,12 @@ from pydantic import MISSING
 from bkr.server.core.errors import InvalidError, NotFoundError
 from bkr.server.database import AnySession
 from bkr.server.model import RetentionTag
-from bkr.server.retention_tags import repository
+from bkr.server.retention_tags.repository import RetentionTagRepository
 from bkr.server.retention_tags.schemas import CreateRetentionTagRequest, UpdateRetentionTagRequest
 
 
 def _get(session: AnySession, tag: str) -> RetentionTag:
-    retention_tag = repository.get_by_tag(session, tag)
+    retention_tag = RetentionTagRepository(session).get_by_tag(tag)
     if retention_tag is None:
         raise NotFoundError("Retention tag %s does not exist" % tag)
     return retention_tag
@@ -19,7 +19,7 @@ def _get(session: AnySession, tag: str) -> RetentionTag:
 
 def get_default(session: AnySession) -> RetentionTag:
     """Return the tag which is used for jobs without a retention tag."""
-    retention_tag = repository.get_default(session)
+    retention_tag = RetentionTagRepository(session).get_default()
     if retention_tag is None:
         raise InvalidError("There is no default retention tag")
     return retention_tag
@@ -27,7 +27,7 @@ def get_default(session: AnySession) -> RetentionTag:
 
 def set_default(session: AnySession, retention_tag: RetentionTag) -> None:
     """Make this the default tag in place of the current one."""
-    current = repository.get_default(session)
+    current = RetentionTagRepository(session).get_default()
     if current is not None:
         current.is_default = False
     retention_tag.is_default = True
@@ -35,7 +35,7 @@ def set_default(session: AnySession, retention_tag: RetentionTag) -> None:
 
 def create(session: AnySession, new: CreateRetentionTagRequest) -> None:
     """Add a retention tag."""
-    if repository.get_by_tag(session, new.tag) is not None:
+    if RetentionTagRepository(session).get_by_tag(new.tag) is not None:
         raise InvalidError("Retention tag %s already exists" % new.tag)
     retention_tag = RetentionTag(
         tag=new.tag,
@@ -45,14 +45,14 @@ def create(session: AnySession, new: CreateRetentionTagRequest) -> None:
     )
     if new.default:
         set_default(session, retention_tag)
-    repository.add(session, retention_tag)
+    RetentionTagRepository(session).add(retention_tag)
 
 
 def update(session: AnySession, tag: str, changes: UpdateRetentionTagRequest) -> str:
     """Change a retention tag and return its name, which can be a new one."""
     retention_tag = _get(session, tag)
     if changes.tag is not MISSING:
-        existing = repository.get_by_tag(session, changes.tag)
+        existing = RetentionTagRepository(session).get_by_tag(changes.tag)
         if existing not in (None, retention_tag):
             raise InvalidError("Retention tag %s already exists" % changes.tag)
         retention_tag.tag = changes.tag
@@ -76,6 +76,6 @@ def delete(session: AnySession, tag: str) -> None:
     retention_tag = _get(session, tag)
     if retention_tag.is_default:
         raise InvalidError("Retention tag %s is the default" % tag)
-    if repository.has_jobs(session, retention_tag):
+    if RetentionTagRepository(session).has_jobs(retention_tag):
         raise InvalidError("Retention tag %s is used by jobs" % tag)
-    repository.remove(session, retention_tag)
+    RetentionTagRepository(session).remove(retention_tag)

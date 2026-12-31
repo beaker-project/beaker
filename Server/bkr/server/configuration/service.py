@@ -3,14 +3,14 @@
 
 from datetime import datetime
 
-from bkr.server.configuration import repository
+from bkr.server.configuration.repository import ConfigItemRepository
 from bkr.server.core.errors import NotFoundError
 from bkr.server.database import AnySession
 from bkr.server.model import ConfigItem, User
 
 
 def _get(session: AnySession, name: str) -> ConfigItem:
-    item = repository.get_by_name(session, name)
+    item = ConfigItemRepository(session).get_by_name(name)
     if item is None:
         raise NotFoundError("Setting %s does not exist" % name)
     return item

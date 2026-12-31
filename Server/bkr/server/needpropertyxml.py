@@ -13,7 +13,7 @@ from sqlalchemy.orm.exc import NoResultFound
 from sqlalchemy.sql import false
 
 from bkr.server.database import session
-from bkr.server.key_types import repository as key_types
+from bkr.server.key_types.repository import KeyRepository
 from bkr.server.model import (
     Arch,
     Cpu,
@@ -406,7 +406,7 @@ class XmlKeyValue(ElementWrapper):
         key = self.get_xml_attr("key", str, None)
         op = self.op_table[self.get_xml_attr("op", str, "==")]
         value = self.get_xml_attr("value", str, None)
-        _key = key_types.get_by_name(session, key)
+        _key = KeyRepository(session).get_by_name(key)
         if _key is None:
             return (joins, None)
         if op not in ("__eq__", "__ne__") and not value:

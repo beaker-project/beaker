@@ -17,7 +17,7 @@ from bkr.server.flask_util import (
     auth_required,
     read_json_request,
 )
-from bkr.server.key_types import repository as key_types
+from bkr.server.key_types.repository import KeyRepository
 from bkr.server.model import Key_Value_Int, Key_Value_String
 
 _MAX_INT = 2**31 - 1
@@ -85,7 +85,7 @@ def get_system_key_values(fqdn):
 def add_system_key_value(fqdn):
     system = get_editable_system(fqdn)
     data = read_json_request(request)
-    key = key_types.get_by_name(session, data.get("key_name"))
+    key = KeyRepository(session).get_by_name(data.get("key_name"))
     if key is None:
         raise BadRequest400("Invalid key %s" % data.get("key_name"))
     key_value = _create_key_value(key, data.get("key_value"))

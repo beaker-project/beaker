@@ -8,8 +8,8 @@ import requests
 from bkr.inttest import DatabaseTestCase, data_setup, get_server_base
 from bkr.inttest.server.requests_utils import login, patch_json, post_json
 from bkr.server.model import RetentionTag, session
-from bkr.server.retention_tags import repository as retention_tags
 from bkr.server.retention_tags import service as retention_tag_service
+from bkr.server.retention_tags.repository import RetentionTagRepository
 
 
 class RetentionTagsHTTPTest(DatabaseTestCase):
@@ -139,7 +139,7 @@ class RetentionTagsHTTPTest(DatabaseTestCase):
             response = post_json(self.url, session=self.s, data=data)
             self.assertEqual(400, response.status_code, data)
         with session.begin():
-            self.assertIsNone(retention_tags.get_by_tag(session, "invalid"))
+            self.assertIsNone(RetentionTagRepository(session).get_by_tag("invalid"))
 
     def test_updates_retention_tag(self):
         login(self.s)
@@ -221,7 +221,7 @@ class RetentionTagsHTTPTest(DatabaseTestCase):
         response = self.s.delete(self.url + "/" + self.tag)
         self.assertEqual(204, response.status_code)
         with session.begin():
-            self.assertIsNone(retention_tags.get_by_tag(session, self.tag))
+            self.assertIsNone(RetentionTagRepository(session).get_by_tag(self.tag))
 
     def test_cannot_delete_default_retention_tag(self):
         login(self.s)

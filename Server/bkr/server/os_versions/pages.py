@@ -7,7 +7,7 @@ from flask import render_template
 
 from bkr.server import identity
 from bkr.server.app import app
-from bkr.server.arches import repository as arches
+from bkr.server.arches.repository import ArchRepository
 from bkr.server.core.validation import api
 from bkr.server.database import session
 from bkr.server.os_versions import queries
@@ -28,7 +28,7 @@ def _render_os_versions(query: OSVersionListQuery, can_edit: bool) -> str:
         grid_view_type="OSVersionsView",
         grid_view_options={
             "can_edit": can_edit,
-            "arches": [arch.arch for arch in arches.list_all(session)],
+            "arches": [arch.arch for arch in ArchRepository(session).list_all()],
         },
     )
 

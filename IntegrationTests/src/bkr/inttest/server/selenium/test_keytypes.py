@@ -9,7 +9,7 @@ from bkr.inttest import get_server_base
 from bkr.inttest.server.selenium import WebDriverTestCase
 from bkr.inttest.server.webdriver_utils import click_menu_item, login
 from bkr.server.database import session
-from bkr.server.key_types import repository as key_types
+from bkr.server.key_types.repository import KeyRepository
 from bkr.server.model import Key
 from bkr.server.tests import data_setup
 
@@ -151,7 +151,7 @@ class KeyTypesTest(WebDriverTestCase):
         )
 
         with session.begin():
-            self.assertIsNone(key_types.get_by_name(session, key_name))
+            self.assertIsNone(KeyRepository(session).get_by_name(key_name))
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=979270
     def test_no_error_with_duplicate_key_type(self):
