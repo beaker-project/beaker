@@ -151,9 +151,9 @@ class Update_Inventory(BeakerCommand):
                 res.raise_for_status()
             except HTTPError as e:
                 sys.stderr.write("HTTP error: %s, %s\n" % (fqdn, e))
-                content_type = parse_content_type(e.response.headers.get("Content-Type", ""))
+                content_type = parse_content_type(res.headers.get("Content-Type", ""))
                 if content_type == "text/plain":
-                    sys.stderr.write("\t" + e.response.content.decode("utf-8").rstrip("\n") + "\n")
+                    sys.stderr.write("\t" + res.content.decode("utf-8").rstrip("\n") + "\n")
                 failed = True
             else:
                 res_data = res.json()
