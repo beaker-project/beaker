@@ -89,7 +89,6 @@ BuildRequires:  python3-lxml
 BuildRequires:  python3-ldap
 BuildRequires:  python3-rdflib
 BuildRequires:  python3-isodate
-BuildRequires:  python3-pwquality
 BuildRequires:  python3-rpm
 BuildRequires:  python3-netaddr
 BuildRequires:  python3-itsdangerous
@@ -145,7 +144,6 @@ Requires:       python3-lxml
 Requires:       python3-mysqlclient
 Requires:       python3-netaddr
 Requires:       python3-passlib
-Requires:       python3-pwquality
 Requires:       python3-rdflib
 Requires:       python3-requests
 Requires:       python3-requests-kerberos

@@ -22,6 +22,7 @@ import lxml.etree
 from email_validator import validate_email
 from sqlalchemy import create_engine
 from sqlalchemy.orm.exc import NoResultFound
+from zxcvbn import zxcvbn
 
 from bkr.common.helpers import ensure_str
 from bkr.server import config
@@ -253,6 +254,15 @@ def is_valid_fqdn(fqdn):
 def validate_email_address(address):
     """Return the email address without surrounding whitespace, or raise ValueError."""
     return validate_email(address.strip(), check_deliverability=False).original
+
+
+def check_password_strength(name, password):
+    """Raise ValueError when the password is short or easy to guess."""
+    if len(password) < 8:
+        raise ValueError(f"The {name} is shorter than 8 characters")
+    result = zxcvbn(password[:72])
+    if result["score"] < 2:
+        raise ValueError(f"The {name} is easy to guess. {result['feedback']['warning']}".strip())
 
 
 @contextlib.contextmanager

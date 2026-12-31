@@ -167,7 +167,7 @@ class TestGroupsWD(WebDriverTestCase):
         tab.find_element(By.NAME, "root_password").send_keys("s3cr3tive")
         tab.find_element(By.TAG_NAME, "form").submit()
         self.assertIn(
-            "The group root password fails the dictionary check - it is based on a dictionary word",
+            "The group root password is easy to guess",
             tab.find_element(By.CLASS_NAME, "alert-error").text,
         )
 

@@ -13,7 +13,6 @@ from datetime import timedelta
 import ldap
 import ldap.filter
 import passlib.context
-import pwquality
 
 # TODO: Use sha512_crypt after we finish the migration
 from passlib.hash import md5_crypt
@@ -39,7 +38,11 @@ from bkr.server import identity
 from bkr.server.bexceptions import BX, NoChangeException
 from bkr.server.config import get
 from bkr.server.database import query_with_lockmode, session
-from bkr.server.util import convert_db_lookup_error, validate_email_address
+from bkr.server.util import (
+    check_password_strength,
+    convert_db_lookup_error,
+    validate_email_address,
+)
 
 from .activity import Activity, ActivityMixin
 from .base import DeclarativeMappedObject
@@ -499,11 +502,7 @@ class User(DeclarativeMappedObject, ActivityMixin):
         "Set the password to be used for root on provisioned systems, hashing if necessary"
         if password:
             if len(password.split("$")) != 4:
-                try:
-                    pwquality.PWQSettings().check(password)
-                except pwquality.PWQError as e:
-                    msg = re.sub(r"The password", "The root password", e.args[1])
-                    raise ValueError(msg)
+                check_password_strength("root password", password)
                 salt = "".join(
                     random.choice(string.digits + string.ascii_letters) for i in range(8)
                 )
@@ -711,13 +710,8 @@ class Group(DeclarativeMappedObject, ActivityMixin):
 
         """
         if password:
-            try:
-                pwquality.PWQSettings().check(password)
-            except pwquality.PWQError as e:
-                msg = re.sub(r"The password", "The group root password", e.args[1])
-                raise ValueError(msg)
-            else:
-                self._root_password = password
+            check_password_strength("group root password", password)
+            self._root_password = password
         else:
             self._root_password = None
 

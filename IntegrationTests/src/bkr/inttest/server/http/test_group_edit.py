@@ -3,7 +3,6 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-import re
 from urllib.parse import unquote
 
 import requests
@@ -204,16 +203,11 @@ class GroupHTTPTest(DatabaseTestCase):
     def test_weak_root_password_is_rejected(self):
         response = self.patch_group(self.group, {"root_password": "s3cr3t"})
         self.assertEqual(response.status_code, 400)
-        # Number of req chars was changed in RPM, however RHEL is using older one
-        # RHEL requires 7, Fedora requires 8 at this moment
-        self.assertTrue(
-            re.search("The group root password is shorter than . characters", response.text),
-            response.text,
-        )
+        self.assertIn("The group root password is shorter than 8 characters", response.text)
         response = self.patch_group(self.group, {"root_password": "s3cr3tive"})
         self.assertEqual(response.status_code, 400)
         self.assertIn(
-            "The group root password fails the dictionary check - it is based on a dictionary word",
+            "The group root password is easy to guess",
             response.text,
         )
 

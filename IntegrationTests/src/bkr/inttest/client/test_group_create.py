@@ -3,7 +3,6 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-import re
 from unittest import SkipTest
 
 from bkr.inttest import data_setup
@@ -121,11 +120,7 @@ class GroupCreateTest(ClientTestCase):
             _ = run_client(["bkr", "group-create", "--root-password", "fa1l", group_name])
             self.fail("Expected to fail due to short password")
         except ClientError as e:
-            # Number of req chars was changed in RPM, however RHEL is using older one
-            # RHEL requires 7, Fedora requires 8 at this moment
-            self.assertTrue(
-                re.search("The group root password is shorter than . characters", str(e))
-            )
+            self.assertIn("The group root password is shorter than 8 characters", str(e))
 
         try:
             _ = run_client(["bkr", "group-create", "--root-password", "melanoma", group_name])
@@ -133,7 +128,7 @@ class GroupCreateTest(ClientTestCase):
             self.fail("Expected to fail due to dictionary words")
         except ClientError as e:
             self.assertTrue(
-                "The group root password fails the dictionary check" in e.stderr_output,
+                "The group root password is easy to guess" in e.stderr_output,
                 e.stderr_output,
             )
         out = run_client(["bkr", "group-create", "--root-password", "Borrow or rob?", group_name])
