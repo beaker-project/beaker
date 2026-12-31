@@ -673,7 +673,7 @@ class NetbootloaderTest(ImagesBaseTestCase):
         self.assertTrue(os.path.lexists(bootloader_config_symlink))
         self.assertEqual(
             os.path.realpath(bootloader_config_symlink),
-            os.path.join(self.tftp_root, "myawesome/netbootloader"),
+            os.path.join(os.path.realpath(self.tftp_root), "myawesome/netbootloader"),
         )
         # this tests ppc64 netboot creation
         grub2_config_file = os.path.join(
