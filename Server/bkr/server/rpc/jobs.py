@@ -18,7 +18,6 @@ from bkr.common.helpers import utcnow
 from bkr.server import identity, metrics
 from bkr.server.database import session
 from bkr.server.installopts import InstallOptions
-from bkr.server.job_utilities import Utility
 from bkr.server.model import (
     Arch,
     DistroTree,
@@ -282,98 +281,6 @@ class Jobs:
         )
         session.flush()  # so that we get an id
         return "J:%s" % job.id
-
-    @expose
-    @identity.require(identity.not_anonymous())
-    def set_retention_product(self, job_t_id, retention_tag_name, product_name):
-        """
-        XML-RPC method to update a job's retention tag, product, or both.
-
-        There is an important distinction between product_name of None, which
-        means do not change the existing value, vs. empty string, which means
-        clear the existing product.
-        """
-        job = TaskBase.get_by_t_id(job_t_id)
-        if job.can_change_product(identity.current.user) and job.can_change_retention_tag(
-            identity.current.user
-        ):
-            if retention_tag_name and product_name:
-                retention_tag = RetentionTag.by_name(retention_tag_name)
-                product = Product.by_name(product_name)
-                old_tag = job.retention_tag if job.retention_tag else None
-                result = Utility.update_retention_tag_and_product(job, retention_tag, product)
-                job.record_activity(
-                    user=identity.current.user,
-                    service="XMLRPC",
-                    field="Retention Tag",
-                    action="Changed",
-                    old=old_tag.tag,
-                    new=retention_tag.tag,
-                )
-            elif retention_tag_name and product_name == "":
-                retention_tag = RetentionTag.by_name(retention_tag_name)
-                old_tag = job.retention_tag if job.retention_tag else None
-                result = Utility.update_retention_tag_and_product(job, retention_tag, None)
-                job.record_activity(
-                    user=identity.current.user,
-                    service="XMLRPC",
-                    field="Retention Tag",
-                    action="Changed",
-                    old=old_tag.tag,
-                    new=retention_tag.tag,
-                )
-            elif retention_tag_name:
-                retention_tag = RetentionTag.by_name(retention_tag_name)
-                old_tag = job.retention_tag if job.retention_tag else None
-                result = Utility.update_retention_tag(job, retention_tag)
-                job.record_activity(
-                    user=identity.current.user,
-                    service="XMLRPC",
-                    field="Retention Tag",
-                    action="Changed",
-                    old=old_tag.tag,
-                    new=retention_tag.tag,
-                )
-            elif product_name:
-                product = Product.by_name(product_name)
-                result = Utility.update_product(job, product)
-            elif product_name == "":
-                result = Utility.update_product(job, None)
-            else:
-                result = {"success": False, "msg": "Nothing to do"}
-
-            if result["success"] is not True:
-                raise BeakerException(
-                    "Job %s not updated: %s" % (job.id, result.get("msg", "Unknown reason"))
-                )
-        else:
-            raise BeakerException("No permission to modify %s" % job)
-
-    @expose
-    @identity.require(identity.not_anonymous())
-    def set_response(self, taskid, response):
-        """
-        Updates the response (ack/nak) for a recipe set, or for all recipe sets
-        in a job.
-
-        Deprecated: setting 'nak' is a backwards compatibility alias for
-        waiving a recipe set. Use the JSON API to set {waived: true} instead.
-
-        :param taskid: see above
-        :type taskid: string
-        :param response: new response, either ``'ack'`` or ``'nak'``
-        :type response: string
-        """
-        job = TaskBase.get_by_t_id(taskid)
-        if not job.can_waive(identity.current.user):
-            raise BeakerException("No permission to modify %s" % job)
-        if response == "nak":
-            waived = True
-        elif response == "ack":
-            waived = False
-        else:
-            raise ValueError("Unrecognised response %r" % response)
-        job.set_waived(waived)
 
     @expose
     @identity.require(identity.not_anonymous())

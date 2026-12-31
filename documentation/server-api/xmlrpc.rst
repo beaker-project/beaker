@@ -168,13 +168,6 @@ Running jobs
 
 .. automethod:: TaskActions.stop
 
-.. jobs.set_response should actually be in tasksactions namespace, it takes 
-   a taskspec/taskid/tid like J:123
-
-.. currentmodule:: bkr.server.rpc.jobs
-
-.. automethod:: Jobs.set_response
-
 
 General Beaker information
 --------------------------
