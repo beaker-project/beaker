@@ -417,6 +417,10 @@ class OSMajor(AggregateRoot, DeclarativeMappedObject):
     def __repr__(self):
         return "%s" % self.osmajor
 
+    def set_alias(self, alias: str | None) -> None:
+        """Change the alias, or remove it if alias is None."""
+        self.alias = alias
+
     def set_install_options(
         self, arch: Arch | None, ks_meta: str, kernel_options: str, kernel_options_post: str
     ) -> None:
@@ -484,6 +488,10 @@ class OSVersion(AggregateRoot, DeclarativeMappedObject):
 
     def __repr__(self):
         return "%s.%s" % (self.osmajor, self.osminor)
+
+    def set_arches(self, arches: "Iterable[Arch]") -> None:
+        """Replace the arches."""
+        self.arches = list(arches)
 
     def add_arch(self, arch):
         """
