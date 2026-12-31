@@ -35,6 +35,9 @@ session = scoped_session(
 )
 
 
+type AnySession = Session | scoped_session[BeakerSession]
+
+
 def query_with_lockmode(query, mode):
     if not mode:
         return query

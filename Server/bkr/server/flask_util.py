@@ -25,6 +25,7 @@ from bkr.server.bexceptions import (
     InsufficientSystemPermissions,
     StaleTaskStatusException,
 )
+from bkr.server.core.errors import DomainError, NotFoundError
 from bkr.server.search_utility import lucene_to_sqlalchemy
 from bkr.server.util import absolute_url, strip_webpath
 
@@ -228,6 +229,13 @@ class UnsupportedMediaType415(ProblemException):
 
 class ServiceUnavailable503(ProblemException):
     code = 503
+
+
+def handle_domain_error(error: DomainError) -> Response:
+    """Return 404 for a missing object and 400 for a change which breaks a rule."""
+    if isinstance(error, NotFoundError):
+        return handle_http_exception(NotFound404(str(error)))
+    return handle_http_exception(BadRequest400(str(error)))
 
 
 @contextlib.contextmanager
