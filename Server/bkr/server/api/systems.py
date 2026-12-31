@@ -262,6 +262,7 @@ def search_systems(scope, q=None, distro_tree_id=None):
                 q,
                 search_columns=columns,
                 default_columns=[columns[name] for name in _DEFAULT_SEARCH_FIELDS],
+                partial_columns=[System.fqdn],
             )
         )
     return query

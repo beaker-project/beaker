@@ -47,6 +47,7 @@ def json_collection(
     default_page_size=20,
     force_paging_for_count=500,
     skip_count=False,
+    partial_columns=(),
 ):
     """
     Helper function for Flask request handlers which want to return
@@ -57,6 +58,9 @@ def json_collection(
     (defined in documentation/server-api/http.rst). The caller can either
     return a JSON response directly by passing the return value to
     flask.jsonify(), or serialize it and embed it in an HTML response.
+
+    Search terms without a field name must equal the whole value of one of the
+    *columns*, or be any part of the value of one of the *partial_columns*.
     """
     if columns is None:
         columns = {}
@@ -66,7 +70,10 @@ def json_collection(
     if request.args.get("q") and columns:
         query = query.filter(
             lucene_to_sqlalchemy(
-                request.args["q"], search_columns=columns, default_columns=set(columns.values())
+                request.args["q"],
+                search_columns=columns,
+                default_columns=set(columns.values()),
+                partial_columns=partial_columns,
             )
         )
         result["q"] = request.args["q"]

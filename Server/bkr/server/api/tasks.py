@@ -73,6 +73,7 @@ def get_tasks():
             "excluded_arch": (Task.excluded_arches, Arch.arch),
             "excluded_osmajor": (Task.excluded_osmajors, OSMajor.osmajor),
         },
+        partial_columns=[Task.name],
     )
 
     if request_wants_json():

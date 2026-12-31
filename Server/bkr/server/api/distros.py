@@ -69,6 +69,7 @@ def list_distros():
             "created_at": Distro.date_created,
             "tags": (Distro._tags, DistroTag.tag),
         },
+        partial_columns=[Distro.name],
     )
     result["entries"] = [_serialize_distro(distro) for distro in result["entries"]]
     return result

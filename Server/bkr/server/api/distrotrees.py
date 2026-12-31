@@ -85,6 +85,7 @@ def list_distro_trees():
             "created_at": DistroTree.date_created,
             "tags": (Distro._tags, DistroTag.tag),
         },
+        partial_columns=[Distro.name],
     )
     result["entries"] = [_serialize_distro_tree(tree) for tree in result["entries"]]
     return result

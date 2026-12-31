@@ -287,6 +287,20 @@ class LuceneQueryTest(unittest.TestCase):
         clause = lucene_to_sqlalchemy("status:*", {"status": System.status}, [System.status])
         self.assert_clause_equals(clause, System.status != None)
 
+    def test_partial_columns(self):
+        columns = {"fqdn": System.fqdn, "vendor": System.vendor}
+
+        def search(q):
+            return lucene_to_sqlalchemy(q, columns, [System.vendor], [System.fqdn])
+
+        for q in ("a_b", '"a_b"'):
+            self.assert_clause_equals(
+                search(q), or_(System.vendor == "a_b", System.fqdn.contains("a_b", autoescape=True))
+            )
+        self.assert_clause_equals(search("ab*"), System.vendor.like("ab%"))
+        self.assert_clause_equals(search('""'), System.vendor == "")
+        self.assert_clause_equals(search("fqdn:ab"), System.fqdn == "ab")
+
     def test_collection_relationship(self):
         clause = lucene_to_sqlalchemy(
             "device.driver:e1000",

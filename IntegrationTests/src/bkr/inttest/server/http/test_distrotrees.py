@@ -176,6 +176,11 @@ class DistroTreesHTTPTest(DatabaseTestCase):
             self.assertEqual([self.old.id], self.get_ids(q), q)
         self.assertEqual([self.new.id], self.get_ids("-tags:RELEASED"))
 
+    def test_plain_words_match_any_part_of_the_distro_name(self):
+        text = self.old.distro.name[2:]
+        self.assertEqual([self.old.id], self.get_ids(text))
+        self.assertEqual([self.new.id], self.get_ids("-" + text))
+
     def test_negative_search_includes_trees_without_a_value(self):
         with session.begin():
             self.new.variant = None
