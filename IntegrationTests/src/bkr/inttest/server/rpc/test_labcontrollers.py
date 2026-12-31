@@ -73,7 +73,7 @@ class AddDistroTreeXmlRpcTest(XmlRpcTestCase):
         self.server.auth.login_password(self.lc.user.user_name, "logmein")
         self.server.labcontrollers.add_distro_tree(self.distro_data)
         with session.begin():
-            distro = Distro.by_name("RHEL-6-U1")
+            distro = Distro.query.filter_by(name="RHEL-6-U1").one()
             self.assertEqual(distro.osversion.osmajor.osmajor, "RedHatEnterpriseLinux6")
             self.assertEqual(distro.osversion.osminor, "1")
             self.assertEqual(
@@ -113,7 +113,7 @@ class AddDistroTreeXmlRpcTest(XmlRpcTestCase):
         self.server.auth.login_password(self.lc2.user.user_name, "logmein")
         self.server.labcontrollers.add_distro_tree(self.distro_data)
         with session.begin():
-            distro = Distro.by_name("RHEL-6-U1")
+            distro = Distro.query.filter_by(name="RHEL-6-U1").one()
             distro_tree = DistroTree.query.filter_by(
                 distro=distro, variant="Workstation", arch=Arch.by_name("x86_64")
             ).one()
@@ -142,7 +142,7 @@ class AddDistroTreeXmlRpcTest(XmlRpcTestCase):
         ]
         self.server.labcontrollers.add_distro_tree(new_distro_data)
         with session.begin():
-            distro = Distro.by_name("RHEL-6-U1")
+            distro = Distro.query.filter_by(name="RHEL-6-U1").one()
             distro_tree = DistroTree.query.filter_by(
                 distro=distro, variant="Workstation", arch=Arch.by_name("x86_64")
             ).one()
@@ -177,7 +177,7 @@ class AddDistroTreeXmlRpcTest(XmlRpcTestCase):
         self.server.labcontrollers.add_distro_tree(distro_data)
         with session.begin():
             session.expire_all()
-            distro = Distro.by_name(name)
+            distro = Distro.query.filter_by(name=name).one()
             self.assertEqual(distro.osversion.osmajor.osmajor, "RedHatEnterpriseLinux6")
             self.assertEqual(distro.osversion.osminor, "1")
 

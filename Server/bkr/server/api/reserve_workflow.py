@@ -11,6 +11,7 @@ from bkr.server import identity
 from bkr.server.app import app
 from bkr.server.bexceptions import DatabaseLookupError
 from bkr.server.database import session
+from bkr.server.distros.repository import DistroRepository
 from bkr.server.flask_util import BadRequest400, auth_required, convert_internal_errors
 from bkr.server.jobs import service as jobs
 from bkr.server.jobs.submission import ReserveOptions
@@ -61,9 +62,8 @@ def list_distro_trees(distro=None, system=None):
     """Return the trees of a distro which are in a lab."""
     if not distro:
         return []
-    try:
-        distro = Distro.by_name(distro)
-    except DatabaseLookupError:
+    distro = DistroRepository(session).get_by_name(distro)
+    if distro is None:
         return []
     query = (
         distro.dyn_trees.join(DistroTree.arch)

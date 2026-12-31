@@ -74,7 +74,7 @@ class DistroImportTest(LabControllerTestCase):
     def test_import_tree(self):
         self.import_trees([self.tree_url])
         with session.begin():
-            distro = Distro.by_name("CentOS Stream 10")
+            distro = Distro.query.filter_by(name="CentOS Stream 10").one()
             self.assertEqual("CentOSStream10", distro.osversion.osmajor.osmajor)
             (tree,) = distro.trees
             self.assertEqual("BaseOS", tree.variant)
