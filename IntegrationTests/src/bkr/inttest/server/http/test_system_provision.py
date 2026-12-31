@@ -11,8 +11,9 @@ from bkr.common.helpers import utcnow
 from bkr.inttest import DatabaseTestCase, data_setup, get_server_base, with_transaction
 from bkr.inttest.server.requests_utils import login as requests_login
 from bkr.inttest.server.requests_utils import post_json
+from bkr.server.configuration import service as configuration
 from bkr.server.database import session
-from bkr.server.model import ConfigItem, Provision, SSHPubKey, SystemPermission, SystemStatus, User
+from bkr.server.model import Provision, SSHPubKey, SystemPermission, SystemStatus, User
 
 
 class SystemProvisionHTTPTest(DatabaseTestCase):
@@ -82,8 +83,8 @@ class ManualProvisionHTTPTest(DatabaseTestCase):
         with session.begin():
             self.user.root_password = "MothersMaidenName"
             self.user.rootpw_changed = utcnow() - datetime.timedelta(days=35)
-            ConfigItem.by_name("root_password_validity").set(
-                30, user=User.by_user_name(data_setup.ADMIN_USER)
+            configuration.set_value(
+                session, "root_password_validity", 30, user=User.by_user_name(data_setup.ADMIN_USER)
             )
         response = self.provision()
         self.assertEqual(response.status_code, 403)

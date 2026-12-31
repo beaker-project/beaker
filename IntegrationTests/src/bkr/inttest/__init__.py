@@ -18,6 +18,7 @@ import unittest
 from importlib.resources import files
 
 from bkr.common.helpers import utcnow
+from bkr.server.configuration import service as configuration
 
 try:
     import glanceclient.v2.client
@@ -39,7 +40,7 @@ from bkr.inttest.mail_capture import MailCaptureThread
 from bkr.log import log_to_stream
 from bkr.server import config
 from bkr.server.database import session
-from bkr.server.model import ConfigItem, Distro, LabController, OpenStackRegion, Task, User
+from bkr.server.model import Distro, LabController, OpenStackRegion, Task, User
 from bkr.server.tests import data_setup
 from bkr.server.tools import ipxe_image
 from bkr.server.util import load_config
@@ -359,7 +360,7 @@ def setup_openstack():
             utcnow().strftime("%Y-%m-%dT%H:%M:%S"),
             socket.gethostname(),
         )
-        ConfigItem.by_name("guest_name_prefix").set(guest_name_prefix, user=admin_user)
+        configuration.set_value(session, "guest_name_prefix", guest_name_prefix, user=admin_user)
         ipxe_image.upload_image(_glance(), visibility="private")
 
 

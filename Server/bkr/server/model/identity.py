@@ -131,6 +131,11 @@ class SubmissionDelegate(DeclarativeMappedObject):
     )
 
 
+def _current_setting(name: str) -> int | str | None:
+    item = session.scalars(select(ConfigItem).where(ConfigItem.name == name)).one()
+    return item.current_value()
+
+
 class User(DeclarativeMappedObject, ActivityMixin):
     """
     Reasonably basic User definition.
@@ -527,7 +532,7 @@ class User(DeclarativeMappedObject, ActivityMixin):
     def _get_root_password(self):
         if self._root_password:
             return self._root_password
-        pw = ConfigItem.by_name("root_password").current_value()
+        pw = _current_setting("root_password")
         if pw:
             salt = "".join(random.choice(string.digits + string.ascii_letters) for i in range(8))
             return md5_crypt.using(salt=salt).hash(pw)
@@ -538,8 +543,8 @@ class User(DeclarativeMappedObject, ActivityMixin):
     def rootpw_expiry(self):
         if not self._root_password:
             return None
-        validity = ConfigItem.by_name("root_password_validity").current_value()
-        if validity and self.rootpw_changed:
+        validity = _current_setting("root_password_validity")
+        if isinstance(validity, int) and validity and self.rootpw_changed:
             return self.rootpw_changed + timedelta(days=validity)
 
     @property

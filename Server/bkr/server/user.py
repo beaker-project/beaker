@@ -14,6 +14,8 @@ from bkr.common.helpers import utcnow
 from bkr.server import config, dynamic_virt, identity
 from bkr.server.app import app
 from bkr.server.bexceptions import NoChangeException
+from bkr.server.configuration import queries as configuration_queries
+from bkr.server.configuration import service as configuration
 from bkr.server.database import session
 from bkr.server.flask_util import (
     BadRequest400,
@@ -30,7 +32,6 @@ from bkr.server.flask_util import (
     request_wants_json,
 )
 from bkr.server.model import (
-    ConfigItem,
     GroupMembershipType,
     Job,
     SSHPubKey,
@@ -369,22 +370,15 @@ def prefs():
     user = identity.current.user
     attributes = user_full_json(user)
     # Show all future root passwords, and the previous five
-    rootpw = ConfigItem.by_name("root_password")
-    rootpw_values = (
-        rootpw.values()
-        .filter(rootpw.value_class.valid_from > utcnow())
-        .order_by(rootpw.value_class.valid_from.desc())
-        .all()
-        + rootpw.values()
-        .filter(rootpw.value_class.valid_from <= utcnow())
-        .order_by(rootpw.value_class.valid_from.desc())[:5]
-    )
+    rootpw_values = configuration_queries.list_recent_values(session, "root_password", previous=5)
     return render_template(
         "prefs.html",
         user=user,
         attributes=attributes,
-        default_root_password=rootpw.current_value(),
-        default_root_passwords=rootpw_values,
+        default_root_password=configuration.get_current_value(session, "root_password"),
+        default_root_passwords=[
+            {"value": item.value, "valid_from": item.valid_from} for item in rootpw_values
+        ],
     )
 
 

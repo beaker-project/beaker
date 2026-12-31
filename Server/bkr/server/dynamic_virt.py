@@ -8,6 +8,8 @@ import time
 import uuid
 
 from bkr.server import config
+from bkr.server.configuration import service as configuration
+from bkr.server.database import session
 
 try:
     import keystoneclient.auth.identity.v3
@@ -32,7 +34,7 @@ try:
 except ImportError:
     has_neutronclient = False
 
-from bkr.server.model import ConfigItem, OpenStackRegion, VirtResource
+from bkr.server.model import OpenStackRegion, VirtResource
 
 log = logging.getLogger(__name__)
 
@@ -452,7 +454,9 @@ class VirtNetwork:
         return network["network"]["id"]
 
     def _create_subnet(self, network_id):
-        cidr = ConfigItem.by_name("guest_private_network").current_value("192.168.10.0/24")
+        cidr = configuration.get_current_value(
+            session, "guest_private_network", default="192.168.10.0/24"
+        )
         subnet_info = {"name": self.name, "network_id": network_id, "cidr": cidr, "ip_version": 4}
         subnet = self.neutron.create_subnet({"subnet": subnet_info})
         log.info("Created subnet %r", subnet)
