@@ -279,6 +279,33 @@ def test_contained_harness_with_custom_image(render: Render) -> None:
 
 
 @pytest.mark.parametrize(
+    ("distro", "image"),
+    [
+        (RHEL8, "registry.access.redhat.com/ubi8/ubi"),
+        (RHEL10, "registry.access.redhat.com/ubi10/ubi"),
+        (CENTOS_STREAM10, "quay.io/centos/centos:stream10"),
+        (FEDORA, "registry.fedoraproject.org/fedora:45"),
+        (RAWHIDE, "registry.fedoraproject.org/fedora:rawhide"),
+    ],
+)
+def test_contained_harness_image(render: Render, distro: tuple[str, str], image: str) -> None:
+    assert f"\nFROM {image}\n" in render(distro, "contained_harness")
+
+
+@pytest.mark.parametrize(
+    "customrepos", [[{"repo_id": "custom", "path": "http://example.com/repo/"}]]
+)
+def test_contained_harness_repos(render: Render) -> None:
+    ks_meta = (
+        "contained_harness taskrepo=beaker-tasks,http://example.com/tasks/ "
+        "harnessrepo=beaker-harness,http://example.com/harness/"
+    )
+    lines = render(RHEL10, ks_meta).splitlines()
+    for repo in ("beaker-tasks", "beaker-harness", "custom"):
+        assert f"cp /etc/yum.repos.d/{repo}.repo /root/customrepos/" in lines
+
+
+@pytest.mark.parametrize(
     ("distro", "groups"),
     [(RHEL10, "-@conflicts-baseos\n"), (CENTOS_STREAM10, ""), (FEDORA, "")],
 )

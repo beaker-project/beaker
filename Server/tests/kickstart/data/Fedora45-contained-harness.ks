@@ -36,7 +36,7 @@ autopart
 # no snippet data for system
 
 %packages --ignoremissing
-docker
+podman
 # no snippet data for packages
 chrony
 %end
@@ -189,75 +189,43 @@ export BEAKER_RECIPE_ID=1
 export BEAKER_HUB_URL="http://beaker.example.com/"
 EOF
 
-# Add "traditional" Beaker task repo so that tasks from the
-# central task repository can be executed as well.
-cp /etc/yum.repos.d/beaker-tasks.repo /root/
+mkdir -p /root/customrepos
 
-
-# Create the Dockerfile for the container
-cat << EOF > /root/Dockerfile
-
-if command -v dnf >/dev/null ; then
-   export package_command="dnf"
-else
-   export package_command="yum"
-fi
-
-FROM registry.hub.docker.com/fedora:45
-MAINTAINER Beaker Developers <beaker-devel@lists.fedoraproject.org>
-ENV container docker
-ADD beaker-tasks.repo /etc/yum.repos.d/
-ADD customrepos/ /etc/yum.repos.d/
-ADD beaker-harness-env.sh /etc/profile.d/beaker-harness-env.sh
-RUN $package_command -y update; $package_command clean all
-
+# Create the Containerfile for the container
+cat <<"EOF" >/root/Containerfile
+FROM registry.fedoraproject.org/fedora:45
+COPY customrepos/ /etc/yum.repos.d/
+COPY beaker-harness-env.sh /etc/profile.d/beaker-harness-env.sh
 # We assume that if the contained harness entrypoint is not
 # defined, we are relying on systemd to start the harness
 # for us
-# Reference: http://developerblog.redhat.com/2014/05/05/running-systemd-within-docker-container/
-RUN $package_command -y remove fakesystemd || true
-RUN $package_command -y install systemd; \
-(cd /lib/systemd/system/sysinit.target.wants/; for i in *; do [ "\$i" == systemd-tmpfiles-setup.service ] || rm -f "\$i"; done); \
-rm -f /lib/systemd/system/multi-user.target.wants/*;\
-rm -f /etc/systemd/system/*.wants/*;\
-rm -f /lib/systemd/system/local-fs.target.wants/*; \
-rm -f /lib/systemd/system/sockets.target.wants/*udev*; \
-rm -f /lib/systemd/system/sockets.target.wants/*initctl*; \
-rm -f /lib/systemd/system/basic.target.wants/*;\
-rm -f /lib/systemd/system/anaconda.target.wants/*;
-VOLUME [ "/sys/fs/cgroup" ]
-
-# Install the harness
-RUN $package_command -y install restraint-rhts
-RUN $package_command -y install coreutils
-RUN $package_command -y install beakerlib || true
-RUN $package_command -y install beakerlib-redhat || true
+RUN dnf -y install systemd
+RUN dnf -y install restraint-rhts
+RUN dnf -y install beakerlib || true
 CMD ["/usr/sbin/init"]
 EOF
 
-cat << EOF > /etc/systemd/system/beaker-harness-docker.service
+cat <<"EOF" >/etc/systemd/system/beaker-harness-container.service
 [Unit]
 Description=Beaker test harness in a container
-After=network.target docker.service NetworkManager-wait-online.service
+Wants=network-online.target
+After=network-online.target
 
 [Service]
 Type=simple
 WorkingDirectory=/root
-ExecStartPre=/usr/bin/docker build -t beaker-harness .
-# Specify the local time and time zone to be the same as that on the host
-# See: https://github.com/docker/docker/issues/3359
+ExecStartPre=/usr/bin/podman build -t beaker-harness .
+# Specify the local time to be the same as that on the host
 # Mount the host /mnt at /mnt so that the test data is preserved
 # post container exit
-ExecStart=/usr/bin/docker run --privileged -d -v /etc/localtime:/etc/localtime:ro -v /etc/timezone:/etc/timezone:ro -v /var/log/messages:/var/log/messages:ro -v /mnt:/mnt:rw -v /root:/root:rw -t beaker-harness
-User=root
-Group=root
+ExecStart=/usr/bin/podman run --replace --name beaker-harness --privileged -v /etc/localtime:/etc/localtime:ro -v /mnt:/mnt:rw -v /root:/root:rw beaker-harness
 TimeoutStartSec=0
 
 [Install]
-WantedBy=default.target
+WantedBy=multi-user.target
 EOF
 
-systemctl enable docker.service beaker-harness-docker.service
+systemctl enable beaker-harness-container.service
 # Some tasks may be using these directories (legacy!), so we create these on the host
 # so that they are available when the host's /mnt is volume mounted
 mkdir -p /mnt/testarea /mnt/scratchspace
