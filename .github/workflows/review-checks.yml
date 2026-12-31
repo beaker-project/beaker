@@ -125,58 +125,6 @@ jobs:
 
   unit-tests:
     runs-on: ubuntu-latest
-    container:
-      image: ${{ matrix.os-target.name }}
-      options: --init
-    strategy:
-      fail-fast: false
-      matrix:
-        os-target:
-          - name: quay.io/fedora/fedora:rawhide
-          - name: quay.io/fedora/fedora:44
-          - name: quay.io/centos/centos:stream10
-            additional_repos: "crb"
-            additional_packages: "epel-release"
-    steps:
-      - name: Install DNF and plugins
-        run: yum install -y dnf 'dnf-command(builddep)' 'dnf-command(config-manager)'
-
-      - name: Enable additional repositories
-        run: |
-          IFS=', ' read -r -a repos <<< "${{ matrix.os-target.additional_repos }}"
-          for repo in "${repos[@]}"; do
-            dnf config-manager --set-enabled $repo
-          done
-      - name: Install additional packages
-        run: |
-          IFS=', ' read -r -a packages <<< "${{ matrix.os-target.additional_packages }}"
-          for package in "${packages[@]}"; do
-            dnf install -y $package
-          done
-
-      - name: Checkout
-        uses: actions/checkout@v7
-
-      # Build dependencies must be sufficient, the same is done during RPM build
-      - name: Install Beaker dependency from specfile
-        id: dependencies
-        run: |
-          dnf builddep -y --disablerepo=fedora-cisco-openh264 *.spec
-      - name: Run Common unit tests
-        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
-        run: make -C Common check
-      - name: Run Client unit tests
-        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
-        run: make -C Client check
-      - name: Run LabController unit tests
-        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
-        run: make -C LabController check
-      - name: Run Server unit tests
-        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' && matrix.os-target.name == 'quay.io/centos/centos:stream10' }}
-        run: make -C Server check
-
-  uv:
-    runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
