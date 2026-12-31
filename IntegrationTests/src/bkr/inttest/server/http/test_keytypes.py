@@ -37,6 +37,27 @@ class KeyTypesHTTPTest(DatabaseTestCase):
         names = [entry["key_name"] for entry in response.json()["entries"]]
         self.assertEqual([self.key_name], names)
 
+    def test_sorted_pages_have_every_key_type_once(self):
+        prefix = data_setup.unique_name("PAGING%s_")
+        names = ["%s%02d" % (prefix, number) for number in range(40)]
+        with session.begin():
+            session.add_all([Key(name) for name in names])
+        found = []
+        for page in range(1, 9):
+            response = self.s.get(
+                get_server_base() + "key-types",
+                params={
+                    "q": "key_name:%s*" % prefix,
+                    "sort_by": "numeric",
+                    "page_size": 5,
+                    "page": page,
+                },
+                headers={"Accept": "application/json"},
+            )
+            response.raise_for_status()
+            found += [entry["key_name"] for entry in response.json()["entries"]]
+        self.assertEqual(names, found)
+
     def test_gets_one_key_type(self):
         response = self.s.get(get_server_base() + "key-types/" + self.key_name)
         response.raise_for_status()

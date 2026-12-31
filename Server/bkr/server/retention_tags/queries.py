@@ -44,7 +44,7 @@ def list_retention_tags(
     session: AnySession, query: RetentionTagListQuery
 ) -> Page[RetentionTagItem]:
     """Return one page of retention tags."""
-    return paginate(session, _SELECT.order_by(RetentionTag.tag), _COLUMNS, query, _to_item)
+    return paginate(session, _SELECT, _COLUMNS, query, _to_item, default_order=[RetentionTag.tag])
 
 
 def get_retention_tag(session: AnySession, tag: str) -> RetentionTagItem:

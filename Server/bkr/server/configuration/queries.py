@@ -93,8 +93,9 @@ def _select_values(
 
 def list_settings(session: AnySession, query: SettingListQuery) -> Page[Setting]:
     """Return one page of settings."""
-    statement = select(ConfigItem).order_by(ConfigItem.name)
-    return paginate(session, statement, _COLUMNS, query, _to_setting)
+    return paginate(
+        session, select(ConfigItem), _COLUMNS, query, _to_setting, default_order=[ConfigItem.name]
+    )
 
 
 def get_setting(session: AnySession, name: str) -> Setting:
@@ -113,8 +114,14 @@ def list_values(session: AnySession, name: str, query: SettingValueListQuery) ->
         "valid_from_at": value_class.valid_from,
         "modified_at": value_class.modified,
     }
-    statement = statement.order_by(value_class.valid_from.desc(), value_class.id.desc())
-    return paginate(session, statement, columns, query, _to_value)
+    return paginate(
+        session,
+        statement,
+        columns,
+        query,
+        _to_value,
+        default_order=[value_class.valid_from.desc(), value_class.id.desc()],
+    )
 
 
 def list_recent_values(session: AnySession, name: str, previous: int) -> list[SettingValue]:
