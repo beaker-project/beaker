@@ -44,13 +44,18 @@ class DistroTagsHTTPTest(DatabaseTestCase):
         response.raise_for_status()
         self.assertEqual(expected_id, response.json()["entries"][0]["id"])
 
-    def test_without_accept_header_the_collection_is_paged(self):
+    def test_tags_are_paged(self):
         with session.begin():
-            for _ in range(25):
-                session.add(DistroTag(tag=unique_name("paged%s")))
-        unpaged = self.s.get(get_server_base() + "tags", headers={"Accept": "application/json"})
-        paged = self.s.get(get_server_base() + "tags")
-        unpaged.raise_for_status()
-        paged.raise_for_status()
-        self.assertIsNone(unpaged.json().get("page_size"))
-        self.assertEqual(20, paged.json()["page_size"])
+            session.add(DistroTag(tag=self.tag_name + "-b"))
+        response = self.s.get(
+            get_server_base() + "tags",
+            params={"q": "tag:%s*" % self.tag_name, "page": 2, "page_size": 1},
+        )
+        response.raise_for_status()
+        self.assertEqual(2, response.json()["count"])
+        tags = [entry["tag"] for entry in response.json()["entries"]]
+        self.assertEqual([self.tag_name + "-b"], tags)
+
+    def test_rejects_unknown_sort_field(self):
+        response = requests.get(get_server_base() + "tags", params={"sort_by": "color"})
+        self.assertEqual(400, response.status_code)

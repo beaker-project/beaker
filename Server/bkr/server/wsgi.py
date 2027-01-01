@@ -76,7 +76,6 @@ import bkr.server.api.system_install_options
 import bkr.server.api.system_key_values
 import bkr.server.api.system_lab_info
 import bkr.server.api.systems
-import bkr.server.api.tags
 import bkr.server.api.task_xml
 import bkr.server.api.tasks
 import bkr.server.api.watchdogs
@@ -87,6 +86,8 @@ import bkr.server.configuration.pages
 import bkr.server.csv_export
 import bkr.server.csv_import
 import bkr.server.devices
+import bkr.server.distro_tags.api
+import bkr.server.distro_tags.pages
 import bkr.server.distros.api
 import bkr.server.distros.pages
 import bkr.server.group
@@ -131,7 +132,6 @@ import bkr.server.static_files
 import bkr.server.system_feeds
 import bkr.server.system_page
 import bkr.server.systems
-import bkr.server.tag
 import bkr.server.tasks
 import bkr.server.template_context
 import bkr.server.user
