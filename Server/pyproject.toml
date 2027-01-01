@@ -173,7 +173,6 @@ type = "protected"
 protected_modules = ["bkr.server.*.queries"]
 allowed_importers = ["bkr.server.*.api", "bkr.server.*.pages", "bkr.server.*.rpc"]
 ignored_imports = [
-    "bkr.server.system_list -> bkr.server.key_types.queries",
     "bkr.server.user -> bkr.server.configuration.queries",
 ]
 

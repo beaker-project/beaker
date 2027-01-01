@@ -8,7 +8,7 @@ from flask import render_template, request
 from bkr.server import identity
 from bkr.server.api.systems import list_systems
 from bkr.server.database import session
-from bkr.server.key_types import queries as key_types
+from bkr.server.key_types.repository import KeyRepository
 from bkr.server.search_redirects import redirect_to_search, search_term
 from bkr.server.util import absolute_url, strip_webpath, url
 
@@ -85,8 +85,8 @@ def render_systems_grid(title, message=None, view_options=None, **template_vars)
     logged_in = identity.current.user is not None
     options = {
         "keys": [
-            {"name": key.key_name, "numeric": key.numeric}
-            for key in key_types.list_searchable_key_types(session)
+            {"name": key.key_name, "numeric": bool(key.numeric)}
+            for key in KeyRepository(session).list_searchable()
         ],
     }
     options.update(view_options or {})

@@ -10,23 +10,26 @@ from bkr.server.key_types.schemas import CreateKeyTypeRequest, UpdateKeyTypeRequ
 from bkr.server.model import Key
 
 
-def _get(session: AnySession, key_name: str) -> Key:
+def get(session: AnySession, key_name: str) -> Key:
+    """Return the key type with the given name."""
     key = KeyRepository(session).get_by_name(key_name)
     if key is None:
         raise NotFoundError("Key type %s does not exist" % key_name)
     return key
 
 
-def create(session: AnySession, new: CreateKeyTypeRequest) -> None:
+def create(session: AnySession, new: CreateKeyTypeRequest) -> Key:
     """Add a key type."""
     if KeyRepository(session).get_by_name(new.key_name) is not None:
         raise InvalidError("Key type %s already exists" % new.key_name)
-    KeyRepository(session).add(Key(key_name=new.key_name, numeric=new.numeric))
+    key = Key(key_name=new.key_name, numeric=new.numeric)
+    KeyRepository(session).add(key)
+    return key
 
 
-def update(session: AnySession, key_name: str, changes: UpdateKeyTypeRequest) -> str:
-    """Change a key type and return its name, which can be a new one."""
-    key = _get(session, key_name)
+def update(session: AnySession, key_name: str, changes: UpdateKeyTypeRequest) -> Key:
+    """Change a key type."""
+    key = get(session, key_name)
     if changes.key_name is not MISSING:
         if KeyRepository(session).get_by_name(changes.key_name) not in (None, key):
             raise InvalidError("Key type %s already exists" % changes.key_name)
@@ -34,9 +37,9 @@ def update(session: AnySession, key_name: str, changes: UpdateKeyTypeRequest) ->
     if changes.numeric is not MISSING:
         key.set_numeric(changes.numeric)
     session.flush()
-    return key.key_name
+    return key
 
 
 def delete(session: AnySession, key_name: str) -> None:
     """Delete a key type and its values on all systems."""
-    KeyRepository(session).remove(_get(session, key_name))
+    KeyRepository(session).remove(get(session, key_name))
