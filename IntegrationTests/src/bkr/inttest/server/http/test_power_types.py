@@ -3,108 +3,176 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
+import threading
+from concurrent.futures import ThreadPoolExecutor
+
+import pytest
 import requests
-from sqlalchemy.orm.exc import NoResultFound
 
 from bkr.inttest import DatabaseTestCase, data_setup, get_server_base
 from bkr.inttest.server.requests_utils import login, post_json
 from bkr.server.model import Activity, PowerType, session
-from bkr.server.tests.data_setup import unique_name
 
 
-class PowerTypeEditHTTPTest(DatabaseTestCase):
+class PowerTypesHTTPTest(DatabaseTestCase):
     def setUp(self):
-        self.powertype_name = unique_name("beerpowered%s")
         with session.begin():
-            self.powertype = PowerType(name=self.powertype_name)
-            session.add(self.powertype)
-
+            self.user = data_setup.create_user(password="notadmin")
+            self.power_type = PowerType(data_setup.unique_name("beerpowered%s"))
+            session.add(self.power_type)
+            session.flush()
+            self.power_type_id = self.power_type.id
+            self.name = self.power_type.name
+        self.url = get_server_base() + "power-types"
         self.s = requests.Session()
-        login(self.s)
 
-    def test_successfully_deleted(self):
+    def login_as_user(self):
+        login(self.s, user=self.user.user_name, password="notadmin")
 
-        response = self.s.delete(get_server_base() + "powertypes/%s" % self.powertype.id)
+    def count_in_db(self, name):
+        return session.query(PowerType).filter_by(name=name).count()
+
+    def get_activity(self, action, name):
+        return (
+            session.query(Activity)
+            .filter_by(field_name="PowerType", action=action, old_value=name)
+            .one()
+        )
+
+    def test_lists_power_types(self):
+        response = self.s.get(self.url)
         response.raise_for_status()
-        with session.begin():
-            session.expire_all()
-            with self.assertRaises(NoResultFound):
-                PowerType.by_name(self.powertype_name)
+        self.assertIn({"id": self.power_type_id, "name": self.name}, response.json()["entries"])
 
-    def test_error_when_deleting_referenced_power_type(self):
-        with session.begin():
-            system = data_setup.create_system()
-            power_type = system.power.power_type
+    def test_filters_power_types_by_query(self):
+        response = self.s.get(self.url, params={"q": "name:%s" % self.name})
+        response.raise_for_status()
+        self.assertEqual(
+            [{"id": self.power_type_id, "name": self.name}], response.json()["entries"]
+        )
 
-        response = self.s.delete(get_server_base() + "powertypes/%s" % power_type.id)
+    def test_sorts_power_types(self):
+        response = self.s.get(self.url, params={"sort_by": "id", "order": "desc"})
+        response.raise_for_status()
+        ids = [entry["id"] for entry in response.json()["entries"]]
+        self.assertEqual(sorted(ids, reverse=True), ids)
+
+    def test_gets_power_type(self):
+        response = self.s.get("%s/%s" % (self.url, self.power_type_id))
+        response.raise_for_status()
+        self.assertEqual({"id": self.power_type_id, "name": self.name}, response.json())
+
+    def test_get_returns_404_for_unknown_power_type(self):
+        response = self.s.get(self.url + "/0")
+        self.assertEqual(404, response.status_code)
+
+    def test_creates_power_type(self):
+        login(self.s)
+        name = data_setup.unique_name("newpower%s")
+        response = post_json(self.url, session=self.s, data={"name": name})
+        self.assertEqual(201, response.status_code)
+        self.assertEqual(name, response.json()["name"])
+        self.assertEqual("%s/%s" % (self.url, response.json()["id"]), response.headers["Location"])
+        with session.begin():
+            self.assertEqual(1, self.count_in_db(name))
+            activity = self.get_activity("Created", name)
+            self.assertEqual("HTTP", activity.service)
+            self.assertEqual(data_setup.ADMIN_USER, activity.user.user_name)
+
+    def test_create_rejects_duplicate(self):
+        login(self.s)
+        response = post_json(self.url, session=self.s, data={"name": self.name})
+        self.assertEqual(409, response.status_code)
+        self.assertEqual("Power type %s already exists" % self.name, response.json()["detail"])
+        with session.begin():
+            self.assertEqual(1, self.count_in_db(self.name))
+
+    def test_create_rejects_empty_name(self):
+        login(self.s)
+        response = post_json(self.url, session=self.s, data={"name": ""})
+        self.assertEqual(400, response.status_code)
+
+    def test_create_rejects_unknown_field(self):
+        login(self.s)
+        name = data_setup.unique_name("newpower%s")
+        response = post_json(self.url, session=self.s, data={"name": name, "id": 1})
         self.assertEqual(400, response.status_code)
         with session.begin():
-            session.expire_all()
-            self.assertTrue(session.query(PowerType).filter_by(name=power_type.name).count())
+            self.assertEqual(0, self.count_in_db(name))
 
-    def test_list_powertypes(self):
+    def test_anonymous_cannot_create(self):
+        name = data_setup.unique_name("newpower%s")
+        response = post_json(self.url, session=self.s, data={"name": name})
+        self.assertEqual(401, response.status_code)
         with session.begin():
-            powertype_names = [x[0] for x in session.query(PowerType.name).all()]
+            self.assertEqual(0, self.count_in_db(name))
 
-        response = self.s.get(
-            get_server_base() + "powertypes",
-            headers={"Accept": "application/json"},
-        )
-        response.raise_for_status()
-
-        actual_names = [x["name"] for x in response.json()["power_types"]]
-        self.assertCountEqual(powertype_names, actual_names)
-
-
-class PowerTypeCreationHTTPTest(DatabaseTestCase):
-    def setUp(self):
-        self.admin_password = "_"
-        with session.begin():
-            self.admin_user = data_setup.create_admin(password=self.admin_password)
-        self.s = requests.Session()
-
-    def test_create_powertype_fails_with_duplicate(self):
-        """Fail with an error if a duplicate exist when creating a new power
-        type"""
-        login(self.s, self.admin_user, self.admin_password)
-        expected_name = "beerpower"
-
-        # create the same power type two times, second time should fail
-        post_json(get_server_base() + "powertypes/", session=self.s, data=dict(name=expected_name))
-        response = post_json(
-            get_server_base() + "powertypes/", session=self.s, data=dict(name=expected_name)
-        )
-        self.assertEqual(409, response.status_code)
-
-    def test_create_new_powertype_successfully(self):
-        with session.begin():
-            activity_count = Activity.query.count()
-
-        login(self.s, self.admin_user, self.admin_password)
-        expected_name = "beerpower"
-        response = post_json(
-            get_server_base() + "powertypes/", session=self.s, data=dict(name=expected_name)
-        )
-        self.assertEqual(201, response.status_code)
-        self.assertEqual(expected_name, response.json()["name"])
-        with session.begin():
-            powertype = PowerType.by_name(expected_name)
-            self.assertEqual(expected_name, powertype.name)
-
-            self.assertEqual(activity_count + 1, Activity.query.count())
-
-    def test_nonadmins_cannot_create_powertypes(self):
-        """Users missing admin privileges should not be allowed to create
-        powertypes."""
-        user_password = "_"
-        with session.begin():
-            user = data_setup.create_user(password=user_password)
-            powertypes_amount = session.query(PowerType).count()
-        login(self.s, user, user_password)
-
-        response = post_json(
-            get_server_base() + "powertypes/", session=self.s, data=dict(name="ignored")
-        )
+    def test_non_admin_cannot_create(self):
+        self.login_as_user()
+        name = data_setup.unique_name("newpower%s")
+        response = post_json(self.url, session=self.s, data={"name": name})
         self.assertEqual(403, response.status_code)
         with session.begin():
-            self.assertEqual(powertypes_amount, session.query(PowerType).count())
+            self.assertEqual(0, self.count_in_db(name))
+
+    def test_deletes_power_type(self):
+        login(self.s)
+        response = self.s.delete("%s/%s" % (self.url, self.power_type_id))
+        self.assertEqual(204, response.status_code)
+        with session.begin():
+            self.assertEqual(0, self.count_in_db(self.name))
+            activity = self.get_activity("Deleted", self.name)
+            self.assertEqual("HTTP", activity.service)
+            self.assertEqual(data_setup.ADMIN_USER, activity.user.user_name)
+
+    def test_delete_returns_404_for_unknown_power_type(self):
+        login(self.s)
+        response = self.s.delete(self.url + "/0")
+        self.assertEqual(404, response.status_code)
+
+    def test_delete_rejects_power_type_used_by_a_system(self):
+        with session.begin():
+            system = data_setup.create_system(with_power=False)
+            data_setup.configure_system_power(system, power_type=self.name)
+        login(self.s)
+        response = self.s.delete("%s/%s" % (self.url, self.power_type_id))
+        self.assertEqual(400, response.status_code)
+        self.assertEqual(
+            "Power type %s still referenced by 1 systems" % self.name, response.json()["detail"]
+        )
+        with session.begin():
+            self.assertEqual(1, self.count_in_db(self.name))
+
+    def test_anonymous_cannot_delete(self):
+        response = self.s.delete("%s/%s" % (self.url, self.power_type_id))
+        self.assertEqual(401, response.status_code)
+        with session.begin():
+            self.assertEqual(1, self.count_in_db(self.name))
+
+    def test_non_admin_cannot_delete(self):
+        self.login_as_user()
+        response = self.s.delete("%s/%s" % (self.url, self.power_type_id))
+        self.assertEqual(403, response.status_code)
+        with session.begin():
+            self.assertEqual(1, self.count_in_db(self.name))
+
+
+class ParallelPowerTypesHTTPTest(DatabaseTestCase):
+    @pytest.mark.real_commits
+    def test_parallel_requests_create_one_power_type(self):
+        url = get_server_base() + "power-types"
+        name = data_setup.unique_name("parallel%s")
+        sessions = [requests.Session() for _ in range(8)]
+        for s in sessions:
+            login(s)
+        barrier = threading.Barrier(len(sessions))
+
+        def create(s):
+            barrier.wait()
+            return post_json(url, session=s, data={"name": name}).status_code
+
+        with ThreadPoolExecutor(len(sessions)) as executor:
+            statuses = list(executor.map(create, sessions))
+        self.assertEqual([201] + [409] * 7, sorted(statuses))
+        with session.begin():
+            self.assertEqual(1, session.query(PowerType).filter_by(name=name).count())
