@@ -4,7 +4,7 @@
 import logging
 from importlib.resources import files
 
-from flask import Response, jsonify, request
+from flask import jsonify, request
 from flask.typing import ResponseReturnValue
 from lxml import etree
 
@@ -27,6 +27,7 @@ from bkr.server.jobs.schemas import (
     SubmitInventoryJobRequest,
     SubmitInventoryJobResponse,
     UpdateJobRequest,
+    UpdateJobResponse,
 )
 from bkr.server.jobs.xml import parse_job_xml
 from bkr.server.model import Job
@@ -77,10 +78,16 @@ def submit_job() -> ResponseReturnValue:
 
 @app.route("/jobs/<int:id>", methods=["PATCH"])
 @auth_required
-@api.validate(resp=ApiResponse("HTTP_200", errors=(401, 403, 404, 415)))
-def update_job(id: int, json: UpdateJobRequest) -> Response:
+@api.validate(resp=ApiResponse(HTTP_200=UpdateJobResponse, errors=(401, 403, 404, 415)))
+def update_job(id: int, json: UpdateJobRequest) -> UpdateJobResponse:
     job = service.update_job(session, id, json, user=identity.current.user)
-    return jsonify(job.__json__())
+    return UpdateJobResponse(
+        id=job.id,
+        whiteboard=job.whiteboard,
+        retention_tag=job.retention_tag.tag,
+        product=job.product.name if job.product else None,
+        cc=list(job.cc),
+    )
 
 
 @app.route("/jobs/<int:id>", methods=["DELETE"])
