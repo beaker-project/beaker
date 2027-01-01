@@ -69,7 +69,6 @@ import bkr.server.api.devices
 import bkr.server.api.distrotrees
 import bkr.server.api.job_matrix
 import bkr.server.api.jobs
-import bkr.server.api.products
 import bkr.server.api.recipes
 import bkr.server.api.reservations
 import bkr.server.api.reserve_workflow
@@ -104,6 +103,7 @@ import bkr.server.os_versions.pages
 import bkr.server.pools
 import bkr.server.power_types.api
 import bkr.server.power_types.pages
+import bkr.server.products.api
 import bkr.server.recipes
 import bkr.server.recipesets
 import bkr.server.recipetasks
