@@ -1,11 +1,9 @@
 # Copyright Contributors to the Beaker project.
 # SPDX-License-Identifier: GPL-2.0-or-later
 
-from spectree import Response
-
 from bkr.server.app import app
 from bkr.server.core.schemas import Page
-from bkr.server.core.validation import api
+from bkr.server.core.validation import ApiResponse, api
 from bkr.server.database import session
 from bkr.server.flask_util import admin_auth_required
 from bkr.server.os_versions import queries, service
@@ -58,34 +56,34 @@ def to_list_response(page: Page[OSVersionItem], query: OSVersionListQuery) -> OS
 
 
 @app.route("/os-versions", methods=["GET"])
-@api.validate(resp=Response(HTTP_200=OSVersionListResponse))
+@api.validate(resp=ApiResponse(HTTP_200=OSVersionListResponse))
 def get_os_versions(query: OSVersionListQuery) -> OSVersionListResponse:
     return to_list_response(queries.list_os_versions(session, query), query)
 
 
 @app.route("/os-versions/<int:id>", methods=["GET"])
-@api.validate(resp=Response(HTTP_200=OSVersionResponse))
+@api.validate(resp=ApiResponse(HTTP_200=OSVersionResponse, errors=(404,)))
 def get_os_version(id: int) -> OSVersionResponse:
     return _to_version_response(queries.get_os_version(session, id))
 
 
 @app.route("/os-versions/<int:id>", methods=["PATCH"])
 @admin_auth_required
-@api.validate(resp=Response(HTTP_200=OSVersionResponse))
+@api.validate(resp=ApiResponse(HTTP_200=OSVersionResponse, errors=(401, 403, 404, 415)))
 def update_os_version(id: int, json: UpdateOSVersionRequest) -> OSVersionResponse:
     service.update_version(session, id, json)
     return _to_version_response(queries.get_os_version(session, id))
 
 
 @app.route("/os-majors/<name>", methods=["GET"])
-@api.validate(resp=Response(HTTP_200=OSMajorResponse))
+@api.validate(resp=ApiResponse(HTTP_200=OSMajorResponse, errors=(404,)))
 def get_os_major(name: str) -> OSMajorResponse:
     return _to_major_response(queries.get_os_major(session, name))
 
 
 @app.route("/os-majors/<name>", methods=["PATCH"])
 @admin_auth_required
-@api.validate(resp=Response(HTTP_200=OSMajorResponse))
+@api.validate(resp=ApiResponse(HTTP_200=OSMajorResponse, errors=(401, 403, 404, 415)))
 def update_os_major(name: str, json: UpdateOSMajorRequest) -> OSMajorResponse:
     service.update_major(session, name, json)
     return _to_major_response(queries.get_os_major(session, name))
@@ -93,14 +91,14 @@ def update_os_major(name: str, json: UpdateOSMajorRequest) -> OSMajorResponse:
 
 @app.route("/os-majors/<name>/install-options", methods=["GET"])
 @admin_auth_required
-@api.validate(resp=Response(HTTP_200=InstallOptionsResponse))
+@api.validate(resp=ApiResponse(HTTP_200=InstallOptionsResponse, errors=(401, 403, 404)))
 def get_os_major_install_options(name: str) -> InstallOptionsResponse:
     return _get_install_options_response(name)
 
 
 @app.route("/os-majors/<name>/install-options", methods=["PUT"])
 @admin_auth_required
-@api.validate(resp=Response(HTTP_200=InstallOptionsResponse))
+@api.validate(resp=ApiResponse(HTTP_200=InstallOptionsResponse, errors=(401, 403, 404, 415)))
 def replace_os_major_install_options(
     name: str, json: ReplaceInstallOptionsRequest
 ) -> InstallOptionsResponse:

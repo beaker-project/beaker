@@ -1,10 +1,16 @@
 # Copyright Contributors to the Beaker project.
 # SPDX-License-Identifier: GPL-2.0-or-later
 
+import re
+from collections.abc import Collection
+
+import spectree
 from flask import Request, Response
-from pydantic import ValidationError
+from pydantic import BaseModel, ValidationError
 from spectree import SpecTree
 
+from bkr.common import __version__
+from bkr.server.core.schemas import ProblemResponse
 from bkr.server.flask_util import BadRequest400, UnsupportedMediaType415, read_json_request
 
 _FORM_TYPES = ("application/x-www-form-urlencoded", "multipart/form-data")
@@ -50,5 +56,39 @@ def _check_response(
         raise error
 
 
-api = SpecTree("flask", before=_check_request, after=_check_response, validation_error_status=400)
+def _get_schema_name(model: type[BaseModel]) -> str:
+    return re.sub(r"\W+", "_", model.__name__).strip("_")
+
+
+class ApiResponse(spectree.Response):
+    """The responses of an endpoint. Every endpoint can also return 400."""
+
+    def __init__(
+        self, *codes: str, errors: Collection[int] = (), **models: type[BaseModel]
+    ) -> None:
+        problems = {"HTTP_%s" % status: ProblemResponse for status in errors}
+        super().__init__(*codes, **models, **problems)
+
+    def generate_spec(self, naming_strategy=_get_schema_name) -> dict[str, dict]:
+        """Return the OpenAPI description, with errors as application/problem+json."""
+        responses = super().generate_spec(naming_strategy)
+        for status, response in responses.items():
+            if int(status) >= 400:
+                content = response["content"]
+                content["application/problem+json"] = content.pop("application/json")
+        return responses
+
+
+api = SpecTree(
+    "flask",
+    before=_check_request,
+    after=_check_response,
+    validation_error_status=400,
+    validation_error_model=ProblemResponse,
+    naming_strategy=_get_schema_name,
+    nested_naming_strategy=lambda parent, child: child,
+    mode="strict",
+    title="Beaker",
+    version=__version__,
+)
 pages = SpecTree("flask", before=_check_request, after=_check_response, validation_error_status=400)
