@@ -38,6 +38,10 @@ def test_openapi_has_no_html_pages(openapi):
     assert "/keytypes/" not in openapi["paths"]
 
 
+def test_operations_are_named_after_their_functions(openapi):
+    assert openapi["paths"]["/power-types/{id}"]["delete"]["operationId"] == "delete_power_type"
+
+
 def test_errors_are_problem_json(openapi):
     responses = openapi["paths"]["/power-types"]["post"]["responses"]
 
