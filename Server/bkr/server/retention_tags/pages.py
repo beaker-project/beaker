@@ -7,7 +7,7 @@ from flask import render_template
 
 from bkr.server import identity
 from bkr.server.app import app
-from bkr.server.core.validation import api
+from bkr.server.core.validation import pages
 from bkr.server.database import session
 from bkr.server.retention_tags import queries
 from bkr.server.retention_tags.api import to_list_response
@@ -17,7 +17,7 @@ from bkr.server.util import url
 
 @app.route("/retentiontag/", methods=["GET"])
 @app.route("/retentiontag/admin", methods=["GET"])
-@api.validate()
+@pages.validate()
 def retention_tags_page(query: RetentionTagListQuery):
     user = identity.current.user
     can_edit = user is not None and user.is_admin()

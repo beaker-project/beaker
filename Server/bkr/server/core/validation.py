@@ -51,3 +51,4 @@ def _check_response(
 
 
 api = SpecTree("flask", before=_check_request, after=_check_response, validation_error_status=400)
+pages = SpecTree("flask", before=_check_request, after=_check_response, validation_error_status=400)

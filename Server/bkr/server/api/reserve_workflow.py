@@ -10,7 +10,7 @@ from sqlalchemy.orm.exc import NoResultFound
 from bkr.server import identity
 from bkr.server.app import app
 from bkr.server.bexceptions import DatabaseLookupError
-from bkr.server.core.validation import api
+from bkr.server.core.validation import pages
 from bkr.server.database import session
 from bkr.server.distros.repository import DistroRepository
 from bkr.server.flask_util import BadRequest400, auth_required, convert_internal_errors
@@ -106,7 +106,7 @@ def get_reserve_workflow_distro_trees():
 
 @app.route("/reserveworkflow/doit", methods=["POST"])
 @auth_required
-@api.validate()
+@pages.validate()
 def doit(form: ReserveWorkflowRequest):
     distro_trees = []
     for id in form.distro_tree_id:

@@ -8,7 +8,7 @@ from flask import render_template
 from bkr.server import identity
 from bkr.server.app import app
 from bkr.server.arches.repository import ArchRepository
-from bkr.server.core.validation import api
+from bkr.server.core.validation import pages
 from bkr.server.database import session
 from bkr.server.os_versions import queries
 from bkr.server.os_versions.api import to_list_response
@@ -34,13 +34,13 @@ def _render_os_versions(query: OSVersionListQuery, can_edit: bool) -> str:
 
 
 @app.route("/osversions/", methods=["GET"])
-@api.validate()
+@pages.validate()
 def os_versions_page(query: OSVersionListQuery):
     user = identity.current.user
     return _render_os_versions(query, can_edit=user is not None and user.is_admin())
 
 
 @app.route("/distrofamily/", methods=["GET"])
-@api.validate()
+@pages.validate()
 def distro_family_page(query: OSVersionListQuery):
     return _render_os_versions(query, can_edit=False)
