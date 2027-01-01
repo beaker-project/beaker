@@ -77,7 +77,6 @@ import bkr.server.api.system_lab_info
 import bkr.server.api.systems
 import bkr.server.api.task_xml
 import bkr.server.api.tasks
-import bkr.server.api.watchdogs
 import bkr.server.arches.api
 import bkr.server.authentication
 import bkr.server.configuration.api
@@ -135,6 +134,8 @@ import bkr.server.systems
 import bkr.server.tasks
 import bkr.server.template_context
 import bkr.server.user
+import bkr.server.watchdogs.api
+import bkr.server.watchdogs.pages
 
 # If rlimit_as is defined in the config file then set the limit here.
 if config.get("rlimit_as"):

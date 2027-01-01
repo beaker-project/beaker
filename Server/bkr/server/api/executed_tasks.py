@@ -8,7 +8,6 @@ from flask import request
 from sqlalchemy import and_, not_
 from sqlalchemy.orm import contains_eager, joinedload, subqueryload
 
-from bkr.server.api.watchdogs import serialize_openstack_instance
 from bkr.server.flask_util import convert_internal_errors, json_collection
 from bkr.server.model import (
     Arch,
@@ -22,6 +21,7 @@ from bkr.server.model import (
     RecipeSet,
     RecipeTask,
     RecipeTaskResult,
+    VirtResource,
 )
 from bkr.server.util import url
 
@@ -38,6 +38,16 @@ def format_time(time):
     if time is None:
         return None
     return isodate.datetime_isoformat(time.replace(microsecond=0, tzinfo=isodate.UTC))
+
+
+def serialize_openstack_instance(resource):
+    if not isinstance(resource, VirtResource):
+        return None
+    return {
+        "id": str(resource.instance_id),
+        "floating_ip": str(resource.floating_ip),
+        "url": resource.href,
+    }
 
 
 def serialize_logs(logs):
