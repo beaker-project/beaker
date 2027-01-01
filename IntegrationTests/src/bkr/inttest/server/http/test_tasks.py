@@ -3,6 +3,7 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
+from datetime import datetime
 from importlib.resources import files
 
 import requests
@@ -120,6 +121,150 @@ class TaskHTTPTest(DatabaseTestCase):
         )
         response.raise_for_status()
         self.assertEqual([self.my_task.id], [task["id"] for task in response.json()["entries"]])
+
+    def test_get_task_returns_all_fields(self):
+        with session.begin():
+            uploader = data_setup.create_user()
+            task = data_setup.create_task(
+                version="1.0-2",
+                avg_time=120,
+                uploader=uploader,
+                type=["Regression"],
+                exclude_arches=["ia64"],
+                exclude_osmajors=["BlueShoe6"],
+                requires=["gcc"],
+                runfor=["kernel"],
+            )
+            task.creation_date = task.update_date = datetime(2026, 1, 31, 12, 0, 0)
+        response = requests.get(
+            get_server_base() + "tasks/%s" % task.id, headers={"Accept": "application/json"}
+        )
+        response.raise_for_status()
+        self.assertEqual(
+            {
+                "id": task.id,
+                "name": task.name,
+                "rpm": task.rpm,
+                "path": task.path,
+                "description": task.description,
+                "repo": "None",
+                "max_time": 120,
+                "expected_time": "2 minutes",
+                "destructive": None,
+                "nda": None,
+                "creation_date": "2026-01-31T12:00:00Z",
+                "update_date": "2026-01-31T12:00:00Z",
+                "owner": task.owner,
+                "uploader": uploader.user_name,
+                "uploading_user": {
+                    "user_name": uploader.user_name,
+                    "display_name": uploader.display_name,
+                    "email_address": uploader.email_address,
+                    "disabled": False,
+                    "removed": None,
+                },
+                "version": "1.0-2",
+                "license": task.license,
+                "priority": task.priority,
+                "valid": True,
+                "types": ["Regression"],
+                "excluded_osmajor": ["BlueShoe6"],
+                "exclusive_osmajor": [],
+                "excluded_arch": ["ia64"],
+                "exclusive_arch": [],
+                "runfor": ["kernel"],
+                "required": ["gcc"],
+                "bugzillas": [],
+                "needs": [],
+                "can_disable": False,
+            },
+            response.json(),
+        )
+
+    def get_tasks(self, **params):
+        return requests.get(
+            get_server_base() + "tasks", params=params, headers={"Accept": "application/json"}
+        )
+
+    def test_list_returns_the_fields_of_a_task(self):
+        with session.begin():
+            self.my_task.creation_date = datetime(2026, 1, 31, 12, 0, 0)
+            self.my_task.update_date = datetime(2026, 1, 31, 12, 0, 0)
+        (entry,) = self.get_tasks(q="name:%s" % self.my_task.name).json()["entries"]
+        self.assertEqual(
+            {
+                "id": self.my_task.id,
+                "name": self.my_task.name,
+                "rpm": self.my_task.rpm,
+                "path": self.my_task.path,
+                "description": self.my_task.description,
+                "avg_time": self.my_task.avg_time,
+                "destructive": None,
+                "nda": None,
+                "creation_date": "2026-01-31T12:00:00Z",
+                "update_date": "2026-01-31T12:00:00Z",
+                "uploader_id": self.my_task.uploader_id,
+                "owner": self.my_task.owner,
+                "version": self.my_task.version,
+                "license": self.my_task.license,
+                "priority": self.my_task.priority,
+                "valid": True,
+            },
+            entry,
+        )
+
+    def test_list_filters_sorts_and_hides_disabled_tasks(self):
+        with session.begin():
+            prefix = data_setup.unique_name("/list-%s/")
+            first = data_setup.create_task(
+                name=prefix + "a", version="1.0-1", type=["ListTest"], exclude_arches=["ia64"]
+            )
+            second = data_setup.create_task(
+                name=prefix + "b", version="1.0-2", exclude_osmajors=["ListShoe1"]
+            )
+            data_setup.create_task(name=prefix + "c", valid=False)
+        for params, expected in (
+            ({"q": prefix}, [first.id, second.id]),
+            ({"q": prefix, "sort_by": "version", "order": "desc"}, [second.id, first.id]),
+            ({"q": prefix, "page_size": 1, "page": 2}, [second.id]),
+            ({"q": "name:%s* type:ListTest" % prefix}, [first.id]),
+            ({"q": "name:%s* excluded_arch:ia64" % prefix}, [first.id]),
+            ({"q": "name:%s* excluded_osmajor:ListShoe1" % prefix}, [second.id]),
+        ):
+            response = self.get_tasks(**params)
+            response.raise_for_status()
+            self.assertEqual(expected, [e["id"] for e in response.json()["entries"]], params)
+
+    def test_list_rejects_invalid_parameters(self):
+        for params in ({"sort_by": "type"}, {"order": "up"}, {"page": 0}, {"color": "red"}):
+            self.assertEqual(400, self.get_tasks(**params).status_code, params)
+
+    def test_update_rejects_everything_except_disabled_true(self):
+        req_sess = requests.Session()
+        requests_login(req_sess, data_setup.ADMIN_USER, data_setup.ADMIN_PASSWORD)
+        for data in (
+            {"disabled": False},
+            {"disabled": "true"},
+            {"disabled": None},
+            {"disabled": True, "valid": False},
+        ):
+            response = req_sess.patch(get_server_base() + "tasks/%s" % self.my_task.id, json=data)
+            self.assertEqual(400, response.status_code, data)
+        with session.begin():
+            session.expire_all()
+            self.assertEqual(self.my_task.valid, True)
+
+    def test_disabling_twice_keeps_the_task_disabled(self):
+        req_sess = requests.Session()
+        requests_login(req_sess, data_setup.ADMIN_USER, data_setup.ADMIN_PASSWORD)
+        for _ in range(2):
+            response = patch_json(
+                get_server_base() + "tasks/%s" % self.my_task.id,
+                session=req_sess,
+                data={"disabled": True},
+            )
+            response.raise_for_status()
+            self.assertIs(response.json()["valid"], False)
 
 
 class TaskUploadHTTPTest(DatabaseTestCase):
