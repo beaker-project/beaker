@@ -4,6 +4,7 @@
 from collections.abc import Sequence
 from dataclasses import dataclass
 
+from bkr.server.configuration.repository import ConfigItemRepository
 from bkr.server.core.errors import InvalidError
 from bkr.server.database import AnySession
 from bkr.server.model import (
@@ -22,8 +23,7 @@ from bkr.server.model import (
     Task,
     User,
 )
-from bkr.server.retention_tags import service as retention_tags
-from bkr.server.users import service as users
+from bkr.server.retention_tags.repository import RetentionTagRepository
 
 
 @dataclass(frozen=True)
@@ -50,7 +50,8 @@ def create_job(
     product: Product | None = None,
 ) -> Job:
     """Return a new job, or raise if the submitter's root password has expired."""
-    if users.is_root_password_expired(session, submitter):
+    validity_days = ConfigItemRepository(session).get_root_password_validity()
+    if submitter.is_root_password_expired(validity_days):
         raise InvalidError(
             "Your root password has expired, please change or clear it in order to submit jobs."
         )
@@ -58,7 +59,7 @@ def create_job(
         submitter=submitter,
         owner=owner,
         recipesets=recipesets,
-        retention_tag=retention_tag or retention_tags.get_default(session),
+        retention_tag=retention_tag or _get_default_retention_tag(session),
         whiteboard=whiteboard,
         group=group,
         product=product,
@@ -112,6 +113,13 @@ def create_inventory_job(
         recipesets=[RecipeSet([recipe])],
         whiteboard=whiteboard,
     )
+
+
+def _get_default_retention_tag(session: AnySession) -> RetentionTag:
+    retention_tag = RetentionTagRepository(session).get_default()
+    if retention_tag is None:
+        raise InvalidError("There is no default retention tag")
+    return retention_tag
 
 
 def _create_reserve_recipe(

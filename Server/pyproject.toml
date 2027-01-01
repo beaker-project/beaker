@@ -109,6 +109,13 @@ ignored_imports = ["bkr.server.jobs.pages -> sqlalchemy"]
 allow_indirect_imports = true
 
 [[tool.importlinter.contracts]]
+name = "Domain services read from repositories and do not call services"
+type = "forbidden"
+source_modules = ["bkr.server.jobs.submission"]
+forbidden_modules = ["bkr.server.*.service"]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
 name = "Models do not use the logged-in user, the database session, mail, metrics or settings"
 type = "forbidden"
 source_modules = ["bkr.server.model"]

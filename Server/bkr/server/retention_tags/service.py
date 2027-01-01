@@ -18,14 +18,6 @@ def _get(session: AnySession, tag: str) -> RetentionTag:
     return retention_tag
 
 
-def get_default(session: AnySession) -> RetentionTag:
-    """Return the tag which is used for jobs without a retention tag."""
-    retention_tag = RetentionTagRepository(session).get_default()
-    if retention_tag is None:
-        raise InvalidError("There is no default retention tag")
-    return retention_tag
-
-
 def set_default(session: AnySession, retention_tag: RetentionTag) -> None:
     """Make this the default tag in place of the current one."""
     defaults = DefaultRetentionTagRepository(session)
