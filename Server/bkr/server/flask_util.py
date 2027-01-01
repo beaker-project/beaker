@@ -29,7 +29,7 @@ from bkr.server.bexceptions import (
     StaleTaskStatusException,
 )
 from bkr.server.core.errors import ConflictError, DomainError, ForbiddenError, NotFoundError
-from bkr.server.database import get_error_message, is_duplicate_error, session
+from bkr.server.database import get_error_message, is_duplicate_error, is_referenced_error, session
 from bkr.server.search_utility import lucene_to_sqlalchemy
 from bkr.server.util import absolute_url, strip_webpath
 
@@ -269,7 +269,11 @@ def handle_domain_error(error: DomainError) -> Response:
 
 
 def handle_integrity_error(error: IntegrityError) -> Response:
-    """Return 409 for a duplicate which another request saved first."""
+    """Return 409 for a duplicate and 400 for a deleted object which is still in use."""
+    if is_referenced_error(error):
+        log.exception("The database refused to delete a row which is in use")
+        session.rollback()
+        return handle_http_exception(BadRequest400("The object is still in use"))
     if not is_duplicate_error(error):
         raise error
     session.rollback()

@@ -45,6 +45,11 @@ def is_duplicate_error(error: IntegrityError) -> bool:
     return error.orig is not None and error.orig.args[0] == ER.DUP_ENTRY
 
 
+def is_referenced_error(error: IntegrityError) -> bool:
+    """Return True if other rows still point at the deleted row."""
+    return error.orig is not None and error.orig.args[0] == ER.ROW_IS_REFERENCED_2
+
+
 def get_error_message(error: DBAPIError) -> str:
     """Return the message from the database, without the statement and its parameters."""
     return str(error.orig.args[-1]) if error.orig is not None else ""
