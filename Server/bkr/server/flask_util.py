@@ -259,6 +259,7 @@ class ServiceUnavailable503(ProblemException):
 
 def handle_domain_error(error: DomainError) -> Response:
     """Return the HTTP error for a domain error, 400 for a broken rule."""
+    session.rollback()
     if isinstance(error, ForbiddenError):
         return handle_http_exception(Forbidden403(str(error)))
     if isinstance(error, NotFoundError):

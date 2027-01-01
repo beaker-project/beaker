@@ -3,6 +3,9 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
+from collections.abc import Generator
+from contextlib import contextmanager
+
 from MySQLdb.constants import ER
 from sqlalchemy import MetaData, create_engine
 from sqlalchemy.exc import DBAPIError, IntegrityError
@@ -43,6 +46,17 @@ type AnySession = Session | scoped_session[BeakerSession]
 def is_duplicate_error(error: IntegrityError) -> bool:
     """Return True if the row breaks a unique constraint."""
     return error.orig is not None and error.orig.args[0] == ER.DUP_ENTRY
+
+
+@contextmanager
+def raise_on_duplicate(error: Exception) -> Generator[None]:
+    """Raise the given error if a row breaks a unique constraint."""
+    try:
+        yield
+    except IntegrityError as integrity_error:
+        if not is_duplicate_error(integrity_error):
+            raise
+        raise error from integrity_error
 
 
 def is_referenced_error(error: IntegrityError) -> bool:
