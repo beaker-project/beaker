@@ -7,6 +7,7 @@ from bkr.server.core.errors import InvalidError
 from bkr.server.model import (
     LabController,
     MachineRecipe,
+    RecipeReservationCondition,
     RecipeReservationRequest,
     RecipeTask,
     RecipeTaskParam,
@@ -53,6 +54,14 @@ def test_reservation_request_set_duration():
     reservation_request.set_duration(ReservationDuration(600))
 
     assert reservation_request.duration == 600
+
+
+def test_reservation_request_set_when():
+    reservation_request = RecipeReservationRequest(ReservationDuration(300))
+
+    reservation_request.set_when(RecipeReservationCondition.onfail)
+
+    assert reservation_request.when == RecipeReservationCondition.onfail
 
 
 def test_force_system():
