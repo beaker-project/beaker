@@ -14,7 +14,7 @@ from bkr.common.helpers import utcnow
 from bkr.server import identity
 from bkr.server.database import session
 
-from .base import DeclarativeMappedObject
+from .base import AggregateRoot, DeclarativeMappedObject
 
 log = logging.getLogger(__name__)
 
@@ -23,7 +23,7 @@ FIELD_NAME_LENGTH = 40
 VALUE_LENGTH = 60
 
 
-class Activity(DeclarativeMappedObject):
+class Activity(AggregateRoot, DeclarativeMappedObject):
     __tablename__ = "activity"
     __table_args__ = {"mysql_engine": "InnoDB"}
     id: Mapped[int] = mapped_column(Integer, autoincrement=True, primary_key=True)
