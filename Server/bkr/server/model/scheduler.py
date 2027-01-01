@@ -12,7 +12,7 @@ import urllib.parse
 import uuid
 import xml.dom.minidom
 from collections import defaultdict
-from collections.abc import Collection, Mapping, Sequence
+from collections.abc import Collection, Sequence
 from datetime import datetime, timedelta
 from decimal import Decimal
 from itertools import chain
@@ -736,6 +736,8 @@ class Job(AggregateRoot, TaskBase, ActivityMixin):
         whiteboard: str | None = None,
         product: "Product | None" = None,
         group: Group | None = None,
+        cc: Sequence[EmailAddress] = (),
+        extra_xml: str | None = None,
     ) -> None:
         if not recipesets:
             raise InvalidError("No RecipeSets! You can not have a Job with no recipeSets!")
@@ -749,6 +751,8 @@ class Job(AggregateRoot, TaskBase, ActivityMixin):
         self.whiteboard = whiteboard
         self.retention_tag = retention_tag
         self.product = product
+        self.cc = list(dict.fromkeys(email.address for email in cc))
+        self.extra_xml = extra_xml
         self.is_dirty = False
 
     @staticmethod
@@ -3348,16 +3352,21 @@ class RecipeTask(TaskBase):
         """
 
     @classmethod
-    def from_task(cls, task: Task, params: "Mapping[str, str] | None" = None) -> Self:
+    def from_task(
+        cls, task: Task, params: "Sequence[RecipeTaskParam]" = (), role: str | None = None
+    ) -> Self:
         """Return a new RecipeTask for a task from the task library."""
-        return cls(
-            name=task.name,
-            task=task,
-            params=[RecipeTaskParam(name, value) for name, value in (params or {}).items()],
-        )
+        return cls(name=task.name, task=task, params=list(params), role=role)
 
     @classmethod
-    def from_fetch_url(cls, url, subdir=None, name=None):
+    def from_fetch_url(
+        cls,
+        url: str,
+        subdir: str | None = None,
+        name: str | None = None,
+        params: "Sequence[RecipeTaskParam]" = (),
+        role: str | None = None,
+    ) -> Self:
         """
         Constructs an external RecipeTask for the given fetch URL. If name is
         not given it defaults to the fetch URL combined with the subdir (if any).
@@ -3367,7 +3376,7 @@ class RecipeTask(TaskBase):
                 name = "%s %s" % (url, subdir)
             else:
                 name = url
-        return cls(name=name, fetch_url=url, fetch_subdir=subdir)
+        return cls(name=name, fetch_url=url, fetch_subdir=subdir, params=list(params), role=role)
 
     @validates("task")
     def validate_task(self, key, value):

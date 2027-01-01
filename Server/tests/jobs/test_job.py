@@ -130,6 +130,17 @@ def test_new_job_rejects_a_product_for_a_tag_which_does_not_support_it(
         Job(owner=user, retention_tag=scratch, product=product, recipesets=[RecipeSet([host])])
 
 
+def test_new_job_keeps_each_cc_address_once(host, user, scratch):
+    job = Job(
+        owner=user,
+        retention_tag=scratch,
+        recipesets=[RecipeSet([host])],
+        cc=[EmailAddress("one@example.com"), EmailAddress("one@example.com")],
+    )
+
+    assert job.cc == ["one@example.com"]
+
+
 def test_set_retention_changes_the_tag_and_the_product(job, user, audit, product):
     job.set_retention(audit, product, user, "HTTP")
 
