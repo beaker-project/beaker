@@ -16,6 +16,14 @@ from bkr.server.database import session
 from bkr.server.distros.repository import DistroRepository
 from bkr.server.model import Arch, OSMajor, Task, TaskPackage, TaskType
 from bkr.server.rpc import expose, register
+from bkr.server.tasks.repository import TaskRepository
+
+
+def _get_task(name, valid):
+    task = TaskRepository(session).get_by_name(name)
+    if task is None or (valid is not None and task.valid != bool(valid)):
+        raise DatabaseLookupError("No such task: %s" % name)
+    return task
 
 
 @register("tasks")
@@ -164,11 +172,11 @@ class Tasks:
         """
         Returns task details as xml
         """
-        return ensure_str(Task.by_name(name, valid).to_xml(pretty))
+        return ensure_str(_get_task(name, valid).to_xml(pretty))
 
     @expose
     def to_dict(self, name, valid=None):
         """
         Returns an XML-RPC structure (dict) with details about the given task.
         """
-        return Task.by_name(name, valid).to_dict()
+        return _get_task(name, valid).to_dict()

@@ -28,7 +28,6 @@ from bkr.server.config import get
 from bkr.server.database import session
 from bkr.server.util import (
     absolute_url,
-    convert_db_lookup_error,
     create_repo,
     rpm_version_key,
 )
@@ -343,41 +342,6 @@ class Task(AggregateRoot, DeclarativeMappedObject):
     bugzillas = relationship("TaskBugzilla", back_populates="task", cascade="all, delete-orphan")
 
     library = TaskLibrary()
-
-    @classmethod
-    def exists_by_name(cls, name, valid=None):
-        query = cls.query.filter(Task.name == name)
-        if valid is not None:
-            query = query.filter(Task.valid == bool(valid))
-        return query.count() > 0
-
-    @classmethod
-    def by_name(cls, name, valid=None):
-        with convert_db_lookup_error("No such task: %s" % name):
-            query = cls.query.filter(cls.name == name)
-            if valid is not None:
-                query = query.filter(Task.valid == bool(valid))
-            return query.one()
-
-    @classmethod
-    def by_id(cls, id, valid=None):
-        with convert_db_lookup_error("No such task with ID: %s" % id):
-            query = cls.query.filter(Task.id == id)
-            if valid is not None:
-                query = query.filter(Task.valid == bool(valid))
-            return query.one()
-
-    @classmethod
-    def by_type(cls, type, query=None):
-        if not query:
-            query = cls.query
-        return query.join(cls.types).filter(TaskType.type == type)
-
-    @classmethod
-    def by_package(cls, package, query=None):
-        if not query:
-            query = cls.query
-        return query.join(cls.runfor).filter(TaskPackage.package == package)
 
     @classmethod
     def compatible_with_distro(cls, distro):

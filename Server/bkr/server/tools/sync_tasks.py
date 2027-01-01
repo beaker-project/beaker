@@ -18,6 +18,7 @@ from bkr.common import __version__
 from bkr.server import config
 from bkr.server.database import session
 from bkr.server.model import Task, TaskLibrary
+from bkr.server.tasks.repository import TaskRepository
 from bkr.server.util import load_config
 
 __description__ = "Script to sync local task RPMs from a remote Beaker instance"
@@ -90,7 +91,10 @@ class TaskLibrarySync:
             try:
                 self.logger.debug("Getting task XML for %s from local database" % task)
                 with session.begin():
-                    return Task.by_name(task, True).to_xml(False)
+                    local_task = TaskRepository(session).get_by_name(task)
+                    if local_task is None or not local_task.valid:
+                        raise LookupError("No such task: %s" % task)
+                    return local_task.to_xml(False)
             except Exception:
                 self.logger.error(
                     "Could not get task XML for %s from local Beaker DB. Continuing." % task

@@ -6,10 +6,11 @@
 from importlib.resources import files
 from os import path
 
+from bkr.inttest import data_setup
 from bkr.inttest.client import ClientError, ClientTestCase, run_client
 from bkr.server import config
 from bkr.server.database import session
-from bkr.server.model import OSMajor, Task
+from bkr.server.model import OSMajor
 
 
 class TaskAddTest(ClientTestCase):
@@ -47,7 +48,7 @@ class TaskAddTest(ClientTestCase):
         out = run_client(["bkr", "task-add", rpm_path])
         self.assertIn("Success", out)
         with session.begin():
-            task = Task.by_name("/distribution/beaker/dummy_for_bz1422410")
+            task = data_setup.get_task("/distribution/beaker/dummy_for_bz1422410")
             self.assertCountEqual(
                 [OSMajor.by_name("RedHatEnterpriseLinux5")], task.exclusive_osmajors
             )

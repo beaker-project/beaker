@@ -14,6 +14,7 @@ from bkr.common import __version__
 from bkr.common.helpers import utcnow
 from bkr.log import log_to_stream
 from bkr.server import mail
+from bkr.server.database import session
 from bkr.server.model import (
     Job,
     Recipe,
@@ -22,11 +23,11 @@ from bkr.server.model import (
     RecipeTask,
     Reservation,
     System,
-    Task,
     TaskStatus,
     User,
     Watchdog,
 )
+from bkr.server.tasks import service as tasks
 from bkr.server.util import absolute_url, load_config_or_exit
 
 log = logging.getLogger(__name__)
@@ -84,7 +85,7 @@ class BeakerUsage:
         """
         Get expiring reservations
         """
-        tasks = Task.by_name("/distribution/reservesys")
+        reserve_task = tasks.get_by_name(session, "/distribution/reservesys")
         query = (
             Recipe.query.join(Recipe.recipeset)
             .join(RecipeSet.job)
@@ -92,7 +93,7 @@ class BeakerUsage:
             .join(Recipe.watchdog)
             .join(Watchdog.recipetask)
             .join(Recipe.resource)
-            .filter(or_(RecipeTask.task == tasks, Recipe.status == TaskStatus.reserved))
+            .filter(or_(RecipeTask.task == reserve_task, Recipe.status == TaskStatus.reserved))
             .filter(Watchdog.kill_time <= (utcnow() + timedelta(hours=self.reservation_expiry)))
             .with_entities(Watchdog.kill_time, RecipeResource.fqdn)
         )

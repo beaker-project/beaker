@@ -1638,12 +1638,12 @@ class TestRecipe:
         job = data_setup.create_job(distro_tree=distro_tree)
         recipe1 = data_setup.create_recipe(
             distro_tree,
-            task_list=[Task.by_name("/distribution/check-install")] * 2,
+            task_list=[data_setup.get_task("/distribution/check-install")] * 2,
             reservesys=True,
         )
         recipe2 = data_setup.create_recipe(
             distro_tree,
-            task_list=[Task.by_name("/distribution/check-install")] * 2,
+            task_list=[data_setup.get_task("/distribution/check-install")] * 2,
             reservesys=True,
             reservesys_duration=3600,
         )
@@ -2352,7 +2352,7 @@ class TestRecipeTaskResult:
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1586049
     def test_coerces_string_for_score(self):
-        task = Task.by_name("/distribution/check-install")
+        task = data_setup.get_task("/distribution/check-install")
         rt = RecipeTask.from_task(task)
         rt.recipe_id = self.recipe.id
         rt._result(TaskResult.pass_, path=".", score="", summary="empty string")
