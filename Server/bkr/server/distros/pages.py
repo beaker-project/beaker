@@ -7,7 +7,7 @@ from flask import redirect, render_template, request
 
 from bkr.server import identity
 from bkr.server.app import app
-from bkr.server.core.validation import api
+from bkr.server.core.validation import pages
 from bkr.server.database import session
 from bkr.server.distros import queries, service
 from bkr.server.distros.api import to_details_response, to_list_response
@@ -51,7 +51,7 @@ def distros_page():
     return _render_distros_page()
 
 
-@api.validate()
+@pages.validate()
 def _render_distros_page(query: DistroListQuery):
     query = query.with_default_page_size(20)
     page = queries.list_distros(session, query)
