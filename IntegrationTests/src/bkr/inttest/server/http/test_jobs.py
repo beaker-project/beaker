@@ -1144,6 +1144,17 @@ class JobSubmitHTTPTest(DatabaseTestCase):
             self.assertIn(message, response.text)
         self.assert_no_job()
 
+    def test_invalid_reservation_time(self):
+        for duration, message in [
+            (0, "Reservation time must be at least 1 second"),
+            (-5, "Reservation time must be at least 1 second"),
+            (99 * 60 * 60 + 1, "Reservation time exceeds maximum time of 99 hours"),
+        ]:
+            response = self.submit(self.job_xml % ('<reservesys duration="%s"/>' % duration))
+            self.assertEqual(response.status_code, 400)
+            self.assertIn(message, response.text)
+        self.assert_no_job()
+
     def test_needs_xml_content_type(self):
         response = self.submit(self.job_xml % "", content_type="text/plain")
         self.assertEqual(response.status_code, 415)

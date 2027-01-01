@@ -1,11 +1,16 @@
 # Copyright Contributors to the Beaker project.
 # SPDX-License-Identifier: GPL-2.0-or-later
 
+import pytest
+
+from bkr.server.core.errors import InvalidError
 from bkr.server.model import (
     LabController,
     MachineRecipe,
+    RecipeReservationRequest,
     RecipeTask,
     RecipeTaskParam,
+    ReservationDuration,
     System,
     Task,
 )
@@ -18,6 +23,36 @@ def test_add_task_counts_the_tasks():
     recipe.add_task(RecipeTask(name="/distribution/reservesys"))
 
     assert len(recipe.tasks) == recipe.ttasks == 2
+
+
+@pytest.mark.parametrize("seconds", [1, 99 * 60 * 60])
+def test_reservation_duration(seconds):
+    assert ReservationDuration.from_seconds(seconds).seconds == seconds
+
+
+def test_reservation_duration_is_a_day_by_default():
+    assert ReservationDuration.from_seconds(None).seconds == 86400
+
+
+@pytest.mark.parametrize(
+    ("seconds", "message"),
+    [
+        (-1, "at least 1 second"),
+        (0, "at least 1 second"),
+        (99 * 60 * 60 + 1, "exceeds maximum time of 99 hours"),
+    ],
+)
+def test_reservation_duration_rejects_an_invalid_time(seconds, message):
+    with pytest.raises(InvalidError, match=message):
+        ReservationDuration(seconds)
+
+
+def test_reservation_request_set_duration():
+    reservation_request = RecipeReservationRequest(ReservationDuration(300))
+
+    reservation_request.set_duration(ReservationDuration(600))
+
+    assert reservation_request.duration == 600
 
 
 def test_force_system():

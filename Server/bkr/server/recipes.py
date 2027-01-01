@@ -10,7 +10,6 @@ from sqlalchemy.orm.exc import NoResultFound
 
 from bkr.server import identity
 from bkr.server.api.recipes import list_possible_systems, list_recipes
-from bkr.server.api.reserve_workflow import MAX_HOURS_PROVISION, MAX_SECONDS_PROVISION
 from bkr.server.app import app
 from bkr.server.bexceptions import BeakerException
 from bkr.server.database import session
@@ -30,6 +29,7 @@ from bkr.server.model import (
     RecipeReservationCondition,
     RecipeReservationRequest,
     RecipeResource,
+    ReservationDuration,
     TaskBase,
     TaskStatus,
 )
@@ -240,19 +240,16 @@ def update_reservation_request(id):
         raise BadRequest400("No reserve specified")
     with convert_internal_errors():
         if data["reserve"]:
-            if not recipe.reservation_request:
-                recipe.reservation_request = RecipeReservationRequest()
+            existing = recipe.reservation_request
+            old_duration = existing.duration if existing else None
+            old_condition = existing.when if existing else None
+            if not existing:
+                recipe.reservation_request = RecipeReservationRequest(ReservationDuration())
             if "duration" in data:
-                duration = int(data["duration"])
-                if duration > MAX_SECONDS_PROVISION:
-                    raise BadRequest400(
-                        "Reservation time exceeds maximum time of %s hours" % MAX_HOURS_PROVISION
-                    )
-                old_duration = recipe.reservation_request.duration
-                recipe.reservation_request.duration = duration
-                _record_activity(recipe, "Reservation Request", old_duration, duration)
+                duration = ReservationDuration(int(data["duration"]))
+                recipe.reservation_request.set_duration(duration)
+                _record_activity(recipe, "Reservation Request", old_duration, duration.seconds)
             if "when" in data:
-                old_condition = recipe.reservation_request.when
                 new_condition = RecipeReservationCondition.from_string(data["when"])
                 recipe.reservation_request.when = new_condition
                 _record_activity(recipe, "Reservation Condition", old_condition, new_condition)
