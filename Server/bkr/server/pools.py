@@ -11,6 +11,7 @@ from sqlalchemy.orm.exc import NoResultFound
 
 from bkr.common.helpers import utcnow
 from bkr.server import identity
+from bkr.server.api.system_actions import _edit_access_policy_rules, _get_system_by_FQDN
 from bkr.server.app import app
 from bkr.server.bexceptions import DatabaseLookupError
 from bkr.server.database import session
@@ -37,7 +38,6 @@ from bkr.server.model import (
     SystemPool,
     User,
 )
-from bkr.server.systems import _edit_access_policy_rules, _get_system_by_FQDN
 from bkr.server.util import absolute_url
 
 
