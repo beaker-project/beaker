@@ -86,6 +86,7 @@ from bkr.server.model import (
 from bkr.server.model.types import mac_unix_padded_dialect
 from bkr.server.retention_tags import service as retention_tags
 from bkr.server.retention_tags.repository import RetentionTagRepository
+from bkr.server.tasks.repository import TaskRepository
 
 log = logging.getLogger(__name__)
 
@@ -696,10 +697,7 @@ def create_recipe(
     if num_tasks:
         task_list = [create_task() for i in range(num_tasks)]
     if not task_list:  # don't specify a task_list and a task_name...
-        try:
-            task = Task.by_name(task_name)
-        except LookupError:
-            task = create_task(name=task_name)
+        task = TaskRepository(session).get_by_name(task_name) or create_task(name=task_name)
         task_list = [task]
     for t in task_list:
         rt = RecipeTask.from_task(t)
@@ -713,6 +711,10 @@ def create_guestrecipe(host, guestname=None, **kwargs):
     guestrecipe.guestname = guestname
     host.guests.append(guestrecipe)
     return guestrecipe
+
+
+def get_task(name):
+    return session.scalars(select(Task).where(Task.name == name)).one()
 
 
 def get_retention_tag(tag):

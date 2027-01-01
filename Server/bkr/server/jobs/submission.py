@@ -45,6 +45,7 @@ from bkr.server.model import (
 )
 from bkr.server.needpropertyxml import INVALID_CONDITION_ERRORS, XmlHost
 from bkr.server.retention_tags.repository import RetentionTagRepository
+from bkr.server.tasks.repository import TaskRepository
 
 
 @dataclass(frozen=True)
@@ -121,7 +122,7 @@ def create_reserve_job(
         owner=user,
         recipesets=[
             RecipeSet(
-                [_create_reserve_recipe(user, distro_tree, options)],
+                [_create_reserve_recipe(session, user, distro_tree, options)],
                 lab_controller=options.lab_controller,
             )
             for distro_tree in distro_trees
@@ -146,8 +147,8 @@ def create_inventory_job(
     recipe = MachineRecipe.for_distro_tree(
         distro_tree,
         tasks=[
-            RecipeTask.from_task(Task.by_name("/distribution/check-install")),
-            RecipeTask.from_task(Task.by_name("/distribution/inventory")),
+            RecipeTask.from_task(_get_task(session, "/distribution/check-install")),
+            RecipeTask.from_task(_get_task(session, "/distribution/inventory")),
         ],
         whiteboard=whiteboard,
     )
@@ -213,7 +214,7 @@ def _create_recipe[AnyRecipe: Recipe](
         custom_packages=_get_packages(request.packages),
         repos=[RecipeRepo(name=repo.name, url=repo.url) for repo in request.repos],
     )
-    for task in _create_tasks(request.tasks, ignore_missing_tasks):
+    for task in _create_tasks(session, request.tasks, ignore_missing_tasks):
         recipe.add_task(task)
     return recipe
 
@@ -267,30 +268,40 @@ def _get_packages(names: Sequence[str]) -> list[TaskPackage]:
     return list(dict.fromkeys(TaskPackage.lazy_create(package=name) for name in names))
 
 
-def _create_tasks(requests: Sequence[TaskRequest], ignore_missing_tasks: bool) -> list[RecipeTask]:
-    missing = [
-        request
-        for request in requests
-        if request.fetch_url is None and not Task.exists_by_name(request.name, valid=True)
-    ]
+def _get_task(session: AnySession, name: str) -> Task:
+    task = TaskRepository(session).get_by_name(name)
+    if task is None:
+        raise InvalidError("No such task: %s" % name)
+    return task
+
+
+def _create_tasks(
+    session: AnySession, requests: Sequence[TaskRequest], ignore_missing_tasks: bool
+) -> list[RecipeTask]:
+    tasks = []
+    missing = []
+    for request in requests:
+        params = [RecipeTaskParam(name=param.name, value=param.value) for param in request.params]
+        if request.fetch_url is not None:
+            tasks.append(
+                RecipeTask.from_fetch_url(
+                    request.fetch_url,
+                    subdir=request.fetch_subdir,
+                    name=request.name,
+                    params=params,
+                    role=request.role,
+                )
+            )
+            continue
+        name = request.name or ""
+        task = TaskRepository(session).get_by_name(name)
+        if task is None or not task.valid:
+            missing.append(name)
+        else:
+            tasks.append(RecipeTask.from_task(task, params, request.role))
     if missing and not ignore_missing_tasks:
-        raise InvalidError(
-            "Invalid task(s): %s" % ", ".join(request.name or "" for request in missing)
-        )
-    return [_create_task(request) for request in requests if request not in missing]
-
-
-def _create_task(request: TaskRequest) -> RecipeTask:
-    params = [RecipeTaskParam(name=param.name, value=param.value) for param in request.params]
-    if request.fetch_url is None:
-        return RecipeTask.from_task(Task.by_name(request.name), params, request.role)
-    return RecipeTask.from_fetch_url(
-        request.fetch_url,
-        subdir=request.fetch_subdir,
-        name=request.name,
-        params=params,
-        role=request.role,
-    )
+        raise InvalidError("Invalid task(s): %s" % ", ".join(missing))
+    return tasks
 
 
 def _get_reserve_whiteboard(distro_trees: Sequence[DistroTree], options: ReserveOptions) -> str:
@@ -309,7 +320,7 @@ def _get_reserve_whiteboard(distro_trees: Sequence[DistroTree], options: Reserve
 
 
 def _create_reserve_recipe(
-    user: User, distro_tree: DistroTree, options: ReserveOptions
+    session: AnySession, user: User, distro_tree: DistroTree, options: ReserveOptions
 ) -> MachineRecipe:
     if options.system is not None:
         _require_reservable(options.system, user)
@@ -320,8 +331,8 @@ def _create_reserve_recipe(
     recipe = MachineRecipe.for_distro_tree(
         distro_tree,
         tasks=[
-            RecipeTask.from_task(Task.by_name("/distribution/check-install")),
-            RecipeTask.from_task(Task.by_name("/distribution/reservesys"), params),
+            RecipeTask.from_task(_get_task(session, "/distribution/check-install")),
+            RecipeTask.from_task(_get_task(session, "/distribution/reservesys"), params),
         ],
         panic="ignore",
         install_options=options.install_options,

@@ -46,6 +46,7 @@ from bkr.server.model import (
     User,
 )
 from bkr.server.retention_tags.repository import RetentionTagRepository
+from bkr.server.tasks.repository import TaskRepository
 
 
 @pytest.fixture
@@ -248,8 +249,11 @@ def test_create_recipeset_reserves_the_system(arch, recipe_request, reservation,
     assert (reservation_request.duration, reservation_request.when) == (duration, when)
 
 
-def test_create_recipeset_leaves_out_missing_tasks_if_allowed(arch, recipe_request, monkeypatch):
-    monkeypatch.setattr(Task, "exists_by_name", Mock(return_value=False))
+@pytest.mark.parametrize("task", [None, Task(name="/missing", valid=False)])
+def test_create_recipeset_leaves_out_missing_tasks_if_allowed(
+    arch, recipe_request, monkeypatch, task
+):
+    monkeypatch.setattr(TaskRepository, "get_by_name", Mock(return_value=task))
     tasks = [TaskRequest(name="/missing"), *recipe_request.tasks]
     request = RecipeSetRequest(recipes=[recipe_request.model_copy(update={"tasks": tasks})])
 
@@ -330,7 +334,7 @@ def test_create_recipeset_does_not_hide_a_database_failure(
 def test_create_reserve_job_reserves_for_a_day_by_default(default_tag, monkeypatch):
     candidates = Mock(return_value=Mock(count=Mock(return_value=1)))
     monkeypatch.setattr(MachineRecipe, "hypothetical_candidate_systems", candidates)
-    monkeypatch.setattr(Task, "by_name", lambda name: Task(name=name))
+    monkeypatch.setattr(TaskRepository, "get_by_name", lambda self, name: Task(name=name))
     osversion = OSVersion(osmajor=OSMajor(osmajor="Fedora44"), osminor="0")
     distro = Distro(name="Fedora-44", osversion=osversion)
     distro_tree = DistroTree(distro=distro, arch=Arch(arch="x86_64"))

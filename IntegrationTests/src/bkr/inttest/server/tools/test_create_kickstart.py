@@ -18,7 +18,7 @@ from bkr.inttest.kickstart_helpers import (
 )
 from bkr.inttest.server.tools import CommandError, run_command
 from bkr.server.database import session
-from bkr.server.model import Arch, OSMajorInstallOptions, Provision, Recipe, Task, User
+from bkr.server.model import Arch, OSMajorInstallOptions, Provision, Recipe, User
 
 
 class CreateKickstartTest(DatabaseTestCase):
@@ -35,8 +35,8 @@ class CreateKickstartTest(DatabaseTestCase):
 
     def _create_recipe(self, system=None):
         with session.begin():
-            install_task = Task.by_name("/distribution/check-install")
-            reserve_task = Task.by_name("/distribution/reservesys")
+            install_task = data_setup.get_task("/distribution/check-install")
+            reserve_task = data_setup.get_task("/distribution/reservesys")
             lc = create_lab_controller()
             centos_stream10_x86_64 = create_centos_stream10_x86_64(lab_controller=lc)
             if not system:
@@ -51,8 +51,8 @@ class CreateKickstartTest(DatabaseTestCase):
 
     def _create_recipe_with_user_defined_distro(self, **kwargs):
         with session.begin():
-            install_task = Task.by_name("/distribution/check-install")
-            reserve_task = Task.by_name("/distribution/reservesys")
+            install_task = data_setup.get_task("/distribution/check-install")
+            reserve_task = data_setup.get_task("/distribution/reservesys")
             lc = create_lab_controller()
             system = create_x86_64_automated(lc)
             recipe = (

@@ -24,7 +24,6 @@ from bkr.server.model import (
     RecipeReservationCondition,
     RecipeTask,
     RecipeTaskComment,
-    Task,
     TaskResult,
     TaskStatus,
 )
@@ -657,8 +656,8 @@ class TestRecipeView(WebDriverTestCase):
         with session.begin():
             recipe = data_setup.create_recipe(
                 task_list=[
-                    Task.by_name("/distribution/check-install"),
-                    Task.by_name("/distribution/reservesys"),
+                    data_setup.get_task("/distribution/check-install"),
+                    data_setup.get_task("/distribution/reservesys"),
                 ]
             )
             job = data_setup.create_job_for_recipes([recipe])
@@ -677,8 +676,8 @@ class TestRecipeView(WebDriverTestCase):
         with session.begin():
             recipe = data_setup.create_recipe(
                 task_list=[
-                    Task.by_name("/distribution/check-install"),
-                    Task.by_name("/distribution/reservesys"),
+                    data_setup.get_task("/distribution/check-install"),
+                    data_setup.get_task("/distribution/reservesys"),
                 ]
             )
             job = data_setup.create_job_for_recipes([recipe])

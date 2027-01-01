@@ -96,7 +96,7 @@ class TestBeakerd(DatabaseTestCase):
 
     def disable_example_task(self, task_id):
         with session.begin():
-            task = Task.by_id(task_id)
+            task = session.get_one(Task, task_id)
             task.disable()
 
     @pytest.mark.real_commits
@@ -1098,7 +1098,7 @@ class TestBeakerd(DatabaseTestCase):
         with session.begin():
             system = data_setup.create_system(shared=True, lab_controller=self.lab_controller)
             distro_tree = data_setup.create_distro_tree(osmajor="Fedora20")
-            task = Task.by_id(self.task_id)
+            task = session.get_one(Task, self.task_id)
             recipe = data_setup.create_recipe(distro_tree=distro_tree, task_list=[task])
             recipe._host_requires = (
                 """
@@ -1611,7 +1611,7 @@ class TestBeakerd(DatabaseTestCase):
     def test_recipe_state_reserved(self):
         with session.begin():
             recipe = data_setup.create_recipe(
-                task_list=[Task.by_name("/distribution/check-install")] * 2,
+                task_list=[data_setup.get_task("/distribution/check-install")] * 2,
                 reservesys=True,
                 reservesys_duration=3600,
             )
@@ -1648,7 +1648,7 @@ class TestBeakerd(DatabaseTestCase):
 
         with session.begin():
             recipe = data_setup.create_recipe(
-                task_list=[Task.by_name("/distribution/check-install")] * 2, reservesys=True
+                task_list=[data_setup.get_task("/distribution/check-install")] * 2, reservesys=True
             )
             recipe._host_requires = (
                 '<hostRequires><hostname op="=" value="Ineverexisted.fqdn"/></hostRequires>'
@@ -1853,7 +1853,7 @@ class TestBeakerd(DatabaseTestCase):
             recipe = data_setup.create_recipe(
                 custom_distro=True,
                 osmajor="IDontExist1",
-                task_list=[Task.by_name("/distribution/check-install")] * 2,
+                task_list=[data_setup.get_task("/distribution/check-install")] * 2,
             )
             job = data_setup.create_job_for_recipes([recipe])
         beakerd.process_new_recipes()
@@ -1882,7 +1882,7 @@ class TestBeakerd(DatabaseTestCase):
                 custom_distro=True,
                 osmajor="DansAwesomeLinux6",
                 arch="i386",
-                task_list=[Task.by_name("/distribution/check-install")] * 2,
+                task_list=[data_setup.get_task("/distribution/check-install")] * 2,
             )
             job = data_setup.create_job_for_recipes([recipe])
             job.recipesets[0].recipes[0]._host_requires = """
@@ -1937,7 +1937,7 @@ class TestBeakerd(DatabaseTestCase):
                 custom_distro=True,
                 osmajor="DansAwesomeLinux6",
                 arch="i386",
-                task_list=[Task.by_name("/distribution/check-install")] * 2,
+                task_list=[data_setup.get_task("/distribution/check-install")] * 2,
             )
             job = data_setup.create_job_for_recipes([host_recipe, guest_recipe])
             session.flush()
@@ -1968,7 +1968,7 @@ class TestBeakerd(DatabaseTestCase):
             host_recipe = data_setup.create_recipe(
                 custom_distro=True,
                 osmajor="DansAwesomeLinux6",
-                task_list=[Task.by_name("/distribution/check-install")] * 2,
+                task_list=[data_setup.get_task("/distribution/check-install")] * 2,
             )
             guest_recipe = data_setup.create_guestrecipe(host=host_recipe, custom_distro=True)
             job = data_setup.create_job_for_recipes([host_recipe, guest_recipe])
