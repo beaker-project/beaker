@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from bkr.server.configuration.repository import ConfigItemRepository
 from bkr.server.core.errors import InvalidError
 from bkr.server.database import AnySession
+from bkr.server.installopts import InstallOptionsText
 from bkr.server.model import (
     DistroTree,
     Group,
@@ -33,9 +34,7 @@ class ReserveOptions:
     whiteboard: str | None = None
     system: System | None = None
     lab_controller: LabController | None = None
-    ks_meta: str | None = None
-    kernel_options: str | None = None
-    kernel_options_post: str | None = None
+    install_options: InstallOptionsText = InstallOptionsText()
     reserve_seconds: int | None = None
 
 
@@ -144,9 +143,7 @@ def _create_reserve_recipe(
             RecipeTask.from_task(Task.by_name("/distribution/reservesys"), params),
         ],
         panic="ignore",
-        ks_meta=options.ks_meta,
-        kernel_options=options.kernel_options,
-        kernel_options_post=options.kernel_options_post,
+        install_options=options.install_options,
     )
     if options.system is not None:
         recipe.force_system(options.system)

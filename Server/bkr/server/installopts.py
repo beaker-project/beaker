@@ -4,10 +4,12 @@
 # (at your option) any later version.
 
 import shlex
+from dataclasses import dataclass
 from functools import reduce
 
 from bkr.common.helpers import ensure_str, ensure_text
 from bkr.server import config
+from bkr.server.core.errors import InvalidError
 
 
 def _parse(s):  # based on Cobbler's string_to_hash
@@ -118,6 +120,27 @@ class InstallOptions:
     @classmethod
     def reduce(cls, iterable):
         return reduce(lambda left, right: left.combined_with(right), iterable, cls({}, {}, {}))
+
+
+@dataclass(frozen=True)
+class InstallOptionsText:
+    """The install options as the user wrote them."""
+
+    ks_meta: str | None = None
+    kernel_options: str | None = None
+    kernel_options_post: str | None = None
+
+    def __post_init__(self) -> None:
+        try:
+            self.parse()
+        except ValueError as error:
+            raise InvalidError("Error parsing ks_meta: %s" % error)
+
+    def parse(self) -> InstallOptions:
+        """Return the options as separate values."""
+        return InstallOptions.from_strings(
+            self.ks_meta, self.kernel_options, self.kernel_options_post
+        )
 
 
 def global_install_options():

@@ -60,7 +60,7 @@ from bkr.server.bexceptions import BX, BeakerException, StaleTaskStatusException
 from bkr.server.config import get
 from bkr.server.core.errors import ConflictError, InvalidError
 from bkr.server.database import query_with_lockmode, session
-from bkr.server.installopts import InstallOptions
+from bkr.server.installopts import InstallOptions, InstallOptionsText
 from bkr.server.util import absolute_url, url
 
 from .activity import Activity, ActivityMixin
@@ -75,6 +75,7 @@ from .distrolibrary import (
     install_options_for_distro,
 )
 from .email_address import EmailAddress
+from .host_requires import HostRequires
 from .identity import Group, User, crypt_password
 from .installation import Installation
 from .inventory import Reservation, System
@@ -1908,6 +1909,45 @@ class Recipe(TaskBase, ActivityMixin):
     xml_element_name: ClassVar[str]
     systemtype: ClassVar[str]
 
+    def __init__(
+        self,
+        *,
+        distro_tree: DistroTree | None = None,
+        distro_requires: str | None = None,
+        installation: Installation | None = None,
+        host_requires: HostRequires | None = None,
+        install_options: InstallOptionsText = InstallOptionsText(),
+        partitions: str | None = None,
+        whiteboard: str | None = None,
+        role: str | None = None,
+        kickstart: str | None = None,
+        ks_appends: "Sequence[RecipeKSAppend]" = (),
+        autopick_random: bool = False,
+        panic: str | None = None,
+        reservation_request: RecipeReservationRequest | None = None,
+        custom_packages: Sequence[TaskPackage] = (),
+        repos: "Sequence[RecipeRepo]" = (),
+    ) -> None:
+        super().__init__()
+        self.distro_tree = distro_tree
+        self.distro_requires = distro_requires
+        self.installation = installation
+        if host_requires is not None:
+            self.set_host_requires(host_requires)
+        self.ks_meta = install_options.ks_meta
+        self.kernel_options = install_options.kernel_options
+        self.kernel_options_post = install_options.kernel_options_post
+        self.partitions = partitions
+        self.whiteboard = whiteboard
+        self.role = role
+        self.kickstart = kickstart
+        self.ks_appends = list(ks_appends)
+        self.autopick_random = autopick_random
+        self.panic = panic
+        self.reservation_request = reservation_request
+        self.custom_packages = list(custom_packages)
+        self.repos = list(repos)
+
     @classmethod
     def for_distro_tree(
         cls,
@@ -1915,9 +1955,7 @@ class Recipe(TaskBase, ActivityMixin):
         tasks: "Sequence[RecipeTask]",
         whiteboard: str | None = None,
         panic: str | None = None,
-        ks_meta: str | None = None,
-        kernel_options: str | None = None,
-        kernel_options_post: str | None = None,
+        install_options: InstallOptionsText = InstallOptionsText(),
     ) -> Self:
         """Return a new recipe which installs the distro tree and runs the tasks."""
         recipe = cls(
@@ -1926,9 +1964,7 @@ class Recipe(TaskBase, ActivityMixin):
             installation=distro_tree.create_installation_from_tree(),
             whiteboard=whiteboard,
             panic=panic,
-            ks_meta=ks_meta,
-            kernel_options=kernel_options,
-            kernel_options_post=kernel_options_post,
+            install_options=install_options,
         )
         for task in tasks:
             recipe.add_task(task)
@@ -1941,17 +1977,12 @@ class Recipe(TaskBase, ActivityMixin):
 
     def force_system(self, system: System) -> None:
         """Run the recipe on this system only."""
-        self.host_requires = '<hostRequires force="%s" />' % system.fqdn
+        self.set_host_requires(HostRequires.for_system(system.fqdn))
         self.systems.append(system)
 
     def require_lab_controller(self, lab_controller: LabController) -> None:
         """Run the recipe on a machine in this lab only."""
-        self.host_requires = (
-            "<hostRequires>"
-            '<labcontroller op="=" value="%s" />'
-            '<system_type op="=" value="Machine" />'
-            "</hostRequires>" % lab_controller.fqdn
-        )
+        self.set_host_requires(HostRequires.for_lab(str(lab_controller.fqdn)))
 
     def crypt_root_password(self):
         if self.recipeset.job.group:
@@ -2242,9 +2273,9 @@ class Recipe(TaskBase, ActivityMixin):
 
         return etree.tostring(hrs, encoding=str)
 
-    @host_requires.setter
-    def host_requires(self, value):
-        self._host_requires = value
+    def set_host_requires(self, host_requires: HostRequires) -> None:
+        """Set which systems the recipe may run on."""
+        self._host_requires = host_requires.xml
 
     @property
     def partitions(self):
@@ -2982,6 +3013,11 @@ class GuestRecipe(Recipe):
     xml_element_name = "guestrecipe"
     systemtype = "Virtual"
 
+    def set_guest(self, name: str | None, arguments: str | None) -> None:
+        """Set the name and the installation arguments of the virtual machine."""
+        self.guestname = name
+        self.guestargs = arguments
+
     def to_json(self, *, include_hostrecipe=True, **kwargs):
         data = super().to_json(**kwargs)
         data["guestname"] = self.guestname
@@ -3069,6 +3105,10 @@ class MachineRecipe(Recipe):
 
     xml_element_name = "recipe"
     systemtype = "Machine"
+
+    def add_guest(self, guest: GuestRecipe) -> None:
+        """Run the guest recipe in a virtual machine on this system."""
+        self.guests.append(guest)
 
     def to_json(self, *, include_guests=True, **kwargs):
         data = super().to_json(**kwargs)
