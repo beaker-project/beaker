@@ -3,8 +3,8 @@
 
 from pydantic import MISSING
 
-from bkr.server.core.errors import InvalidError, NotFoundError
-from bkr.server.database import AnySession
+from bkr.server.core.errors import ConflictError, InvalidError, NotFoundError
+from bkr.server.database import AnySession, raise_on_duplicate
 from bkr.server.default_retention_tag.repository import DefaultRetentionTagRepository
 from bkr.server.model import DefaultRetentionTag, RetentionTag
 from bkr.server.retention_tags.repository import RetentionTagRepository
@@ -31,14 +31,13 @@ def set_default(session: AnySession, retention_tag: RetentionTag) -> None:
 
 def create(session: AnySession, new: CreateRetentionTagRequest) -> None:
     """Add a retention tag."""
-    if RetentionTagRepository(session).get_by_tag(new.tag) is not None:
-        raise InvalidError("Retention tag %s already exists" % new.tag)
     retention_tag = RetentionTag(
         tag=new.tag,
         expire_in_days=new.expire_in_days,
         needs_product=new.needs_product,
     )
-    RetentionTagRepository(session).add(retention_tag)
+    with raise_on_duplicate(ConflictError("Retention tag %s already exists" % new.tag)):
+        RetentionTagRepository(session).add(retention_tag)
     if new.default:
         set_default(session, retention_tag)
 
@@ -47,10 +46,9 @@ def update(session: AnySession, tag: str, changes: UpdateRetentionTagRequest) ->
     """Change a retention tag and return its name, which can be a new one."""
     retention_tag = _get(session, tag)
     if changes.tag is not MISSING:
-        existing = RetentionTagRepository(session).get_by_tag(changes.tag)
-        if existing not in (None, retention_tag):
-            raise InvalidError("Retention tag %s already exists" % changes.tag)
         retention_tag.rename(changes.tag)
+        with raise_on_duplicate(ConflictError("Retention tag %s already exists" % changes.tag)):
+            session.flush()
     if changes.expire_in_days is not MISSING:
         retention_tag.set_expire_in_days(changes.expire_in_days)
     if changes.needs_product is not MISSING:
