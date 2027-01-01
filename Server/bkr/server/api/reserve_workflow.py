@@ -25,13 +25,10 @@ from bkr.server.model import (
     LabControllerDistroTree,
     OSMajor,
     OSVersion,
+    ReservationDuration,
     System,
 )
 from bkr.server.util import absolute_url
-
-MAX_HOURS_PROVISION = 99
-MAX_SECONDS_PROVISION = MAX_HOURS_PROVISION * 60 * 60
-DEFAULT_RESERVE_SECONDS = 24 * 60 * 60
 
 
 def list_distros(osmajor=None, tag=None, system=None):
@@ -117,33 +114,19 @@ def doit():
     pick = request.form.get("pick")
     system = None
     lab_controller = None
-    system_choice = "any system"
     if pick == "fqdn":
         try:
             system = System.by_fqdn(request.form.get("system"), identity.current.user)
-            system_choice = "a specific system"
         except DatabaseLookupError:
             raise BadRequest400("System %s not found" % request.form.get("system"))
     elif pick == "lab":
         try:
             lab_controller = LabController.by_name(request.form.get("lab"))
-            system_choice = "any lab system"
         except NoResultFound:
             raise BadRequest400("Lab controller %s not found" % request.form.get("lab"))
-    reservetime = int(request.form.get("reserve_duration") or DEFAULT_RESERVE_SECONDS)
-    if reservetime > MAX_SECONDS_PROVISION:
-        raise BadRequest400(
-            "Reservation time exceeds maximum time of %s hours" % MAX_HOURS_PROVISION
-        )
-    whiteboard = request.form.get("whiteboard")
-    if not whiteboard:
-        whiteboard = "Reserve Workflow provision of distro %s on %s for %d seconds" % (
-            request.form.get("distro"),
-            system_choice,
-            reservetime,
-        )
+    reserve_duration = request.form.get("reserve_duration")
     options = ReserveOptions(
-        whiteboard=whiteboard,
+        whiteboard=request.form.get("whiteboard"),
         system=system,
         lab_controller=lab_controller,
         install_options=InstallOptionsText(
@@ -151,7 +134,9 @@ def doit():
             request.form.get("koptions") or None,
             request.form.get("koptions_post") or None,
         ),
-        reserve_seconds=reservetime,
+        duration=ReservationDuration.from_seconds(
+            int(reserve_duration) if reserve_duration else None
+        ),
     )
     with convert_internal_errors():
         job = jobs.submit_reserve_job(session, identity.current.user, distro_trees, options)
