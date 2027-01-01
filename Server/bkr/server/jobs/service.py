@@ -11,7 +11,7 @@ from bkr.server.database import AnySession
 from bkr.server.jobs import submission
 from bkr.server.jobs.repository import JobRepository
 from bkr.server.jobs.schemas import UpdateJobRequest
-from bkr.server.model import DistroTree, Job, System, User
+from bkr.server.model import DistroTree, EmailAddress, Job, System, User
 from bkr.server.products.repository import ProductRepository
 from bkr.server.retention_tags.repository import RetentionTagRepository
 
@@ -35,7 +35,7 @@ def update_job(session: AnySession, id: int, changes: UpdateJobRequest, user: Us
         _update_retention(session, job, changes, user)
     if changes.cc is not MISSING:
         addresses = [changes.cc] if isinstance(changes.cc, str) else changes.cc
-        job.set_cc(addresses, user, "HTTP")
+        job.set_cc([EmailAddress(address) for address in addresses], user, "HTTP")
     session.flush()
     return job
 

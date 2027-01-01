@@ -40,6 +40,7 @@ from .distrolibrary import (
     OSVersion,
     install_options_for_distro,
 )
+from .email_address import EmailAddress
 from .identity import (
     ExcludedUserGroup,
     Group,

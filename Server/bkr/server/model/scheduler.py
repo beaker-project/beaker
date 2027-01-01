@@ -60,7 +60,7 @@ from bkr.server.config import get
 from bkr.server.core.errors import ConflictError, InvalidError
 from bkr.server.database import query_with_lockmode, session
 from bkr.server.installopts import InstallOptions
-from bkr.server.util import absolute_url, url, validate_email_address
+from bkr.server.util import absolute_url, url
 
 from .activity import Activity, ActivityMixin
 from .base import AggregateRoot, DeclarativeMappedObject
@@ -73,6 +73,7 @@ from .distrolibrary import (
     OSVersion,
     install_options_for_distro,
 )
+from .email_address import EmailAddress
 from .identity import Group, User, crypt_password
 from .installation import Installation
 from .inventory import Reservation, System
@@ -786,14 +787,9 @@ class Job(AggregateRoot, TaskBase, ActivityMixin):
         )
         self.whiteboard = whiteboard
 
-    def set_cc(self, addresses: Collection[str], user: User, service: str) -> None:
+    def set_cc(self, cc: Collection[EmailAddress], user: User, service: str) -> None:
         """Replace the email addresses which are notified when the job finishes."""
-        for address in addresses:
-            try:
-                validate_email_address(address)
-            except ValueError as error:
-                raise InvalidError("Invalid email address %r in cc: %s" % (address, error))
-        new, existing = set(addresses), set(self.cc)
+        new, existing = {email.address for email in cc}, set(self.cc)
         for address in sorted(new - existing):
             self._add_cc(address, user, service)
         for address in sorted(existing - new):
