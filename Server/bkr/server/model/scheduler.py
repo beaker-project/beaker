@@ -1450,6 +1450,12 @@ class RecipeSet(TaskBase, ActivityMixin):
         self.recipes.append(recipe)
         self.ttasks += recipe.ttasks
 
+    def limit_priority(self, owner: User) -> None:
+        """Use the default priority if the owner of a new job may not set this one."""
+        default = TaskPriority.default_priority()
+        if self.priority != default and self.priority not in self.allowed_priorities_initial(owner):
+            self.priority = default
+
     def __json__(self):
         return self.to_json()
 
