@@ -49,3 +49,7 @@ class ProductsHTTPTest(DatabaseTestCase):
         self.assertEqual(2, result["count"])
         self.assertEqual(2, result["page"])
         self.assertEqual([self.second.name], [entry["name"] for entry in result["entries"]])
+
+    def test_rejects_unknown_sort_field(self):
+        response = requests.get(get_server_base() + "products", params={"sort_by": "color"})
+        self.assertEqual(400, response.status_code)
