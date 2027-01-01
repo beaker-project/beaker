@@ -2,12 +2,14 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 
 import re
-from collections.abc import Collection
+from collections.abc import Callable, Collection
+from types import FunctionType
 
 import spectree
 from flask import Request, Response
 from pydantic import BaseModel, ValidationError
 from spectree import SpecTree
+from spectree.plugins.flask_plugin import FlaskPlugin
 
 from bkr.common import __version__
 from bkr.server.core.schemas import ProblemResponse
@@ -79,8 +81,16 @@ class ApiResponse(spectree.Response):
         return responses
 
 
+class ApiPlugin(FlaskPlugin):
+    def get_func_operation_id(self, func: Callable, path: str, method: str) -> str:
+        """Return the name of the function, clients are generated from it."""
+        assert isinstance(func, FunctionType)
+        return func.__name__
+
+
 api = SpecTree(
     "flask",
+    backend=ApiPlugin,
     before=_check_request,
     after=_check_response,
     validation_error_status=400,
