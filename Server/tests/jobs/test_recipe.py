@@ -1,7 +1,14 @@
 # Copyright Contributors to the Beaker project.
 # SPDX-License-Identifier: GPL-2.0-or-later
 
-from bkr.server.model import LabController, MachineRecipe, RecipeTask, System, Task
+from bkr.server.model import (
+    LabController,
+    MachineRecipe,
+    RecipeTask,
+    RecipeTaskParam,
+    System,
+    Task,
+)
 
 
 def test_add_task_counts_the_tasks():
@@ -31,10 +38,25 @@ def test_require_lab_controller():
     assert '<labcontroller op="=" value="lab.example.com"/>' in recipe.host_requires
 
 
-def test_recipe_task_from_task_sets_params():
+def test_recipe_task_from_task_sets_params_and_role():
     task = Task(name="/distribution/reservesys")
 
-    recipe_task = RecipeTask.from_task(task, {"RESERVETIME": "3600"})
+    recipe_task = RecipeTask.from_task(
+        task, [RecipeTaskParam("RESERVETIME", "3600")], role="SERVERS"
+    )
 
     assert recipe_task.name == "/distribution/reservesys"
     assert [(param.name, param.value) for param in recipe_task.params] == [("RESERVETIME", "3600")]
+    assert recipe_task.role == "SERVERS"
+
+
+def test_recipe_task_from_fetch_url_sets_params_and_role():
+    params = [RecipeTaskParam("ARGS", "a"), RecipeTaskParam("ARGS", "b")]
+
+    recipe_task = RecipeTask.from_fetch_url(
+        "http://example.com/task.tar.gz", subdir="sub", params=params, role="CLIENTS"
+    )
+
+    assert recipe_task.name == "http://example.com/task.tar.gz sub"
+    assert recipe_task.params == params
+    assert recipe_task.role == "CLIENTS"

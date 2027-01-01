@@ -15,6 +15,7 @@ from bkr.server.model import (
     Product,
     RecipeSet,
     RecipeTask,
+    RecipeTaskParam,
     RetentionTag,
     System,
     SystemStatus,
@@ -121,7 +122,7 @@ def _create_reserve_recipe(
         _require_compatible(options.system, distro_tree)
     else:
         _require_candidate_systems(user, distro_tree, options.lab_controller)
-    params = {"RESERVETIME": str(options.reserve_seconds)} if options.reserve_seconds else {}
+    params = [RecipeTaskParam("RESERVETIME", str(options.reserve_seconds))]
     recipe = MachineRecipe.for_distro_tree(
         distro_tree,
         tasks=[
