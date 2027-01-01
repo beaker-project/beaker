@@ -9,8 +9,11 @@ from flask.typing import ResponseReturnValue
 from lxml import etree
 from spectree import Response as SpecResponse
 
+from bkr.common.bexceptions import BX
 from bkr.server import identity
 from bkr.server.app import app
+from bkr.server.bexceptions import DatabaseLookupError
+from bkr.server.core.errors import DomainError
 from bkr.server.core.validation import api
 from bkr.server.database import session
 from bkr.server.flask_util import (
@@ -61,7 +64,7 @@ def submit_job() -> ResponseReturnValue:
         errors = [] if ignore_errors else _get_schema_errors(xmljob)
         if not errors:
             job = service.submit_job(session, parse_job_xml(xmljob), user=identity.current.user)
-    except Exception as e:
+    except (BX, DatabaseLookupError, DomainError, ValueError, etree.XMLSyntaxError) as e:
         log.exception("Failed to import job")
         raise BadRequest400("Failed to import job because of: %s" % e)
     if errors:

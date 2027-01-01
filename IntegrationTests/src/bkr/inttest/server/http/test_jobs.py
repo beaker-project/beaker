@@ -1195,6 +1195,20 @@ class JobSubmitHTTPTest(DatabaseTestCase):
             self.assertIn(message, response.text)
         self.assert_no_job()
 
+    def test_values_which_do_not_fit_in_the_database(self):
+        for xml, column in [
+            (
+                (self.job_xml % "").replace("<recipe>", '<recipe ks_meta="%s">' % ("a" * 1025)),
+                "ks_meta",
+            ),
+            (self.job_xml % ("<kickstart>%s</kickstart>" % ("a" * 65536)), "kickstart"),
+        ]:
+            response = self.submit(xml)
+            self.assertEqual(response.status_code, 400, response.text)
+            self.assertIn("Data too long for column '%s'" % column, response.json()["detail"])
+            self.assertNotIn("INSERT INTO", response.text)
+        self.assert_no_job()
+
     def test_invalid_reservation_time(self):
         for duration, message in [
             (0, "Reservation time must be at least 1 second"),

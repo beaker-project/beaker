@@ -10,11 +10,12 @@ Utilities to help with Flask based web interfaces
 import contextlib
 import functools
 import json
+import logging
 from collections.abc import Callable, Mapping, Sequence
 
 from flask import Flask, redirect, request
 from flask.typing import ResponseReturnValue
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import DataError, IntegrityError
 from sqlalchemy.orm.exc import NoResultFound
 from werkzeug.exceptions import HTTPException
 from werkzeug.wrappers import Response
@@ -28,9 +29,11 @@ from bkr.server.bexceptions import (
     StaleTaskStatusException,
 )
 from bkr.server.core.errors import ConflictError, DomainError, ForbiddenError, NotFoundError
-from bkr.server.database import is_duplicate_error, session
+from bkr.server.database import get_error_message, is_duplicate_error, session
 from bkr.server.search_utility import lucene_to_sqlalchemy
 from bkr.server.util import absolute_url, strip_webpath
+
+log = logging.getLogger(__name__)
 
 type View = Callable[..., ResponseReturnValue]
 
@@ -273,6 +276,13 @@ def handle_integrity_error(error: IntegrityError) -> Response:
     return handle_http_exception(
         Conflict409("The request conflicts with an object which already exists")
     )
+
+
+def handle_data_error(error: DataError) -> Response:
+    """Return 400 for a value which does not fit in its column."""
+    log.exception("The database refused a value")
+    session.rollback()
+    return handle_http_exception(BadRequest400("Invalid value: %s" % get_error_message(error)))
 
 
 @contextlib.contextmanager

@@ -5,7 +5,7 @@
 
 from MySQLdb.constants import ER
 from sqlalchemy import MetaData, create_engine
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import DBAPIError, IntegrityError
 from sqlalchemy.orm import Session, scoped_session, sessionmaker
 
 metadata = MetaData()
@@ -43,6 +43,11 @@ type AnySession = Session | scoped_session[BeakerSession]
 def is_duplicate_error(error: IntegrityError) -> bool:
     """Return True if the row breaks a unique constraint."""
     return error.orig is not None and error.orig.args[0] == ER.DUP_ENTRY
+
+
+def get_error_message(error: DBAPIError) -> str:
+    """Return the message from the database, without the statement and its parameters."""
+    return str(error.orig.args[-1]) if error.orig is not None else ""
 
 
 def query_with_lockmode(query, mode):
