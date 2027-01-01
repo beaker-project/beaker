@@ -20,13 +20,21 @@ from bkr.server.jobs.schemas import (
     TaskParamRequest,
     TaskRequest,
 )
-from bkr.server.jobs.submission import create_job, create_recipeset
+from bkr.server.jobs.submission import (
+    ReserveOptions,
+    create_job,
+    create_recipeset,
+    create_reserve_job,
+)
 from bkr.server.model import (
     Arch,
     ConfigItem,
+    Distro,
     DistroTree,
     Group,
     MachineRecipe,
+    OSMajor,
+    OSVersion,
     RecipeReservationCondition,
     RecipeSet,
     RecipeTask,
@@ -317,3 +325,22 @@ def test_create_recipeset_does_not_hide_a_database_failure(
 
     with pytest.raises(OperationalError):
         create_recipeset(Mock(), RecipeSetRequest(recipes=[request]))
+
+
+def test_create_reserve_job_reserves_for_a_day_by_default(default_tag, monkeypatch):
+    candidates = Mock(return_value=Mock(count=Mock(return_value=1)))
+    monkeypatch.setattr(MachineRecipe, "hypothetical_candidate_systems", candidates)
+    monkeypatch.setattr(Task, "by_name", lambda name: Task(name=name))
+    osversion = OSVersion(osmajor=OSMajor(osmajor="Fedora44"), osminor="0")
+    distro = Distro(name="Fedora-44", osversion=osversion)
+    distro_tree = DistroTree(distro=distro, arch=Arch(arch="x86_64"))
+
+    job = create_reserve_job(Mock(), User(user_name="user"), [distro_tree], ReserveOptions())
+
+    reserve_task = job.recipesets[0].recipes[0].tasks[1]
+    assert [(param.name, param.value) for param in reserve_task.params] == [
+        ("RESERVETIME", "86400")
+    ]
+    assert job.whiteboard == (
+        "Reserve Workflow provision of distro Fedora-44 on any system for 86400 seconds"
+    )

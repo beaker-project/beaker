@@ -151,6 +151,13 @@ class ReserveWorkflowHTTPTest(DatabaseTestCase):
             reserve_duration=604800,
         )
 
+    def test_rejects_reserve_time_below_one_second(self):
+        self.check_error(
+            "Reservation time must be at least 1 second",
+            [self.distro_tree_i386],
+            reserve_duration=0,
+        )
+
     # https://bugzilla.redhat.com/show_bug.cgi?id=1122659
     def test_only_reserves_machines(self):
         job_id = self.reserve([self.distro_tree_i386])

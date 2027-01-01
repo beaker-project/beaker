@@ -55,7 +55,7 @@ class ReserveOptions:
     system: System | None = None
     lab_controller: LabController | None = None
     install_options: InstallOptionsText = InstallOptionsText()
-    reserve_seconds: int | None = None
+    duration: ReservationDuration = ReservationDuration()
 
 
 def create_job(
@@ -126,7 +126,7 @@ def create_reserve_job(
             )
             for distro_tree in distro_trees
         ],
-        whiteboard=options.whiteboard,
+        whiteboard=options.whiteboard or _get_reserve_whiteboard(distro_trees, options),
     )
 
 
@@ -293,6 +293,21 @@ def _create_task(request: TaskRequest) -> RecipeTask:
     )
 
 
+def _get_reserve_whiteboard(distro_trees: Sequence[DistroTree], options: ReserveOptions) -> str:
+    if options.system is not None:
+        system_choice = "a specific system"
+    elif options.lab_controller is not None:
+        system_choice = "any lab system"
+    else:
+        system_choice = "any system"
+    names = dict.fromkeys(distro_tree.distro.name for distro_tree in distro_trees)
+    return "Reserve Workflow provision of distro %s on %s for %d seconds" % (
+        ", ".join(names),
+        system_choice,
+        options.duration.seconds,
+    )
+
+
 def _create_reserve_recipe(
     user: User, distro_tree: DistroTree, options: ReserveOptions
 ) -> MachineRecipe:
@@ -301,7 +316,7 @@ def _create_reserve_recipe(
         _require_compatible(options.system, distro_tree)
     else:
         _require_candidate_systems(user, distro_tree, options.lab_controller)
-    params = [RecipeTaskParam("RESERVETIME", str(options.reserve_seconds))]
+    params = [RecipeTaskParam("RESERVETIME", str(options.duration.seconds))]
     recipe = MachineRecipe.for_distro_tree(
         distro_tree,
         tasks=[

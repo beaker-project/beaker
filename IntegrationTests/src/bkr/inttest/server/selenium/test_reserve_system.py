@@ -334,7 +334,7 @@ class ReserveWorkflow(WebDriverTestCase):
         b.find_element(By.XPATH, '//button[normalize-space(text())="Submit job"]').click()
         # should end up on the job page
         job_id = b.find_element(By.XPATH, '//h1//span[@class="job-id"]').text
-        wb_descr = WORKFLOW_DESCR % ("None", "a specific system", "86400")
+        wb_descr = WORKFLOW_DESCR % (self.distro.name, "a specific system", "86400")
         wboard = b.find_element(By.CLASS_NAME, "job-whiteboard")
         self.assertIn(wb_descr, wboard.text, msg="Fail to match default whiteboard")
         with session.begin():
