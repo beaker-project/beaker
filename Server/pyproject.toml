@@ -198,6 +198,7 @@ allowed_importers = [
     "bkr.server.jobs.xml",
 ]
 ignored_imports = [
+    "bkr.server.*.repository -> bkr.server.core.schemas",
     "bkr.server.api.reserve_workflow -> bkr.server.jobs.schemas",
     "bkr.server.recipes -> bkr.server.jobs.schemas",
 ]

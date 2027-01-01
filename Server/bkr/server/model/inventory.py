@@ -58,6 +58,7 @@ from bkr.server.bexceptions import (
     StaleSystemUserException,
 )
 from bkr.server.config import get
+from bkr.server.core.errors import InvalidError
 from bkr.server.database import query_with_lockmode, session
 from bkr.server.installopts import InstallOptions
 from bkr.server.util import convert_db_lookup_error, is_valid_fqdn, url
@@ -3005,14 +3006,16 @@ class Disk(DeclarativeMappedObject):
         )
 
 
-class PowerType(DeclarativeMappedObject):
+class PowerType(AggregateRoot, DeclarativeMappedObject):
     __tablename__ = "power_type"
     __table_args__ = {"mysql_engine": "InnoDB"}
     id: Mapped[int] = mapped_column(Integer, autoincrement=True, primary_key=True)
     name: Mapped[str] = mapped_column(String(255), nullable=False, unique=True)
 
-    def __init__(self, name):
+    def __init__(self, name: str) -> None:
         super().__init__()
+        if not name:
+            raise InvalidError("Power type name is required")
         self.name = name
 
     @classmethod

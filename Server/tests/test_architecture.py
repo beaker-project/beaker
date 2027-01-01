@@ -12,7 +12,7 @@ import pytest
 
 import bkr.server
 from bkr.server.core.repository import Repository
-from bkr.server.model.base import DeclarativeMappedObject
+from bkr.server.model.base import AggregateRoot, DeclarativeMappedObject
 
 WRITE_METHODS = {"add", "add_all", "delete", "merge"}
 
@@ -132,6 +132,7 @@ def test_repository_module_has_one_repository_for_its_root(path):
     assert len(defined) == 1
     [repository] = defined
     assert issubclass(repository, Repository)
+    assert AggregateRoot in repository.model.__bases__
 
     models = {
         model
