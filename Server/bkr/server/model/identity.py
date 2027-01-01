@@ -42,7 +42,7 @@ from bkr.server.util import (
 )
 
 from .activity import Activity, ActivityMixin
-from .base import DeclarativeMappedObject
+from .base import AggregateRoot, DeclarativeMappedObject
 from .config import ConfigItem, ConfigValueInt, ConfigValueString
 from .types import GroupMembershipType
 
@@ -589,7 +589,7 @@ class User(DeclarativeMappedObject, ActivityMixin):
         return object_session.query(Group).filter(Group.has_member(self)).all()
 
 
-class Group(DeclarativeMappedObject, ActivityMixin):
+class Group(AggregateRoot, DeclarativeMappedObject, ActivityMixin):
     """
     A group definition that records changes to the group
     """

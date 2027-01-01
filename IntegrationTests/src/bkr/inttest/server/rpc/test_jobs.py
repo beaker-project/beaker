@@ -348,7 +348,7 @@ class JobUploadTest(XmlRpcTestCase):
                 </recipeSet>
             </job>
             """)
-        self.assertIn("Invalid e-mail address", context.exception.faultString)
+        self.assertIn("Invalid email address", context.exception.faultString)
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=741170
     def test_doesnt_barf_on_xmlns(self):

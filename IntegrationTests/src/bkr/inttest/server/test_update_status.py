@@ -13,6 +13,8 @@ import pytest
 from bkr.inttest import DatabaseTestCase, data_setup, fix_beakerd_repodata_perms
 from bkr.server.bexceptions import StaleTaskStatusException
 from bkr.server.database import session
+from bkr.server.jobs.service import submit_job
+from bkr.server.jobs.xml import parse_job_xml
 from bkr.server.model import (
     Job,
     Recipe,
@@ -48,9 +50,7 @@ def watchdogs_for_job(job):
 class TestUpdateStatus(DatabaseTestCase):
     def setUp(self):
         session.begin()
-        from bkr.server.rpc.jobs import Jobs
 
-        self.controller = Jobs()
         self.user = data_setup.create_user()
         session.flush()
 
@@ -85,7 +85,7 @@ class TestUpdateStatus(DatabaseTestCase):
                 </recipeSet>
             </job>
             """)
-        job = self.controller.process_xmljob(xmljob, self.user)
+        job = submit_job(session, parse_job_xml(xmljob), self.user)
         session.flush()
         for recipeset in job.recipesets:
             for recipe in recipeset.recipes:
@@ -209,7 +209,7 @@ class TestUpdateStatus(DatabaseTestCase):
         session.flush()
 
         # Import the job xml
-        job = self.controller.process_xmljob(xmljob, self.user)
+        job = submit_job(session, parse_job_xml(xmljob), self.user)
         session.flush()
 
         # Mark job waiting
@@ -257,7 +257,7 @@ class TestUpdateStatus(DatabaseTestCase):
         session.flush()
 
         # Import the job xml
-        job = self.controller.process_xmljob(xmljob, self.user)
+        job = submit_job(session, parse_job_xml(xmljob), self.user)
         session.flush()
 
         # Mark job waiting

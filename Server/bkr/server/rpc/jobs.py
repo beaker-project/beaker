@@ -4,50 +4,23 @@
 # (at your option) any later version.
 
 import logging
-from importlib.resources import files
 
-import lxml.etree
 from sqlalchemy import and_, not_
 from sqlalchemy.exc import InvalidRequestError
 from sqlalchemy.orm.exc import NoResultFound
 
 from bkr.common.bexceptions import BX, BeakerException
-from bkr.server import identity, metrics
+from bkr.server import identity
 from bkr.server.core.errors import ConflictError, ForbiddenError, InvalidError
 from bkr.server.database import session
-from bkr.server.installopts import InstallOptions
 from bkr.server.jobs import service
-from bkr.server.jobs.repository import JobRepository
-from bkr.server.jobs.submission import create_job
+from bkr.server.jobs.xml import parse_job_xml
 from bkr.server.model import (
-    Arch,
-    DistroTree,
-    Group,
-    GuestRecipe,
-    HostRequires,
-    Installation,
     Job,
-    MachineRecipe,
-    RecipeKSAppend,
-    RecipeRepo,
-    RecipeReservationCondition,
-    RecipeReservationRequest,
-    RecipeSet,
-    RecipeTask,
-    RecipeTaskParam,
-    ReservationDuration,
-    System,
-    Task,
     TaskBase,
-    TaskPackage,
-    TaskPriority,
-    User,
 )
-from bkr.server.needpropertyxml import XmlHost
-from bkr.server.products.repository import ProductRepository
-from bkr.server.retention_tags.repository import RetentionTagRepository
 from bkr.server.rpc import expose, register
-from bkr.server.util import parse_untrusted_xml, validate_email_address
+from bkr.server.util import parse_untrusted_xml
 
 log = logging.getLogger(__name__)
 
@@ -56,10 +29,6 @@ log = logging.getLogger(__name__)
 class Jobs:
     # For XMLRPC methods in this class.
     exposed = True
-
-    job_schema_doc = lxml.etree.parse(
-        files("bkr.common").joinpath("schema/beaker-job.rng").open("rb")
-    )
 
     @expose
     def list(self, tags, days_complete_for, family, product, **kw):
@@ -277,11 +246,8 @@ class Jobs:
         """
         if isinstance(jobxml, str):
             jobxml = jobxml.encode("utf8")
-        xmljob = parse_untrusted_xml(jobxml)
-        job = self.process_xmljob(
-            xmljob, identity.current.user, ignore_missing_tasks=ignore_missing_tasks
-        )
-        session.flush()  # so that we get an id
+        job_request = parse_job_xml(parse_untrusted_xml(jobxml))
+        job = service.submit_job(session, job_request, identity.current.user, ignore_missing_tasks)
         return "J:%s" % job.id
 
     @expose
@@ -300,268 +266,3 @@ class Jobs:
             raise BX("Invalid stop_type: %s, must be one of %s" % (stop_type, job.stop_types))
         kwargs = dict(msg=msg)
         return getattr(job, stop_type)(**kwargs)
-
-    def _handle_recipe_set(self, xmlrecipeSet, user, ignore_missing_tasks=False):
-        """
-        Handles the processing of recipesets into DB entries from their xml
-        """
-        priority = TaskPriority.default_priority()
-        recipeset_priority = xmlrecipeSet.get("priority")
-        if recipeset_priority is not None:
-            try:
-                my_priority = TaskPriority.from_string(recipeset_priority)
-            except InvalidRequestError:
-                raise BX("You have specified an invalid recipeSet priority:%s" % recipeset_priority)
-            if my_priority in RecipeSet.allowed_priorities_initial(user):
-                priority = my_priority
-
-        recipes = [
-            self.handleRecipe(xmlrecipe, user, ignore_missing_tasks=ignore_missing_tasks)
-            for xmlrecipe in xmlrecipeSet.iter("recipe")
-        ]
-        return RecipeSet(recipes, priority=priority)
-
-    def _process_job_tag_product(self, retention_tag=None, product=None, *args, **kw):
-        """
-        Process job retention_tag and product
-        """
-        if retention_tag:
-            tag = RetentionTagRepository(session).get_by_tag(retention_tag.lower())
-        else:
-            tag = RetentionTagRepository(session).get_default()
-        if tag is None:
-            raise BX(
-                "Invalid retention_tag attribute passed. Needs to be one of %s. You gave: %s"
-                % (
-                    ",".join([x.tag for x in RetentionTagRepository(session).list_all()]),
-                    retention_tag,
-                )
-            )
-        if product is None:
-            return tag, None
-        found = ProductRepository(session).get_by_name(product)
-        if found is None:
-            raise BX("You entered an invalid product name: %s" % product)
-        return tag, found
-
-    def process_xmljob(self, xmljob, user, ignore_missing_tasks=False):
-        # We start with the assumption that the owner == 'submitting user', until
-        # we see otherwise.
-        submitter = user
-        owner_name = xmljob.get("user")
-        if owner_name:
-            owner = User.by_user_name(owner_name)
-            if owner is None:
-                raise ValueError("%s is not a valid user name" % owner_name)
-            if not submitter.is_delegate_for(owner):
-                raise ValueError(
-                    "%s is not a valid submission delegate for %s" % (submitter, owner)
-                )
-        else:
-            owner = user
-
-        group_name = xmljob.get("group")
-        group = None
-        if group_name:
-            try:
-                group = Group.by_name(group_name)
-            except NoResultFound as e:
-                raise ValueError("%s is not a valid group" % group_name)
-            if group not in owner.groups:
-                raise BX(
-                    "User %s is not a member of group %s" % (owner.user_name, group.group_name)
-                )
-        job_retention = xmljob.get("retention_tag")
-        job_product = xmljob.get("product")
-        tag, product = self._process_job_tag_product(
-            retention_tag=job_retention, product=job_product
-        )
-        job = create_job(
-            session,
-            submitter=submitter,
-            owner=owner,
-            recipesets=[
-                self._handle_recipe_set(
-                    xmlrecipeSet, owner, ignore_missing_tasks=ignore_missing_tasks
-                )
-                for xmlrecipeSet in xmljob.iter("recipeSet")
-            ],
-            retention_tag=tag,
-            whiteboard=xmljob.findtext("whiteboard", default="").strip(),
-            group=group,
-            product=product,
-        )
-        extra_xml = xmljob.xpath("*[namespace-uri()]")
-        if extra_xml is not None:
-            job.extra_xml = "".join(
-                [lxml.etree.tostring(x, encoding=str).strip() for x in extra_xml]
-            )
-        for addr in xmljob.xpath("notify/cc"):
-            try:
-                addr = validate_email_address(addr.text)
-                if addr not in job.cc:
-                    job.cc.append(addr)
-            except ValueError as e:
-                raise BX("Invalid e-mail address %r in <cc/>: %s" % (addr, str(e)))
-        JobRepository(session).add(job)
-        metrics.measure("counters.recipes_submitted", len(list(job.all_recipes)))
-        return job
-
-    def handleRecipe(self, xmlrecipe, user, guest=False, ignore_missing_tasks=False):
-        if not guest:
-            recipe = MachineRecipe()
-            for xmlguest in xmlrecipe.iter("guestrecipe"):
-                guestrecipe = self.handleRecipe(
-                    xmlguest, user, guest=True, ignore_missing_tasks=ignore_missing_tasks
-                )
-                recipe.guests.append(guestrecipe)
-        else:
-            recipe = GuestRecipe()
-            recipe.guestname = xmlrecipe.get("guestname")
-            recipe.guestargs = xmlrecipe.get("guestargs")
-        recipe.set_host_requires(
-            HostRequires(lxml.etree.tostring(xmlrecipe.find("hostRequires"), encoding=str))
-        )
-        partitions = xmlrecipe.find("partitions")
-        if partitions is not None:
-            recipe.partitions = lxml.etree.tostring(partitions, encoding=str)
-        if xmlrecipe.find("distroRequires") is not None:
-            recipe.distro_requires = lxml.etree.tostring(
-                xmlrecipe.find("distroRequires"), encoding=str
-            )
-            recipe.distro_tree = DistroTree.by_filter(recipe.distro_requires).first()
-            if recipe.distro_tree is None:
-                raise BX("No distro tree matches Recipe: %s" % recipe.distro_requires)
-            # The attributes "tree", "initrd" and "kernel" in the installation table are populated later by the
-            # scheduler during provisioning time, when the recipe has been allocated a system to provision
-            recipe.installation = recipe.distro_tree.create_installation_from_tree()
-        elif xmlrecipe.find("distro") is not None:
-            recipe.installation = self.handle_distro(xmlrecipe.find("distro"))
-        else:
-            raise BX("You must define either <distroRequires/> or <distro/> element")
-        try:
-            # try evaluating the host_requires, to make sure it's valid
-            XmlHost.from_string(recipe.host_requires).apply_filter(System.query)
-        except Exception as e:
-            raise BX("Error in hostRequires: %s" % e)
-        recipe.whiteboard = xmlrecipe.get("whiteboard")
-        recipe.kickstart = xmlrecipe.findtext("kickstart")
-
-        autopick = xmlrecipe.find("autopick")
-        if autopick is not None:
-            random = autopick.get("random", "")
-            if random.lower() in ("true", "1"):
-                recipe.autopick_random = True
-            else:
-                recipe.autopick_random = False
-        watchdog = xmlrecipe.find("watchdog")
-        if watchdog is not None:
-            recipe.panic = watchdog.get("panic", "None")
-        recipe.ks_meta = xmlrecipe.get("ks_meta")
-        recipe.kernel_options = xmlrecipe.get("kernel_options")
-        recipe.kernel_options_post = xmlrecipe.get("kernel_options_post")
-        # try parsing install options to make sure there is no syntax error
-        try:
-            InstallOptions.from_strings(
-                recipe.ks_meta, recipe.kernel_options, recipe.kernel_options_post
-            )
-        except Exception as e:
-            raise BX("Error parsing ks_meta: %s" % e)
-        recipe.role = xmlrecipe.get("role", "None")
-
-        reservesys = xmlrecipe.find("reservesys")
-        if reservesys is not None:
-            recipe.reservation_request = RecipeReservationRequest(ReservationDuration())
-            if "duration" in reservesys.attrib:
-                recipe.reservation_request.set_duration(
-                    ReservationDuration(int(reservesys.attrib["duration"]))
-                )
-            if "when" in reservesys.attrib:
-                recipe.reservation_request.when = RecipeReservationCondition.from_string(
-                    reservesys.attrib["when"]
-                )
-
-        custom_packages = set()
-        for xmlpackage in xmlrecipe.xpath("packages/package"):
-            package = TaskPackage.lazy_create(package="%s" % xmlpackage.get("name", "None"))
-            custom_packages.add(package)
-        for installPackage in xmlrecipe.iter("installPackage"):
-            package = TaskPackage.lazy_create(package="%s" % installPackage.text)
-            custom_packages.add(package)
-        recipe.custom_packages = list(custom_packages)
-        for xmlrepo in xmlrecipe.xpath("repos/repo"):
-            recipe.repos.append(
-                RecipeRepo(name=xmlrepo.get("name", "None"), url=xmlrepo.get("url", "None"))
-            )
-
-        for xmlksappend in xmlrecipe.xpath("ks_appends/ks_append"):
-            recipe.ks_appends.append(RecipeKSAppend(ks_append=xmlksappend.text))
-        xmltasks = []
-        invalid_tasks = []
-        for xmltask in xmlrecipe.xpath("task"):
-            if xmltask.xpath("fetch"):
-                # If fetch URL is given, the task doesn't need to exist.
-                xmltasks.append(xmltask)
-            elif Task.exists_by_name(xmltask.get("name"), valid=True):
-                xmltasks.append(xmltask)
-            else:
-                invalid_tasks.append(xmltask.get("name", ""))
-        if invalid_tasks and not ignore_missing_tasks:
-            raise BX("Invalid task(s): %s" % ", ".join(invalid_tasks))
-        for xmltask in xmltasks:
-            fetch = xmltask.find("fetch")
-            if fetch is not None:
-                recipetask = RecipeTask.from_fetch_url(
-                    fetch.get("url"), subdir=fetch.get("subdir", ""), name=xmltask.get("name")
-                )
-            else:
-                recipetask = RecipeTask.from_task(Task.by_name(xmltask.get("name")))
-            recipetask.role = xmltask.get("role", "None")
-            for xmlparam in xmltask.xpath("params/param"):
-                param = RecipeTaskParam(
-                    name=xmlparam.get("name", "None"), value=xmlparam.get("value", "None")
-                )
-                recipetask.params.append(param)
-            recipe.add_task(recipetask)
-        return recipe
-
-    @staticmethod
-    def handle_distro(distro):
-        try:
-            arch = Arch.by_name(distro.find("arch").get("value"))
-        except ValueError:
-            raise BX("No arch matches: %s" % distro.find("arch").get("value"))
-        missing_attribute = (
-            "tree"
-            if distro.find("tree") is None
-            else "initrd"
-            if distro.find("initrd") is None
-            else "kernel"
-            if distro.find("kernel") is None
-            else "osmajor"
-            if distro.find("osversion") is None
-            else None
-        )
-        if missing_attribute:
-            raise BX("<%s/> element is required" % missing_attribute)
-        tree_url = distro.find("tree").get("url")
-        initrd_path = distro.find("initrd").get("url")
-        kernel_path = distro.find("kernel").get("url")
-        image_path = distro.find("image").get("url") if distro.find("image") is not None else None
-        osmajor = distro.find("osversion").get("major")
-        osminor = distro.find("osversion").get("minor", "0")
-        name = distro.find("name").get("value") if distro.find("name") is not None else None
-        variant = (
-            distro.find("variant").get("value") if distro.find("variant") is not None else None
-        )
-        return Installation(
-            tree_url=tree_url,
-            initrd_path=initrd_path,
-            kernel_path=kernel_path,
-            arch=arch,
-            distro_name=name,
-            osmajor=osmajor,
-            osminor=osminor,
-            variant=variant,
-            image_path=image_path,
-        )

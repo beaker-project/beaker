@@ -16,19 +16,13 @@ from bkr.server import identity
 from bkr.server.api.recipes import serialize_task_counts
 from bkr.server.api.systems import Related
 from bkr.server.app import app
-from bkr.server.database import session
 from bkr.server.flask_util import (
-    BadRequest400,
     NotFound404,
-    UnsupportedMediaType415,
     auth_required,
     json_collection,
     request_wants_json,
-    stringbool,
 )
 from bkr.server.model import Group, Job, Product, RecipeSet, RetentionTag, User
-from bkr.server.rpc.jobs import Jobs as JobsRPC
-from bkr.server.util import absolute_url, parse_untrusted_xml
 
 log = logging.getLogger(__name__)
 
@@ -134,44 +128,6 @@ def get_my_jobs():
 def get_my_group_jobs():
     group_ids = [group.group_id for group in identity.current.user.groups]
     return _jobs_response("My Group Jobs", Job.group_id.in_(group_ids))
-
-
-def _get_schema_errors(xmljob):
-    schema = lxml.etree.RelaxNG(JobsRPC.job_schema_doc)
-    if schema.validate(xmljob):
-        return []
-    return [
-        {"line": error.line, "column": error.column, "message": error.message}
-        for error in schema.error_log
-    ]
-
-
-@app.route("/jobs/", methods=["POST"], strict_slashes=False)
-@auth_required
-def submit_job():
-    """Queue a new job from the job XML in the request body.
-
-    A job which does not match the schema is refused with the list of errors,
-    unless ignore_validation_errors is set.
-    """
-    if request.mimetype not in ("application/xml", "text/xml"):
-        raise UnsupportedMediaType415("Request body must be job XML")
-    ignore_errors = request.args.get("ignore_validation_errors", type=stringbool, default=False)
-    try:
-        xmljob = parse_untrusted_xml(request.data)
-        errors = [] if ignore_errors else _get_schema_errors(xmljob)
-        if not errors:
-            job = JobsRPC().process_xmljob(xmljob, identity.current.user)
-            session.flush()
-    except Exception as e:
-        log.exception("Failed to import job")
-        raise BadRequest400("Failed to import job because of: %s" % e)
-    if errors:
-        raise BadRequest400("The job XML does not match the schema", errors=errors)
-    response = jsonify({"id": job.id, "t_id": job.t_id})
-    response.status_code = 201
-    response.headers.add("Location", absolute_url("/jobs/%s" % job.id))
-    return response
 
 
 def _definition_response(obj):

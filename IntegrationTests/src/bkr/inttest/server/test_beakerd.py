@@ -25,6 +25,8 @@ from bkr.inttest.assertions import (
 from bkr.server import config, dynamic_virt
 from bkr.server.database import session
 from bkr.server.installopts import InstallOptions
+from bkr.server.jobs.service import submit_job
+from bkr.server.jobs.xml import parse_job_xml
 from bkr.server.model import (
     Arch,
     Command,
@@ -53,7 +55,6 @@ from bkr.server.model import (
     TaskStatus,
     User,
 )
-from bkr.server.rpc.jobs import Jobs
 from bkr.server.tools import beakerd
 
 log = logging.getLogger(__name__)
@@ -1247,7 +1248,6 @@ class TestBeakerd(DatabaseTestCase):
             self.assertIn(bad_arg, job.recipesets[0].recipes[0].installation.kernel_options)
 
     def test_order_by(self):
-        controller = Jobs()
         with session.begin():
             lab_controller = data_setup.create_labcontroller()
 
@@ -1467,7 +1467,7 @@ class TestBeakerd(DatabaseTestCase):
         )
 
         with session.begin():
-            job = controller.process_xmljob(xmljob, user)
+            job = submit_job(session, parse_job_xml(xmljob), user)
 
         beakerd.process_new_recipes()
         beakerd.update_dirty_jobs()
@@ -1784,9 +1784,8 @@ class TestBeakerd(DatabaseTestCase):
                         </recipeSet>
                     </job>
                 """)
-        controller = Jobs()
         with session.begin():
-            job = controller.process_xmljob(jobxml, user)
+            job = submit_job(session, parse_job_xml(jobxml), user)
         beakerd.process_new_recipes()
         beakerd.update_dirty_jobs()
         beakerd.queue_processed_recipesets()
@@ -1833,9 +1832,8 @@ class TestBeakerd(DatabaseTestCase):
                         </recipeSet>
                     </job>
                 """)
-        controller = Jobs()
         with session.begin():
-            job = controller.process_xmljob(jobxml, user)
+            job = submit_job(session, parse_job_xml(jobxml), user)
         beakerd.process_new_recipes()
         beakerd.update_dirty_jobs()
         beakerd.queue_processed_recipesets()

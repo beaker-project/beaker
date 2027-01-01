@@ -10,9 +10,10 @@ import lxml.etree
 
 from bkr.common.helpers import ensure_str
 from bkr.inttest import DatabaseTestCase, data_setup, get_server_base
-from bkr.server.bexceptions import BX
 from bkr.server.core.errors import InvalidError
 from bkr.server.database import session
+from bkr.server.jobs.service import submit_job
+from bkr.server.jobs.xml import parse_job_xml
 
 
 class TestJobsController(DatabaseTestCase):
@@ -20,9 +21,7 @@ class TestJobsController(DatabaseTestCase):
 
     def setUp(self):
         session.begin()
-        from bkr.server.rpc.jobs import Jobs
 
-        self.controller = Jobs()
         self.user = data_setup.create_user(
             user_name="test-job-owner", email_address="test-job-owner@example.com"
         )
@@ -40,7 +39,9 @@ class TestJobsController(DatabaseTestCase):
                 <whiteboard>job with norecipesets</whiteboard>
             </job>
             """)
-        self.assertRaises(InvalidError, lambda: self.controller.process_xmljob(xmljob, self.user))
+        self.assertRaises(
+            InvalidError, lambda: submit_job(session, parse_job_xml(xmljob), self.user)
+        )
 
     def test_uploading_job_with_invalid_hostRequires_raises_exception(self):
         xmljob = lxml.etree.fromstring("""
@@ -61,14 +62,16 @@ class TestJobsController(DatabaseTestCase):
                 </recipeSet>
             </job>
             """)
-        self.assertRaises(BX, lambda: self.controller.process_xmljob(xmljob, self.user))
+        self.assertRaises(
+            InvalidError, lambda: submit_job(session, parse_job_xml(xmljob), self.user)
+        )
 
     def test_job_xml_can_be_roundtripped(self):
         # Ideally the logic for parsing job XML into a Job instance would live in model code,
         # so that this test doesn't have to go through the web layer...
         complete_job_xml = files("bkr.inttest").joinpath("complete-job.xml").read_bytes()
         xmljob = lxml.etree.fromstring(complete_job_xml)
-        job = self.controller.process_xmljob(xmljob, self.user)
+        job = submit_job(session, parse_job_xml(xmljob), self.user)
         roundtripped_xml = ensure_str(
             lxml.etree.tostring(job.to_xml(clone=True), pretty_print=True, encoding="utf8")
         )
@@ -97,7 +100,7 @@ class TestJobsController(DatabaseTestCase):
                     </job>
                 """
         xmljob = lxml.etree.fromstring(complete_job_xml)
-        job = self.controller.process_xmljob(xmljob, self.user)
+        job = submit_job(session, parse_job_xml(xmljob), self.user)
         roundtripped_xml = ensure_str(
             lxml.etree.tostring(job.to_xml(clone=True), pretty_print=True, encoding="utf8")
         )
@@ -134,7 +137,7 @@ class TestJobsController(DatabaseTestCase):
                     </job>
                 """
         xmljob = lxml.etree.fromstring(complete_job_xml)
-        job = self.controller.process_xmljob(xmljob, self.user)
+        job = submit_job(session, parse_job_xml(xmljob), self.user)
         roundtripped_xml = ensure_str(
             lxml.etree.tostring(job.to_xml(clone=True), pretty_print=True, encoding="utf8")
         )
@@ -151,7 +154,7 @@ class TestJobsController(DatabaseTestCase):
     def test_complete_job_results(self):
         complete_job_xml = files("bkr.inttest").joinpath("complete-job.xml").read_bytes()
         xmljob = lxml.etree.fromstring(complete_job_xml)
-        job = self.controller.process_xmljob(xmljob, self.user)
+        job = submit_job(session, parse_job_xml(xmljob), self.user)
         session.flush()
 
         # Complete the job, filling in values to match what's hardcoded in
@@ -225,7 +228,7 @@ class TestJobsController(DatabaseTestCase):
             </job>
         """
         xmljob = lxml.etree.fromstring(xml)
-        job = self.controller.process_xmljob(xmljob, self.user)
+        job = submit_job(session, parse_job_xml(xmljob), self.user)
         self.assertEqual(job.whiteboard, "")
 
     def test_creates_taskpackages_successfully(self):
@@ -245,10 +248,31 @@ class TestJobsController(DatabaseTestCase):
         </job>
         """
         xmljob = lxml.etree.fromstring(xml)
-        job = self.controller.process_xmljob(xmljob, self.user)
+        job = submit_job(session, parse_job_xml(xmljob), self.user)
         self.assertListEqual(
             ["libbeer"], [x.package for x in job.recipesets[0].recipes[0].custom_packages]
         )
+
+    def test_package_with_trailing_space_is_added_once(self):
+        xmljob = lxml.etree.fromstring("""
+        <job>
+            <recipeSet>
+                <recipe>
+                    <distroRequires>
+                        <distro_name op="=" value="BlueShoeLinux5-5"/>
+                    </distroRequires>
+                    <hostRequires/>
+                    <packages>
+                        <package name="libbeer"/>
+                        <package name="libbeer "/>
+                    </packages>
+                    <task name="/distribution/check-install" role="STANDALONE"/>
+                </recipe>
+            </recipeSet>
+        </job>
+        """)
+        job = submit_job(session, parse_job_xml(xmljob), self.user)
+        self.assertEqual(len(job.recipesets[0].recipes[0].custom_packages), 1)
 
     def test_upload_xml_catches_invalid_xml(self):
         """We want that invalid Job XML is caught in the validation step."""
@@ -266,7 +290,9 @@ class TestJobsController(DatabaseTestCase):
                 </recipeSet>
             </job>
         """)
-        self.assertRaises(InvalidError, lambda: self.controller.process_xmljob(xmljob, self.user))
+        self.assertRaises(
+            InvalidError, lambda: submit_job(session, parse_job_xml(xmljob), self.user)
+        )
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1112131
     def test_preserves_arbitrary_XML_elements_in_namespace(self):
@@ -274,7 +300,7 @@ class TestJobsController(DatabaseTestCase):
         with open(complete_job_xml) as f:
             contents = f.read()
             xmljob = lxml.etree.fromstring(contents)
-        job = self.controller.process_xmljob(xmljob, self.user)
+        job = submit_job(session, parse_job_xml(xmljob), self.user)
         tree = job.to_xml(clone=True)
         self.assertEqual(2, len(tree.xpath("*[namespace-uri()]")))
         self.assertEqual(
@@ -300,7 +326,7 @@ class TestJobsController(DatabaseTestCase):
                 </recipeSet>
             </job>
         """)
-        job = self.controller.process_xmljob(xmljob, self.user)
+        job = submit_job(session, parse_job_xml(xmljob), self.user)
         self.assertEqual(job.recipesets[0].recipes[0].reservation_request.duration, 86400)
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1295642
@@ -317,7 +343,7 @@ class TestJobsController(DatabaseTestCase):
                 </recipeSet>
             </job>
         """)
-        job = self.controller.process_xmljob(xmljob, self.user)
+        job = submit_job(session, parse_job_xml(xmljob), self.user)
         self.assertEqual(job.recipesets[0].recipes[0].reservation_request.duration, 600)
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1302857
@@ -335,7 +361,7 @@ class TestJobsController(DatabaseTestCase):
                 </recipeSet>
             </job>
         """)
-        job = self.controller.process_xmljob(xmljob, self.user)
+        job = submit_job(session, parse_job_xml(xmljob), self.user)
         self.assertEqual(job.whiteboard, "so pretty")
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=911515
@@ -362,7 +388,7 @@ class TestJobsController(DatabaseTestCase):
                 </recipeSet>
             </job>
         """)
-        job = self.controller.process_xmljob(jobxml, self.user)
+        job = submit_job(session, parse_job_xml(jobxml), self.user)
         recipe = job.recipesets[0].recipes[0]
         self.assertEqual(
             recipe.installation.tree_url,
@@ -394,7 +420,7 @@ class TestJobsController(DatabaseTestCase):
                 </recipeSet>
             </job>
         """)
-        job = self.controller.process_xmljob(jobxml, self.user)
+        job = submit_job(session, parse_job_xml(jobxml), self.user)
         recipe = job.recipesets[0].recipes[0]
         self.assertIsNone(recipe.installation.tree_url)
         self.assertIsNone(recipe.installation.initrd_path)
@@ -430,8 +456,8 @@ class TestJobsController(DatabaseTestCase):
                 </recipeSet>
             </job>
         """)
-        with self.assertRaisesRegex(BX, "No arch matches"):
-            self.controller.process_xmljob(jobxml, self.user)
+        with self.assertRaisesRegex(InvalidError, "No arch matches"):
+            submit_job(session, parse_job_xml(jobxml), self.user)
 
     def test_osminor_defaults_to_zero_when_not_provided_in_distro_metadata(self):
         jobxml = lxml.etree.fromstring("""
@@ -455,7 +481,7 @@ class TestJobsController(DatabaseTestCase):
                 </recipeSet>
             </job>
         """)
-        job = self.controller.process_xmljob(jobxml, self.user)
+        job = submit_job(session, parse_job_xml(jobxml), self.user)
         recipe = job.recipesets[0].recipes[0]
         self.assertEqual(recipe.installation.osminor, "0")
 
@@ -480,8 +506,8 @@ class TestJobsController(DatabaseTestCase):
                 </recipeSet>
             </job>
         """)
-        with self.assertRaisesRegex(BX, "<initrd/> element is required"):
-            self.controller.process_xmljob(jobxml, self.user)
+        with self.assertRaisesRegex(InvalidError, "<initrd/> element is required"):
+            submit_job(session, parse_job_xml(jobxml), self.user)
         jobxml = lxml.etree.fromstring("""
             <job>
                 <whiteboard>
@@ -502,8 +528,8 @@ class TestJobsController(DatabaseTestCase):
                 </recipeSet>
             </job>
         """)
-        with self.assertRaisesRegex(BX, "<kernel/> element is required"):
-            self.controller.process_xmljob(jobxml, self.user)
+        with self.assertRaisesRegex(InvalidError, "<kernel/> element is required"):
+            submit_job(session, parse_job_xml(jobxml), self.user)
         jobxml = lxml.etree.fromstring("""
             <job>
                 <whiteboard>
@@ -524,5 +550,5 @@ class TestJobsController(DatabaseTestCase):
                 </recipeSet>
             </job>
         """)
-        with self.assertRaisesRegex(BX, "<osmajor/> element is required"):
-            self.controller.process_xmljob(jobxml, self.user)
+        with self.assertRaisesRegex(InvalidError, "<osmajor/> element is required"):
+            submit_job(session, parse_job_xml(jobxml), self.user)

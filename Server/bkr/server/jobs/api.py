@@ -1,16 +1,69 @@
 # Copyright Contributors to the Beaker project.
 # SPDX-License-Identifier: GPL-2.0-or-later
 
-from flask import Response, jsonify
+import logging
+from importlib.resources import files
+
+from flask import Response, jsonify, request
 from flask.typing import ResponseReturnValue
+from lxml import etree
 
 from bkr.server import identity
 from bkr.server.app import app
 from bkr.server.core.validation import api
 from bkr.server.database import session
-from bkr.server.flask_util import auth_required
+from bkr.server.flask_util import (
+    BadRequest400,
+    UnsupportedMediaType415,
+    auth_required,
+    stringbool,
+)
 from bkr.server.jobs import service
 from bkr.server.jobs.schemas import UpdateJobRequest
+from bkr.server.jobs.xml import parse_job_xml
+from bkr.server.util import absolute_url, parse_untrusted_xml
+
+log = logging.getLogger(__name__)
+
+_JOB_SCHEMA = etree.parse(files("bkr.common").joinpath("schema/beaker-job.rng").open("rb"))
+
+
+def _get_schema_errors(xmljob: etree._Element) -> list[dict[str, int | str]]:
+    schema = etree.RelaxNG(_JOB_SCHEMA)
+    if schema.validate(xmljob):
+        return []
+    return [
+        {"line": error.line, "column": error.column, "message": error.message}
+        for error in schema.error_log
+    ]
+
+
+@app.route("/jobs/", methods=["POST"], strict_slashes=False)
+@auth_required
+def submit_job() -> ResponseReturnValue:
+    """Submit a job from the job XML in the request body.
+
+    A job which does not match the schema is refused with the list of errors,
+    unless ignore_validation_errors is set.
+    """
+    if request.mimetype not in ("application/xml", "text/xml"):
+        raise UnsupportedMediaType415("Request body must be job XML")
+    ignore_errors = request.args.get("ignore_validation_errors", type=stringbool, default=False)
+    try:
+        xmljob = parse_untrusted_xml(request.data)
+        errors = [] if ignore_errors else _get_schema_errors(xmljob)
+        if not errors:
+            job = service.submit_job(session, parse_job_xml(xmljob), user=identity.current.user)
+    except Exception as e:
+        log.exception("Failed to import job")
+        raise BadRequest400("Failed to import job because of: %s" % e)
+    if errors:
+        raise BadRequest400("The job XML does not match the schema", errors=errors)
+    return (
+        jsonify({"id": job.id, "t_id": job.t_id}),
+        201,
+        {"Location": absolute_url("/jobs/%s" % job.id)},
+    )
 
 
 @app.route("/jobs/<int:id>", methods=["PATCH"])

@@ -7,8 +7,9 @@ import lxml.etree
 
 from bkr.inttest import DatabaseTestCase, data_setup, fix_beakerd_repodata_perms, with_transaction
 from bkr.server.database import session
+from bkr.server.jobs.service import submit_job
+from bkr.server.jobs.xml import parse_job_xml
 from bkr.server.model import Job, LabControllerDistroTree, TaskStatus
-from bkr.server.rpc.jobs import Jobs
 from bkr.server.tools import beakerd
 
 
@@ -64,8 +65,8 @@ class TestBeakerd(DatabaseTestCase):
             job % (cls.distro_tree2.distro.name, cls.distro_tree2.distro.name)
         )
 
-        cls.job1 = Jobs().process_xmljob(xmljob1, user)
-        cls.job2 = Jobs().process_xmljob(xmljob2, user)
+        cls.job1 = submit_job(session, parse_job_xml(xmljob1), user)
+        cls.job2 = submit_job(session, parse_job_xml(xmljob2), user)
 
     @classmethod
     def tearDownClass(cls):
