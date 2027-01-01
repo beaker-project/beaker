@@ -64,7 +64,6 @@ application = app
 import bkr.server.activity
 import bkr.server.api.csv_exports
 import bkr.server.api.csv_imports
-import bkr.server.api.devices
 import bkr.server.api.distrotrees
 import bkr.server.api.job_matrix
 import bkr.server.api.jobs
@@ -85,7 +84,8 @@ import bkr.server.configuration.api
 import bkr.server.configuration.pages
 import bkr.server.csv_export
 import bkr.server.csv_import
-import bkr.server.devices
+import bkr.server.devices.api
+import bkr.server.devices.pages
 import bkr.server.distro_tags.api
 import bkr.server.distro_tags.pages
 import bkr.server.distros.api

@@ -5,18 +5,25 @@
 
 from flask import redirect, render_template
 
-from bkr.server.api.devices import list_devices
 from bkr.server.app import app
+from bkr.server.core.validation import pages
+from bkr.server.database import session
+from bkr.server.devices.api import to_list_response
+from bkr.server.devices.repository import DeviceRepository
+from bkr.server.devices.schemas import DeviceListQuery
 from bkr.server.util import absolute_url, url
 
 
 @app.route("/devices/", methods=["GET"], strict_slashes=False)
-def devices_page():
+@pages.validate()
+def devices_page(query: DeviceListQuery):
+    query = query.with_default_page_size(20)
+    page = DeviceRepository(session).list(query)
     return render_template(
         "backgrid.html",
         title="Devices",
         grid_collection_type="Devices",
-        grid_collection_data=list_devices(),
+        grid_collection_data=to_list_response(page, query).model_dump(mode="json"),
         grid_collection_url=url("/hardware-devices"),
         grid_view_type="DevicesView",
     )
