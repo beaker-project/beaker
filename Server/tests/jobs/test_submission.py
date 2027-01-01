@@ -10,7 +10,16 @@ from bkr.common.helpers import utcnow
 from bkr.server.configuration.repository import ConfigItemRepository
 from bkr.server.core.errors import InvalidError, NotFoundError
 from bkr.server.jobs.submission import create_job
-from bkr.server.model import ConfigItem, MachineRecipe, RecipeSet, RecipeTask, RetentionTag, User
+from bkr.server.model import (
+    ConfigItem,
+    Group,
+    MachineRecipe,
+    RecipeSet,
+    RecipeTask,
+    RetentionTag,
+    TaskPriority,
+    User,
+)
 from bkr.server.retention_tags.repository import RetentionTagRepository
 
 
@@ -39,7 +48,14 @@ def recipesets() -> list[RecipeSet]:
     return [RecipeSet([recipe])]
 
 
-def test_create_job_uses_the_default_retention_tag(default_tag, recipesets):
+@pytest.fixture
+def delegates(monkeypatch: pytest.MonkeyPatch) -> Mock:
+    is_delegate_for = Mock(return_value=True)
+    monkeypatch.setattr(User, "is_delegate_for", is_delegate_for)
+    return is_delegate_for
+
+
+def test_create_job_uses_the_default_retention_tag(default_tag, recipesets, delegates):
     submitter = User(user_name="submitter")
     owner = User(user_name="owner")
 
@@ -71,7 +87,44 @@ def test_create_job_needs_the_root_password_validity_setting(
         create_job(Mock(), expired_user, expired_user, recipesets)
 
 
-def test_create_job_ignores_the_root_password_of_the_owner(default_tag, recipesets, expired_user):
+def test_create_job_ignores_the_root_password_of_the_owner(
+    default_tag, recipesets, expired_user, delegates
+):
     job = create_job(Mock(), User(user_name="submitter"), expired_user, recipesets)
 
     assert job.owner is expired_user
+
+
+def test_create_job_rejects_a_submitter_who_is_not_a_delegate(default_tag, recipesets, delegates):
+    delegates.return_value = False
+
+    with pytest.raises(InvalidError, match="bot is not a valid submission delegate for owner"):
+        create_job(Mock(), User(user_name="bot"), User(user_name="owner"), recipesets)
+
+
+def test_create_job_rejects_a_group_of_which_the_owner_is_not_a_member(
+    default_tag, recipesets, monkeypatch
+):
+    user = User(user_name="user")
+    monkeypatch.setattr(User, "groups", [])
+
+    with pytest.raises(InvalidError, match="User user is not a member of group admins"):
+        create_job(Mock(), user, user, recipesets, group=Group(group_name="admins"))
+
+
+@pytest.mark.parametrize(
+    ("priority", "expected"),
+    [
+        (TaskPriority.low, TaskPriority.low),
+        (TaskPriority.normal, TaskPriority.normal),
+        (TaskPriority.urgent, TaskPriority.normal),
+    ],
+)
+def test_create_job_limits_the_priority(default_tag, recipesets, monkeypatch, priority, expected):
+    user = User(user_name="user")
+    monkeypatch.setattr(User, "is_admin", Mock(return_value=False))
+    monkeypatch.setattr(User, "has_permission", Mock(return_value=False))
+
+    job = create_job(Mock(), user, user, [RecipeSet(recipesets[0].recipes, priority=priority)])
+
+    assert job.recipesets[0].priority == expected

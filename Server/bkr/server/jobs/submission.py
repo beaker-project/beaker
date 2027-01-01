@@ -49,12 +49,18 @@ def create_job(
     group: Group | None = None,
     product: Product | None = None,
 ) -> Job:
-    """Return a new job, or raise if the submitter's root password has expired."""
+    """Return a new job, or raise if the submitter may not submit it."""
     validity_days = ConfigItemRepository(session).get_root_password_validity()
     if submitter.is_root_password_expired(validity_days):
         raise InvalidError(
             "Your root password has expired, please change or clear it in order to submit jobs."
         )
+    if submitter != owner and not submitter.is_delegate_for(owner):
+        raise InvalidError("%s is not a valid submission delegate for %s" % (submitter, owner))
+    if group is not None and group not in owner.groups:
+        raise InvalidError("User %s is not a member of group %s" % (owner, group))
+    for recipeset in recipesets:
+        recipeset.limit_priority(owner)
     return Job(
         submitter=submitter,
         owner=owner,
