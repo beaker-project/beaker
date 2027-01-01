@@ -84,6 +84,7 @@ from bkr.server.model import (
 )
 from bkr.server.model.types import mac_unix_padded_dialect
 from bkr.server.retention_tags import service as retention_tags
+from bkr.server.retention_tags.repository import RetentionTagRepository
 
 log = logging.getLogger(__name__)
 
@@ -718,7 +719,7 @@ def get_retention_tag(tag):
 
 
 def get_default_retention_tag():
-    return retention_tags.get_default(session)
+    return RetentionTagRepository(session).get_default()
 
 
 def get_key_type(key_name):

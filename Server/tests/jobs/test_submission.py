@@ -7,9 +7,10 @@ from unittest.mock import Mock
 import pytest
 
 from bkr.common.helpers import utcnow
-from bkr.server.core.errors import InvalidError
+from bkr.server.configuration.repository import ConfigItemRepository
+from bkr.server.core.errors import InvalidError, NotFoundError
 from bkr.server.jobs.submission import create_job
-from bkr.server.model import MachineRecipe, RecipeSet, RecipeTask, RetentionTag, User
+from bkr.server.model import ConfigItem, MachineRecipe, RecipeSet, RecipeTask, RetentionTag, User
 from bkr.server.retention_tags.repository import RetentionTagRepository
 
 
@@ -17,7 +18,9 @@ from bkr.server.retention_tags.repository import RetentionTagRepository
 def default_tag(monkeypatch: pytest.MonkeyPatch) -> RetentionTag:
     tag = RetentionTag(tag="scratch")
     monkeypatch.setattr(RetentionTagRepository, "get_default", Mock(return_value=tag))
-    monkeypatch.setattr("bkr.server.configuration.service.get_current_value", Mock(return_value=30))
+    validity = ConfigItem(name="root_password_validity", numeric=True)
+    validity.set_value(30, User(user_name="admin"))
+    monkeypatch.setattr(ConfigItemRepository, "get_by_name", Mock(return_value=validity))
     return tag
 
 
@@ -57,6 +60,15 @@ def test_create_job_rejects_a_submitter_with_an_expired_root_password(
 ):
     with pytest.raises(InvalidError, match="root password has expired"):
         create_job(Mock(), expired_user, User(user_name="owner"), recipesets)
+
+
+def test_create_job_needs_the_root_password_validity_setting(
+    default_tag, recipesets, expired_user, monkeypatch
+):
+    monkeypatch.setattr(ConfigItemRepository, "get_by_name", Mock(return_value=None))
+
+    with pytest.raises(NotFoundError, match="root_password_validity does not exist"):
+        create_job(Mock(), expired_user, expired_user, recipesets)
 
 
 def test_create_job_ignores_the_root_password_of_the_owner(default_tag, recipesets, expired_user):
