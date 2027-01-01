@@ -14,6 +14,7 @@ from bkr.inttest.server.requests_utils import patch_json
 from bkr.server.database import session
 from bkr.server.model import (
     LogRecipeTask,
+    Recipe,
     RecipeReservationCondition,
     ReservationDuration,
     TaskResult,
@@ -366,6 +367,38 @@ class RecipeHTTPTest(DatabaseTestCase):
             )
             self.assertEqual(self.recipe_with_reservation_request.activity[0].action, "Changed")
             self.assertEqual(self.recipe_with_reservation_request.activity[0].new_value, None)
+
+    def check_reservation_request(self, recipe_id, data, expected):
+        with session.begin():
+            data_setup.mark_job_running(self.job)
+        s = requests.Session()
+        requests_login(s, user=self.owner, password="theowner")
+        recipe_url = get_server_base() + "recipes/%s" % recipe_id
+        response = patch_json(recipe_url + "/reservation-request", session=s, data=data)
+        response.raise_for_status()
+        updated = response.json()
+        response = s.get(recipe_url, headers={"Accept": "application/json"})
+        response.raise_for_status()
+        self.assertEqual(updated, response.json()["reservation_request"])
+        with session.begin():
+            session.expire_all()
+            reservation = Recipe.by_id(recipe_id).reservation_request
+            self.assertEqual({"id": reservation.id if reservation else None, **expected}, updated)
+
+    def test_returns_reservation_request_when_reserved(self):
+        recipe_id = self.recipe_without_reservation_request.id
+        self.check_reservation_request(
+            recipe_id,
+            {"reserve": True, "duration": 300, "when": "onfail"},
+            {"recipe_id": recipe_id, "reserve": True, "duration": 300, "when": "onfail"},
+        )
+
+    def test_returns_default_reservation_request_when_not_reserved(self):
+        self.check_reservation_request(
+            self.recipe_with_reservation_request.id,
+            {"reserve": False},
+            {"recipe_id": None, "reserve": False, "duration": 86400, "when": "always"},
+        )
 
     def test_rejects_unrecognised_reserve_conditions(self):
         s = requests.Session()

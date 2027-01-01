@@ -59,6 +59,16 @@ class UpdateReservationRequest(RequestModel):
     when: Annotated[RecipeReservationCondition, Field(strict=False)] | MISSING = MISSING
 
 
+class UpdateReservationResponse(ResponseModel):
+    """The reservation of a recipe, with the default values if nothing is reserved."""
+
+    id: int | None
+    recipe_id: int | None
+    reserve: bool
+    duration: int
+    when: RecipeReservationCondition
+
+
 class DistroRequest(RequestModel):
     """A distro which is not in Beaker."""
 

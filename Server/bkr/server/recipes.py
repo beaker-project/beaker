@@ -25,7 +25,7 @@ from bkr.server.flask_util import (
     request_wants_json,
     stringbool,
 )
-from bkr.server.jobs.schemas import UpdateReservationRequest
+from bkr.server.jobs.schemas import UpdateReservationRequest, UpdateReservationResponse
 from bkr.server.junitxml import recipe_to_junit_xml
 from bkr.server.model import (
     Recipe,
@@ -209,32 +209,31 @@ def get_recipe_log(id, path):
     return NotFound404("Recipe log %s for recipe %s not found" % (path, id))
 
 
+def _to_reservation_response(
+    reservation: RecipeReservationRequest | None,
+) -> UpdateReservationResponse:
+    values = reservation or RecipeReservationRequest(ReservationDuration())
+    return UpdateReservationResponse(
+        id=values.id,
+        recipe_id=values.recipe_id,
+        reserve=reservation is not None,
+        duration=values.duration,
+        when=values.when,
+    )
+
+
 @app.route("/recipes/<int:id>/reservation-request", methods=["PATCH"])
 @auth_required
-@api.validate(resp=ApiResponse("HTTP_200", errors=(401, 403, 404, 415)))
-def update_reservation_request(id: int, json: UpdateReservationRequest):
+@api.validate(resp=ApiResponse(HTTP_200=UpdateReservationResponse, errors=(401, 403, 404, 415)))
+def update_reservation_request(
+    id: int, json: UpdateReservationRequest
+) -> UpdateReservationResponse:
+    """Change whether the system is reserved at the end of the recipe.
+
+    The duration is in seconds, null is the default. The system is reserved when the
+    recipe is Aborted (onabort), also when the result is Fail (onfail), also when it is
+    Warn (onwarn), or after every result (always).
     """
-    Updates the reservation request of a recipe. The request must be
-    :mimetype:`application/json`.
-
-    :param id: Recipe's id.
-    :jsonparam boolean reserve: Whether the system will be reserved at the end
-      of the recipe. If true, the system will be reserved. If false, the system
-      will not be reserved.
-    :jsonparam int duration: Number of seconds to reserve the system, or null for the default.
-    :jsonparam string when: Circumstances under which the system will be
-      reserved. Valid values are:
-
-      onabort
-        If the recipe status is Aborted.
-      onfail
-        If the recipe status is Aborted, or the result is Fail.
-      onwarn
-        If the recipe status is Aborted, or the result is Fail or Warn.
-      always
-        Unconditionally.
-    """
-
     recipe = _get_recipe_by_id(id)
     if not recipe.can_update_reservation_request(identity.current.user):
         raise Forbidden403("Cannot update the reservation request of recipe %s" % recipe.id)
@@ -253,13 +252,13 @@ def update_reservation_request(id: int, json: UpdateReservationRequest):
                 recipe.reservation_request.set_when(json.when)
                 _record_activity(recipe, "Reservation Condition", old_condition, json.when)
             session.flush()  # to ensure the id is populated
-            return jsonify(recipe.reservation_request.__json__())
+            return _to_reservation_response(recipe.reservation_request)
         if recipe.reservation_request:
             session.delete(recipe.reservation_request)
             _record_activity(
                 recipe, "Reservation Request", recipe.reservation_request.duration, None
             )
-        return jsonify(RecipeReservationRequest.empty_json())
+        return _to_reservation_response(None)
 
 
 def _extend_watchdog(recipe_id, data):

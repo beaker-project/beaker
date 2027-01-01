@@ -1758,6 +1758,7 @@ class RecipeReservationRequest(DeclarativeMappedObject):
         return {
             "id": self.id,
             "recipe_id": self.recipe_id,
+            "reserve": True,
             "duration": self.duration,
             "when": str(self.when),
         }
@@ -1772,6 +1773,7 @@ class RecipeReservationRequest(DeclarativeMappedObject):
         return {
             "id": None,
             "recipe_id": None,
+            "reserve": False,
             "duration": cls.__table__.c.duration.default.arg,
             "when": cls.__table__.c.when.default.arg,
         }
