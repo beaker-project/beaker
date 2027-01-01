@@ -2928,7 +2928,7 @@ class DeviceClass(DeclarativeMappedObject):
         return self.device_class
 
 
-class Device(DeclarativeMappedObject):
+class Device(AggregateRoot, DeclarativeMappedObject):
     __tablename__ = "device"
     __table_args__ = (
         UniqueConstraint(
