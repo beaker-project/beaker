@@ -97,7 +97,7 @@ class KeyTypesHTTPTest(DatabaseTestCase):
         response = post_json(
             get_server_base() + "key-types", session=self.s, data={"key_name": self.key_name}
         )
-        self.assertEqual(400, response.status_code)
+        self.assertEqual(409, response.status_code)
         self.assertEqual("Key type %s already exists" % self.key_name, response.json()["detail"])
 
     def test_cannot_create_key_type_with_unsafe_name(self):
@@ -163,7 +163,7 @@ class KeyTypesHTTPTest(DatabaseTestCase):
             session=self.s,
             data={"key_name": other},
         )
-        self.assertEqual(400, response.status_code)
+        self.assertEqual(409, response.status_code)
         self.assertEqual("Key type %s already exists" % other, response.json()["detail"])
 
     def test_non_admin_cannot_update_key_type(self):
