@@ -8,6 +8,7 @@ import operator
 
 from lxml import etree
 from sqlalchemy import and_, func, not_, or_, select
+from sqlalchemy.exc import ArgumentError
 from sqlalchemy.orm import aliased
 from sqlalchemy.orm.exc import NoResultFound
 from sqlalchemy.sql import false
@@ -37,6 +38,16 @@ from bkr.server.model import (
     System,
     SystemPool,
     User,
+)
+
+INVALID_CONDITION_ERRORS = (
+    ArgumentError,
+    AttributeError,
+    LookupError,
+    NoResultFound,
+    TypeError,
+    ValueError,
+    etree.XMLSyntaxError,
 )
 
 

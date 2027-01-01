@@ -6,16 +6,16 @@
 import lxml.etree
 
 from bkr.inttest import DatabaseTestCase, data_setup
-from bkr.server.bexceptions import BX
+from bkr.server.core.errors import InvalidError
 from bkr.server.database import session
+from bkr.server.jobs.service import submit_job
+from bkr.server.jobs.xml import parse_job_xml
 
 
 class TestTasks(DatabaseTestCase):
     def setUp(self):
         session.begin()
-        from bkr.server.rpc.jobs import Jobs
 
-        self.controller = Jobs()
         self.task = data_setup.create_task(name="/fake/task/here")
         distro_tree = data_setup.create_distro_tree()
         self.user = data_setup.create_user()
@@ -46,9 +46,11 @@ class TestTasks(DatabaseTestCase):
     def test_enable_task(self):
         self.task.valid = True
         session.flush()
-        self.controller.process_xmljob(self.xmljob, self.user)
+        submit_job(session, parse_job_xml(self.xmljob), self.user)
 
     def test_disable_task(self):
         self.task.valid = False
         session.flush()
-        self.assertRaises(BX, lambda: self.controller.process_xmljob(self.xmljob, self.user))
+        self.assertRaises(
+            InvalidError, lambda: submit_job(session, parse_job_xml(self.xmljob), self.user)
+        )

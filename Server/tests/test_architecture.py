@@ -37,8 +37,11 @@ FILE_NAMES = {
     "schemas.py",
     "service.py",
 }
+CONVERTERS = {"jobs/xml.py"}
 DOMAIN_SERVICES = {"jobs/submission.py"}
-SERVICES = sorted([*SERVER.glob("*/service.py"), *(SERVER / name for name in DOMAIN_SERVICES)])
+SERVICES = sorted(
+    [*SERVER.glob("*/service.py"), *(SERVER / name for name in DOMAIN_SERVICES | CONVERTERS)]
+)
 
 CURRENT_USER_IN_MODELS = {
     "activity.py": 2,
@@ -97,7 +100,7 @@ def test_services_change_models_with_methods(path):
 def test_feature_packages_have_the_same_file_names():
     paths = {path for package in FEATURE_PACKAGES for path in package.rglob("*.py")}
     unknown = {str(path.relative_to(SERVER)) for path in paths if path.name not in FILE_NAMES}
-    assert unknown == DOMAIN_SERVICES
+    assert unknown == DOMAIN_SERVICES | CONVERTERS
 
 
 @pytest.mark.parametrize("path", REPOSITORIES, ids=module_name)

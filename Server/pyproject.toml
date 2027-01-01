@@ -91,6 +91,7 @@ source_modules = [
     "bkr.server.*.repository",
     "bkr.server.*.service",
     "bkr.server.jobs.submission",
+    "bkr.server.jobs.xml",
 ]
 forbidden_modules = ["bkr.server.flask_util", "bkr.server.identity", "flask"]
 allow_indirect_imports = true
@@ -103,6 +104,7 @@ source_modules = [
     "bkr.server.*.pages",
     "bkr.server.*.service",
     "bkr.server.jobs.submission",
+    "bkr.server.jobs.xml",
 ]
 forbidden_modules = ["sqlalchemy"]
 ignored_imports = ["bkr.server.jobs.pages -> sqlalchemy"]
@@ -113,6 +115,19 @@ name = "Domain services read from repositories and do not call services"
 type = "forbidden"
 source_modules = ["bkr.server.jobs.submission"]
 forbidden_modules = ["bkr.server.*.service"]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "jobs/xml.py only converts the job XML to a request"
+type = "forbidden"
+source_modules = ["bkr.server.jobs.xml"]
+forbidden_modules = [
+    "bkr.server.*.repository",
+    "bkr.server.*.service",
+    "bkr.server.database",
+    "bkr.server.jobs.submission",
+    "bkr.server.model",
+]
 allow_indirect_imports = true
 
 [[tool.importlinter.contracts]]
@@ -179,4 +194,6 @@ allowed_importers = [
     "bkr.server.*.schemas",
     "bkr.server.*.service",
     "bkr.server.core",
+    "bkr.server.jobs.submission",
+    "bkr.server.jobs.xml",
 ]

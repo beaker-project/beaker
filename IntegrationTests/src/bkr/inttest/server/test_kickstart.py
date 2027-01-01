@@ -28,6 +28,8 @@ from bkr.inttest.kickstart_helpers import (
     create_x86_64_automated,
     jinja_choice_loader,
 )
+from bkr.server.jobs.service import submit_job
+from bkr.server.jobs.xml import parse_job_xml
 from bkr.server.kickstart import template_env
 from bkr.server.model import (
     DistroTreeRepo,
@@ -36,7 +38,6 @@ from bkr.server.model import (
     SSHPubKey,
     session,
 )
-from bkr.server.rpc.jobs import Jobs
 
 _snippets_dir = str(files("bkr.server").joinpath("snippets"))
 _http_server = str(files("bkr.inttest").joinpath("http_server.py"))
@@ -147,7 +148,7 @@ class KickstartTest(unittest.TestCase):
         Pass either system, or virt=True.
         """
         xmljob = lxml.etree.fromstring(xml)
-        job = Jobs().process_xmljob(xmljob, self.user)
+        job = submit_job(session, parse_job_xml(xmljob), self.user)
         recipe = job.recipesets[0].recipes[0]
         session.flush()
         data_setup.mark_job_complete(
