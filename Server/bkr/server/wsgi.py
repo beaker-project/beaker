@@ -68,7 +68,6 @@ import bkr.server.api.distrotrees
 import bkr.server.api.job_matrix
 import bkr.server.api.jobs
 import bkr.server.api.recipes
-import bkr.server.api.reservations
 import bkr.server.api.reserve_workflow
 import bkr.server.api.system_actions
 import bkr.server.api.system_excluded_families
@@ -108,7 +107,6 @@ import bkr.server.products.api
 import bkr.server.recipes
 import bkr.server.recipesets
 import bkr.server.recipetasks
-import bkr.server.reports
 import bkr.server.reserve_system
 import bkr.server.reserve_workflow
 import bkr.server.retention_tags.api
@@ -131,6 +129,8 @@ import bkr.server.rpc.watchdogs
 import bkr.server.static_files
 import bkr.server.system_feeds
 import bkr.server.system_page
+import bkr.server.systems.api
+import bkr.server.systems.pages
 import bkr.server.tasks
 import bkr.server.template_context
 import bkr.server.user
