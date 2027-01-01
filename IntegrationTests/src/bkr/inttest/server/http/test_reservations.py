@@ -107,3 +107,15 @@ class ReservationsHTTPTest(DatabaseTestCase):
             "started_at:2013-05-06",
         ):
             self.assertEqual([other.fqdn], self.get_fqdns(user + q))
+
+    def test_pages(self):
+        with session.begin():
+            newer = data_setup.create_system()
+            self.reserve(newer, datetime(2013, 1, 1))
+        q = "user:%s" % self.user.user_name
+        self.assertEqual([newer.fqdn], self.get_fqdns(q, page_size=1, page=2))
+
+    def test_rejects_invalid_parameters(self):
+        for params in ({"sort_by": "pools"}, {"order": "up"}, {"page": 0}, {"color": "red"}):
+            response = self.s.get(get_server_base() + "reservations", params=params)
+            self.assertEqual(400, response.status_code, params)
