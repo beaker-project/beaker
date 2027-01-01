@@ -33,7 +33,7 @@ from bkr.server.util import (
     rpm_version_key,
 )
 
-from .base import DeclarativeMappedObject
+from .base import AggregateRoot, DeclarativeMappedObject
 from .distrolibrary import Arch, OSMajor
 from .identity import User
 
@@ -303,7 +303,7 @@ class TaskLibrary:
         return {"hdr": {"ver": f"{version}-{release}"}, "desc": desc}
 
 
-class Task(DeclarativeMappedObject):
+class Task(AggregateRoot, DeclarativeMappedObject):
     """
     Tasks that are available to schedule
     """
