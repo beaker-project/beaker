@@ -61,6 +61,7 @@ from bkr.server.model import (
     RecipeTask,
     RecipeTaskResult,
     Reservation,
+    ReservationDuration,
     RetentionTag,
     System,
     SystemAccessPolicy,
@@ -688,9 +689,9 @@ def create_recipe(
         )
 
     if kwargs.get("reservesys", False):
-        recipe.reservation_request = RecipeReservationRequest()
-        if kwargs.get("reservesys_duration"):
-            recipe.reservation_request.duration = kwargs["reservesys_duration"]
+        recipe.reservation_request = RecipeReservationRequest(
+            ReservationDuration.from_seconds(kwargs.get("reservesys_duration"))
+        )
 
     if num_tasks:
         task_list = [create_task() for i in range(num_tasks)]

@@ -217,6 +217,29 @@ class RecipeHTTPTest(DatabaseTestCase):
         )
         self.assertEqual(response.status_code, 400)
 
+    def test_cannot_update_reservation_request_if_duration_below_one_second(self):
+        with session.begin():
+            data_setup.mark_job_running(self.job)
+            old_duration = self.recipe_with_reservation_request.reservation_request.duration
+        s = requests.Session()
+        requests_login(s, user=self.owner, password="theowner")
+        for duration in (0, -1):
+            response = patch_json(
+                get_server_base()
+                + "recipes/%s/reservation-request" % self.recipe_with_reservation_request.id,
+                session=s,
+                data={"reserve": True, "duration": duration},
+            )
+            self.assertEqual(response.status_code, 400)
+            self.assertEqual(
+                response.json()["detail"], "Reservation time must be at least 1 second"
+            )
+        with session.begin():
+            session.expire_all()
+            self.assertEqual(
+                self.recipe_with_reservation_request.reservation_request.duration, old_duration
+            )
+
     def test_can_update_reservation_request_to_reserve_system(self):
         with session.begin():
             data_setup.mark_job_running(self.job)

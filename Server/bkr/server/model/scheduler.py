@@ -13,6 +13,7 @@ import uuid
 import xml.dom.minidom
 from collections import defaultdict
 from collections.abc import Collection, Sequence
+from dataclasses import dataclass
 from datetime import datetime, timedelta
 from decimal import Decimal
 from itertools import chain
@@ -1747,6 +1748,26 @@ class RecipeSet(TaskBase, ActivityMixin):
         return url("/jobs/clone?recipeset_id=%s" % self.id)
 
 
+@dataclass(frozen=True)
+class ReservationDuration:
+    """How long a user may reserve a system."""
+
+    MAX_HOURS: ClassVar[int] = 99
+
+    seconds: int = 24 * 60 * 60
+
+    def __post_init__(self) -> None:
+        if self.seconds < 1:
+            raise InvalidError("Reservation time must be at least 1 second")
+        if self.seconds > self.MAX_HOURS * 60 * 60:
+            raise InvalidError("Reservation time exceeds maximum time of %s hours" % self.MAX_HOURS)
+
+    @classmethod
+    def from_seconds(cls, seconds: int | None) -> Self:
+        """Return the duration for the seconds the user gave, or the default if there are none."""
+        return cls() if seconds is None else cls(seconds)
+
+
 class RecipeReservationRequest(DeclarativeMappedObject):
     """
     Contains a recipe's reservation request if any
@@ -1757,12 +1778,27 @@ class RecipeReservationRequest(DeclarativeMappedObject):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     recipe_id: Mapped[int] = mapped_column(Integer, ForeignKey("recipe.id"), nullable=False)
-    duration: Mapped[int] = mapped_column(Integer, default=86400, nullable=False)
+    duration: Mapped[int] = mapped_column(
+        Integer, default=ReservationDuration().seconds, nullable=False
+    )
     when: Mapped[RecipeReservationCondition] = mapped_column(
         RecipeReservationCondition.db_type(),
         nullable=False,
         default=RecipeReservationCondition.always,
     )
+
+    def __init__(
+        self,
+        duration: ReservationDuration,
+        when: RecipeReservationCondition = RecipeReservationCondition.always,
+    ) -> None:
+        super().__init__()
+        self.duration = duration.seconds
+        self.when = when
+
+    def set_duration(self, duration: ReservationDuration) -> None:
+        """Set how long the system is reserved."""
+        self.duration = duration.seconds
 
     def __json__(self):
         return {

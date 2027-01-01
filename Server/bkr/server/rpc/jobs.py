@@ -34,6 +34,7 @@ from bkr.server.model import (
     RecipeSet,
     RecipeTask,
     RecipeTaskParam,
+    ReservationDuration,
     System,
     Task,
     TaskBase,
@@ -467,9 +468,11 @@ class Jobs:
 
         reservesys = xmlrecipe.find("reservesys")
         if reservesys is not None:
-            recipe.reservation_request = RecipeReservationRequest()
+            recipe.reservation_request = RecipeReservationRequest(ReservationDuration())
             if "duration" in reservesys.attrib:
-                recipe.reservation_request.duration = int(reservesys.attrib["duration"])
+                recipe.reservation_request.set_duration(
+                    ReservationDuration(int(reservesys.attrib["duration"]))
+                )
             if "when" in reservesys.attrib:
                 recipe.reservation_request.when = RecipeReservationCondition.from_string(
                     reservesys.attrib["when"]

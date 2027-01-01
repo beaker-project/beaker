@@ -117,6 +117,7 @@ from .scheduler import (
     RecipeTask,
     RecipeTaskParam,
     RecipeTaskResult,
+    ReservationDuration,
     SystemResource,
     TaskBase,
     VirtResource,
