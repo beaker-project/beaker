@@ -14,6 +14,7 @@ from bkr.server import identity
 from bkr.server.api.executed_tasks import list_executed_tasks
 from bkr.server.app import app
 from bkr.server.bexceptions import DatabaseLookupError
+from bkr.server.executed_tasks import render_executed_tasks_page
 from bkr.server.flask_util import (
     BadRequest400,
     Conflict409,
@@ -162,8 +163,6 @@ def update_task(task_id):
 def get_executed_tasks():
     if request_wants_json():
         return jsonify(list_executed_tasks())
-    from bkr.server.tasks import render_executed_tasks_page
-
     return render_executed_tasks_page()
 
 
