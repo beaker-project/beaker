@@ -118,7 +118,7 @@ class RetentionTagsHTTPTest(DatabaseTestCase):
     def test_cannot_create_duplicate_retention_tag(self):
         login(self.s)
         response = post_json(self.url, session=self.s, data={"tag": self.tag})
-        self.assertEqual(400, response.status_code)
+        self.assertEqual(409, response.status_code)
         self.assertEqual("Retention tag %s already exists" % self.tag, response.json()["detail"])
 
     def test_cannot_create_retention_tag_with_invalid_values(self):
@@ -194,7 +194,7 @@ class RetentionTagsHTTPTest(DatabaseTestCase):
     def test_cannot_rename_onto_existing_retention_tag(self):
         login(self.s)
         response = patch_json(self.url + "/" + self.tag, session=self.s, data={"tag": "scratch"})
-        self.assertEqual(400, response.status_code)
+        self.assertEqual(409, response.status_code)
         self.assertEqual("Retention tag scratch already exists", response.json()["detail"])
 
     def test_changes_default_retention_tag(self):
