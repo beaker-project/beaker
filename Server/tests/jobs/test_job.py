@@ -5,6 +5,7 @@ import pytest
 
 from bkr.server.core.errors import ConflictError, InvalidError
 from bkr.server.model import (
+    EmailAddress,
     GuestRecipe,
     Job,
     MachineRecipe,
@@ -162,8 +163,8 @@ def test_set_whiteboard(job, user):
 
 
 def test_set_cc(job, user):
-    job.set_cc(["one@example.com", "two@example.com"], user, "HTTP")
-    job.set_cc(["two@example.com"], user, "HTTP")
+    job.set_cc([EmailAddress("one@example.com"), EmailAddress("two@example.com")], user, "HTTP")
+    job.set_cc([EmailAddress("two@example.com")], user, "HTTP")
 
     assert job.cc == ["two@example.com"]
     assert changes(job) == [
@@ -171,13 +172,6 @@ def test_set_cc(job, user):
         ("Cc", "Added", None, "two@example.com"),
         ("Cc", "Removed", "one@example.com", None),
     ]
-
-
-def test_set_cc_rejects_an_invalid_address(job, user):
-    with pytest.raises(InvalidError, match="Invalid email address 'bork' in cc"):
-        job.set_cc(["one@example.com", "bork"], user, "HTTP")
-
-    assert job.cc == []
 
 
 def test_delete(job):

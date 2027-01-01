@@ -388,8 +388,7 @@ class JobHTTPTest(DatabaseTestCase):
         )
         self.assertEqual(response.status_code, 400)
         self.assertEqual(
-            "Invalid email address %s in cc: "
-            "An email address must have an @-sign." % repr("bork;one1"),
+            "Invalid email address %s: An email address must have an @-sign." % repr("bork;one1"),
             response.json()["detail"],
         )
 
