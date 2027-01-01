@@ -263,7 +263,7 @@ Power types
 -----------
 
 .. autoflask:: bkr.server.wsgi:app
-   :endpoints: get_powertypes, delete_powertype, create_powertype
+   :endpoints: get_power_types, get_power_type, create_power_type, delete_power_type
 
 
 Groups

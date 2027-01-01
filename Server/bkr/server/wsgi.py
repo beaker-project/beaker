@@ -102,7 +102,8 @@ import bkr.server.new_job
 import bkr.server.os_versions.api
 import bkr.server.os_versions.pages
 import bkr.server.pools
-import bkr.server.power
+import bkr.server.power_types.api
+import bkr.server.power_types.pages
 import bkr.server.recipes
 import bkr.server.recipesets
 import bkr.server.recipetasks
