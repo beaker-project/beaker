@@ -271,7 +271,7 @@ class JobActivity(Activity):
         return result
 
 
-class Watchdog(DeclarativeMappedObject):
+class Watchdog(AggregateRoot, DeclarativeMappedObject):
     """Every running task has a corresponding watchdog which will
     Return the system if it runs too long
     """
