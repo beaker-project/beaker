@@ -33,6 +33,7 @@ from bkr.server.model import (
     DistroTree,
     GroupMembershipType,
     GuestRecipe,
+    HostRequires,
     Job,
     LabController,
     LabControllerDistroTree,
@@ -1597,7 +1598,7 @@ class TestBeakerd(DatabaseTestCase):
                 )
             )
             job = data_setup.create_job(distro_tree=distro_tree)
-            job.recipesets[0].recipes[0].host_requires = '<hostRequires force="%s"/>' % system.fqdn
+            job.recipesets[0].recipes[0].set_host_requires(HostRequires.for_system(system.fqdn))
 
         beakerd.process_new_recipes()
         beakerd.update_dirty_jobs()

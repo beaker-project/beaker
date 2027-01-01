@@ -138,6 +138,11 @@ class ReserveWorkflowHTTPTest(DatabaseTestCase):
             self.assertEqual(reserve_task.params[0].name, "RESERVETIME")
             self.assertEqual(reserve_task.params[0].value, "345600")
 
+    def test_rejects_install_options_with_an_unclosed_quote(self):
+        self.check_error(
+            "Error parsing ks_meta: No closing quotation", [self.distro_tree_i386], ks_meta="'"
+        )
+
     # https://bugzilla.redhat.com/show_bug.cgi?id=1284368
     def test_rejects_reserve_time_over_maximum(self):
         self.check_error(

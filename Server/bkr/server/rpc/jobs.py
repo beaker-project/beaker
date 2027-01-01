@@ -24,6 +24,7 @@ from bkr.server.model import (
     DistroTree,
     Group,
     GuestRecipe,
+    HostRequires,
     Installation,
     Job,
     MachineRecipe,
@@ -418,7 +419,9 @@ class Jobs:
             recipe = GuestRecipe()
             recipe.guestname = xmlrecipe.get("guestname")
             recipe.guestargs = xmlrecipe.get("guestargs")
-        recipe.host_requires = lxml.etree.tostring(xmlrecipe.find("hostRequires"), encoding=str)
+        recipe.set_host_requires(
+            HostRequires(lxml.etree.tostring(xmlrecipe.find("hostRequires"), encoding=str))
+        )
         partitions = xmlrecipe.find("partitions")
         if partitions is not None:
             recipe.partitions = lxml.etree.tostring(partitions, encoding=str)

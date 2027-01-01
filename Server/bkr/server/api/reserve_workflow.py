@@ -13,6 +13,7 @@ from bkr.server.bexceptions import DatabaseLookupError
 from bkr.server.database import session
 from bkr.server.distros.repository import DistroRepository
 from bkr.server.flask_util import BadRequest400, auth_required, convert_internal_errors
+from bkr.server.installopts import InstallOptionsText
 from bkr.server.jobs import service as jobs
 from bkr.server.jobs.submission import ReserveOptions
 from bkr.server.model import (
@@ -145,9 +146,11 @@ def doit():
         whiteboard=whiteboard,
         system=system,
         lab_controller=lab_controller,
-        ks_meta=request.form.get("ks_meta") or None,
-        kernel_options=request.form.get("koptions") or None,
-        kernel_options_post=request.form.get("koptions_post") or None,
+        install_options=InstallOptionsText(
+            request.form.get("ks_meta") or None,
+            request.form.get("koptions") or None,
+            request.form.get("koptions_post") or None,
+        ),
         reserve_seconds=reservetime,
     )
     with convert_internal_errors():

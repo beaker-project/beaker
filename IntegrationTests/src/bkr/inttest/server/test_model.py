@@ -35,6 +35,7 @@ from bkr.server.model import (
     DistroTree,
     Group,
     GroupMembershipType,
+    HostRequires,
     Job,
     JobCc,
     Key,
@@ -1729,21 +1730,25 @@ class TestCheckDynamicVirt:
         for arch in ["i386", "x86_64"]:
             dt = data_setup.create_distro_tree(arch=arch)
             recipe = data_setup.create_recipe(dt)
-            recipe.host_requires = """
+            recipe.set_host_requires(
+                HostRequires("""
                 <hostRequires>
                     <system_type op="=" value="Prototype" />
                 </hostRequires>
-            """
+            """)
+            )
             data_setup.create_job_for_recipes([recipe], owner=self.user)
             self.assertVirtPrecluded(recipe, "Host requires did not preclude virt")
 
     def test_hypervisor_hostrequires_precludes_virt(self):
         recipe = data_setup.create_recipe(arch="x86_64")
-        recipe.host_requires = """
+        recipe.set_host_requires(
+            HostRequires("""
             <hostRequires>
                 <hypervisor value="" />
             </hostRequires>
-        """
+        """)
+        )
         data_setup.create_job_for_recipes([recipe], owner=self.user)
         self.assertVirtPrecluded(recipe, "<hypervisor/> did not preclude virt")
 
@@ -1766,7 +1771,7 @@ class TestCheckDynamicVirt:
     # https://bugzilla.redhat.com/show_bug.cgi?id=1136144
     def test_hostRequires_force_precludes_virt(self, distro_tree):
         recipe = data_setup.create_recipe(distro_tree)
-        recipe.host_requires = '<hostRequires force="somesystem.example.invalid"/>'
+        recipe.set_host_requires(HostRequires.for_system("somesystem.example.invalid"))
         data_setup.create_job_for_recipes([recipe], owner=self.user)
         self.assertVirtPrecluded(recipe, 'force="" should preclude virt')
 

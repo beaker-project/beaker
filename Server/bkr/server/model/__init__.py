@@ -41,6 +41,7 @@ from .distrolibrary import (
     install_options_for_distro,
 )
 from .email_address import EmailAddress
+from .host_requires import HostRequires
 from .identity import (
     ExcludedUserGroup,
     Group,
