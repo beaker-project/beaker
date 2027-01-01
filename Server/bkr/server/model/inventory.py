@@ -3018,29 +3018,6 @@ class PowerType(AggregateRoot, DeclarativeMappedObject):
             raise InvalidError("Power type name is required")
         self.name = name
 
-    @classmethod
-    def get_all(cls):
-        """
-        Apc, wti, etc..
-        """
-        all_types = cls.query
-        return [(0, "None")] + [(type.id, type.name) for type in all_types]
-
-    @classmethod
-    def by_name(cls, name):
-        return cls.query.filter_by(name=name).one()
-
-    @classmethod
-    def list_by_name(cls, name, find_anywhere=False):
-        if find_anywhere:
-            q = cls.query.filter(PowerType.name.like("%%%s%%" % name))
-        else:
-            q = cls.query.filter(PowerType.name.like("%s%%" % name))
-        return q
-
-    def __json__(self):
-        return dict(id=self.id, name=self.name)
-
 
 class Power(DeclarativeMappedObject):
     __tablename__ = "power"

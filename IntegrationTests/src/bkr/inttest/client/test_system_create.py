@@ -5,7 +5,7 @@
 
 from bkr.inttest import data_setup
 from bkr.inttest.client import ClientError, ClientTestCase, run_client
-from bkr.server.model import Arch, PowerType, ReleaseAction, System, SystemPermission, User, session
+from bkr.server.model import Arch, ReleaseAction, System, SystemPermission, User, session
 
 
 class CreateSystem(ClientTestCase):
@@ -69,7 +69,7 @@ class CreateSystem(ClientTestCase):
         )
         with session.begin():
             system = System.by_fqdn(fqdn, User.by_user_name("admin"))
-            self.assertEqual(system.power.power_type, PowerType.by_name("apc_snmp_then_etherwake"))
+            self.assertEqual(system.power.power_type.name, "apc_snmp_then_etherwake")
             self.assertEqual(system.power.power_address, "dummyaddress")
             self.assertEqual(system.power.power_user, "dummyuser")
             self.assertEqual(system.power.power_passwd, "dummypassword")

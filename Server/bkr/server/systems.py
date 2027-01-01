@@ -47,7 +47,6 @@ from bkr.server.model import (
     Note,
     Numa,
     Power,
-    PowerType,
     Recipe,
     RecipeResource,
     RecipeSet,
@@ -65,6 +64,7 @@ from bkr.server.model import (
     User,
     VirtResource,
 )
+from bkr.server.power_types.repository import PowerTypeRepository
 from bkr.server.users import service as users
 from bkr.server.util import absolute_url
 
@@ -198,7 +198,9 @@ def _update_system(system, data=None):
             # defaults).
             power_added = True
         if "power_type" in data:
-            new_power_type = PowerType.by_name(data["power_type"])
+            new_power_type = PowerTypeRepository(session).get_by_name(data["power_type"])
+            if new_power_type is None:
+                raise BadRequest400("Power type %s does not exist" % data["power_type"])
             if new_power_type != system.power.power_type or power_added:
                 if not system.power.power_type:
                     old_power_type = ""

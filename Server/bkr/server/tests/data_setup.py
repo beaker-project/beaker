@@ -529,7 +529,7 @@ def configure_system_power(
     if power_id is None:
         power_id = unique_name("%s")
     system.power = Power(
-        power_type=PowerType.by_name(power_type),
+        power_type=get_power_type(power_type),
         power_address=address,
         power_id=power_id,
         power_user=user,
@@ -725,6 +725,10 @@ def get_default_retention_tag():
 
 def get_key_type(key_name):
     return session.scalars(select(Key).where(Key.key_name == key_name)).one()
+
+
+def get_power_type(name):
+    return session.scalars(select(PowerType).where(PowerType.name == name)).one()
 
 
 def get_setting(name):

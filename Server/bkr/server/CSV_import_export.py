@@ -25,7 +25,6 @@ from bkr.server.model import (
     OSMajor,
     OSVersion,
     Power,
-    PowerType,
     Provision,
     ProvisionFamily,
     ProvisionFamilyUpdate,
@@ -37,6 +36,7 @@ from bkr.server.model import (
     SystemType,
     User,
 )
+from bkr.server.power_types.repository import PowerTypeRepository
 
 logger = logging.getLogger(__name__)
 
@@ -475,9 +475,8 @@ class CSV_Power(CSV):
             if not data["power_type"]:
                 log.append("%s: Invalid power_type None" % system.fqdn)
                 return False
-            try:
-                power_type = PowerType.by_name(data["power_type"])
-            except InvalidRequestError:
+            power_type = PowerTypeRepository(session).get_by_name(data["power_type"])
+            if power_type is None:
                 log.append("%s: Invalid Power Type %s" % (system.fqdn, data["power_type"]))
                 return False
             if csv_object.power_type != power_type:

@@ -12,7 +12,6 @@ from bkr.server.model import (
     Arch,
     Hypervisor,
     KernelType,
-    PowerType,
     ReleaseAction,
     System,
     SystemStatus,
@@ -100,7 +99,7 @@ class CreateSystemHTTPTest(DatabaseTestCase):
         response = post_json(get_server_base() + "systems/", session=s, data=data)
         with session.begin():
             system = System.by_fqdn(fqdn, self.user)
-            self.assertEqual(system.power.power_type, PowerType.by_name("apc_snmp_then_etherwake"))
+            self.assertEqual(system.power.power_type.name, "apc_snmp_then_etherwake")
             self.assertEqual(system.power.power_address, "dummyaddress")
             self.assertEqual(system.power.power_user, "dummyuser")
             self.assertEqual(system.power.power_passwd, "dummypassword")

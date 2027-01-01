@@ -744,6 +744,16 @@ class SystemHTTPTest(DatabaseTestCase):
                 },
             )
 
+    def test_rejects_unknown_power_type(self):
+        with session.begin():
+            self.system = data_setup.create_system(lab_controller=self.lab_controller)
+        response = self.patch_system({"power_type": "nosuchtype"})
+        self.assertEqual(400, response.status_code)
+        self.assertEqual("Power type nosuchtype does not exist", response.json()["detail"])
+        with session.begin():
+            session.expire_all()
+            self.assertEqual("ilo", self.system.power.power_type.name)
+
     # https://bugzilla.redhat.com/show_bug.cgi?id=1145867
     def test_new_power_settings(self):
         with session.begin():
