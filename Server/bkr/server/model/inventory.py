@@ -3009,7 +3009,7 @@ class PowerType(DeclarativeMappedObject):
     __tablename__ = "power_type"
     __table_args__ = {"mysql_engine": "InnoDB"}
     id: Mapped[int] = mapped_column(Integer, autoincrement=True, primary_key=True)
-    name: Mapped[str] = mapped_column(String(255), nullable=False)
+    name: Mapped[str] = mapped_column(String(255), nullable=False, unique=True)
 
     def __init__(self, name):
         super().__init__()

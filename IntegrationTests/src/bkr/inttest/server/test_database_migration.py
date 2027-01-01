@@ -1699,6 +1699,33 @@ class MigrationTest(DatabaseTestCase):
             rows = connection.execute(text("SELECT id FROM retention_tag WHERE default_ = 1"))
             self.assertEqual([(2,)], rows.all())
 
+    def test_duplicate_power_types_are_merged(self):
+        with self.migration_engine.begin() as connection:
+            connection.exec_driver_sql(sql_dump("database-dumps/29.sql"))
+            connection.execute(
+                text("INSERT INTO power_type (id, name) VALUES (1001, 'dup'), (1002, 'dup')")
+            )
+            connection.execute(
+                text(
+                    "INSERT INTO system (id, fqdn, date_added, owner_id, type, status, kernel_type_id) "
+                    "VALUES (1001, 'dup.example.com', '2026-01-01', 1, 'Machine', 'Automated', 1)"
+                )
+            )
+            connection.execute(
+                text(
+                    "INSERT INTO power (power_type_id, system_id, power_address, "
+                    "power_quiescent_period) VALUES (1002, 1001, 'nowhere', 5)"
+                )
+            )
+        upgrade_db(self.migration_engine)
+        with self.migration_engine.begin() as connection:
+            rows = connection.execute(text("SELECT id FROM power_type WHERE name = 'dup'"))
+            self.assertEqual([(1001,)], rows.all())
+            rows = connection.execute(
+                text("SELECT power_type_id FROM power WHERE system_id = 1001")
+            )
+            self.assertEqual([(1001,)], rows.all())
+
     def test_queue_admin_group_is_granted_permission(self):
         with self.migration_engine.begin() as connection:
             connection.exec_driver_sql(sql_dump("database-dumps/24.sql"))
