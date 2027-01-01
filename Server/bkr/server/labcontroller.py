@@ -29,9 +29,9 @@ from bkr.server.model import (
     LabControllerDistroTree,
     System,
     User,
-    Watchdog,
 )
 from bkr.server.util import absolute_url
+from bkr.server.watchdogs.repository import WatchdogRepository
 
 log = logging.getLogger(__name__)
 
@@ -96,8 +96,7 @@ def remove_labcontroller(labcontroller):
     systems.update({"lab_controller_id": None}, synchronize_session=False)
 
     # cancel running recipes
-    watchdogs = Watchdog.by_status(labcontroller=labcontroller, status="active")
-    for w in watchdogs:
+    for w in WatchdogRepository(session).list_active(labcontroller):
         w.recipe.recipeset.job.cancel(msg="Lab controller %s has been deleted" % labcontroller.fqdn)
 
     # remove distro trees

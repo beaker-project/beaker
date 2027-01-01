@@ -19,10 +19,10 @@ from bkr.server.model import (
     RecipeTask,
     RecipeTaskResult,
     ResourceType,
-    Watchdog,
     session,
 )
 from bkr.server.rpc import expose, register
+from bkr.server.watchdogs.repository import WatchdogRepository
 
 
 @register("recipes.tasks")
@@ -160,13 +160,21 @@ class RecipeTasks:
             except InvalidRequestError:
                 raise BX("Invalid lab controller: %s" % lc)
 
+        repository = WatchdogRepository(session)
+        if status == "active":
+            watchdogs = repository.list_active(labcontroller)
+        elif status == "expired":
+            watchdogs = repository.list_expired(labcontroller)
+        else:
+            raise BX("Invalid watchdog status: %s" % status)
+
         return [
             dict(
                 recipe_id=w.recipe.id,
                 system=w.recipe.resource.fqdn,
                 is_virt_recipe=(w.recipe.resource.type == ResourceType.virt),
             )
-            for w in Watchdog.by_status(labcontroller, status)
+            for w in watchdogs
         ]
 
     @expose

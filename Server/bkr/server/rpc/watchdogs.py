@@ -6,8 +6,9 @@
 from datetime import timedelta
 
 from bkr.server import identity
-from bkr.server.model import Watchdog
+from bkr.server.database import session
 from bkr.server.rpc import expose, register
+from bkr.server.watchdogs.repository import WatchdogRepository
 
 
 @register("watchdogs")
@@ -23,7 +24,8 @@ class Watchdogs:
         """Allow admins to push watchdog times out after an outage"""
 
         watchdogs = []
-        for w in Watchdog.by_status(status="active"):
+        for w in WatchdogRepository(session).list_active():
+            assert w.kill_time is not None
             n_kill_time = w.kill_time + timedelta(seconds=time)
             watchdogs.append(
                 "R:%s watchdog moved from %s to %s" % (w.recipe_id, w.kill_time, n_kill_time)
