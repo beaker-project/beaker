@@ -12,7 +12,12 @@ from bkr.inttest import DatabaseTestCase, data_setup, get_server_base
 from bkr.inttest.server.requests_utils import login as requests_login
 from bkr.inttest.server.requests_utils import patch_json
 from bkr.server.database import session
-from bkr.server.model import LogRecipeTask, RecipeReservationCondition, TaskResult
+from bkr.server.model import (
+    LogRecipeTask,
+    RecipeReservationCondition,
+    ReservationDuration,
+    TaskResult,
+)
 
 
 class RecipeHTTPTest(DatabaseTestCase):
@@ -200,7 +205,7 @@ class RecipeHTTPTest(DatabaseTestCase):
             get_server_base()
             + "recipes/%s/reservation-request" % self.recipe_with_reservation_request.id,
             session=s,
-            data={"reserve": True, "duration": False},
+            data={"reserve": True, "duration": 300},
         )
         self.assertEqual(response.status_code, 403)
 
@@ -239,6 +244,43 @@ class RecipeHTTPTest(DatabaseTestCase):
             self.assertEqual(
                 self.recipe_with_reservation_request.reservation_request.duration, old_duration
             )
+
+    def test_cannot_update_reservation_request_with_invalid_values(self):
+        with session.begin():
+            data_setup.mark_job_running(self.job)
+        s = requests.Session()
+        requests_login(s, user=self.owner, password="theowner")
+        for data, field in [
+            ({"reserve": True, "duration": "abc"}, "duration"),
+            ({"reserve": True, "duration": 1.5}, "duration"),
+            ({"duration": 300}, "reserve"),
+        ]:
+            response = patch_json(
+                get_server_base()
+                + "recipes/%s/reservation-request" % self.recipe_with_reservation_request.id,
+                session=s,
+                data=data,
+            )
+            self.assertEqual(response.status_code, 400)
+            self.assertEqual([error["field"] for error in response.json()["errors"]], [field])
+
+    def test_null_duration_reserves_for_the_default_time(self):
+        with session.begin():
+            data_setup.mark_job_running(self.job)
+            reservation_request = self.recipe_with_reservation_request.reservation_request
+            reservation_request.set_duration(ReservationDuration(300))
+            reservation_request.when = RecipeReservationCondition.onfail
+        s = requests.Session()
+        requests_login(s, user=self.owner, password="theowner")
+        response = patch_json(
+            get_server_base()
+            + "recipes/%s/reservation-request" % self.recipe_with_reservation_request.id,
+            session=s,
+            data={"reserve": True, "duration": None},
+        )
+        response.raise_for_status()
+        self.assertEqual(response.json()["duration"], 86400)
+        self.assertEqual(response.json()["when"], "onfail")
 
     def test_can_update_reservation_request_to_reserve_system(self):
         with session.begin():
@@ -335,11 +377,8 @@ class RecipeHTTPTest(DatabaseTestCase):
             data={"reserve": True, "when": "slartibartfast"},
         )
         self.assertEqual(response.status_code, 400)
-        self.assertEqual(
-            response.json()["detail"],
-            "Invalid value for RecipeReservationCondition: "
-            "%s is not one of onabort, onfail, onwarn, always" % repr("slartibartfast"),
-        )
+        [error] = response.json()["errors"]
+        self.assertEqual(error["field"], "when")
 
     def test_anonymous_has_no_reviewed_state(self):
         # Reviewed state is per-user so anonymous should get "reviewed": null

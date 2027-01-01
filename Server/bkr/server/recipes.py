@@ -6,12 +6,14 @@
 import lxml.etree
 from flask import jsonify, make_response, render_template, request
 from flask import redirect as flask_redirect
+from pydantic import MISSING
 from sqlalchemy.orm.exc import NoResultFound
 
 from bkr.server import identity
 from bkr.server.api.recipes import list_possible_systems, list_recipes
 from bkr.server.app import app
 from bkr.server.bexceptions import BeakerException
+from bkr.server.core.validation import api
 from bkr.server.database import session
 from bkr.server.flask_util import (
     BadRequest400,
@@ -23,10 +25,10 @@ from bkr.server.flask_util import (
     request_wants_json,
     stringbool,
 )
+from bkr.server.jobs.schemas import UpdateReservationRequest
 from bkr.server.junitxml import recipe_to_junit_xml
 from bkr.server.model import (
     Recipe,
-    RecipeReservationCondition,
     RecipeReservationRequest,
     RecipeResource,
     ReservationDuration,
@@ -209,7 +211,8 @@ def get_recipe_log(id, path):
 
 @app.route("/recipes/<int:id>/reservation-request", methods=["PATCH"])
 @auth_required
-def update_reservation_request(id):
+@api.validate()
+def update_reservation_request(id: int, json: UpdateReservationRequest):
     """
     Updates the reservation request of a recipe. The request must be
     :mimetype:`application/json`.
@@ -218,7 +221,7 @@ def update_reservation_request(id):
     :jsonparam boolean reserve: Whether the system will be reserved at the end
       of the recipe. If true, the system will be reserved. If false, the system
       will not be reserved.
-    :jsonparam int duration: Number of seconds to reserve the system.
+    :jsonparam int duration: Number of seconds to reserve the system, or null for the default.
     :jsonparam string when: Circumstances under which the system will be
       reserved. Valid values are:
 
@@ -235,24 +238,20 @@ def update_reservation_request(id):
     recipe = _get_recipe_by_id(id)
     if not recipe.can_update_reservation_request(identity.current.user):
         raise Forbidden403("Cannot update the reservation request of recipe %s" % recipe.id)
-    data = read_json_request(request)
-    if "reserve" not in data:
-        raise BadRequest400("No reserve specified")
     with convert_internal_errors():
-        if data["reserve"]:
+        if json.reserve:
             existing = recipe.reservation_request
             old_duration = existing.duration if existing else None
             old_condition = existing.when if existing else None
             if not existing:
                 recipe.reservation_request = RecipeReservationRequest(ReservationDuration())
-            if "duration" in data:
-                duration = ReservationDuration(int(data["duration"]))
+            if json.duration is not MISSING:
+                duration = ReservationDuration.from_seconds(json.duration)
                 recipe.reservation_request.set_duration(duration)
                 _record_activity(recipe, "Reservation Request", old_duration, duration.seconds)
-            if "when" in data:
-                new_condition = RecipeReservationCondition.from_string(data["when"])
-                recipe.reservation_request.when = new_condition
-                _record_activity(recipe, "Reservation Condition", old_condition, new_condition)
+            if json.when is not MISSING:
+                recipe.reservation_request.set_when(json.when)
+                _record_activity(recipe, "Reservation Condition", old_condition, json.when)
             session.flush()  # to ensure the id is populated
             return jsonify(recipe.reservation_request.__json__())
         if recipe.reservation_request:

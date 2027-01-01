@@ -43,6 +43,14 @@ class ReservationRequest(RequestModel):
     )
 
 
+class UpdateReservationRequest(RequestModel):
+    """The reservation of an existing recipe, a field which is not sent is not changed."""
+
+    reserve: bool
+    duration: int | None | MISSING = MISSING
+    when: Annotated[RecipeReservationCondition, Field(strict=False)] | MISSING = MISSING
+
+
 class DistroRequest(RequestModel):
     """A distro which is not in Beaker."""
 

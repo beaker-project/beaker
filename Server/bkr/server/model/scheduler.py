@@ -1801,6 +1801,10 @@ class RecipeReservationRequest(DeclarativeMappedObject):
         """Set how long the system is reserved."""
         self.duration = duration.seconds
 
+    def set_when(self, when: RecipeReservationCondition) -> None:
+        """Set after which results the system is reserved."""
+        self.when = when
+
     def __json__(self):
         return {
             "id": self.id,
