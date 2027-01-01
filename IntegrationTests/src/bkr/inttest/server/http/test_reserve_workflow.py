@@ -77,7 +77,7 @@ class ReserveWorkflowHTTPTest(DatabaseTestCase):
         self.assertEqual(response.status_code, 401)
 
     def test_job_without_distro_tree_is_rejected(self):
-        self.check_error("No RecipeSets!", [])
+        self.check_error("No RecipeSets!", [], pick="auto")
 
     def test_reserve_multiple_arch_got_distro(self):
         job_id = self.reserve([self.distro_tree_i386, self.distro_tree_x86_64])
@@ -138,11 +138,6 @@ class ReserveWorkflowHTTPTest(DatabaseTestCase):
             self.assertEqual(reserve_task.params[0].name, "RESERVETIME")
             self.assertEqual(reserve_task.params[0].value, "345600")
 
-    def test_rejects_install_options_with_an_unclosed_quote(self):
-        self.check_error(
-            "Error parsing ks_meta: No closing quotation", [self.distro_tree_i386], ks_meta="'"
-        )
-
     # https://bugzilla.redhat.com/show_bug.cgi?id=1284368
     def test_rejects_reserve_time_over_maximum(self):
         self.check_error(
@@ -157,6 +152,32 @@ class ReserveWorkflowHTTPTest(DatabaseTestCase):
             [self.distro_tree_i386],
             reserve_duration=0,
         )
+
+    def test_rejects_reserve_time_which_is_not_a_whole_number(self):
+        for reserve_duration in ("abc", "1.5"):
+            response = self.submit([self.distro_tree_i386], reserve_duration=reserve_duration)
+            self.assertEqual(response.status_code, 400)
+            [error] = response.json()["errors"]
+            self.assertEqual(error["field"], "reserve_duration")
+
+    def test_rejects_install_options_with_an_unclosed_quote(self):
+        self.check_error(
+            "Error parsing ks_meta: No closing quotation", [self.distro_tree_i386], ks_meta="'"
+        )
+
+    def test_empty_fields_are_not_set(self):
+        job_id = self.reserve([self.distro_tree_i386], reserve_duration="", ks_meta="")
+        with session.begin():
+            job = Job.by_id(job_id)
+            self.check_whiteboard(job, "any system")
+            self.assertIsNone(job.recipesets[0].recipes[0].ks_meta)
+
+    def test_needs_a_form(self):
+        response = self.requests_session.post(
+            get_server_base() + "reserveworkflow/doit",
+            json={"distro_tree_id": [self.distro_tree_i386.id]},
+        )
+        self.assertEqual(response.status_code, 415)
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1122659
     def test_only_reserves_machines(self):
