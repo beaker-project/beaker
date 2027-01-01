@@ -7,14 +7,13 @@ from importlib.resources import files
 from flask import Response, jsonify, request
 from flask.typing import ResponseReturnValue
 from lxml import etree
-from spectree import Response as SpecResponse
 
 from bkr.common.bexceptions import BX
 from bkr.server import identity
 from bkr.server.app import app
 from bkr.server.bexceptions import DatabaseLookupError
 from bkr.server.core.errors import DomainError
-from bkr.server.core.validation import api
+from bkr.server.core.validation import ApiResponse, api
 from bkr.server.database import session
 from bkr.server.flask_util import (
     BadRequest400,
@@ -78,7 +77,7 @@ def submit_job() -> ResponseReturnValue:
 
 @app.route("/jobs/<int:id>", methods=["PATCH"])
 @auth_required
-@api.validate()
+@api.validate(resp=ApiResponse("HTTP_200", errors=(401, 403, 404, 415)))
 def update_job(id: int, json: UpdateJobRequest) -> Response:
     job = service.update_job(session, id, json, user=identity.current.user)
     return jsonify(job.__json__())
@@ -86,14 +85,15 @@ def update_job(id: int, json: UpdateJobRequest) -> Response:
 
 @app.route("/jobs/<int:id>", methods=["DELETE"])
 @auth_required
-def delete_job(id: int) -> ResponseReturnValue:
+@api.validate(resp=ApiResponse("HTTP_204", errors=(401, 403, 404, 409)))
+def delete_job(id: int) -> tuple[str, int]:
     service.delete_job(session, id, user=identity.current.user)
     return "", 204
 
 
 @app.route("/jobs/+inventory", methods=["POST"])
 @auth_required
-@api.validate(resp=SpecResponse(HTTP_200=SubmitInventoryJobResponse))
+@api.validate(resp=ApiResponse(HTTP_200=SubmitInventoryJobResponse, errors=(401, 409, 415)))
 def submit_inventory_job(json: SubmitInventoryJobRequest) -> SubmitInventoryJobResponse:
     """Submit a job which scans the hardware of a system.
 

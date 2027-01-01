@@ -43,6 +43,11 @@ SERVICES = sorted(
     [*SERVER.glob("*/service.py"), *(SERVER / name for name in DOMAIN_SERVICES | CONVERTERS)]
 )
 
+ENDPOINTS_WITHOUT_RESPONSES = {
+    "distros/api.py": ["get_distro_executed_tasks"],
+    "jobs/api.py": ["submit_job"],
+}
+
 CURRENT_USER_IN_MODELS = {
     "activity.py": 2,
     "distrolibrary.py": 1,
@@ -79,6 +84,17 @@ def field_changes(source: str) -> list[int]:
     ]
 
 
+def undeclared_endpoints(source: str) -> list[str]:
+    """Return the functions with a route but without api.validate."""
+    endpoints = []
+    for node in ast.parse(source).body:
+        if isinstance(node, ast.FunctionDef):
+            decorators = {ast.unparse(item).partition("(")[0] for item in node.decorator_list}
+            if "app.route" in decorators and "api.validate" not in decorators:
+                endpoints.append(node.name)
+    return endpoints
+
+
 def models_in(annotation: object) -> Iterator[type]:
     """Yield the models used in a type annotation."""
     if isinstance(annotation, type) and issubclass(annotation, DeclarativeMappedObject):
@@ -111,6 +127,16 @@ def test_repositories_do_not_write_sql(path):
         if isinstance(node, ast.Attribute)
     }
     assert names.isdisjoint({"connection", "values"})
+
+
+def test_endpoints_declare_their_responses():
+    undeclared = {
+        str(path.relative_to(SERVER)): undeclared_endpoints(path.read_text())
+        for path in SERVER.glob("*/api.py")
+    }
+    assert {path: names for path, names in undeclared.items() if names} == (
+        ENDPOINTS_WITHOUT_RESPONSES
+    )
 
 
 def test_models_do_not_use_the_current_user_more_often():

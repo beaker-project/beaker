@@ -13,7 +13,7 @@ from bkr.server import identity
 from bkr.server.api.recipes import list_possible_systems, list_recipes
 from bkr.server.app import app
 from bkr.server.bexceptions import BeakerException
-from bkr.server.core.validation import api
+from bkr.server.core.validation import ApiResponse, api
 from bkr.server.database import session
 from bkr.server.flask_util import (
     BadRequest400,
@@ -211,7 +211,7 @@ def get_recipe_log(id, path):
 
 @app.route("/recipes/<int:id>/reservation-request", methods=["PATCH"])
 @auth_required
-@api.validate()
+@api.validate(resp=ApiResponse("HTTP_200", errors=(401, 403, 404, 415)))
 def update_reservation_request(id: int, json: UpdateReservationRequest):
     """
     Updates the reservation request of a recipe. The request must be

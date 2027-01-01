@@ -3,8 +3,6 @@
 
 from datetime import UTC
 
-from spectree import Response
-
 from bkr.server import identity
 from bkr.server.app import app
 from bkr.server.configuration import queries, service
@@ -19,7 +17,7 @@ from bkr.server.configuration.schemas import (
     SettingValueResponse,
 )
 from bkr.server.core.schemas import Page
-from bkr.server.core.validation import api
+from bkr.server.core.validation import ApiResponse, api
 from bkr.server.database import session
 from bkr.server.flask_util import admin_auth_required
 from bkr.server.util import absolute_url
@@ -54,21 +52,21 @@ def to_list_response(page: Page[Setting], query: SettingListQuery) -> SettingLis
 
 @app.route("/settings", methods=["GET"])
 @admin_auth_required
-@api.validate(resp=Response(HTTP_200=SettingListResponse))
+@api.validate(resp=ApiResponse(HTTP_200=SettingListResponse, errors=(401, 403)))
 def get_settings(query: SettingListQuery) -> SettingListResponse:
     return to_list_response(queries.list_settings(session, query), query)
 
 
 @app.route("/settings/<name>", methods=["GET"])
 @admin_auth_required
-@api.validate(resp=Response(HTTP_200=SettingResponse))
+@api.validate(resp=ApiResponse(HTTP_200=SettingResponse, errors=(401, 403, 404)))
 def get_setting(name: str) -> SettingResponse:
     return _to_response(queries.get_setting(session, name))
 
 
 @app.route("/settings/<name>/values", methods=["GET"])
 @admin_auth_required
-@api.validate(resp=Response(HTTP_200=SettingValueListResponse))
+@api.validate(resp=ApiResponse(HTTP_200=SettingValueListResponse, errors=(401, 403, 404)))
 def get_setting_values(name: str, query: SettingValueListQuery) -> SettingValueListResponse:
     page = queries.list_values(session, name, query)
     entries = [_to_value_response(value) for value in page.entries]
@@ -77,14 +75,14 @@ def get_setting_values(name: str, query: SettingValueListQuery) -> SettingValueL
 
 @app.route("/settings/<name>/values/<int:id>", methods=["GET"])
 @admin_auth_required
-@api.validate(resp=Response(HTTP_200=SettingValueResponse))
+@api.validate(resp=ApiResponse(HTTP_200=SettingValueResponse, errors=(401, 403, 404)))
 def get_setting_value(name: str, id: int) -> SettingValueResponse:
     return _to_value_response(queries.get_value(session, name, id))
 
 
 @app.route("/settings/<name>/values", methods=["POST"])
 @admin_auth_required
-@api.validate(resp=Response(HTTP_201=SettingValueResponse))
+@api.validate(resp=ApiResponse(HTTP_201=SettingValueResponse, errors=(401, 403, 404, 415)))
 def create_setting_value(name: str, json: CreateSettingValueRequest):
     id = service.set_value(
         session, name, json.value, user=identity.current.user, valid_from=json.valid_from_at
@@ -96,7 +94,7 @@ def create_setting_value(name: str, json: CreateSettingValueRequest):
 
 @app.route("/settings/<name>/values/<int:id>", methods=["DELETE"])
 @admin_auth_required
-@api.validate(resp=Response("HTTP_204"))
+@api.validate(resp=ApiResponse("HTTP_204", errors=(401, 403, 404)))
 def delete_setting_value(name: str, id: int):
     service.delete_value(session, name, id)
     return "", 204

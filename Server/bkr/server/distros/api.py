@@ -6,13 +6,12 @@ from collections.abc import Callable
 from datetime import UTC
 
 from flask.typing import ResponseReturnValue
-from spectree import Response
 
 from bkr.server import identity
 from bkr.server.api.executed_tasks import list_executed_tasks
 from bkr.server.app import app
 from bkr.server.core.schemas import Page
-from bkr.server.core.validation import api
+from bkr.server.core.validation import ApiResponse, api
 from bkr.server.database import session
 from bkr.server.distros import queries, service
 from bkr.server.distros.queries import DistroItem, TreeOfDistro
@@ -82,13 +81,13 @@ def _tag_permission_required(
 
 
 @app.route("/distros/", methods=["GET"], strict_slashes=False)
-@api.validate(resp=Response(HTTP_200=DistroListResponse))
+@api.validate(resp=ApiResponse(HTTP_200=DistroListResponse))
 def get_distros(query: DistroListQuery) -> DistroListResponse:
     return to_list_response(queries.list_distros(session, query), query)
 
 
 @app.route("/distros/<int:distro_id>", methods=["GET"])
-@api.validate(resp=Response(HTTP_200=DistroDetailsResponse))
+@api.validate(resp=ApiResponse(HTTP_200=DistroDetailsResponse, errors=(404,)))
 def get_distro(distro_id: int) -> DistroDetailsResponse:
     return to_details_response(
         queries.get_distro(session, distro_id),
@@ -99,7 +98,7 @@ def get_distro(distro_id: int) -> DistroDetailsResponse:
 
 @app.route("/distros/<int:distro_id>/tags/", methods=["POST"])
 @_tag_permission_required
-@api.validate(resp=Response("HTTP_204"))
+@api.validate(resp=ApiResponse("HTTP_204", errors=(401, 403, 404, 415)))
 def add_distro_tag(distro_id: int, json: AddDistroTagRequest):
     service.add_tag(session, distro_id, json, user=identity.current.user)
     return "", 204
@@ -107,7 +106,7 @@ def add_distro_tag(distro_id: int, json: AddDistroTagRequest):
 
 @app.route("/distros/<int:distro_id>/tags/<tag>", methods=["DELETE"])
 @_tag_permission_required
-@api.validate(resp=Response("HTTP_204"))
+@api.validate(resp=ApiResponse("HTTP_204", errors=(401, 403, 404)))
 def remove_distro_tag(distro_id: int, tag: str):
     service.remove_tag(session, distro_id, tag, user=identity.current.user)
     return "", 204

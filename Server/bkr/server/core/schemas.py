@@ -48,6 +48,20 @@ class ResponseModel(BaseModel):
     model_config = ConfigDict(strict=True, extra="forbid")
 
 
+class FieldErrorResponse(ResponseModel):
+    field: str
+    message: str
+
+
+class ProblemResponse(ResponseModel):
+    """An error as application/problem+json (RFC 9457)."""
+
+    title: str
+    status: int
+    detail: str | MISSING = MISSING
+    errors: list[FieldErrorResponse] | MISSING = MISSING
+
+
 class ListQuery[SortField: str](BaseModel):
     """The query parameters of a list which can be sorted by SortField."""
 
