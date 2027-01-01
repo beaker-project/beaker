@@ -7,6 +7,7 @@ from importlib.resources import files
 from flask import Response, jsonify, request
 from flask.typing import ResponseReturnValue
 from lxml import etree
+from spectree import Response as SpecResponse
 
 from bkr.server import identity
 from bkr.server.app import app
@@ -16,11 +17,17 @@ from bkr.server.flask_util import (
     BadRequest400,
     UnsupportedMediaType415,
     auth_required,
+    convert_internal_errors,
     stringbool,
 )
 from bkr.server.jobs import service
-from bkr.server.jobs.schemas import UpdateJobRequest
+from bkr.server.jobs.schemas import (
+    SubmitInventoryJobRequest,
+    SubmitInventoryJobResponse,
+    UpdateJobRequest,
+)
 from bkr.server.jobs.xml import parse_job_xml
+from bkr.server.model import Job
 from bkr.server.util import absolute_url, parse_untrusted_xml
 
 log = logging.getLogger(__name__)
@@ -79,3 +86,26 @@ def update_job(id: int, json: UpdateJobRequest) -> Response:
 def delete_job(id: int) -> ResponseReturnValue:
     service.delete_job(session, id, user=identity.current.user)
     return "", 204
+
+
+@app.route("/jobs/+inventory", methods=["POST"])
+@auth_required
+@api.validate(resp=SpecResponse(HTTP_200=SubmitInventoryJobResponse))
+def submit_inventory_job(json: SubmitInventoryJobRequest) -> SubmitInventoryJobResponse:
+    """Submit a job which scans the hardware of a system.
+
+    If dryrun is set, only the job XML is returned and nothing is submitted.
+    """
+    with convert_internal_errors():
+        job = service.submit_inventory_job(session, json, user=identity.current.user)
+    return _get_inventory_response(job)
+
+
+def _get_inventory_response(job: Job) -> SubmitInventoryJobResponse:
+    job_xml = etree.tostring(job.to_xml(clone=True), encoding=str)
+    if job.id is None:
+        return SubmitInventoryJobResponse(job_id=None, recipe_id=None, status=None, job_xml=job_xml)
+    recipe = job.recipesets[0].recipes[0]
+    return SubmitInventoryJobResponse(
+        job_id=job.t_id, recipe_id=recipe.id, status=str(recipe.status), job_xml=job_xml
+    )

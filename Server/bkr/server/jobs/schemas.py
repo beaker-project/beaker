@@ -5,7 +5,7 @@ from typing import Annotated
 
 from pydantic import MISSING, Field
 
-from bkr.server.core.schemas import RequestModel
+from bkr.server.core.schemas import RequestModel, ResponseModel
 from bkr.server.model import RecipeReservationCondition, TaskPriority
 
 
@@ -101,3 +101,15 @@ class SubmitJobRequest(RequestModel):
     whiteboard: str | None = None
     cc: list[str] = []
     extra_xml: str | None = None
+
+
+class SubmitInventoryJobRequest(RequestModel):
+    fqdn: str
+    dryrun: bool = False
+
+
+class SubmitInventoryJobResponse(ResponseModel):
+    job_id: str | None
+    recipe_id: int | None
+    status: str | None
+    job_xml: str

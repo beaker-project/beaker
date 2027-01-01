@@ -43,7 +43,24 @@ class SystemUpdateInventoryHTTPTest(DatabaseTestCase):
             get_server_base() + "jobs/+inventory", session=s, data={"fqdn": self.system1.fqdn}
         )
         response.raise_for_status()
-        self.assertIn("recipe_id", response.text)
+        with session.begin():
+            recipe = self.system1.find_current_hardware_scan_recipe()
+            job = recipe.recipeset.job
+            self.assertEqual(
+                response.json(),
+                {
+                    "job_id": job.t_id,
+                    "recipe_id": recipe.id,
+                    "status": "New",
+                    "job_xml": lxml.etree.tostring(job.to_xml(clone=True), encoding=str),
+                },
+            )
+
+        response = post_json(
+            get_server_base() + "jobs/+inventory", session=s, data={"fqdn": self.system1.fqdn}
+        )
+        self.assertEqual(response.status_code, 409)
+        self.assertIn("Hardware scanning already in progress", response.text)
 
         # Non-existent system
         response = post_json(
@@ -51,6 +68,40 @@ class SystemUpdateInventoryHTTPTest(DatabaseTestCase):
         )
         self.assertEqual(response.status_code, 400)
         self.assertIn("System not found: i.donotexist.name", response.text)
+
+    def test_dryrun_returns_the_job_xml_and_submits_nothing(self):
+        s = requests.Session()
+        requests_login(s, user=self.owner.user_name, password="theowner")
+        response = post_json(
+            get_server_base() + "jobs/+inventory",
+            session=s,
+            data={"fqdn": self.system1.fqdn, "dryrun": True},
+        )
+        response.raise_for_status()
+        data = response.json()
+        job_xml = data.pop("job_xml")
+        self.assertIn('<hostRequires force="%s"/>' % self.system1.fqdn, job_xml)
+        self.assertEqual(data, {"job_id": None, "recipe_id": None, "status": None})
+        with session.begin():
+            self.assertIsNone(self.system1.find_current_hardware_scan_recipe())
+            self.assertEqual(Job.query.filter(Job.owner == self.owner).count(), 0)
+
+        response = post_json(
+            get_server_base() + "jobs/+inventory", session=s, data={"fqdn": self.system1.fqdn}
+        )
+        response.raise_for_status()
+        self.assertEqual(response.json()["job_xml"], job_xml)
+
+    def test_system_without_a_distro_is_rejected(self):
+        with session.begin():
+            system = data_setup.create_system(owner=self.owner)
+        s = requests.Session()
+        requests_login(s, user=self.owner.user_name, password="theowner")
+        response = post_json(
+            get_server_base() + "jobs/+inventory", session=s, data={"fqdn": system.fqdn}
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("Could not find a compatible distro", response.text)
 
     def test_inventory_job_with_expired_root_password_is_rejected(self):
         with session.begin():
