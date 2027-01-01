@@ -16,6 +16,14 @@ class UpdateJobRequest(RequestModel):
     cc: list[str] | str | MISSING = MISSING
 
 
+class UpdateJobResponse(ResponseModel):
+    id: int
+    whiteboard: str | None
+    retention_tag: str
+    product: str | None
+    cc: list[str]
+
+
 class TaskParamRequest(RequestModel):
     name: str
     value: str

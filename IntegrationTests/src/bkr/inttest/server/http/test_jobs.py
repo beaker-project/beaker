@@ -233,6 +233,22 @@ class JobHTTPTest(DatabaseTestCase):
             self.assertEqual(self.job.activity[0].action, "Changed")
             self.assertEqual(self.job.activity[0].new_value, "newwhiteboard")
 
+    def test_update_returns_the_fields_which_can_be_changed(self):
+        with session.begin():
+            retention_tag = data_setup.create_retention_tag(needs_product=True)
+            product = data_setup.create_product()
+        s = requests.Session()
+        requests_login(s, user=self.owner, password="theowner")
+        data = {
+            "whiteboard": "newwhiteboard",
+            "retention_tag": retention_tag.tag,
+            "product": product.name,
+            "cc": ["dev@example.com"],
+        }
+        response = patch_json(get_server_base() + "jobs/%s" % self.job.id, session=s, data=data)
+        response.raise_for_status()
+        self.assertEqual({"id": self.job.id, **data}, response.json())
+
     def test_set_retention_tag_and_product(self):
         with session.begin():
             retention_tag = data_setup.create_retention_tag(needs_product=True)
