@@ -134,11 +134,15 @@ def create_inventory_job(
     session: AnySession,
     user: User,
     system: System,
-    distro_tree: DistroTree,
-    whiteboard: str | None = None,
 ) -> Job:
-    """Return a new job which scans the hardware of the system."""
+    """Return a new job which scans the hardware of the system with the most suitable distro."""
+    distro_tree = system.distro_tree_for_inventory()
+    if distro_tree is None:
+        raise InvalidError(
+            "Could not find a compatible distro for hardware scanning available to this system"
+        )
     _require_reservable(system, user)
+    whiteboard = "Update Inventory for %s" % system.fqdn
     recipe = MachineRecipe.for_distro_tree(
         distro_tree,
         tasks=[

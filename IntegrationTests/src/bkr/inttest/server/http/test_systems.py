@@ -15,6 +15,7 @@ from bkr.inttest import DatabaseTestCase, assertions, data_setup, get_server_bas
 from bkr.inttest.server.requests_utils import login as requests_login
 from bkr.inttest.server.requests_utils import patch_json, post_json
 from bkr.server.database import session
+from bkr.server.jobs.schemas import SubmitInventoryJobRequest
 from bkr.server.jobs.service import submit_inventory_job
 from bkr.server.model import (
     Cpu,
@@ -174,11 +175,10 @@ class SystemHTTPTest(DatabaseTestCase):
         # The bug was a circular reference from system -> recipe -> system
         # which caused JSON serialization to fail.
         with session.begin():
+            data_setup.create_distro_tree(lab_controllers=[self.lab_controller])
+            session.flush()
             submit_inventory_job(
-                session,
-                user=self.owner,
-                system=self.system,
-                distro_tree=data_setup.create_distro_tree(),
+                session, SubmitInventoryJobRequest(fqdn=self.system.fqdn), user=self.owner
             )
             recipe = self.system.find_current_hardware_scan_recipe()
             data_setup.mark_recipe_running(recipe, system=self.system)

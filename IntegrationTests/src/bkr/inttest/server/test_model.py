@@ -25,6 +25,7 @@ from bkr.server import config, model
 from bkr.server.app import app
 from bkr.server.database import get_engine, session
 from bkr.server.installopts import InstallOptions
+from bkr.server.jobs.schemas import SubmitInventoryJobRequest
 from bkr.server.jobs.service import submit_inventory_job
 from bkr.server.model import (
     Arch,
@@ -1000,14 +1001,13 @@ class TestJob:
             lab_controllers=[lab_controller],
         )
         session.flush()
-        distro_tree = system.distro_tree_for_inventory()
-        job_xml = submit_inventory_job(
+        job = submit_inventory_job(
             session,
+            SubmitInventoryJobRequest(fqdn=system.fqdn),
             user=User.by_user_name(data_setup.ADMIN_USER),
-            system=system,
-            distro_tree=distro_tree,
-            whiteboard="Update Inventory for %s" % system.fqdn,
         )
+        assert job.whiteboard == "Update Inventory for %s" % system.fqdn
+        job_xml = lxml.etree.tostring(job.to_xml(clone=True), encoding=str)
         assert (
             "<distroRequires>"
             "<and>"

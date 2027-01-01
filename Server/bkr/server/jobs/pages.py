@@ -12,11 +12,8 @@ from sqlalchemy.orm.exc import NoResultFound
 from bkr.server import identity
 from bkr.server.api.jobs import list_jobs
 from bkr.server.app import app
-from bkr.server.bexceptions import DatabaseLookupError
-from bkr.server.database import session
 from bkr.server.flask_util import (
     BadRequest400,
-    Conflict409,
     Forbidden403,
     NotFound404,
     auth_required,
@@ -25,9 +22,8 @@ from bkr.server.flask_util import (
     request_wants_json,
     stringbool,
 )
-from bkr.server.jobs import service
 from bkr.server.junitxml import job_to_junit_xml
-from bkr.server.model import Job, System, TaskStatus
+from bkr.server.model import Job, TaskStatus
 from bkr.server.search_redirects import indexed_searches, redirect_to_search, search_term
 from bkr.server.util import absolute_url
 
@@ -188,57 +184,3 @@ def update_job_status(id):
         )
         job.cancel(msg=msg)
     return "", 204
-
-
-@app.route("/jobs/+inventory", methods=["POST"])
-@auth_required
-def submit_inventory_job():
-    """
-    Submit a inventory job with the most suitable distro selected automatically.
-
-    Returns a dictionary consisting of the job_id, recipe_id, status (recipe status)
-    and the job XML. If ``dryrun`` is set to ``True`` in the request, the first three
-    are set to ``None``.
-
-    :jsonparam string fqdn: Fully-qualified domain name for the system.
-    :jsonparam bool dryrun: If True, do not submit the job
-    """
-    if "fqdn" not in request.json:
-        raise BadRequest400("Missing the fqdn parameter")
-    fqdn = request.json["fqdn"]
-    if "dryrun" in request.json:
-        dryrun = request.json["dryrun"]
-    else:
-        dryrun = False
-    try:
-        system = System.by_fqdn(fqdn, identity.current.user)
-    except DatabaseLookupError:
-        raise BadRequest400("System not found: %s" % fqdn)
-    if not dryrun and system.find_current_hardware_scan_recipe():
-        raise Conflict409("Hardware scanning already in progress")
-    distro = system.distro_tree_for_inventory()
-    if not distro:
-        raise BadRequest400(
-            "Could not find a compatible distro for hardware scanning available to this system"
-        )
-    with convert_internal_errors():
-        job_xml = service.submit_inventory_job(
-            session,
-            user=identity.current.user,
-            system=system,
-            distro_tree=distro,
-            whiteboard="Update Inventory for %s" % fqdn,
-            dryrun=dryrun,
-        )
-    r = {}
-    if not dryrun:
-        r = system.find_current_hardware_scan_recipe().__json__()
-    else:
-        r = {
-            "recipe_id": None,
-            "status": None,
-            "job_id": None,
-        }
-    r["job_xml"] = job_xml
-    r = jsonify(r)
-    return r

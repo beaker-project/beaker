@@ -3,16 +3,16 @@
 
 from collections.abc import Sequence
 
-from lxml import etree
 from pydantic import MISSING
 
 from bkr.server import metrics
-from bkr.server.core.errors import ForbiddenError, InvalidError, NotFoundError
+from bkr.server.bexceptions import DatabaseLookupError
+from bkr.server.core.errors import ConflictError, ForbiddenError, InvalidError, NotFoundError
 from bkr.server.database import AnySession
 from bkr.server.groups.repository import GroupRepository
 from bkr.server.jobs import submission
 from bkr.server.jobs.repository import JobRepository
-from bkr.server.jobs.schemas import SubmitJobRequest, UpdateJobRequest
+from bkr.server.jobs.schemas import SubmitInventoryJobRequest, SubmitJobRequest, UpdateJobRequest
 from bkr.server.model import (
     DistroTree,
     EmailAddress,
@@ -151,19 +151,24 @@ def submit_reserve_job(
 
 
 def submit_inventory_job(
-    session: AnySession,
-    user: User,
-    system: System,
-    distro_tree: DistroTree,
-    whiteboard: str | None = None,
-    dryrun: bool = False,
-) -> str:
-    """Submit a hardware scan of the system, unless dryrun is set, and return the job XML."""
-    job = submission.create_inventory_job(session, user, system, distro_tree, whiteboard)
-    job_xml = etree.tostring(job.to_xml(clone=True), encoding=str)
-    if dryrun:
+    session: AnySession, request: SubmitInventoryJobRequest, user: User
+) -> Job:
+    """Submit a job which scans the hardware of the system, or return it unsaved for a dry run."""
+    system = _get_system(request.fqdn, user)
+    if request.dryrun:
+        job = submission.create_inventory_job(session, user, system)
         session.rollback()
-        return job_xml
+        return job
+    if system.find_current_hardware_scan_recipe():
+        raise ConflictError("Hardware scanning already in progress")
+    job = submission.create_inventory_job(session, user, system)
     system.add_hardware_scan(job)
     JobRepository(session).add(job)
-    return job_xml
+    return job
+
+
+def _get_system(fqdn: str, user: User) -> System:
+    try:
+        return System.by_fqdn(fqdn, user)
+    except DatabaseLookupError:
+        raise InvalidError("System not found: %s" % fqdn)
