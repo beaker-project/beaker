@@ -70,6 +70,7 @@ import bkr.server.api.jobs
 import bkr.server.api.recipes
 import bkr.server.api.reservations
 import bkr.server.api.reserve_workflow
+import bkr.server.api.system_actions
 import bkr.server.api.system_excluded_families
 import bkr.server.api.system_install_options
 import bkr.server.api.system_key_values
@@ -130,7 +131,6 @@ import bkr.server.rpc.watchdogs
 import bkr.server.static_files
 import bkr.server.system_feeds
 import bkr.server.system_page
-import bkr.server.systems
 import bkr.server.tasks
 import bkr.server.template_context
 import bkr.server.user
