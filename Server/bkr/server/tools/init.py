@@ -197,7 +197,7 @@ def populate_db(user_name=None, password=None, user_display_name=None, user_emai
             session.add(Arch(arch))
 
     # Setup base power types
-    if PowerType.query.count() == 0:
+    if session.scalar(select(func.count(PowerType.id))) == 0:
         for power_type in [
             "apc_snmp",
             "apc_snmp_then_etherwake",

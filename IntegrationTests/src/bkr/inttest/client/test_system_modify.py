@@ -7,7 +7,6 @@ from bkr.inttest import data_setup
 from bkr.inttest.client import ClientError, ClientTestCase, run_client
 from bkr.server.model import (
     Hypervisor,
-    PowerType,
     ReleaseAction,
     SystemPermission,
     SystemStatus,
@@ -250,12 +249,12 @@ class ModifySystemTest(ClientTestCase):
         run_client(["bkr", "system-modify", "--power-type=apc_snmp_then_etherwake", system.fqdn])
         with session.begin():
             session.refresh(system)
-            self.assertEqual(system.power.power_type, PowerType.by_name("apc_snmp_then_etherwake"))
+            self.assertEqual(system.power.power_type.name, "apc_snmp_then_etherwake")
         # set back to ilo
         run_client(["bkr", "system-modify", "--power-type=ilo", system.fqdn])
         with session.begin():
             session.refresh(system)
-            self.assertEqual(system.power.power_type, PowerType.by_name("ilo"))
+            self.assertEqual(system.power.power_type.name, "ilo")
 
     def test_change_power_address(self):
         with session.begin():
