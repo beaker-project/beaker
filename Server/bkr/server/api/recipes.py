@@ -9,8 +9,7 @@ from sqlalchemy.orm import contains_eager, joinedload
 from sqlalchemy.orm.exc import NoResultFound
 
 from bkr.server import identity
-from bkr.server.api.executed_tasks import list_recipe_tasks
-from bkr.server.api.watchdogs import serialize_openstack_instance
+from bkr.server.api.executed_tasks import list_recipe_tasks, serialize_openstack_instance
 from bkr.server.app import app
 from bkr.server.flask_util import (
     BadRequest400,
