@@ -286,57 +286,6 @@ class Watchdog(AggregateRoot, DeclarativeMappedObject):
     subtask: Mapped[str | None] = mapped_column(Unicode(255))
     kill_time: Mapped[datetime | None] = mapped_column(DateTime)
 
-    @classmethod
-    def by_system(cls, system):
-        """Find a watchdog based on the system name"""
-        return cls.query.filter_by(system=system).one()
-
-    @classmethod
-    def by_status(cls, labcontroller=None, status="active"):
-        """
-        Returns a list of all watchdog entries that are either active
-        or expired for this lab controller.
-
-        A recipe is only returned as "expired" if all the recipes in the recipe
-        set have expired. Similarly, a recipe is returned as "active" so long
-        as any recipe in the recipe set is still active. Some tasks rely on
-        this behaviour. In particular, the host recipe in virt testing will
-        finish while its guests are still running, but we want to keep
-        monitoring the host's console log in case of a panic.
-
-        XXX Note that queries returned by this method do not function correctly
-        when Recipe/RecipeSet/Job are joined via a 'chain of joins'. The mapped
-        collections need to be joined in seperate and succesive calls to join().
-        This appears to be a bug in sqlalchemy 0.6.8, but is no longer an issue
-        in 0.8.3 (and perhaps versions in between, although currently untested).
-        """
-        any_recipe_has_active_watchdog = (
-            select(Watchdog.id)
-            .join(Watchdog.recipe)
-            .where(Watchdog.kill_time > utcnow())
-            .where(Recipe.recipe_set_id == RecipeSet.id)
-            .correlate(RecipeSet)
-            .exists()
-        )
-        watchdog_query = (
-            cls.query.join(Watchdog.recipe)
-            .join(Recipe.recipeset)
-            .filter(Watchdog.kill_time != None)
-        )
-        if labcontroller is not None:
-            watchdog_query = watchdog_query.filter(RecipeSet.lab_controller == labcontroller)
-        if status == "active":
-            watchdog_query = watchdog_query.filter(any_recipe_has_active_watchdog)
-        elif status == "expired":
-            watchdog_query = (
-                watchdog_query.join(RecipeSet.job)
-                .filter(not_(Job.is_dirty))
-                .filter(not_(any_recipe_has_active_watchdog))
-            )
-        else:
-            return None
-        return watchdog_query
-
     def __repr__(self):
         return "%s(id=%r, recipe_id=%r, kill_time=%r)" % (
             self.__class__.__name__,

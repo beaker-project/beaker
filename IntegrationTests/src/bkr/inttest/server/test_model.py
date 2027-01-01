@@ -68,8 +68,8 @@ from bkr.server.model import (
     TaskStatus,
     TaskType,
     User,
-    Watchdog,
 )
+from bkr.server.watchdogs.repository import WatchdogRepository
 
 
 class TestSchemaSanity:
@@ -1218,7 +1218,7 @@ class TestWatchdog:
         assert r2.watchdog.kill_time is not None
         session.flush()
 
-        active_watchdogs = Watchdog.by_status()
+        active_watchdogs = WatchdogRepository(session).list_active()
         assert r1.watchdog not in active_watchdogs
         assert r2.watchdog in active_watchdogs
 
@@ -1234,10 +1234,10 @@ class TestWatchdog:
         assert hostrecipe.watchdog.kill_time < utcnow()
         assert guestrecipe.watchdog.kill_time > utcnow()
         session.flush()
-        active_watchdogs = Watchdog.by_status(status="active").all()
+        active_watchdogs = WatchdogRepository(session).list_active()
         assert hostrecipe.watchdog in active_watchdogs
         assert guestrecipe.watchdog in active_watchdogs
-        expired_watchdogs = Watchdog.by_status(status="expired").all()
+        expired_watchdogs = WatchdogRepository(session).list_expired()
         assert hostrecipe.watchdog not in expired_watchdogs
         assert guestrecipe.watchdog not in expired_watchdogs
 
@@ -1248,11 +1248,11 @@ class TestWatchdog:
         data_setup.mark_job_running(job)
         recipe.extend(-1)
         session.flush()
-        expired_watchdogs = Watchdog.by_status(status="expired").all()
+        expired_watchdogs = WatchdogRepository(session).list_expired()
         assert recipe.watchdog in expired_watchdogs
         job._mark_dirty()
         session.flush()
-        expired_watchdogs = Watchdog.by_status(status="expired").all()
+        expired_watchdogs = WatchdogRepository(session).list_expired()
         assert recipe.watchdog not in expired_watchdogs
 
 
