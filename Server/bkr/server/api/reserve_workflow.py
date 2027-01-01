@@ -10,11 +10,13 @@ from sqlalchemy.orm.exc import NoResultFound
 from bkr.server import identity
 from bkr.server.app import app
 from bkr.server.bexceptions import DatabaseLookupError
+from bkr.server.core.validation import api
 from bkr.server.database import session
 from bkr.server.distros.repository import DistroRepository
 from bkr.server.flask_util import BadRequest400, auth_required, convert_internal_errors
 from bkr.server.installopts import InstallOptionsText
 from bkr.server.jobs import service as jobs
+from bkr.server.jobs.schemas import ReserveWorkflowRequest
 from bkr.server.jobs.submission import ReserveOptions
 from bkr.server.model import (
     Arch,
@@ -104,39 +106,32 @@ def get_reserve_workflow_distro_trees():
 
 @app.route("/reserveworkflow/doit", methods=["POST"])
 @auth_required
-def doit():
+@api.validate()
+def doit(form: ReserveWorkflowRequest):
     distro_trees = []
-    for id in request.form.getlist("distro_tree_id"):
+    for id in form.distro_tree_id:
         try:
             distro_trees.append(DistroTree.by_id(id))
         except NoResultFound:
             raise BadRequest400("Distro tree %r does not exist" % id)
-    pick = request.form.get("pick")
     system = None
     lab_controller = None
-    if pick == "fqdn":
+    if form.pick == "fqdn":
         try:
-            system = System.by_fqdn(request.form.get("system"), identity.current.user)
+            system = System.by_fqdn(form.system, identity.current.user)
         except DatabaseLookupError:
-            raise BadRequest400("System %s not found" % request.form.get("system"))
-    elif pick == "lab":
+            raise BadRequest400("System %s not found" % form.system)
+    elif form.pick == "lab":
         try:
-            lab_controller = LabController.by_name(request.form.get("lab"))
+            lab_controller = LabController.by_name(form.lab)
         except NoResultFound:
-            raise BadRequest400("Lab controller %s not found" % request.form.get("lab"))
-    reserve_duration = request.form.get("reserve_duration")
+            raise BadRequest400("Lab controller %s not found" % form.lab)
     options = ReserveOptions(
-        whiteboard=request.form.get("whiteboard"),
+        whiteboard=form.whiteboard,
         system=system,
         lab_controller=lab_controller,
-        install_options=InstallOptionsText(
-            request.form.get("ks_meta") or None,
-            request.form.get("koptions") or None,
-            request.form.get("koptions_post") or None,
-        ),
-        duration=ReservationDuration.from_seconds(
-            int(reserve_duration) if reserve_duration else None
-        ),
+        install_options=InstallOptionsText(form.ks_meta, form.koptions, form.koptions_post),
+        duration=ReservationDuration.from_seconds(form.reserve_duration),
     )
     with convert_internal_errors():
         job = jobs.submit_reserve_job(session, identity.current.user, distro_trees, options)

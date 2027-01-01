@@ -1,11 +1,11 @@
 # Copyright Contributors to the Beaker project.
 # SPDX-License-Identifier: GPL-2.0-or-later
 
-from typing import Annotated
+from typing import Annotated, Literal
 
-from pydantic import MISSING, Field
+from pydantic import MISSING, BeforeValidator, Field
 
-from bkr.server.core.schemas import RequestModel, ResponseModel
+from bkr.server.core.schemas import FormModel, RequestModel, ResponseModel
 from bkr.server.model import RecipeReservationCondition, TaskPriority
 
 
@@ -101,6 +101,24 @@ class SubmitJobRequest(RequestModel):
     whiteboard: str | None = None
     cc: list[str] = []
     extra_xml: str | None = None
+
+
+def _as_list(value: object) -> object:
+    return value if isinstance(value, list) else [value]
+
+
+class ReserveWorkflowRequest(FormModel):
+    """The form of the reserve workflow page."""
+
+    distro_tree_id: Annotated[list[int], BeforeValidator(_as_list)] = []
+    pick: Literal["auto", "fqdn", "lab"] = "auto"
+    system: str | None = None
+    lab: str | None = None
+    reserve_duration: int | None = None
+    whiteboard: str | None = None
+    ks_meta: str | None = None
+    koptions: str | None = None
+    koptions_post: str | None = None
 
 
 class SubmitInventoryJobRequest(RequestModel):

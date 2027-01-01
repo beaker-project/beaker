@@ -7,7 +7,7 @@ from datetime import datetime
 from typing import Annotated, Literal, Self
 
 import isodate
-from pydantic import MISSING, BaseModel, BeforeValidator, ConfigDict, Field
+from pydantic import MISSING, BaseModel, BeforeValidator, ConfigDict, Field, model_validator
 
 
 def _parse_time(value: object) -> datetime:
@@ -29,6 +29,17 @@ class RequestModel(BaseModel):
     """Base class for request bodies."""
 
     model_config = ConfigDict(strict=True, extra="forbid")
+
+
+class FormModel(BaseModel):
+    """Base class for form bodies, where a value is a string and an empty one is not set."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    @model_validator(mode="before")
+    @classmethod
+    def _remove_empty_values(cls, values: dict[str, object]) -> dict[str, object]:
+        return {name: value for name, value in values.items() if value != ""}
 
 
 class ResponseModel(BaseModel):
