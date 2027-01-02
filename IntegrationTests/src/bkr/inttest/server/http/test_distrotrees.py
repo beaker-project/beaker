@@ -197,6 +197,17 @@ class DistroTreesHTTPTest(DatabaseTestCase):
         self.assertEqual(2, result["count"])
         self.assertEqual([self.old.id], [entry["id"] for entry in result["entries"]])
 
+    def test_first_page_of_all_trees_has_the_newest_tree(self):
+        with session.begin():
+            self.new.date_created = datetime(2100, 1, 1)
+        response = requests.get(
+            get_server_base() + "distrotrees/",
+            params={"page_size": 1},
+            headers={"Accept": "application/json"},
+        )
+        response.raise_for_status()
+        self.assertEqual([self.new.id], [entry["id"] for entry in response.json()["entries"]])
+
 
 class DistroTreeHTTPTest(DatabaseTestCase):
     def setUp(self):
@@ -333,6 +344,58 @@ class DistroTreeHTTPTest(DatabaseTestCase):
         requests_login(self.s)
         response = patch_json(self.url, session=self.s, data={"ks_meta": 1})
         self.assertEqual(400, response.status_code)
+
+    def test_keeps_install_options_which_are_not_sent(self):
+        requests_login(self.s)
+        response = patch_json(self.url, session=self.s, data={"kernel_options": "quiet"})
+        response.raise_for_status()
+        self.assertEqual("no_debug_repos", response.json()["ks_meta"])
+        self.assertEqual("quiet", response.json()["kernel_options"])
+        self.assertIsNone(response.json()["kernel_options_post"])
+
+    def test_null_removes_an_install_option(self):
+        requests_login(self.s)
+        response = patch_json(self.url, session=self.s, data={"ks_meta": None})
+        response.raise_for_status()
+        self.assertIsNone(response.json()["ks_meta"])
+        self.assertEqual(
+            [("HTTP", "Changed", "InstallOption:ks_meta", "no_debug_repos", None)],
+            self.get_activity(),
+        )
+
+    def test_rejects_a_body_which_is_not_json(self):
+        requests_login(self.s)
+        for method, url in (
+            ("PATCH", self.url),
+            ("POST", self.url + "/lab-controllers/"),
+        ):
+            with self.subTest(method=method):
+                response = self.s.request(method, url, data={"ks_meta": "x"})
+                self.assertEqual(415, response.status_code)
+
+    def test_rejects_a_location_with_a_missing_field(self):
+        requests_login(self.s)
+        for data in (
+            {"url": "http://x/"},
+            {"lab_controller": self.lc.fqdn},
+            {"lab_controller": None, "url": "http://x/"},
+            {"lab_controller": self.lc.fqdn, "url": "   "},
+        ):
+            with self.subTest(data=data):
+                response = post_json(self.url + "/lab-controllers/", session=self.s, data=data)
+                self.assertEqual(400, response.status_code)
+        self.assertEqual([], self.get_activity())
+
+    def test_does_not_remove_a_location_of_another_tree(self):
+        with session.begin():
+            other_tree = data_setup.create_distro_tree(lab_controllers=[self.lc])
+            location_id = other_tree.lab_controller_assocs[0].id
+        requests_login(self.s)
+        response = self.s.delete(self.url + "/lab-controllers/%s" % location_id)
+        self.assertEqual(404, response.status_code)
+        with session.begin():
+            session.refresh(other_tree)
+            self.assertIn(location_id, [assoc.id for assoc in other_tree.lab_controller_assocs])
 
     def test_adds_a_location(self):
         requests_login(self.s)
