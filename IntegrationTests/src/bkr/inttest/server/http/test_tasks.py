@@ -462,6 +462,53 @@ class ExecutedTasksHTTPTest(DatabaseTestCase):
             self.assertIn(both[1], self.get_ids(**{name: value, "job_id": job_ids}))
             self.assertEqual([], self.get_ids(**{name: 0}))
 
+    def test_ids_limit_every_list(self):
+        first, second, _ = self.recipes
+        with session.begin():
+            second.distro_tree = first.distro_tree
+            second.tasks[0].task = first.tasks[0].task
+        for path in (
+            "distros/%s/executed-tasks/" % first.distro_tree.distro.id,
+            "distrotrees/%s/executed-tasks/" % first.distro_tree.id,
+            "tasks/%s/executed-tasks/" % first.tasks[0].task_id,
+        ):
+            with self.subTest(path=path):
+                response = requests.get(
+                    get_server_base() + path,
+                    params={"job_id": first.recipeset.job.id},
+                    headers={"Accept": "application/json"},
+                )
+                response.raise_for_status()
+                self.assertEqual(
+                    [first.tasks[0].id], [entry["id"] for entry in response.json()["entries"]]
+                )
+
+    def test_sorts_by_every_field(self):
+        ids = [recipe.tasks[0].id for recipe in self.recipes]
+        for name in (
+            "id",
+            "t_id",
+            "recipe_id",
+            "whiteboard",
+            "name",
+            "version",
+            "distro",
+            "osmajor",
+            "variant",
+            "arch",
+            "system",
+            "started_at",
+            "finished_at",
+            "status",
+            "result",
+        ):
+            with self.subTest(name=name):
+                found = self.get_ids(recipe_task_id=ids, sort_by=name, order="desc")
+                self.assertEqual(sorted(ids), sorted(found))
+                if name in ("id", "t_id", "recipe_id"):
+                    self.assertEqual(ids[::-1], found)
+                    self.assertEqual(ids, self.get_ids(recipe_task_id=ids, sort_by=name))
+
     def test_rejects_ids_which_are_not_numbers(self):
         self.assertEqual(400, self.get(job_id="x").status_code)
 
