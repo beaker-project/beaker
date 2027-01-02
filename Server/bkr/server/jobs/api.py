@@ -30,7 +30,6 @@ from bkr.server.flask_util import (
     UnsupportedMediaType415,
     auth_required,
     convert_internal_errors,
-    read_json_request,
     stringbool,
 )
 from bkr.server.jobs import service
@@ -40,12 +39,21 @@ from bkr.server.jobs.schemas import (
     CommentsResponse,
     ExtendWatchdogRequest,
     ExtendWatchdogResponse,
+    GuestRecipeResponse,
     GuestResourceResponse,
+    JobFieldsResponse,
+    JobGroupResponse,
+    JobProductResponse,
+    JobRetentionTagResponse,
+    MachineRecipeResponse,
     PossibleSystemResponse,
+    RecipeFieldsResponse,
     RecipeLogResponse,
     RecipeNameResponse,
     RecipePartitionResponse,
+    RecipeRecipeSetResponse,
     RecipeRepoResponse,
+    RecipeResponse,
     RecipeSetGuestRecipeResponse,
     RecipeSetMachineRecipeResponse,
     RecipeSetResponse,
@@ -63,6 +71,7 @@ from bkr.server.jobs.schemas import (
     TaskResultSummaryResponse,
     UpdateJobRequest,
     UpdateJobResponse,
+    UpdateRecipeRequest,
     UpdateRecipeSetRequest,
     UpdateRecipeSetStatusRequest,
     UpdateReservationRequest,
@@ -72,6 +81,8 @@ from bkr.server.jobs.schemas import (
 from bkr.server.jobs.xml import parse_job_xml
 from bkr.server.junitxml import recipe_to_junit_xml
 from bkr.server.model import (
+    Group,
+    GroupMembershipType,
     GuestRecipe,
     Job,
     LogRecipe,
@@ -95,6 +106,8 @@ from bkr.server.model import (
     User,
     VirtResource,
 )
+from bkr.server.products.repository import ProductRepository
+from bkr.server.retention_tags.repository import RetentionTagRepository
 from bkr.server.util import absolute_url, parse_untrusted_xml, url
 
 log = logging.getLogger(__name__)
@@ -405,32 +418,100 @@ def _to_machine_recipe_response(
     )
 
 
+def _get_recipeset_fields(recipeset: RecipeSet, user: User | None) -> dict[str, object]:
+    return {
+        "id": recipeset.id,
+        "t_id": recipeset.t_id,
+        "status": recipeset.status,
+        "priority": recipeset.priority,
+        "waived": recipeset.waived,
+        "queue_time": recipeset.queue_time.replace(tzinfo=UTC),
+        "is_finished": recipeset.is_finished(),
+        "can_cancel": user is not None and recipeset.can_cancel(user),
+        "can_change_priority": user is not None and recipeset.can_change_priority(user),
+        "can_comment": recipeset.can_comment(user),
+        "can_waive": user is not None and recipeset.can_waive(user),
+        "allowed_priorities": recipeset.allowed_priorities(user),
+        "possible_priorities": list(TaskPriority),
+        "comments": [_to_comment_response(comment) for comment in recipeset.comments],
+        "clone_href": recipeset.clone_link(),
+        "ntasks": recipeset.ntasks,
+        "ptasks": recipeset.ptasks,
+        "wtasks": recipeset.wtasks,
+        "ftasks": recipeset.ftasks,
+        "ktasks": recipeset.ktasks,
+        "ttasks": recipeset.ttasks,
+    }
+
+
 def _to_recipeset_response(recipeset: RecipeSet, user: User | None) -> RecipeSetResponse:
-    return RecipeSetResponse(
-        id=recipeset.id,
-        t_id=recipeset.t_id,
-        status=recipeset.status,
-        priority=recipeset.priority,
-        waived=recipeset.waived,
-        queue_time=recipeset.queue_time.replace(tzinfo=UTC),
-        is_finished=recipeset.is_finished(),
-        can_cancel=user is not None and recipeset.can_cancel(user),
-        can_change_priority=user is not None and recipeset.can_change_priority(user),
-        can_comment=recipeset.can_comment(user),
-        can_waive=user is not None and recipeset.can_waive(user),
-        allowed_priorities=recipeset.allowed_priorities(user),
-        possible_priorities=list(TaskPriority),
-        comments=[_to_comment_response(comment) for comment in recipeset.comments],
-        clone_href=recipeset.clone_link(),
-        ntasks=recipeset.ntasks,
-        ptasks=recipeset.ptasks,
-        wtasks=recipeset.wtasks,
-        ftasks=recipeset.ftasks,
-        ktasks=recipeset.ktasks,
-        ttasks=recipeset.ttasks,
-        machine_recipes=[
-            _to_machine_recipe_response(recipe, user) for recipe in recipeset.machine_recipes
-        ],
+    return RecipeSetResponse.model_validate(
+        {
+            **_get_recipeset_fields(recipeset, user),
+            "machine_recipes": [
+                _to_machine_recipe_response(recipe, user) for recipe in recipeset.machine_recipes
+            ],
+        }
+    )
+
+
+def _to_group_response(group: Group) -> JobGroupResponse:
+    return JobGroupResponse(
+        id=group.group_id,
+        group_name=group.group_name,
+        display_name=group.display_name,
+        description=group.description,
+        membership_type=group.membership_type,
+        ldap=group.membership_type == GroupMembershipType.ldap,
+    )
+
+
+def _to_job_response(job: Job, user: User | None) -> JobFieldsResponse:
+    can_change_retention_tag = user is not None and job.can_change_retention_tag(user)
+    can_change_product = user is not None and job.can_change_product(user)
+    retention_tags = RetentionTagRepository(session).list_all() if can_change_retention_tag else []
+    products = ProductRepository(session).list_all() if can_change_product else []
+    return JobFieldsResponse(
+        id=job.id,
+        t_id=job.t_id,
+        submitter=to_user_response(job.submitter or job.owner),
+        owner=to_user_response(job.owner),
+        group=_to_group_response(job.group) if job.group else None,
+        status=job.status,
+        result=job.result,
+        is_finished=job.is_finished(),
+        is_deleted=job.is_deleted,
+        whiteboard=job.whiteboard,
+        cc=[cc.email_address for cc in job._job_ccs],
+        submitted_time=job.recipesets[0].queue_time.replace(tzinfo=UTC),
+        retention_tag=job.retention_tag.tag,
+        product=job.product.name if job.product else None,
+        recipe_count=job.recipe_count,
+        possible_retention_tags=(
+            [
+                JobRetentionTagResponse(tag=tag.tag, needs_product=tag.needs_product)
+                for tag in retention_tags
+            ]
+            if can_change_retention_tag
+            else MISSING
+        ),
+        possible_products=(
+            [JobProductResponse(name=product.name) for product in products]
+            if can_change_product
+            else MISSING
+        ),
+        can_cancel=user is not None and job.can_cancel(user),
+        can_change_product=can_change_product,
+        can_change_retention_tag=can_change_retention_tag,
+        can_delete=user is not None and job.can_delete(user),
+        can_edit=user is not None and job.can_edit(user),
+        clone_href=job.clone_link(),
+        ntasks=job.ntasks,
+        ptasks=job.ptasks,
+        wtasks=job.wtasks,
+        ftasks=job.ftasks,
+        ktasks=job.ktasks,
+        ttasks=job.ttasks,
     )
 
 
@@ -598,6 +679,42 @@ def _record_recipe_activity(recipe: Recipe, field: str, old: object, new: object
     )
 
 
+def to_recipe_response(recipe: Recipe, user: User | None) -> RecipeResponse:
+    """Return the recipe with its tasks, recipe set and job as a response body."""
+    recipeset = RecipeRecipeSetResponse.model_validate(
+        {
+            **_get_recipeset_fields(recipe.recipeset, user),
+            "job": _to_job_response(recipe.recipeset.job, user),
+        }
+    )
+    fields = {
+        **_get_recipe_fields(recipe, user),
+        "tasks": [_to_task_details_response(task, user) for task in recipe.tasks],
+        "recipeset": recipeset,
+    }
+    if isinstance(recipe, GuestRecipe):
+        host = RecipeFieldsResponse.model_validate(_get_recipe_fields(recipe.hostrecipe, user))
+        return RecipeResponse(
+            GuestRecipeResponse.model_validate(
+                {
+                    **fields,
+                    "guestname": recipe.guestname,
+                    "guestargs": recipe.guestargs,
+                    "hostrecipe": host,
+                }
+            )
+        )
+    guests = recipe.guests if isinstance(recipe, MachineRecipe) else []
+    return RecipeResponse(
+        MachineRecipeResponse.model_validate(
+            {
+                **fields,
+                "guest_recipes": [_to_guest_recipe_response(guest, user) for guest in guests],
+            }
+        )
+    )
+
+
 def mark_reviewed(recipe: Recipe) -> None:
     """Record that the user has seen the recipe, if it does not change any more."""
     user = identity.current.user
@@ -606,7 +723,8 @@ def mark_reviewed(recipe: Recipe) -> None:
 
 
 @app.route("/recipes/<int:id>", methods=["GET"])
-def get_recipe(id):
+@api.validate(resp=ApiResponse(HTTP_200=RecipeResponse, errors=(404,)))
+def get_recipe(id: int) -> RecipeResponse:
     """
     Provides detailed information about a recipe in JSON format.
 
@@ -614,12 +732,13 @@ def get_recipe(id):
     """
     recipe = _get_recipe(id)
     mark_reviewed(recipe)
-    return jsonify(recipe.to_json(include_recipeset=True))
+    return to_recipe_response(recipe, identity.current.user)
 
 
 @app.route("/recipes/<int:id>", methods=["PATCH"])
 @auth_required
-def update_recipe(id):
+@api.validate(resp=ApiResponse(HTTP_200=RecipeResponse, errors=(401, 403, 404, 415)))
+def update_recipe(id: int, json: UpdateRecipeRequest) -> RecipeResponse:
     """
     Updates the attributes of a recipe.
 
@@ -628,18 +747,15 @@ def update_recipe(id):
     :jsonparam boolean reviewed: Whether the user has reviewed the recipe.
     """
     recipe = _get_recipe(id)
-    if not recipe.can_edit(identity.current.user):
+    user = identity.current.user
+    if not recipe.can_edit(user):
         raise Forbidden403("Cannot edit recipe %s" % recipe.id)
-    data = read_json_request(request)
-    with convert_internal_errors():
-        if "whiteboard" in data:
-            new_whiteboard = data["whiteboard"]
-            if new_whiteboard != recipe.whiteboard:
-                _record_recipe_activity(recipe, "Whiteboard", recipe.whiteboard, new_whiteboard)
-                recipe.whiteboard = new_whiteboard
-        if "reviewed" in data:
-            recipe.set_reviewed_state(identity.current.user, bool(data["reviewed"]))
-    return jsonify(recipe.__json__())
+    if json.whiteboard is not MISSING and json.whiteboard != recipe.whiteboard:
+        _record_recipe_activity(recipe, "Whiteboard", recipe.whiteboard, json.whiteboard)
+        recipe.whiteboard = json.whiteboard
+    if json.reviewed is not MISSING:
+        recipe.set_reviewed_state(user, json.reviewed)
+    return to_recipe_response(recipe, user)
 
 
 @app.route("/recipes/<int:id>.xml", methods=["GET"])

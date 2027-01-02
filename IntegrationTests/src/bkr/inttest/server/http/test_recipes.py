@@ -2,6 +2,8 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 
 
+from datetime import datetime
+
 import lxml.etree
 import requests
 
@@ -134,24 +136,36 @@ class RecipeHTTPTest(DatabaseTestCase):
         url = get_server_base() + "recipes/0"
         self.assertEqual(patch_json(url, session=s, data=data).status_code, 404)
 
-    def test_system_of_a_recipe_has_the_same_fields_as_the_system(self):
+    def test_system_and_times_of_a_recipe(self):
         with session.begin():
             system = data_setup.create_system(lab_controller=data_setup.create_labcontroller())
-            data_setup.configure_system_power(system, password="secret")
-            recipe = data_setup.create_recipe()
-            data_setup.create_job_for_recipes([recipe], owner=self.owner)
-            data_setup.mark_recipe_running(recipe, system=system)
-        headers = {"Accept": "application/json"}
-        response = requests.get(get_server_base() + "recipes/%s" % recipe.id, headers=headers)
-        response.raise_for_status()
-        actual = response.json()["resource"]["system"]
-        response = requests.get(get_server_base() + "systems/%s/" % system.fqdn, headers=headers)
-        response.raise_for_status()
-        expected = response.json()
-        self.assertEqual(actual.keys(), expected.keys())
-        self.assertEqual(actual["owner"], expected["owner"])
-        self.assertEqual(actual["current_reservation"]["recipe_id"], recipe.id)
-        self.assertNotIn("power_password", actual)
+            data_setup.mark_recipe_running(self.recipe, system=system)
+            self.recipe.recipeset.queue_time = datetime(2027, 1, 2, 14, 50)
+        recipe = self.get_recipe(self.recipe)
+        self.assertEqual(
+            recipe["resource"],
+            {
+                "type": "system",
+                "fqdn": system.fqdn,
+                "system": {"id": system.id, "fqdn": system.fqdn},
+            },
+        )
+        self.assertRegex(recipe["start_time"], r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$")
+        self.assertEqual(recipe["recipeset"]["queue_time"], "2027-01-02T14:50:00Z")
+        self.assertEqual(recipe["recipeset"]["job"]["submitted_time"], "2027-01-02T14:50:00Z")
+
+    def test_invalid_update_is_rejected(self):
+        s = requests.Session()
+        requests_login(s, user=self.owner, password="theowner")
+        for data in (
+            {"whiteboard": "x" * 4097},
+            {"whiteboard": 1},
+            {"reviewed": "yes"},
+            {"whiteboard": "new", "status": "Cancelled"},
+        ):
+            with self.subTest(data=data):
+                url = get_server_base() + "recipes/%s" % self.recipe.id
+                self.assertEqual(patch_json(url, session=s, data=data).status_code, 400)
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1361002
     def test_get_virt_recipe(self):

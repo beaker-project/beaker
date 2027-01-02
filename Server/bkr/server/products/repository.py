@@ -1,6 +1,8 @@
 # Copyright Contributors to the Beaker project.
 # SPDX-License-Identifier: GPL-2.0-or-later
 
+from collections.abc import Sequence
+
 from sqlalchemy.sql import select
 
 from bkr.server.core.paging import paginate
@@ -17,6 +19,10 @@ class ProductRepository(Repository[Product]):
     def get_by_name(self, name: str) -> Product | None:
         """Return the product with the given name, or None."""
         return self.session.scalars(select(Product).where(Product.name == name)).one_or_none()
+
+    def list_all(self) -> Sequence[Product]:
+        """Return all products."""
+        return self.session.scalars(select(Product)).all()
 
     def list(self, query: ListQuery) -> Page[Product]:
         """Return one page of products."""

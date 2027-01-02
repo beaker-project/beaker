@@ -22,11 +22,11 @@ from bkr.server.flask_util import (
     request_wants_json,
     stringbool,
 )
-from bkr.server.jobs.api import mark_reviewed
+from bkr.server.jobs.api import mark_reviewed, to_recipe_response
 from bkr.server.junitxml import job_to_junit_xml
 from bkr.server.model import Job, Recipe, TaskStatus
 from bkr.server.search_redirects import indexed_searches, redirect_to_search, search_term
-from bkr.server.util import absolute_url
+from bkr.server.util import absolute_url, url
 
 log = logging.getLogger(__name__)
 
@@ -121,7 +121,12 @@ def recipe_page(id):
         response.set_cookie("tg_flash", "Invalid recipe id %s" % id)
         return response
     mark_reviewed(recipe)
-    return render_template("recipe.html", title=recipe.t_id, recipe=recipe)
+    return render_template(
+        "recipe.html",
+        title=recipe.t_id,
+        recipe=to_recipe_response(recipe, identity.current.user).model_dump(mode="json"),
+        recipe_url=url(recipe.href),
+    )
 
 
 @app.route("/jobs/<int:id>.xml", methods=["GET"])
