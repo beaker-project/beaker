@@ -10,7 +10,11 @@ from pydantic import MISSING
 from bkr.common.helpers import utcnow
 from bkr.server import identity, mail
 from bkr.server.api.system_actions import _edit_access_policy_rules
-from bkr.server.api.systems import get_editable_system, get_system_by_fqdn
+from bkr.server.api.systems import (
+    get_editable_system,
+    get_search_criteria,
+    get_system_by_fqdn,
+)
 from bkr.server.app import app
 from bkr.server.core.access_policies import (
     to_access_policy_response,
@@ -43,6 +47,7 @@ from bkr.server.kickstart import generate_kickstart
 from bkr.server.model import (
     Arch,
     Command,
+    Cpu,
     DistroTree,
     ExcludeOSMajor,
     ExcludeOSVersion,
@@ -77,6 +82,7 @@ from bkr.server.systems.schemas import (
     AccessPolicyFilterQuery,
     AddKeyValueRequest,
     AddSystemNoteRequest,
+    CpuSummaryResponse,
     CurrentReservationResponse,
     EndReservationRequest,
     ExcludedFamiliesResponse,
@@ -105,9 +111,12 @@ from bkr.server.systems.schemas import (
     SystemCommandRequest,
     SystemInstallOptionsEntryResponse,
     SystemInstallOptionsResponse,
+    SystemListQuery,
+    SystemListResponse,
     SystemNoteResponse,
     SystemReservationResponse,
     SystemStatusResponse,
+    SystemSummaryResponse,
     UpdateLabInfoRequest,
     UpdateLoanRequest,
     UpdateSystemNoteRequest,
@@ -1288,3 +1297,67 @@ def system_command(
     session.flush()
     session.refresh(command)
     return _to_power_command_response(command)
+
+
+def _to_cpu_summary_response(cpu: Cpu) -> CpuSummaryResponse:
+    return CpuSummaryResponse(
+        vendor=cpu.vendor,
+        model=cpu.model,
+        model_name=cpu.model_name,
+        family=cpu.family,
+        stepping=cpu.stepping,
+        speed=cpu.speed,
+        processors=cpu.processors,
+        cores=cpu.cores,
+        sockets=cpu.sockets,
+        hyper=cpu.hyper,
+    )
+
+
+def _to_system_summary_response(system: System, user: User | None) -> SystemSummaryResponse:
+    reservation = system.open_reservation
+    return SystemSummaryResponse(
+        id=system.id,
+        fqdn=system.fqdn,
+        status=system.status.value,
+        type=system.type.value,
+        vendor=system.vendor,
+        model=system.model,
+        serial=system.serial,
+        location=system.location,
+        lender=system.lender,
+        memory=system.memory,
+        hypervisor=system.hypervisor.hypervisor if system.hypervisor else None,
+        numa_nodes=system.numa.nodes if system.numa else None,
+        arches=[arch.arch for arch in system.arch],
+        pools=sorted(pool.name for pool in system.pools),
+        owner=system.owner.user_name,
+        user=system.user.user_name if system.user else None,
+        loaned_to=system.loaned.user_name if system.loaned else None,
+        loan_comment=system.loan_comment,
+        lab_controller=system.lab_controller.fqdn if system.lab_controller else None,
+        power_type=system.power.power_type.name if system.power else None,
+        notes=[note.text for note in system.notes if not note.deleted],
+        added_at=system.date_added.replace(tzinfo=UTC),
+        inventoried_at=_to_utc(system.date_lastcheckin),
+        reserved_at=_to_utc(reservation.start_time) if reservation else None,
+        is_free=system.is_free(user) if user else None,
+        cpu=_to_cpu_summary_response(system.cpu) if system.cpu else None,
+    )
+
+
+def list_systems(query: SystemListQuery) -> SystemListResponse:
+    """Return one page as a response body."""
+    user = identity.current.user
+    distro_tree_id = None if query.distro_tree_id is MISSING else query.distro_tree_id
+    criteria = get_search_criteria(query.scope, query.q, distro_tree_id)
+    page = queries.list_systems(session, query, user, criteria)
+    return SystemListResponse.from_page(
+        [_to_system_summary_response(system, user) for system in page.entries], page, query
+    )
+
+
+@app.route("/systems", methods=["GET"])
+@api.validate(resp=ApiResponse(HTTP_200=SystemListResponse, errors=(401,)))
+def get_systems(query: SystemListQuery) -> SystemListResponse:
+    return list_systems(query)

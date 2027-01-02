@@ -292,3 +292,96 @@ class InstallationResponse(ResponseModel):
     install_started: AwareDatetime | None
     install_finished: AwareDatetime | None
     postinstall_finished: AwareDatetime | None
+
+
+_SystemSortField = Literal[
+    "id",
+    "fqdn",
+    "status",
+    "type",
+    "vendor",
+    "model",
+    "serial",
+    "location",
+    "lender",
+    "memory",
+    "hypervisor",
+    "numa_nodes",
+    "owner",
+    "user",
+    "loaned_to",
+    "loan_comment",
+    "lab_controller",
+    "power_type",
+    "added_at",
+    "inventoried_at",
+    "reserved_at",
+    "cpu.vendor",
+    "cpu.model",
+    "cpu.model_name",
+    "cpu.family",
+    "cpu.stepping",
+    "cpu.speed",
+    "cpu.processors",
+    "cpu.cores",
+    "cpu.sockets",
+    "cpu.hyper",
+]
+
+
+class SystemListQuery(ListQuery[_SystemSortField]):
+    scope: Literal["all", "available", "free", "mine", "removed"] = "all"
+    distro_tree_id: int | MISSING = MISSING
+
+
+class SystemsPageQuery(ListQuery[_SystemSortField]):
+    """The query of the old pages, whose links can have other parameters too."""
+
+    model_config = ConfigDict(extra="ignore")
+
+
+class CpuSummaryResponse(ResponseModel):
+    vendor: str | None
+    model: int | None
+    model_name: str | None
+    family: int | None
+    stepping: int | None
+    speed: float | None
+    processors: int | None
+    cores: int | None
+    sockets: int | None
+    hyper: bool | None
+
+
+class SystemSummaryResponse(ResponseModel):
+    """A system in a list. The is_free is null without a login."""
+
+    id: int
+    fqdn: str
+    status: Literal["Automated", "Broken", "Manual", "Removed"]
+    type: str
+    vendor: str | None
+    model: str | None
+    serial: str | None
+    location: str | None
+    lender: str | None
+    memory: int | None
+    hypervisor: str | None
+    numa_nodes: int | None
+    arches: list[str]
+    pools: list[str]
+    owner: str
+    user: str | None
+    loaned_to: str | None
+    loan_comment: str | None
+    lab_controller: str | None
+    power_type: str | None
+    notes: list[str]
+    added_at: AwareDatetime
+    inventoried_at: AwareDatetime | None
+    reserved_at: AwareDatetime | None
+    is_free: bool | None
+    cpu: CpuSummaryResponse | None
+
+
+SystemListResponse = ListResponse[SystemSummaryResponse]

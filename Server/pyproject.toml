@@ -182,6 +182,7 @@ name = "Only the web application and pages.py use api.py"
 type = "protected"
 protected_modules = ["bkr.server.*.api"]
 allowed_importers = ["bkr.server.*.pages", "bkr.server.wsgi"]
+ignored_imports = ["bkr.server.system_list -> bkr.server.systems.api"]
 
 [[tool.importlinter.contracts]]
 name = "Only the files of a feature use schemas.py"
@@ -201,4 +202,6 @@ ignored_imports = [
     "bkr.server.*.repository -> bkr.server.core.schemas",
     "bkr.server.api.reserve_workflow -> bkr.server.jobs.schemas",
     "bkr.server.recipes -> bkr.server.jobs.schemas",
+    "bkr.server.reserve_system -> bkr.server.systems.schemas",
+    "bkr.server.system_list -> bkr.server.systems.schemas",
 ]

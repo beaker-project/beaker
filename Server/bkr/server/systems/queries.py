@@ -6,8 +6,8 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime
 
-from sqlalchemy import Row
-from sqlalchemy.orm import aliased
+from sqlalchemy import ColumnElement, Row
+from sqlalchemy.orm import aliased, contains_eager, selectinload
 from sqlalchemy.sql import select
 
 from bkr.server.core.paging import paginate
@@ -16,13 +16,23 @@ from bkr.server.database import AnySession
 from bkr.server.model import (
     Command,
     CommandStatus,
+    Cpu,
+    Hypervisor,
+    LabController,
+    Numa,
+    Power,
+    PowerType,
     Reservation,
     System,
     SystemPool,
     SystemResource,
     User,
 )
-from bkr.server.systems.schemas import PowerCommandListQuery, ReservationListQuery
+from bkr.server.systems.schemas import (
+    PowerCommandListQuery,
+    ReservationListQuery,
+    SystemListQuery,
+)
 
 type _ReservationRow = Row[int, int, str, str, datetime, str, str]
 
@@ -171,4 +181,91 @@ def list_commands(
         query,
         lambda row: CommandItem(*row),
         default_order=[Command.queue_time.desc(), Command.id.desc()],
+    )
+
+
+_Owner = aliased(User)
+_CurrentUser = aliased(User)
+_SYSTEM_COLUMNS = {
+    "id": System.id,
+    "fqdn": System.fqdn,
+    "status": System.status,
+    "type": System.type,
+    "vendor": System.vendor,
+    "model": System.model,
+    "serial": System.serial,
+    "location": System.location,
+    "lender": System.lender,
+    "memory": System.memory,
+    "hypervisor": Hypervisor.hypervisor,
+    "numa_nodes": Numa.nodes,
+    "owner": _Owner.user_name,
+    "user": _CurrentUser.user_name,
+    "loaned_to": _LoanUser.user_name,
+    "loan_comment": System.loan_comment,
+    "lab_controller": LabController.fqdn,
+    "power_type": PowerType.name,
+    "added_at": System.date_added,
+    "inventoried_at": System.date_lastcheckin,
+    "reserved_at": Reservation.start_time,
+    "cpu.vendor": Cpu.vendor,
+    "cpu.model": Cpu.model,
+    "cpu.model_name": Cpu.model_name,
+    "cpu.family": Cpu.family,
+    "cpu.stepping": Cpu.stepping,
+    "cpu.speed": Cpu.speed,
+    "cpu.processors": Cpu.processors,
+    "cpu.cores": Cpu.cores,
+    "cpu.sockets": Cpu.sockets,
+    "cpu.hyper": Cpu.hyper,
+}
+
+
+def list_systems(
+    session: AnySession,
+    query: SystemListQuery,
+    user: User | None,
+    criteria: Sequence[ColumnElement[bool]],
+) -> Page[System]:
+    """Return one page of the systems the user can see, sorted by their name.
+
+    The criteria already include the search, because it can name any key.
+    """
+    is_visible = System.visible_to_anonymous if user is None else System.visible_to_user(user)
+    statement = (
+        select(System)
+        .outerjoin(System.lab_controller)
+        .outerjoin(System.active_access_policy)
+        .outerjoin(_Owner, System.owner)
+        .outerjoin(_CurrentUser, System.user)
+        .outerjoin(_LoanUser, System.loaned)
+        .outerjoin(System.hypervisor)
+        .outerjoin(System.numa)
+        .outerjoin(System.cpu)
+        .outerjoin(System.open_reservation)
+        .outerjoin(System.power)
+        .outerjoin(Power.power_type)
+        .where(is_visible, *criteria)
+        .options(
+            contains_eager(System.lab_controller),
+            contains_eager(System.owner.of_type(_Owner)),
+            contains_eager(System.user.of_type(_CurrentUser)),
+            contains_eager(System.loaned.of_type(_LoanUser)),
+            contains_eager(System.hypervisor),
+            contains_eager(System.numa),
+            contains_eager(System.cpu),
+            contains_eager(System.open_reservation),
+            contains_eager(System.power).contains_eager(Power.power_type),
+            selectinload(System.arch),
+            selectinload(System.pools),
+            selectinload(System.notes),
+        )
+    )
+    return paginate(
+        session,
+        statement,
+        _SYSTEM_COLUMNS,
+        query.model_copy(update={"q": ""}),
+        lambda row: row[0],
+        default_order=[System.fqdn],
     )

@@ -323,3 +323,28 @@ class SystemListHTTPTest(DatabaseTestCase):
         self.assertEqual(400, self.get("key.NONSENSE:1").status_code)
         for id in ("99999999", "nonsense", ""):
             self.assertEqual(400, self.get(distro_tree_id=id).status_code, id)
+        for params in (
+            {"sort_by": "arches"},
+            {"sort_by": "nonsense"},
+            {"order": "up"},
+            {"page": 0},
+            {"page_size": 0},
+            {"nonsense": "1"},
+        ):
+            self.assertEqual(400, self.get(**params).status_code, params)
+
+    def test_returns_the_query(self):
+        response = self.get(page_size=1, sort_by="cpu.cores", order="desc").json()
+        self.assertEqual("vendor:%s" % self.vendor, response["q"])
+        self.assertEqual(("cpu.cores", "desc"), (response["sort_by"], response["order"]))
+        self.assertEqual((1, 1, 2), (response["page"], response["page_size"], response["count"]))
+
+    def test_old_pages_ignore_other_parameters(self):
+        login(self.s, user=self.user.user_name, password="password")
+        for path in ("", "available/", "free/", "mine/", "removed/", "reserve_system/"):
+            response = self.s.get(
+                get_server_base() + path,
+                params={"tgp_no": "2", "q": self.vendor, "distro_tree_id": ""},
+                headers={"Accept": "text/html"},
+            )
+            self.assertEqual(200, response.status_code, path)
