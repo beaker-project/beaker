@@ -288,3 +288,33 @@ class RecipeTaskResultHTTPTest(DatabaseTestCase):
             data={"comment": "testdata"},
         )
         self.assertEqual(response.status_code, 404)
+
+    def test_comment_with_result_id_only(self):
+        s = requests.Session()
+        requests_login(s, user=self.owner, password="theowner")
+        for path in ("_/tasks/%s" % self.recipetask.id, "_/tasks/_/results/%s" % self.result.id):
+            with self.subTest(path=path):
+                url = get_server_base() + "recipes/%s/comments/" % path
+                response = post_json(url, session=s, data={"comment": "known bug"})
+                response.raise_for_status()
+                comment = response.json()
+                self.assertEqual(comment["user"]["user_name"], self.owner.user_name)
+                [entry] = s.get(url).json()["entries"]
+                self.assertEqual(entry["id"], comment["id"])
+                self.assertEqual(entry["comment"], "known bug")
+
+    def test_result_of_another_recipe_or_task(self):
+        for recipe_id, task_id, result_id in (
+            (0, self.recipetask.id, self.result.id),
+            (self.recipe.id, 0, self.result.id),
+            (self.recipe.id, self.recipetask.id, 0),
+            (self.recipe.id, self.recipetask.id, "abc"),
+        ):
+            for path in ("comments/", "logs/result.txt"):
+                with self.subTest(recipe_id=recipe_id, task_id=task_id, path=path):
+                    response = requests.get(
+                        get_server_base()
+                        + f"recipes/{recipe_id}/tasks/{task_id}/results/{result_id}/{path}",
+                        allow_redirects=False,
+                    )
+                    self.assertEqual(response.status_code, 404)

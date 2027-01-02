@@ -8,7 +8,7 @@ import requests
 from bkr.common.helpers import utcnow
 from bkr.inttest import DatabaseTestCase, data_setup, get_server_base
 from bkr.inttest.server.requests_utils import login as requests_login
-from bkr.inttest.server.requests_utils import patch_json
+from bkr.inttest.server.requests_utils import patch_json, post_json
 from bkr.server.database import session
 from bkr.server.model import (
     LogRecipeTask,
@@ -452,6 +452,85 @@ class RecipeHTTPTest(DatabaseTestCase):
         with session.begin():
             session.expire_all()
             self.assertEqual(self.recipe.get_reviewed_state(self.owner), False)
+
+    def test_missing_recipe(self):
+        for path in ("0.xml", "0.junit.xml", "0/logs/console.log"):
+            with self.subTest(path=path):
+                response = requests.get(get_server_base() + "recipes/" + path)
+                self.assertEqual(response.status_code, 404)
+
+    def test_xml_content_type(self):
+        for path in ("%s.xml", "%s.junit.xml"):
+            with self.subTest(path=path):
+                response = requests.get(get_server_base() + "recipes/" + path % self.recipe.id)
+                self.assertIn("text/xml; charset=utf-8", response.headers["Content-Type"])
+
+
+class WatchdogHTTPTest(DatabaseTestCase):
+    def setUp(self):
+        with session.begin():
+            self.user = data_setup.create_user(password="password")
+            self.system = data_setup.create_system(lab_controller=data_setup.create_labcontroller())
+            self.recipe = data_setup.create_recipe()
+            self.queued_recipe = data_setup.create_recipe()
+            data_setup.create_job_for_recipes([self.recipe, self.queued_recipe])
+            data_setup.mark_recipe_running(self.recipe, system=self.system)
+        self.urls = [
+            get_server_base() + "recipes/" + path
+            for path in (
+                "%s/watchdog" % self.recipe.id,
+                "by-taskspec/%s/watchdog" % self.recipe.t_id,
+                "by-taskspec/%s/watchdog" % self.recipe.tasks[0].t_id,
+                "by-fqdn/%s/watchdog" % self.system.fqdn,
+            )
+        ]
+        self.session = requests.Session()
+        requests_login(self.session, user=self.user, password="password")
+
+    def test_extend(self):
+        for index, url in enumerate(self.urls):
+            with self.subTest(url=url):
+                kill_time = 10000 * (index + 1)
+                response = post_json(url, session=self.session, data={"kill_time": kill_time})
+                response.raise_for_status()
+                self.assertEqual(list(response.json()), ["seconds"])
+                self.assertAlmostEqual(response.json()["seconds"], kill_time, delta=60)
+                with session.begin():
+                    session.expire_all()
+                    remaining = self.recipe.watchdog.kill_time - utcnow()
+                    self.assertAlmostEqual(remaining.total_seconds(), kill_time, delta=60)
+
+    def test_zero_ends_the_recipe(self):
+        response = post_json(self.urls[0], session=self.session, data={"kill_time": 0})
+        response.raise_for_status()
+        with session.begin():
+            session.expire_all()
+            self.assertLessEqual(self.recipe.watchdog.kill_time, utcnow())
+            self.assertTrue(self.recipe.recipeset.job.is_dirty)
+
+    def test_anonymous_cannot_extend(self):
+        for url in self.urls:
+            with self.subTest(url=url):
+                self.assertEqual(post_json(url, data={"kill_time": 60}).status_code, 401)
+
+    def test_recipe_without_watchdog(self):
+        url = get_server_base() + "recipes/%s/watchdog" % self.queued_recipe.id
+        response = post_json(url, session=self.session, data={"kill_time": 60})
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("No watchdog exists", response.text)
+
+    def test_not_found(self):
+        for path, status in (
+            ("0", 404),
+            ("by-taskspec/R:0", 404),
+            ("by-taskspec/T:0", 404),
+            ("by-taskspec/J:1", 400),
+            ("by-fqdn/missing.example.invalid", 404),
+        ):
+            with self.subTest(path=path):
+                url = get_server_base() + "recipes/%s/watchdog" % path
+                response = post_json(url, session=self.session, data={"kill_time": 60})
+                self.assertEqual(response.status_code, status)
 
 
 class RecipeListHTTPTest(DatabaseTestCase):
