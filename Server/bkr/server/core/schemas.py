@@ -102,6 +102,18 @@ class GroupSummaryResponse(ResponseModel):
     ldap: bool
 
 
+class DistroNameResponse(ResponseModel):
+    id: int
+    name: str
+
+
+class DistroTreeNameResponse(ResponseModel):
+    id: int
+    distro: DistroNameResponse
+    variant: str | None
+    arch: str
+
+
 class OpenStackInstanceResponse(ResponseModel):
     id: str
     floating_ip: str
