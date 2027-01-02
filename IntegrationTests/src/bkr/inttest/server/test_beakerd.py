@@ -12,6 +12,7 @@ from unittest.mock import patch
 
 import lxml.etree
 import pytest
+from sqlalchemy import insert
 from sqlalchemy.sql import not_
 
 from bkr.common.helpers import utcnow
@@ -1727,6 +1728,42 @@ class TestBeakerd(DatabaseTestCase):
             )
             for recipe in job.all_recipes:
                 self.assertEqual(recipe.tasks[0].results[-1].log, expected_msg)
+
+    def test_system_with_two_cpu_rows_is_stored_once(self):
+        with session.begin():
+            system = data_setup.create_system(lab_controller=self.lab_controller)
+            session.flush()
+            session.execute(
+                insert(Cpu), [{"system_id": system.id, "processors": count} for count in (1, 2)]
+            )
+            recipe = data_setup.create_recipe()
+            recipe._host_requires = (
+                '<hostRequires><hostname op="=" value="%s"/></hostRequires>' % system.fqdn
+            )
+            data_setup.create_job_for_recipes([recipe], priority=TaskPriority.low)
+        beakerd.process_new_recipes()
+        with session.begin():
+            recipe = session.get_one(Recipe, recipe.id)
+            self.assertEqual(recipe.status, TaskStatus.processed)
+            self.assertEqual([s.fqdn for s in recipe.systems], [system.fqdn])
+            self.assertEqual(recipe.recipeset.priority, TaskPriority.medium)
+
+    def test_processing_a_recipe_again_replaces_its_candidate_systems(self):
+        with session.begin():
+            systems = [
+                data_setup.create_system(lab_controller=self.lab_controller) for _ in range(3)
+            ]
+            pool = data_setup.create_system_pool(systems=systems)
+            recipe = data_setup.create_recipe()
+            recipe._host_requires = '<hostRequires><pool value="%s"/></hostRequires>' % pool.name
+            data_setup.create_job_for_recipes([recipe])
+        for expected in (systems, systems[1:]):
+            with session.begin():
+                beakerd.process_new_recipe(recipe.id)
+            with session.begin():
+                recipe = session.get_one(Recipe, recipe.id)
+                self.assertCountEqual([s.fqdn for s in recipe.systems], [s.fqdn for s in expected])
+                session.get_one(System, systems[0].id).status = SystemStatus.broken
 
     def test_priority_is_bumped_when_recipe_matches_one_system(self):
         with session.begin():
