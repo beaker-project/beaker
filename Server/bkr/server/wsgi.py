@@ -132,7 +132,6 @@ import bkr.server.rpc.user
 import bkr.server.rpc.watchdogs
 import bkr.server.static_files
 import bkr.server.system_feeds
-import bkr.server.system_page
 import bkr.server.systems.api
 import bkr.server.systems.pages
 import bkr.server.tasks.api
