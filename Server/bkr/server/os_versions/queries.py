@@ -22,7 +22,7 @@ from bkr.server.model import (
 )
 from bkr.server.os_versions.schemas import OSVersionListQuery
 
-type _VersionRow = Row[tuple[int, str | None, str | None, str | None]]
+type _VersionRow = Row[int, str | None, str | None, str | None]
 
 _COLUMNS = {
     "id": OSVersion.id,

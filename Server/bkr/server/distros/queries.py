@@ -17,7 +17,7 @@ from bkr.server.distros.schemas import DistroListQuery
 from bkr.server.model import Arch, Distro, DistroTag, DistroTree, LabController, OSMajor, OSVersion
 from bkr.server.model.distrolibrary import LabControllerDistroTree
 
-type _DistroRow = Row[tuple[int, str, str | None, str | None, datetime]]
+type _DistroRow = Row[int, str, str | None, str | None, datetime]
 
 _COLUMNS = {
     "id": Distro.id,

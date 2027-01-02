@@ -422,7 +422,7 @@ class ReportingQueryTest(DatabaseTestCase):
         data_setup.create_system(status=SystemStatus.removed).vendor = common_vendor
         data_setup.create_system().vendor = None  # un-inventoried
         session.flush()
-        system_counts = dict(self.execute_reporting_query("system-count-by-vendor").tuples().all())
+        system_counts = dict(self.execute_reporting_query("system-count-by-vendor").all())
         self.assertTrue(system_counts[None] >= 1, system_counts[None])
         self.assertEqual(system_counts[rare_vendor], 2)
         self.assertEqual(system_counts[common_vendor], 20)

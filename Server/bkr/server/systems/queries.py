@@ -16,7 +16,7 @@ from bkr.server.database import AnySession
 from bkr.server.model import Reservation, System, SystemPool, SystemResource, User
 from bkr.server.systems.schemas import ReservationListQuery
 
-type _ReservationRow = Row[tuple[int, int, str, str, datetime, str, str]]
+type _ReservationRow = Row[int, int, str, str, datetime, str, str]
 
 _ReservationUser = aliased(User)
 _LoanUser = aliased(User)
@@ -59,7 +59,7 @@ def _get_recipe_ids(session: AnySession, reservation_ids: Sequence[int]) -> dict
     statement = select(SystemResource.reservation_id, SystemResource.recipe_id).where(
         SystemResource.reservation_id.in_(reservation_ids)
     )
-    return dict(session.execute(statement).tuples().all())
+    return dict(session.execute(statement).all())
 
 
 def _to_reservation_items(

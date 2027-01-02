@@ -36,7 +36,7 @@ class RetentionTagItem:
     needs_product: bool
 
 
-def _to_item(row: Row[tuple[str, bool, int, bool]]) -> RetentionTagItem:
+def _to_item(row: Row[str, bool, int, bool]) -> RetentionTagItem:
     return RetentionTagItem(*row)
 
 

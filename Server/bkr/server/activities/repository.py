@@ -96,7 +96,7 @@ class ActivityRepository(Repository[Activity]):
     def _list_type[Entry: Activity](
         self,
         model: type[Entry],
-        statement: Select[tuple[Entry]],
+        statement: Select[Entry],
         columns: dict[str, SortableColumn],
         query: ListQuery,
         ignored_index: str | None = None,
