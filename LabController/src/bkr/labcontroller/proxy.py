@@ -171,12 +171,6 @@ class ProxyHelper:
         """returns metadata about task_name from the TaskLibrary"""
         return self.hub.tasks.to_dict(task_name)
 
-    def get_console_log(self, recipe_id, length=None):
-        """
-        Get console log from the OpenStack instance
-        """
-        return self.hub.recipes.console_output(recipe_id, length)
-
 
 class ConsoleLogHelper:
     """
@@ -326,38 +320,6 @@ class ConsoleWatchFile(ConsoleLogHelper):
         else:
             f.truncate()
         self.where = 0
-
-
-class ConsoleWatchVirt(ConsoleLogHelper):
-    """
-    Watch console logs from virtual machines
-    """
-
-    def update(self):
-        output = self.proxy.get_console_log(self.watchdog["recipe_id"])
-        # OpenStack returns the console output as unicode, although it just
-        # replaces all non-ASCII bytes with U+FFFD REPLACEMENT CHARACTER.
-        # But Beaker normally deals in raw bytes for the consoles.
-        # We can't get back the original bytes that OpenStack discarded so
-        # let's just convert to UTF-8 so that the U+FFFD characters are written
-        # properly at least.
-        output = output.encode("utf8")
-        if len(output) >= 102400:
-            # If the console log is more than 100KB OpenStack only returns the *last* 100KB.
-            # https://bugs.launchpad.net/nova/+bug/1081436
-            # So we have to treat this chunk as if it were the entire file contents,
-            # since we don't know the actual byte position anymore.
-            block = output
-            now = len(block)
-            self.where = 0
-        else:
-            block = output[self.where :]
-            now = self.where + len(block)
-            if not block:
-                return False
-        self.process_log(block)
-        self.where = now
-        return True
 
 
 class PanicDetector:
@@ -540,17 +502,13 @@ class Monitor(ProxyHelper):
         self.conf = obj.conf
         self.hub = obj.hub
         self.log_storage = obj.log_storage
-        if self.watchdog["is_virt_recipe"]:
-            logger.info("Watching OpenStack console for recipe %s", self.watchdog["recipe_id"])
-            self.console_watch = ConsoleWatchVirt(self.watchdog, self, self.conf["PANIC_REGEX"])
-        else:
-            self.console_watch = ConsoleWatchLogFiles(
-                logdir=self.conf["CONSOLE_LOGS"],
-                system_name=self.watchdog["system"],
-                watchdog=self.watchdog,
-                proxy=self,
-                panic=self.conf["PANIC_REGEX"],
-            )
+        self.console_watch = ConsoleWatchLogFiles(
+            logdir=self.conf["CONSOLE_LOGS"],
+            system_name=self.watchdog["system"],
+            watchdog=self.watchdog,
+            proxy=self,
+            panic=self.conf["PANIC_REGEX"],
+        )
 
     def run(self):
         """check the logs for new data to upload/or cp"""

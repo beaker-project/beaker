@@ -64,9 +64,12 @@ class WatchdogsHTTPTest(DatabaseTestCase):
         (entry,) = self.get("recipe_id:%s" % recipe.id)["entries"]
         self.assertEqual("virt", entry["system_type"])
         self.assertEqual(recipe.resource.fqdn, entry["system"])
-        self.assertEqual(str(recipe.resource.instance_id), entry["openstack_instance"]["id"])
         self.assertEqual(
-            str(recipe.resource.floating_ip), entry["openstack_instance"]["floating_ip"]
+            {
+                "id": str(recipe.resource.instance_id),
+                "floating_ip": str(recipe.resource.floating_ip),
+            },
+            entry["openstack_instance"],
         )
 
     def test_leaves_out_expired_watchdogs(self):

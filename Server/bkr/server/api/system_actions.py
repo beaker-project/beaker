@@ -2,7 +2,6 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 
 import logging
-import urllib.parse
 
 from flask import jsonify, request
 from sqlalchemy import not_
@@ -18,7 +17,6 @@ from bkr.server.flask_util import (
     Conflict409,
     Forbidden403,
     NotFound404,
-    ServiceUnavailable503,
     convert_internal_errors,
     json_collection,
 )
@@ -44,7 +42,6 @@ from bkr.server.model import (
     SystemStatus,
     SystemType,
     User,
-    VirtResource,
 )
 from bkr.server.power_types.repository import PowerTypeRepository
 
@@ -403,52 +400,6 @@ def get_system_executed_tasks(fqdn):
         },
     )
     return jsonify(json_result)
-
-
-# This is part of the iPXE-based installation support for OpenStack instances.
-@app.route("/systems/by-uuid/<uuid>/ipxe-script")
-def ipxe_script(uuid):
-    try:
-        resource = VirtResource.by_instance_id(uuid)
-    except NoResultFound, ValueError:
-        raise NotFound404("Instance is not known to Beaker")
-    recipe = resource.recipe
-    if recipe.installation.kernel_options is None:
-        # recipe.provision() hasn't been called yet
-        # We need to handle this case because the VM is created and boots up
-        # *before* we generate the kickstart etc
-        raise ServiceUnavailable503("Recipe has not been provisioned yet")
-    distro_tree = recipe.distro_tree
-    if distro_tree:
-        distro_tree_url = distro_tree.url_in_lab(
-            resource.lab_controller, scheme=["http", "ftp"], required=False
-        )
-        if not distro_tree_url:
-            raise NotFound404(
-                "Lab %s does not provide HTTP or FTP URLs for distro tree: %s"
-                % (resource.lab_controller.fqdn, distro_tree.id)
-            )
-    else:
-        distro_tree_url = recipe.installation.tree_url
-        # This should actually never happen, since we are testing before
-        # already for compatibility.
-        if urllib.parse.urlparse(distro_tree_url).scheme not in ["http", "ftp"]:
-            raise NotFound404("Given tree URL %s incompatible with iPXE" % distro_tree_url)
-    kernel_url = urllib.parse.urljoin(distro_tree_url, recipe.installation.kernel_path)
-    initrd_url = urllib.parse.urljoin(distro_tree_url, recipe.installation.initrd_path)
-    kernel_options = recipe.installation.kernel_options + " netboot_method=ipxe"
-
-    # strip out netbootloader=.. string since it doesn't make sense for
-    # ipxe
-    kernel_options = " ".join(
-        arg for arg in kernel_options.split() if not arg.startswith("netbootloader=")
-    )
-
-    return (
-        "#!ipxe\nkernel %s %s\ninitrd %s\nboot\n" % (kernel_url, kernel_options, initrd_url),
-        200,
-        [("Content-Type", "text/plain")],
-    )
 
 
 @app.route("/systems/+typeahead")

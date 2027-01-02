@@ -180,9 +180,7 @@ window.BackgridRecipeSystemCell = Backgrid.StringCell.extend({
                 .text(fqdn));
         } else if (instance) {
             var name = fqdn.endsWith('.openstacklocal') ? instance.floating_ip : fqdn;
-            this.$el.text((name ? name + ' ' : '') + '(OpenStack instance ').append(
-                instance.url ? $('<a/>').attr('href', instance.url).text(instance.id)
-                             : document.createTextNode(instance.id), ')');
+            this.$el.text((name ? name + ' ' : '') + '(OpenStack instance ' + instance.id + ')');
         } else {
             this.$el.text(fqdn);
         }

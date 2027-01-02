@@ -13,7 +13,7 @@ from sqlalchemy.orm.exc import NoResultFound
 
 from bkr.common.bexceptions import BX
 from bkr.common.helpers import ensure_str, utcnow
-from bkr.server import dynamic_virt, identity
+from bkr.server import identity
 from bkr.server.model import (
     Job,
     LogRecipe,
@@ -156,18 +156,6 @@ class Recipes:
         except InvalidRequestError:
             raise BX("Invalid recipe ID: %s" % recipe_id)
         return recipe.extend(kill_time)
-
-    @expose
-    def console_output(self, recipe_id, output_length=None, offset=None):
-        """
-        Get text console log output from OpenStack
-        """
-        try:
-            recipe = Recipe.by_id(recipe_id)
-        except InvalidRequestError:
-            raise BX("Invalid recipe ID: %s" % recipe_id)
-        manager = dynamic_virt.VirtManager(recipe.recipeset.job.owner)
-        return manager.get_console_output(recipe.resource.instance_id, output_length)
 
     @expose
     def watchdog(self, recipe_id):

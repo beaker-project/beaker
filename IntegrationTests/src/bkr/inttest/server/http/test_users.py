@@ -2,7 +2,6 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 
 import datetime
-from unittest import SkipTest
 
 import requests
 from passlib.handlers.sha2_crypt import sha512_crypt
@@ -13,9 +12,7 @@ from bkr.inttest.server.requests_utils import login as requests_login
 from bkr.inttest.server.requests_utils import (
     patch_json,
     post_json,
-    put_json,
 )
-from bkr.server import config
 from bkr.server.model import SSHPubKey, SystemPermission, SystemStatus, TaskStatus, User, session
 
 
@@ -56,7 +53,6 @@ class UserHTTPTest(DatabaseTestCase):
                 "removed": None,
                 "can_edit": False,
                 "can_change_password": False,
-                "can_edit_keystone_trust": False,
                 "job_count": 0,
                 "reservation_count": 0,
                 "loan_count": 0,
@@ -94,7 +90,6 @@ class UserHTTPTest(DatabaseTestCase):
         self.assertIsNone(body["root_password"])
         self.assertIsNone(body["root_password_changed"])
         self.assertIsNone(body["root_password_expiry"])
-        self.assertIsNone(body["openstack_trust_id"])
         self.assertIs(body["notify_job_completion"], True)
 
     def test_anonymous_cannot_get_users(self):
@@ -186,7 +181,6 @@ class UserHTTPTest(DatabaseTestCase):
                 url + "/submission-delegates/", session=s, data={"user_name": user.user_name}
             ),
             s.delete(url + "/submission-delegates/", params={"user_name": user.user_name}),
-            s.delete(url + "/keystone-trust"),
         ):
             self.assertEqual(response.status_code, 403, response.request.url)
 
@@ -940,43 +934,3 @@ class UserHTTPTest(DatabaseTestCase):
             session.expire_all()
             self.assertIsNone(user.removed)
             self.assertFalse(user.disabled)
-
-    # https://bugzilla.redhat.com/show_bug.cgi?id=1100519
-    def test_cannot_create_keystone_trust_if_openstack_is_disabled(self):
-        if config.get("openstack.identity_api_url"):
-            raise SkipTest("OpenStack integration is enabled")
-        with session.begin():
-            user = data_setup.create_user()
-        s = requests.Session()
-        requests_login(s)
-        response = put_json(
-            get_server_base() + "users/%s/keystone-trust" % user.user_name,
-            session=s,
-            data={
-                "openstack_username": "dummyuser",
-                "openstack_password": "dummypassword",
-                "openstack_project_name": "dummyproject",
-            },
-        )
-        self.assertEqual(response.status_code, 400)
-        self.assertIn("OpenStack Integration is not enabled", response.text)
-
-    # https://bugzilla.redhat.com/show_bug.cgi?id=1557847
-    def test_can_delete_keystone_trust_if_openstack_session_is_invalid(self):
-        # Create a user with an invalid trust id. The bug was caused during the
-        # construction of the DynamicVirt instance, which failed due to an
-        # authentication problem. The user can always update their credentials,
-        # so expect in case Beaker can not create a keystone session that the
-        # trust has been deleted or invalidated somehow by other means.
-        user_password = "givemeoneopenstack"
-        with session.begin():
-            user = data_setup.create_user(password=user_password)
-            user.openstack_trust_id = "openstackisgreatwhenyoudonthavetouseit"
-        sess = requests.Session()
-        requests_login(sess, user, user_password)
-        response = sess.delete(get_server_base() + "users/%s/keystone-trust" % user.user_name)
-        self.assertEqual("", response.text)
-        self.assertEqual(response.status_code, 204)
-        with session.begin():
-            session.expire_all()
-            self.assertIsNone(user.openstack_trust_id)

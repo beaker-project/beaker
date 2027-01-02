@@ -7,7 +7,7 @@ from datetime import UTC, datetime
 from flask import request
 from pydantic import MISSING
 
-from bkr.server import config, dynamic_virt, identity
+from bkr.server import identity
 from bkr.server.app import app
 from bkr.server.bexceptions import NoChangeException
 from bkr.server.core.schemas import Page
@@ -30,10 +30,8 @@ from bkr.server.users import service as users
 from bkr.server.users.repository import UserRepository
 from bkr.server.users.schemas import (
     AddSubmissionDelegateRequest,
-    CreateKeystoneTrustRequest,
     CreateUserRequest,
     CurrentUserResponse,
-    KeystoneTrustResponse,
     SSHPublicKeyResponse,
     SubmissionDelegateQuery,
     UpdateUserRequest,
@@ -71,7 +69,6 @@ def _get_private_fields(user: User) -> dict[str, object]:
         "notify_system_loan": user.notify_system_loan,
         "notify_group_membership": user.notify_group_membership,
         "notify_reservesys": user.notify_reservesys,
-        "openstack_trust_id": user.openstack_trust_id,
     }
 
 
@@ -82,7 +79,6 @@ def _get_details(user: User, viewer: User) -> dict[str, object]:
         "id": user.user_id,
         "can_edit": can_edit,
         "can_change_password": user.can_change_password(viewer),
-        "can_edit_keystone_trust": user.can_edit_keystone_trust(viewer),
         **(_get_private_fields(user) if can_edit else {}),
         "job_count": Job.query.filter(~Job.is_finished()).filter(Job.owner == user).count(),
         "reservation_count": System.query.filter(System.user == user).count(),
@@ -404,116 +400,4 @@ def delete_submission_delegate(username: str, query: SubmissionDelegateQuery):
             "User %s is not a submission delegate for %s" % (submission_delegate, user)
         )
     user.remove_submission_delegate(submission_delegate)
-    return "", 204
-
-
-@app.route("/users/+self/keystone-trust", methods=["PUT"])
-@auth_required
-@api.validate(resp=ApiResponse(HTTP_200=KeystoneTrustResponse, errors=(401, 403, 415)))
-def create_keystone_trust_for_self(json: CreateKeystoneTrustRequest) -> KeystoneTrustResponse:
-    """
-    Creates a Keystone trust between the Beaker Keystone account and the
-    currently authenticated user. This allows the Beaker Keystone account to
-    represent the delegated authority of this user when creating virtual
-    machines on OpenStack.
-
-    :jsonparam string openstack_username: OpenStack username.
-    :jsonparam string openstack_password: OpenStack password.
-    :jsonparam string openstack_project_name: OpenStack project name.
-    :jsonparam string openstack_project_domain_name: OpenStack project domain name.
-        Optional parameter. [Default: "Default"].
-    :jsonparam string openstack_user_domain_name: OpenStack user domain name.
-        Optional parameter. [Default: "Default"].
-    :status 200: Keystone trust created.
-    :status 400: Invalid data was given/OpenStack is not enabled.
-    :status 403: Cannot edit Keystone trust.
-    """
-    return _create_keystone_trust(identity.current.user, json)
-
-
-@app.route("/users/<path:username>/keystone-trust", methods=["PUT"])
-@auth_required
-@api.validate(resp=ApiResponse(HTTP_200=KeystoneTrustResponse, errors=(401, 403, 404, 415)))
-def create_keystone_trust(username: str, json: CreateKeystoneTrustRequest) -> KeystoneTrustResponse:
-    """
-    Creates a Keystone trust between the Beaker Keystone account and this user.
-    This allows the Beaker Keystone account to represent the delegated
-    authority of this user when creating virtual machines on OpenStack.
-
-    :param username: The user's username.
-    :jsonparam string openstack_username: OpenStack username.
-    :jsonparam string openstack_password: OpenStack password.
-    :jsonparam string openstack_project_name: OpenStack project name.
-    :jsonparam string openstack_project_domain_name: OpenStack project domain name.
-        Optional parameter. [Default value: "Default"].
-    :jsonparam string openstack_user_domain_name: OpenStack user domain name.
-        Optional parameter. [Default value: "Default"].
-    :status 200: Keystone trust created.
-    :status 400: Invalid data was given/OpenStack is not enabled.
-    :status 403: Cannot edit Keystone trust.
-
-    """
-    user = get_user_by_name(username)
-    return _create_keystone_trust(user, json)
-
-
-def _create_keystone_trust(user: User, json: CreateKeystoneTrustRequest) -> KeystoneTrustResponse:
-    if not config.get("openstack.identity_api_url"):
-        raise BadRequest400("OpenStack Integration is not enabled")
-    if not user.can_edit_keystone_trust(identity.current.user):
-        raise Forbidden403("Cannot edit Keystone trust of user %s" % user.user_name)
-
-    try:
-        trust_id = dynamic_virt.create_keystone_trust(
-            trustor_username=json.openstack_username,
-            trustor_password=json.openstack_password,
-            trustor_project_name=json.openstack_project_name,
-            trustor_user_domain_name=json.openstack_user_domain_name,
-            trustor_project_domain_name=json.openstack_project_domain_name,
-        )
-    except ValueError as err:
-        raise BadRequest400(
-            "Could not authenticate with OpenStack using your credentials: %s" % str(err)
-        )
-    user.openstack_trust_id = trust_id
-    user.record_activity(
-        user=identity.current.user, service="HTTP", field="OpenStack Trust ID", action="Changed"
-    )
-    return KeystoneTrustResponse(openstack_trust_id=trust_id)
-
-
-@app.route("/users/<path:username>/keystone-trust", methods=["DELETE"])
-@auth_required
-@api.validate(resp=ApiResponse("HTTP_204", errors=(401, 403, 404)))
-def delete_keystone_trust(username: str):
-    """
-    Deletes the Keystone trust for a user account.
-
-    :param username: The user's username.
-    """
-    user = get_user_by_name(username)
-
-    if not user.can_edit(identity.current.user):
-        raise Forbidden403("Cannot edit Keystone trust of user %s" % username)
-    if not user.openstack_trust_id:
-        raise BadRequest400("No Keystone trust created by user %s" % username)
-    try:
-        manager = dynamic_virt.VirtManager(user)
-        manager.delete_keystone_trust()
-    except ValueError as e:
-        # If we can't create a VirtManager we presume that the trust has been
-        # invalidated by different means.
-        log.debug(str(e))
-    except RuntimeError as e:
-        # Sanity check failed. Because OpenStack is not configured.
-        log.debug(str(e))
-    old_trust_id = user.openstack_trust_id
-    user.openstack_trust_id = None
-    user.record_activity(
-        user=identity.current.user,
-        service="HTTP",
-        field="OpenStack Trust ID",
-        action="Deleted",
-        old=old_trust_id,
-    )
     return "", 204

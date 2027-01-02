@@ -128,7 +128,6 @@ class LabControllerResponse(ResponseModel):
 class OpenStackInstanceResponse(ResponseModel):
     id: str
     floating_ip: str
-    url: str | None
 
 
 class AddAccessPolicyRuleRequest(RequestModel):

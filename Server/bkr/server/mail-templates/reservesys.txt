@@ -9,10 +9,6 @@
 
  For ssh, kvm, serial and power control operations please look here:
   {{ absolute_url(recipe.resource.system.href) }}
-{% elif recipe.resource.href %}
-
- For system details, see:
-  {{ recipe.resource.href }}
 {% endif %}
 
  For the default root password, see:

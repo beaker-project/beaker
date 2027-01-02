@@ -6,7 +6,6 @@ import os.path
 import time
 import unittest
 from importlib.resources import files
-from unittest.mock import patch
 
 from bkr.common.helpers import ensure_binary
 from bkr.inttest import data_setup
@@ -19,7 +18,6 @@ from bkr.labcontroller.proxy import (
     InstallFailureDetector,
     Monitor,
     PanicDetector,
-    ProxyHelper,
 )
 from bkr.labcontroller.watchdog import Watchdog
 from bkr.server.database import session
@@ -302,44 +300,6 @@ class WatchdogConsoleLogTest(TestHelper):
         wait_for_condition(lambda: self.check_cached_log_contents(line))
 
 
-class WatchdogVirtConsoleLogTest(TestHelper):
-    def setUp(self):
-        with session.begin():
-            self.recipe = data_setup.create_recipe()
-            job = data_setup.create_job_for_recipes([self.recipe])
-            self.addCleanup(self.cleanup_job, job)
-            data_setup.mark_recipe_running(self.recipe, virt=True, lab_controller=self.get_lc())
-            self.cached_console_log = os.path.join(
-                get_conf().get("CACHEPATH"),
-                "recipes",
-                str(self.recipe.id // 1000) + "+",
-                str(self.recipe.id),
-                "console.log",
-            )
-        self.watchdog = Watchdog()
-        self.monitor = Monitor({"recipe_id": self.recipe.id, "is_virt_recipe": True}, self.watchdog)
-
-    # https://bugzilla.redhat.com/show_bug.cgi?id=950903
-    @patch.object(ProxyHelper, "get_console_log")
-    def test_stores_virt_console_logs(self, test_get_console_log):
-        # set return value since we did not configure the OpenStack Identity APIs
-        test_get_console_log.return_value = "foo"
-        self.monitor.run()
-        self.assertTrue(self.check_console_log_registered())
-        self.assertTrue(self.check_cached_log_contents("foo"))
-
-    # https://bugzilla.redhat.com/show_bug.cgi?id=1504527
-    @patch.object(ProxyHelper, "get_console_log")
-    def test_handles_non_ascii_characters_in_openstack_console(self, test_get_console_log):
-        # OpenStack converts any non-ASCII bytes to U+FFFD.
-        # Hence this two-byte UTF-8 sequence for U+00AE becomes U+FFFD U+FFFD.
-        log_contents = "Firmware for Intel\ufffd\ufffd Wireless 5150 A/G/N network adaptors\n"
-        test_get_console_log.return_value = log_contents
-        self.monitor.run()
-        self.assertTrue(self.check_console_log_registered())
-        self.assertEqual(open(self.cached_console_log, "rb").read().decode("utf8"), log_contents)
-
-
 # Class WatchdogGuestConsoleLogTest tests console log handling for Guest Recipes
 class WatchdogGuestConsoleLogTest(TestHelper):
     @classmethod
@@ -371,11 +331,11 @@ class WatchdogGuestConsoleLogTest(TestHelper):
         self.watchdog = Watchdog()
 
         self.monitor = Monitor(
-            {"recipe_id": self.recipe.id, "is_virt_recipe": False, "system": self.system.fqdn},
+            {"recipe_id": self.recipe.id, "system": self.system.fqdn},
             self.watchdog,
         )
         self.monitor_guest = Monitor(
-            {"recipe_id": self.guest_recipe.id, "is_virt_recipe": False, "system": None},
+            {"recipe_id": self.guest_recipe.id, "system": None},
             self.watchdog,
         )
 

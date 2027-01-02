@@ -1,7 +1,6 @@
 # Copyright Contributors to the Beaker project.
 # SPDX-License-Identifier: GPL-2.0-or-later
 
-from unittest import SkipTest
 
 from passlib.handlers.sha2_crypt import sha512_crypt
 from selenium.webdriver.common.by import By
@@ -9,7 +8,6 @@ from selenium.webdriver.common.by import By
 from bkr.inttest import data_setup, get_server_base
 from bkr.inttest.server.selenium import WebDriverTestCase
 from bkr.inttest.server.webdriver_utils import login
-from bkr.server import config
 from bkr.server.database import session
 
 
@@ -180,16 +178,3 @@ class UserPrefs(WebDriverTestCase):
             self.assertEqual(self.user.notify_broken_system, True)
             self.assertEqual(self.user.notify_group_membership, False)
             self.assertEqual(self.user.notify_reservesys, False)
-
-    def test_virt_set_keystone_trusts_invalid(self):
-        if not config.get("openstack.identity_api_url"):
-            raise SkipTest("OpenStack Integration is not enabled")
-        pane = self.go_to_prefs_tab("OpenStack Keystone Trust")
-        pane.find_element(By.NAME, "openstack_username").send_keys("invalid")
-        pane.find_element(By.NAME, "openstack_password").send_keys("invalid")
-        pane.find_element(By.NAME, "openstack_project_name").send_keys("invalid")
-        pane.find_element(By.TAG_NAME, "form").submit()
-        self.assertIn(
-            "Could not authenticate with OpenStack using your credentials: The request you have made requires authentication.",
-            pane.find_element(By.CLASS_NAME, "alert-error").text,
-        )
