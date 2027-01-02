@@ -5,6 +5,7 @@ from pathlib import Path
 from typing import Protocol
 from unittest.mock import Mock
 
+import jinja2
 import pytest
 from pykickstart.parser import KickstartParser
 from pykickstart.version import DEVEL, makeVersion
@@ -675,6 +676,37 @@ mysillypackage
     assert "fetch - http://lab.example.com:8000/install_start/1\n" in content
     assert "dnf -y install restraint-rhts\n" in content
     assert "autopart" not in content
+
+
+@pytest.fixture
+def snippets(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """Directory of the admin whose snippets replace the packaged ones"""
+    packaged = kickstart.template_env.loader
+    assert packaged is not None
+    loader = jinja2.ChoiceLoader([jinja2.FileSystemLoader(tmp_path), packaged])
+    monkeypatch.setattr(kickstart.template_env, "loader", loader)
+    directory = tmp_path / "snippets"
+    directory.mkdir()
+    return directory
+
+
+def test_snippet_changes_take_effect_immediately(render: Render, snippets: Path) -> None:
+    packaged = render(RHEL10)
+    network = snippets / "network"
+    network.write_text("# first version")
+    assert "# first version" in render(RHEL10)
+    network.write_text("# other version")
+    assert "# other version" in render(RHEL10)
+    network.unlink()
+    assert render(RHEL10) == packaged
+
+
+def test_templates_are_compiled_once(render: Render, monkeypatch: pytest.MonkeyPatch) -> None:
+    first = render(RHEL10)
+    compile_template = Mock(wraps=kickstart.template_env.compile)
+    monkeypatch.setattr(kickstart.template_env, "compile", compile_template)
+    assert render(RHEL10) == first
+    compile_template.assert_not_called()
 
 
 def test_needs_system_or_recipe() -> None:
