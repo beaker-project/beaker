@@ -204,7 +204,7 @@ class RemoteLogDeletionTest(DatabaseTestCase):
         # XXX We should eventually configure these redirect tests
         # to work with apache, until then, we do this...
         test_id = self.id()
-        if test_id.endswith("test_301_redirect") or test_id.endswith("test_302_redirect"):
+        if test_id.endswith(("test_301_redirect", "test_302_redirect")):
             self.force_local_archive_server = True
         else:
             self.force_local_archive_server = False

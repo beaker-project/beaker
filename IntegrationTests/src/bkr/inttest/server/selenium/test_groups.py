@@ -77,7 +77,7 @@ class GroupsGridTest(WebDriverTestCase):
     def test_group_link_escapes_uri_characters(self):
         bad_group_name = "!@#$%^&*()_+{}|:><?"
         with session.begin():
-            group = data_setup.create_group(group_name=bad_group_name)
+            data_setup.create_group(group_name=bad_group_name)
         b = self.browser
         b.get(get_server_base() + "groups/")
         # We assume the group is always on the first page of results, which is

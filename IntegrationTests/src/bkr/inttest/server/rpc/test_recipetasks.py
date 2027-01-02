@@ -113,9 +113,7 @@ class RecipeTasksXmlRpcTest(XmlRpcTestCase):
             hostrecipe = data_setup.create_recipe()
             guestrecipe_server = data_setup.create_guestrecipe(host=hostrecipe)
             guestrecipe_client = data_setup.create_guestrecipe(host=hostrecipe)
-            job = data_setup.create_job_for_recipes(
-                [hostrecipe, guestrecipe_server, guestrecipe_client]
-            )
+            data_setup.create_job_for_recipes([hostrecipe, guestrecipe_server, guestrecipe_client])
             hostrecipe.tasks[0].role = "SERVERS"
             guestrecipe_server.tasks[0].role = "SERVERS"
             guestrecipe_client.tasks[0].role = "CLIENTS"

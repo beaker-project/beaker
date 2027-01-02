@@ -62,10 +62,10 @@ class RepoUpdate(DatabaseTestCase):
         self.addCleanup(shutil.rmtree, faux_local_harness)
         with session.begin():
             lab_controller = data_setup.create_labcontroller(fqdn="dummylab.example.invalid")
-            distro_tree = data_setup.create_distro_tree(
+            data_setup.create_distro_tree(
                 osmajor="foobangmajor", harness_dir=False, lab_controllers=[lab_controller]
             )
-            distro_tree = data_setup.create_distro_tree(
+            data_setup.create_distro_tree(
                 osmajor="foobazmajor", harness_dir=False, lab_controllers=[lab_controller]
             )
         run_command(
@@ -81,7 +81,7 @@ class RepoUpdate(DatabaseTestCase):
         osmajor = "GreenBeretLinux99"
         with session.begin():
             lab_controller = data_setup.create_labcontroller(fqdn="dummylab.example.invalid")
-            distro_tree = data_setup.create_distro_tree(
+            data_setup.create_distro_tree(
                 osmajor=osmajor, harness_dir=False, lab_controllers=[lab_controller]
             )
         local_harness_dir = tempfile.mkdtemp(suffix="local")
@@ -109,7 +109,7 @@ class RepoUpdate(DatabaseTestCase):
         with session.begin():
             osmajor = OSMajor.lazy_create(osmajor="exist")
             lab_controller = data_setup.create_labcontroller(fqdn="dummylab.example.invalid")
-            distro_tree = data_setup.create_distro_tree(
+            data_setup.create_distro_tree(
                 osmajor=osmajor.osmajor, harness_dir=False, lab_controllers=[lab_controller]
             )
             nonexistent_osmajor = OSMajor.lazy_create(osmajor="notexist")

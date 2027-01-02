@@ -87,7 +87,6 @@ class GridTest(WebDriverTestCase):
 
     def test_no_ellipsis_with_six_pages(self):
         # We're expecting 1 2 3 4 5 6 and no ellipsis.
-        b = self.browser
         self.create_activity_pages(6)
         self.go_to_activity_grid()
         # Start clicking from page #2

@@ -701,11 +701,11 @@ class UserHTTPTest(DatabaseTestCase):
             user = data_setup.create_user()
             job = data_setup.create_job(owner=user)
             data_setup.mark_job_running(job)
-            owned_system = data_setup.create_system(owner=user)
+            data_setup.create_system(owner=user)
             loaned_system = data_setup.create_system()
             loaned_system.loaned = user
-            owned_pool = data_setup.create_system_pool(owning_user=user)
-            group = data_setup.create_group(owner=user)
+            data_setup.create_system_pool(owning_user=user)
+            data_setup.create_group(owner=user)
         s = requests.Session()
         requests_login(s)
         response = s.get(

@@ -94,7 +94,7 @@ def check_all_trees(
                         accessible = True
                     else:
                         print(
-                            "{0} is missing [Distro Tree ID {1}]".format(
+                            "{} is missing [Distro Tree ID {}]".format(
                                 url, distro_tree["distro_tree_id"]
                             )
                         )

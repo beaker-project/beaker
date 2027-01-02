@@ -651,7 +651,7 @@ class WatchdogTest(LabControllerTestCase):
 
     def test_xmlrpc_extend_watchdog(self):
         s = xmlrpc.client.ServerProxy(self.get_proxy_url())
-        result_id = s.extend_watchdog(self.recipe.tasks[0].id, 600)
+        s.extend_watchdog(self.recipe.tasks[0].id, 600)
         with session.begin():
             session.expire_all()
             assert_datetime_within(

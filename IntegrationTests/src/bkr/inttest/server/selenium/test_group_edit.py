@@ -603,10 +603,6 @@ class TestGroupsWD(WebDriverTestCase):
     # https://bugzilla.redhat.com/show_bug.cgi?id=990349
     # https://bugzilla.redhat.com/show_bug.cgi?id=990821
     def test_check_group_name_display_name_length(self):
-
-        max_length_group_name = Group.group_name.property.columns[0].type.length
-        max_length_disp_name = Group.display_name.property.columns[0].type.length
-
         b = self.browser
         login(b, user=self.user.user_name, password="password")
         self.go_to_group_page()

@@ -76,7 +76,7 @@ class TestViewJob(WebDriverTestCase):
 
     def test_group_job(self):
         with session.begin():
-            user = data_setup.create_user()
+            data_setup.create_user()
             group = data_setup.create_group()
             job = data_setup.create_job(group=group)
         b = self.browser
@@ -658,13 +658,13 @@ class TestViewJob(WebDriverTestCase):
         b.find_element(By.XPATH, '//body[not(.//div[contains(@class, "modal")])]')
         # showing the comment should not execute a script
         b.find_element(By.CLASS_NAME, "comments-link").click()
-        comment_paragraph = b.find_element(
+        b.find_element(
             By.XPATH, '//div[@class="comments"]//div[@class="comment"]/p[text()="%s"]' % bad_comment
         )
         # reload the page, showing the comment should not execute a script
         self.go_to_job_page(job)
         b.find_element(By.CLASS_NAME, "comments-link").click()
-        comment_paragraph = b.find_element(
+        b.find_element(
             By.XPATH, '//div[@class="comments"]//div[@class="comment"]/p[text()="%s"]' % bad_comment
         )
 
@@ -1260,7 +1260,7 @@ class TestJobsGrid(WebDriverTestCase):
     # https://bugzilla.redhat.com/show_bug.cgi?id=1420106
     def test_renders_whiteboard_as_markdown(self):
         with session.begin():
-            job = data_setup.create_job(
+            data_setup.create_job(
                 whiteboard="hello & *here* is "
                 "[a link](http://example.com/) lol\n\n"
                 "with a separate paragraph that is ignored"

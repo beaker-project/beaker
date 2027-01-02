@@ -101,7 +101,7 @@ class PolicyListTest(ClientTestCase):
     def test_list_policy_non_existent_system(self):
 
         try:
-            out = run_client(["bkr", "policy-list", "ineverexisted"])
+            run_client(["bkr", "policy-list", "ineverexisted"])
             self.fail("Must fail or die")
         except ClientError as e:
             self.assertIn("System not found", e.stderr_output)

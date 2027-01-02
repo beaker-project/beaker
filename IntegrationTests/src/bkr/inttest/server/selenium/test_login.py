@@ -73,7 +73,7 @@ class LoginTest(WebDriverTestCase):
     def test_login_link_escapes_uri_characters(self):
         bad_group_name = "!@#$%^&*()_+{}|:><?"
         with session.begin():
-            group = data_setup.create_group(group_name=bad_group_name)
+            data_setup.create_group(group_name=bad_group_name)
 
         # Go to the group page, whose URL contains URI-delimiting characters
         b = self.browser

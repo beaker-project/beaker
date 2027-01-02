@@ -121,7 +121,7 @@ class Tasks:
             for type in filter["types"]:
                 try:
                     tasktype = TaskType.by_name(type)
-                except InvalidRequestError as err:
+                except InvalidRequestError:
                     raise BX("Invalid Task Type: %s" % type)
                 or_types.append(TaskType.id == tasktype.id)
             tasks = tasks.filter(or_(*or_types))

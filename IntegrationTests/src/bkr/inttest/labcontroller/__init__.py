@@ -106,7 +106,7 @@ def setup_package():
             user = data_setup.create_user(
                 user_name=ensure_text(conf.get("USERNAME")), password=conf.get("PASSWORD")
             )
-            lc = data_setup.create_labcontroller(fqdn="localhost", user=user)
+            data_setup.create_labcontroller(fqdn="localhost", user=user)
         processes.extend(
             [
                 Process(

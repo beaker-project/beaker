@@ -264,7 +264,7 @@ class CSVImportTest(WebDriverTestCase):
         login(self.browser)
         fqdn = data_setup.unique_name("system%s.idonot.exist")
         with session.begin():
-            distro_tree = data_setup.create_distro_tree(osmajor="MyEnterpriseLinux", arch="x86_64")
+            data_setup.create_distro_tree(osmajor="MyEnterpriseLinux", arch="x86_64")
         self.import_csv(
             (
                 "csv_type,fqdn,arch,family,update,ks_meta,kernel_options,kernel_options_post\n"
@@ -320,7 +320,6 @@ class CSVImportTest(WebDriverTestCase):
 
     def test_missing_field(self):
         login(self.browser)
-        orig_date_modified = self.system.date_modified
         self.import_csv(
             ("csv_type,fqdn,location,arch\nsystem,%s,Under my desk" % self.system.fqdn).encode(
                 "utf8"
@@ -330,7 +329,6 @@ class CSVImportTest(WebDriverTestCase):
 
     def test_extraneous_field(self):
         login(self.browser)
-        orig_date_modified = self.system.date_modified
         self.import_csv(
             (
                 "csv_type,fqdn,location,arch\n"

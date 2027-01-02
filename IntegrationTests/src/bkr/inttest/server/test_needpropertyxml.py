@@ -631,7 +631,7 @@ class SystemFilteringTest(DatabaseTestCase):
 
     def test_or_lab_controller(self):
         lc1 = data_setup.create_labcontroller(fqdn="lab1.testdata.invalid")
-        lc2 = data_setup.create_labcontroller(fqdn="lab2.testdata.invalid")
+        data_setup.create_labcontroller(fqdn="lab2.testdata.invalid")
         lc3 = data_setup.create_labcontroller(fqdn="lab3.testdata.invalid")
         included = data_setup.create_system()
         included.lab_controller = lc1

@@ -72,7 +72,7 @@ class RecipeHTTPTest(DatabaseTestCase):
     def test_get_scheduled_recipe(self):
         with session.begin():
             recipe = data_setup.create_recipe()
-            job = data_setup.create_job_for_recipes([recipe])
+            data_setup.create_job_for_recipes([recipe])
             data_setup.mark_recipe_scheduled(recipe)
             self.assertIsNone(recipe.watchdog.kill_time)
         response = requests.get(

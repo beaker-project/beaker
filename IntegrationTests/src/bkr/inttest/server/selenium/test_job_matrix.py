@@ -275,7 +275,7 @@ class TestJobMatrix(WebDriverTestCase):
             By.XPATH, '//table[@id="matrix_datagrid"]//td[normalize-space(string(.))="Pass: 1"]'
         )
         with session.begin():
-            new_job = data_setup.create_completed_job(
+            data_setup.create_completed_job(
                 whiteboard=self.job_whiteboard,
                 result=TaskResult.pass_,
                 recipe_whiteboard=self.recipe_whiteboard,
@@ -287,7 +287,7 @@ class TestJobMatrix(WebDriverTestCase):
 
         # Try with multiple whiteboards
         with session.begin():
-            another_new_job = data_setup.create_completed_job(
+            data_setup.create_completed_job(
                 whiteboard=self.job_whiteboard_2,
                 result=TaskResult.pass_,
                 recipe_whiteboard=self.recipe_whiteboard,

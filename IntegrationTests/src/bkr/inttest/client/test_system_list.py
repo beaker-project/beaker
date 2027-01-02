@@ -253,7 +253,6 @@ class SystemListTest(ClientTestCase):
 
         # dates
         date_today = time_now.date().isoformat()
-        date_tomorrow = time_tomorrow.date().isoformat()
 
         with session.begin():
             sys_today1 = data_setup.create_system(arch="i386", shared=True, date_added=time_now)

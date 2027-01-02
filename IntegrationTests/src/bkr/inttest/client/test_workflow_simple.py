@@ -352,7 +352,7 @@ class WorkflowSimpleTest(ClientTestCase):
     # https://bugzilla.redhat.com/show_bug.cgi?id=883020
     def test_hostrequire_shows_error_for_unparseable_values(self):
         with self.assertRaises(ClientError) as assertion:
-            out = run_client(
+            run_client(
                 [
                     "bkr",
                     "workflow-simple",
@@ -375,7 +375,7 @@ class WorkflowSimpleTest(ClientTestCase):
 
     def test_keyvalue_shows_error_for_unparseable_values(self):
         with self.assertRaises(ClientError) as assertion:
-            out = run_client(
+            run_client(
                 [
                     "bkr",
                     "workflow-simple",

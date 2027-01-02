@@ -1163,8 +1163,7 @@ class Job(AggregateRoot, TaskBase, ActivityMixin):
         Return all recipes
         """
         for recipeset in self.recipesets:
-            for recipe in recipeset.recipes:
-                yield recipe
+            yield from recipeset.recipes
 
     @property
     def recipe_count(self):
@@ -2733,8 +2732,7 @@ class Recipe(TaskBase, ActivityMixin):
         """
         for task in self.tasks:
             yield task
-            for task_result in task.results:
-                yield task_result
+            yield from task.results
 
     def all_logs(self, load_parent=True):
         """

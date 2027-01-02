@@ -30,14 +30,14 @@ class PoolSystems(ClientTestCase):
     def test_list_systems_nonexistent_pool(self):
         pool_name = data_setup.unique_name("mypool%s")
         try:
-            out = run_client(["bkr", "pool-systems", pool_name])
+            run_client(["bkr", "pool-systems", pool_name])
             self.fail("Must fail or die")
         except ClientError as e:
             self.assertIn("System pool %s does not exist" % pool_name, e.stderr_output)
 
     def test_list_systems_CLI_no_given_poolname(self):
         try:
-            out = run_client(["bkr", "pool-systems"])
+            run_client(["bkr", "pool-systems"])
             self.fail("Must fail or die")
         except ClientError as e:
             self.assertIn("Exactly one pool name must be specified", e.stderr_output)

@@ -3329,7 +3329,6 @@ class Test(SingleChoice):
         author = self.formatAuthor()
         description = self.desc.value()
         path = self.relativePath()
-        fullpath = self.fullPath()
         addedToGit = ""
 
         # create test directory

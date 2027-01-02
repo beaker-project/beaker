@@ -703,7 +703,7 @@ class GroupHTTPTest(DatabaseTestCase):
             group = data_setup.create_group(owner=user)
         s = requests.Session()
         requests_login(s, user=data_setup.ADMIN_USER, password=data_setup.ADMIN_PASSWORD)
-        response = s.delete(
+        s.delete(
             get_server_base()
             + "groups/%s/owners/?user_name=%s" % (group.group_name, user.user_name)
         )
@@ -751,7 +751,7 @@ class GroupHTTPTest(DatabaseTestCase):
     # https://bugzilla.redhat.com/show_bug.cgi?id=968843
     def test_cannot_delete_group_which_has_submitted_jobs(self):
         with session.begin():
-            job = data_setup.create_job(owner=self.user, group=self.group)
+            data_setup.create_job(owner=self.user, group=self.group)
         s = requests.Session()
         requests_login(s, user=self.user.user_name, password="password")
         response = s.delete(get_server_base() + "groups/%s" % self.group.group_name)

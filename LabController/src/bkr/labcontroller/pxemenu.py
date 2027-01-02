@@ -26,7 +26,7 @@ from bkr.labcontroller.distro_tree import DistroTree
 def _get_url(available):
     for lc, url in available:
         # We prefer http
-        if url.startswith("http:") or url.startswith("https:"):
+        if url.startswith(("http:", "https:")):
             return url
     for lc, url in available:
         if url.startswith("ftp:"):

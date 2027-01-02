@@ -16,7 +16,7 @@ from bkr.inttest.kickstart_helpers import (
 )
 from bkr.inttest.server.tools import CommandError, run_command
 from bkr.server.database import session
-from bkr.server.model import Arch, OSMajorInstallOptions, Provision, Recipe, User
+from bkr.server.model import Arch, OSMajorInstallOptions, Provision, Recipe
 
 
 class CreateKickstartTest(DatabaseTestCase):
@@ -26,7 +26,6 @@ class CreateKickstartTest(DatabaseTestCase):
     def tearDown(self):
         if getattr(self, "recipe_id", None):
             with session.begin():
-                admin_user = User.by_user_name(data_setup.ADMIN_USER)
                 recipe = Recipe.by_id(self.recipe_id)
                 if recipe.resource.system.open_reservation:
                     recipe.resource.release()

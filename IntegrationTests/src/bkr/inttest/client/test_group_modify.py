@@ -53,9 +53,7 @@ class GroupModifyTest(ClientTestCase):
 
     def test_group_modify_no_criteria(self):
         try:
-            out = run_client(
-                ["bkr", "group-modify", self.group.group_name], config=self.client_config
-            )
+            run_client(["bkr", "group-modify", self.group.group_name], config=self.client_config)
             self.fail("Must fail or die")
         except ClientError as e:
             self.assertTrue(
@@ -65,7 +63,7 @@ class GroupModifyTest(ClientTestCase):
     def test_group_nonexistent(self):
         display_name = "A New Group Display Name"
         try:
-            out = run_client(
+            run_client(
                 ["bkr", "group-modify", "--display-name", display_name, "group-like-non-other"],
                 config=self.client_config,
             )
@@ -78,7 +76,7 @@ class GroupModifyTest(ClientTestCase):
     def test_group_modify_invalid(self):
         display_name = "A New Group Display Name"
         try:
-            out = run_client(
+            run_client(
                 [
                     "bkr",
                     "group-modify",
@@ -99,7 +97,7 @@ class GroupModifyTest(ClientTestCase):
         display_name = "A New Group Display Name"
 
         try:
-            out = run_client(
+            run_client(
                 ["bkr", "group-modify", "--display-name", display_name, self.group.group_name],
                 config=self.rand_client_config,
             )
@@ -109,7 +107,7 @@ class GroupModifyTest(ClientTestCase):
 
     def test_group_modify_display_name(self):
         display_name = "A New Group Display Name"
-        out = run_client(
+        run_client(
             ["bkr", "group-modify", "--display-name", display_name, self.group.group_name],
             config=self.client_config,
         )
@@ -125,7 +123,7 @@ class GroupModifyTest(ClientTestCase):
             self.assertEqual(group.activity[-1].service, "HTTP")
 
         try:
-            out = run_client(
+            run_client(
                 [
                     "bkr",
                     "group-modify",
@@ -143,7 +141,7 @@ class GroupModifyTest(ClientTestCase):
 
     def test_group_modify_group_name(self):
         group_name = "mynewgroup"
-        out = run_client(
+        run_client(
             ["bkr", "group-modify", "--group-name", group_name, self.group.group_name],
             config=self.client_config,
         )
@@ -159,7 +157,7 @@ class GroupModifyTest(ClientTestCase):
             self.assertEqual(group.activity[-1].service, "HTTP")
 
         try:
-            out = run_client(
+            run_client(
                 [
                     "bkr",
                     "group-modify",
@@ -222,7 +220,7 @@ class GroupModifyTest(ClientTestCase):
     def test_group_modify_group_and_display_names(self):
         display_name = "Shiny New Display Name"
         group_name = "shinynewgroup"
-        out = run_client(
+        run_client(
             [
                 "bkr",
                 "group-modify",
@@ -248,7 +246,7 @@ class GroupModifyTest(ClientTestCase):
             group2 = data_setup.create_group(owner=self.user)
 
         try:
-            out = run_client(
+            run_client(
                 ["bkr", "group-modify", "--group-name", group1.group_name, group2.group_name],
                 config=self.client_config,
             )
@@ -265,7 +263,7 @@ class GroupModifyTest(ClientTestCase):
 
         # Run command as the default admin user
         try:
-            out = run_client(
+            run_client(
                 [
                     "bkr",
                     "group-modify",
@@ -288,7 +286,7 @@ class GroupModifyTest(ClientTestCase):
 
         # However, changing just the display name is fine
         new_display_name = "Tested admin group"
-        out = run_client(
+        run_client(
             ["bkr", "group-modify", "--display-name", new_display_name, protected_group_name]
         )
 
@@ -300,7 +298,7 @@ class GroupModifyTest(ClientTestCase):
     # https://bugzilla.redhat.com/show_bug.cgi?id=960359
     def test_group_modify_description(self):
         description = "This is a boring description"
-        out = run_client(
+        run_client(
             ["bkr", "group-modify", "--description", description, self.group.group_name],
             config=self.client_config,
         )
@@ -315,7 +313,7 @@ class GroupModifyTest(ClientTestCase):
 
         mail_capture_thread.start_capturing()
 
-        out = run_client(
+        run_client(
             ["bkr", "group-modify", "--add-member", user.user_name, self.group.group_name],
             config=self.client_config,
         )
@@ -328,7 +326,7 @@ class GroupModifyTest(ClientTestCase):
         self.check_notification(user, group, action="Added")
 
         try:
-            out = run_client(
+            run_client(
                 ["bkr", "group-modify", "--add-member", "idontexist", self.group.group_name],
                 config=self.client_config,
             )
@@ -337,7 +335,7 @@ class GroupModifyTest(ClientTestCase):
             self.assertTrue("User idontexist does not exist" in e.stderr_output, e.stderr_output)
 
         try:
-            out = run_client(
+            run_client(
                 ["bkr", "group-modify", "--add-member", user.user_name, self.group.group_name],
                 config=self.client_config,
             )
@@ -359,7 +357,7 @@ class GroupModifyTest(ClientTestCase):
             self.assertEqual(group.activity[-1].service, "HTTP")
 
         try:
-            out = run_client(
+            run_client(
                 [
                     "bkr",
                     "group-modify",
@@ -382,7 +380,7 @@ class GroupModifyTest(ClientTestCase):
             user1 = data_setup.create_user()
             user2 = data_setup.create_user()
 
-        out = run_client(
+        run_client(
             [
                 "bkr",
                 "group-modify",
@@ -408,7 +406,7 @@ class GroupModifyTest(ClientTestCase):
 
         mail_capture_thread.start_capturing()
 
-        out = run_client(
+        run_client(
             ["bkr", "group-modify", "--remove-member", user.user_name, self.group.group_name],
             config=self.client_config,
         )
@@ -430,7 +428,7 @@ class GroupModifyTest(ClientTestCase):
             self.assertEqual(group.activity[-1].service, "HTTP")
 
         try:
-            out = run_client(
+            run_client(
                 ["bkr", "group-modify", "--remove-member", "idontexist", self.group.group_name],
                 config=self.client_config,
             )
@@ -438,7 +436,7 @@ class GroupModifyTest(ClientTestCase):
         except ClientError as e:
             self.assertTrue("User idontexist does not exist" in e.stderr_output, e.stderr_output)
         try:
-            out = run_client(
+            run_client(
                 ["bkr", "group-modify", "--remove-member", user.user_name, self.group.group_name],
                 config=self.client_config,
             )
@@ -451,7 +449,7 @@ class GroupModifyTest(ClientTestCase):
             )
 
         try:
-            out = run_client(
+            run_client(
                 [
                     "bkr",
                     "group-modify",
@@ -467,7 +465,7 @@ class GroupModifyTest(ClientTestCase):
 
         # remove the last group member/owner as 'admin'
         mail_capture_thread.start_capturing()
-        out = run_client(
+        run_client(
             ["bkr", "group-modify", "--remove-member", self.user.user_name, self.group.group_name],
             config=self.admin_client_config,
         )
@@ -480,19 +478,19 @@ class GroupModifyTest(ClientTestCase):
         # remove  all other users from 'admin'
         for usr in group_users:
             if usr.user_id != 1:
-                out = run_client(
+                run_client(
                     ["bkr", "group-modify", "--remove-member", usr.user_name, "admin"],
                     config=self.admin_client_config,
                 )
 
         try:
-            out = run_client(["bkr", "group-modify", "--remove-member", "admin", "admin"])
+            run_client(["bkr", "group-modify", "--remove-member", "admin", "admin"])
             self.fail("Must fail or die")
         except ClientError as e:
             self.assertTrue("Cannot remove user" in e.stderr_output, e.stderr_output)
 
         try:
-            out = run_client(
+            run_client(
                 [
                     "bkr",
                     "group-modify",
@@ -520,7 +518,7 @@ class GroupModifyTest(ClientTestCase):
             self.assertTrue(user1 in self.group.users)
             self.assertTrue(user2 in self.group.users)
 
-        out = run_client(
+        run_client(
             [
                 "bkr",
                 "group-modify",
@@ -549,7 +547,7 @@ class GroupModifyTest(ClientTestCase):
             self.assertIn(user2, self.group.users)
 
         try:
-            out = run_client(
+            run_client(
                 [
                     "bkr",
                     "group-modify",
@@ -581,7 +579,7 @@ class GroupModifyTest(ClientTestCase):
             self.assertNotIn(user2, self.group.users)
 
         try:
-            out = run_client(
+            run_client(
                 [
                     "bkr",
                     "group-modify",
@@ -610,7 +608,7 @@ class GroupModifyTest(ClientTestCase):
             self.group.add_member(user2)
             user3 = data_setup.create_user()
 
-        out = run_client(
+        run_client(
             [
                 "bkr",
                 "group-modify",
@@ -642,7 +640,7 @@ class GroupModifyTest(ClientTestCase):
 
         # If the user is not a group member, add the user into the members list
         # first and then grant the group ownership.
-        out = run_client(
+        run_client(
             ["bkr", "group-modify", "--grant-owner", user3.user_name, self.group.group_name],
             config=self.client_config,
         )
@@ -653,7 +651,7 @@ class GroupModifyTest(ClientTestCase):
             self.assertTrue(group.has_owner(user3))
 
         try:
-            out = run_client(
+            run_client(
                 [
                     "bkr",
                     "group-modify",
@@ -679,7 +677,7 @@ class GroupModifyTest(ClientTestCase):
             # user3 is not associated but can also be set as the group owner.
             user3 = data_setup.create_user()
 
-        out = run_client(
+        run_client(
             [
                 "bkr",
                 "group-modify",
@@ -712,7 +710,7 @@ class GroupModifyTest(ClientTestCase):
             self.group.add_member(user2)
             user3 = data_setup.create_user()
 
-        out = run_client(
+        run_client(
             [
                 "bkr",
                 "group-modify",
@@ -725,7 +723,7 @@ class GroupModifyTest(ClientTestCase):
             config=self.client_config,
         )
 
-        out = run_client(
+        run_client(
             [
                 "bkr",
                 "group-modify",
@@ -755,7 +753,7 @@ class GroupModifyTest(ClientTestCase):
             self.assertEqual(group.activity[-1].service, "HTTP")
 
         try:
-            out = run_client(
+            run_client(
                 ["bkr", "group-modify", "--revoke-owner", user3.user_name, self.group.group_name],
                 config=self.client_config,
             )
@@ -763,7 +761,7 @@ class GroupModifyTest(ClientTestCase):
         except ClientError as e:
             self.assertTrue("User is not a member of group" in e.stderr_output)
         try:
-            out = run_client(
+            run_client(
                 [
                     "bkr",
                     "group-modify",
@@ -780,7 +778,7 @@ class GroupModifyTest(ClientTestCase):
     def test_escapes_uri_characters_in_group_name(self):
         bad_group_name = "!@#$%^&*()_+{}|:><?"
         with session.begin():
-            group = data_setup.create_group(group_name=bad_group_name)
+            data_setup.create_group(group_name=bad_group_name)
         run_client(["bkr", "group-modify", bad_group_name, "--display-name", "a"])
         run_client(["bkr", "group-modify", bad_group_name, "--add-member", self.user.user_name])
         run_client(["bkr", "group-modify", bad_group_name, "--grant-owner", self.user.user_name])

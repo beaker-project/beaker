@@ -23,7 +23,7 @@ class SystemDeleteTest(ClientTestCase):
     def test_user_cannot_delete_system(self):
         # user2 should not be able to delete system
         try:
-            out = run_client(["bkr", "system-delete", self.system.fqdn], config=self.client_config2)
+            run_client(["bkr", "system-delete", self.system.fqdn], config=self.client_config2)
             self.fail("should raise")
         except ClientError as e:
             self.assertEqual(e.status, 1)
@@ -45,7 +45,7 @@ class SystemDeleteTest(ClientTestCase):
             data_setup.mark_job_complete(job, system=self.system)
 
         try:
-            out = run_client(["bkr", "system-delete", self.system.fqdn], config=self.client_config)
+            run_client(["bkr", "system-delete", self.system.fqdn], config=self.client_config)
             self.fail("should raise")
         except ClientError as e:
             self.assertEqual(e.status, 1)

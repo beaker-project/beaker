@@ -140,7 +140,7 @@ class TestWizard(BaseWizardTestCase):
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=923637
     def test_creates_parametrized_runtest(self):
-        out = run_wizard(
+        run_wizard(
             [
                 "beaker-wizard",
                 "-s",

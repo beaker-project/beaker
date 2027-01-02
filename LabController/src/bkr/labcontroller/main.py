@@ -206,7 +206,7 @@ def log_failed_requests(func):
     def _log_failed_requests(environ, start_response):
         try:
             return func(environ, start_response)
-        except Exception as e:
+        except Exception:
             logger.exception(
                 "Error handling request %s %s",
                 environ.get("REQUEST_METHOD"),

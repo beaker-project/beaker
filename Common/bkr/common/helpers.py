@@ -47,7 +47,7 @@ class RepeatTimer(Thread):
             if not self.finished.is_set():
                 try:
                     self.function(*self.args, **self.kwargs)
-                except Exception as e:
+                except Exception:
                     if self.stop_on_exception:
                         self.finished.clear()
                         raise

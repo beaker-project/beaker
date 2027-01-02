@@ -37,7 +37,7 @@ class DistrosTagTest(ClientTestCase):
     def test_successful_add_tag_for_all_distros(self):
         with session.begin():
             self.distro = data_setup.create_distro()
-        out = run_client(["bkr", "distros-tag", "--name=%", "addAll"])
+        run_client(["bkr", "distros-tag", "--name=%", "addAll"])
         with session.begin():
             session.expire_all()
             for distro in Distro.query:

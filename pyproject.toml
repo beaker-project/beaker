@@ -81,10 +81,6 @@ select = [
 ignore = [
     "F403",    # https://docs.astral.sh/ruff/rules/star-import/
     "F405",    # https://docs.astral.sh/ruff/rules/possibly-undefined-name-with-star-import/
-    "F841",    # https://docs.astral.sh/ruff/rules/unused-variable/
-    "PIE810",  # https://docs.astral.sh/ruff/rules/multiple-starts-ends-with/
-    "UP028",   # https://docs.astral.sh/ruff/rules/yield-in-for-loop/
-    "UP030",   # https://docs.astral.sh/ruff/rules/unnecessary-positional-str-format-indices/
     "UP031",   # https://docs.astral.sh/ruff/rules/printf-string-formatting/
 ]
 unfixable = [

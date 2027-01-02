@@ -49,7 +49,7 @@ class LabControllerModifyTest(ClientTestCase):
     def test_change_email_address(self):
         with session.begin():
             lc = data_setup.create_labcontroller()
-            user = data_setup.create_user()
+            data_setup.create_user()
         run_client(
             ["bkr", "labcontroller-modify", "--email", "newaddress@beaker-project.com", lc.fqdn]
         )
@@ -61,7 +61,7 @@ class LabControllerModifyTest(ClientTestCase):
         with session.begin():
             lc = data_setup.create_labcontroller()
             lc.disabled = True
-            user = data_setup.create_user()
+            data_setup.create_user()
         run_client(["bkr", "labcontroller-modify", "--enable", lc.fqdn])
         with session.begin():
             session.expire_all()
@@ -70,7 +70,7 @@ class LabControllerModifyTest(ClientTestCase):
     def test_disable_the_lab_controller(self):
         with session.begin():
             lc = data_setup.create_labcontroller()
-            user = data_setup.create_user()
+            data_setup.create_user()
         run_client(["bkr", "labcontroller-modify", "--disable", lc.fqdn])
         with session.begin():
             session.expire_all()

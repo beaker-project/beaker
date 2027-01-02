@@ -39,7 +39,7 @@ class DistroTreesFilterXmlRpcTest(XmlRpcTestCase):
                 data_setup.create_distro_tree(distro_tags=["MYTAG1"]),
                 data_setup.create_distro_tree(distro_tags=["MYTAG2"]),
             ]
-            distro_tree_out = data_setup.create_distro_tree(distro_tags=["MYTAG3"])
+            data_setup.create_distro_tree(distro_tags=["MYTAG3"])
         distro_trees = self.server.distrotrees.filter(
             {
                 "xml": """

@@ -23,7 +23,7 @@ class JobCommentTest(ClientTestCase):
             recipe = self.job.recipesets[0]
 
         comment_text = "Never gonna give you up"
-        out = run_client(["bkr", "job-comment", recipe.t_id, "--message", comment_text])
+        run_client(["bkr", "job-comment", recipe.t_id, "--message", comment_text])
         with session.begin():
             session.expire_all()
             self.assertEqual(recipe.comments[0].comment, comment_text)
@@ -34,7 +34,7 @@ class JobCommentTest(ClientTestCase):
             task = recipe.tasks[0]
 
         comment_text = "Never gonna let you down"
-        out = run_client(["bkr", "job-comment", task.t_id, "--message", comment_text])
+        run_client(["bkr", "job-comment", task.t_id, "--message", comment_text])
         with session.begin():
             session.expire_all()
             self.assertEqual(task.comments[0].comment, comment_text)
@@ -47,7 +47,7 @@ class JobCommentTest(ClientTestCase):
             result = recipe.tasks[0].results[0]
 
         comment_text = "Never gonna run around and desert you"
-        out = run_client(["bkr", "job-comment", result.t_id, "--message", comment_text])
+        run_client(["bkr", "job-comment", result.t_id, "--message", comment_text])
 
         with session.begin():
             session.expire_all()
@@ -82,9 +82,7 @@ class JobCommentTest(ClientTestCase):
             recipe2 = job.recipesets[0]
 
         comment_text = "Never gonna say goodbye"
-        out = run_client(
-            ["bkr", "job-comment", recipe1.t_id, recipe2.t_id, "--message", comment_text]
-        )
+        run_client(["bkr", "job-comment", recipe1.t_id, recipe2.t_id, "--message", comment_text])
         with session.begin():
             session.expire_all()
             self.assertEqual(recipe1.comments[0].comment, comment_text)

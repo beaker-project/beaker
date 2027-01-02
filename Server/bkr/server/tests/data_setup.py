@@ -1229,7 +1229,7 @@ def create_system_loan(system, start=None, finish=None, user=None, comment="Test
         old=system.loaned or "",
         new=user,
     )
-    loan_comment_activity = system.record_activity(
+    system.record_activity(
         user=user,
         service="testdata",
         action="Changed",
@@ -1239,7 +1239,6 @@ def create_system_loan(system, start=None, finish=None, user=None, comment="Test
     )
     if start is not None:
         loan_activity.created = start
-        loan_comment_activity = start
     if finish is None:
         system.loaned = user
         system.loan_comment = comment

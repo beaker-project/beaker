@@ -337,7 +337,7 @@ class ReportingQueryTest(DatabaseTestCase):
         job1 = data_setup.create_job(owner=user1)
         job2 = data_setup.create_job(owner=user1)
         job3 = data_setup.create_job(owner=user2)
-        job4 = data_setup.create_job(owner=user2)
+        data_setup.create_job(owner=user2)
 
         for j in [job1, job2, job3]:
             for rs in j.recipesets:
