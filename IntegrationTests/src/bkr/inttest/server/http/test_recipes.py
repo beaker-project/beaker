@@ -55,6 +55,25 @@ class RecipeHTTPTest(DatabaseTestCase):
         json = response.json()
         self.assertEqual(json["t_id"], self.recipe.t_id)
 
+    def test_system_of_a_recipe_has_the_same_fields_as_the_system(self):
+        with session.begin():
+            system = data_setup.create_system(lab_controller=data_setup.create_labcontroller())
+            data_setup.configure_system_power(system, password="secret")
+            recipe = data_setup.create_recipe()
+            data_setup.create_job_for_recipes([recipe], owner=self.owner)
+            data_setup.mark_recipe_running(recipe, system=system)
+        headers = {"Accept": "application/json"}
+        response = requests.get(get_server_base() + "recipes/%s" % recipe.id, headers=headers)
+        response.raise_for_status()
+        actual = response.json()["resource"]["system"]
+        response = requests.get(get_server_base() + "systems/%s/" % system.fqdn, headers=headers)
+        response.raise_for_status()
+        expected = response.json()
+        self.assertEqual(actual.keys(), expected.keys())
+        self.assertEqual(actual["owner"], expected["owner"])
+        self.assertEqual(actual["current_reservation"]["recipe_id"], recipe.id)
+        self.assertNotIn("power_password", actual)
+
     # https://bugzilla.redhat.com/show_bug.cgi?id=1361002
     def test_get_virt_recipe(self):
         with session.begin():
