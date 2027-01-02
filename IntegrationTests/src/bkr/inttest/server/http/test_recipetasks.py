@@ -75,7 +75,7 @@ class RecipeTaskHTTPTest(DatabaseTestCase):
         json = response.json()
         self.assertEqual(len(json["entries"]), 1)
         self.assertEqual(json["entries"][0]["user"]["user_name"], "peter")
-        self.assertEqual(json["entries"][0]["created"], "2015-11-05 17:00:55")
+        self.assertEqual(json["entries"][0]["created"], "2015-11-05T17:00:55Z")
         self.assertIn("Microsoft", json["entries"][0]["comment"])
 
     def test_post_recipetask_comment(self):
@@ -227,7 +227,7 @@ class RecipeTaskResultHTTPTest(DatabaseTestCase):
         json = response.json()
         self.assertEqual(len(json["entries"]), 1)
         self.assertEqual(json["entries"][0]["user"]["user_name"], "adam")
-        self.assertEqual(json["entries"][0]["created"], "2015-11-05 17:00:55")
+        self.assertEqual(json["entries"][0]["created"], "2015-11-05T17:00:55Z")
         self.assertIn("Microsoft", json["entries"][0]["comment"])
 
     def test_post_recipe_task_result_comment(self):
@@ -302,6 +302,15 @@ class RecipeTaskResultHTTPTest(DatabaseTestCase):
                 [entry] = s.get(url).json()["entries"]
                 self.assertEqual(entry["id"], comment["id"])
                 self.assertEqual(entry["comment"], "known bug")
+
+    def test_invalid_comment_is_rejected(self):
+        s = requests.Session()
+        requests_login(s, user=self.owner, password="theowner")
+        for path in ("_/tasks/%s" % self.recipetask.id, "_/tasks/_/results/%s" % self.result.id):
+            for data in ({"comment": "x" * 4001}, {"comment": "hello", "user": "someone"}):
+                with self.subTest(path=path, data=data):
+                    url = get_server_base() + "recipes/%s/comments/" % path
+                    self.assertEqual(post_json(url, session=s, data=data).status_code, 400)
 
     def test_result_of_another_recipe_or_task(self):
         for recipe_id, task_id, result_id in (

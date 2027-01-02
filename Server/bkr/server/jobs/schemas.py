@@ -3,12 +3,13 @@
 
 from typing import Annotated, Literal
 
-from pydantic import MISSING, AwareDatetime, BeforeValidator, Field
+from pydantic import MISSING, AwareDatetime, BaseModel, BeforeValidator, ConfigDict, Field
 
 from bkr.server.core.schemas import (
     DistroTreeNameResponse,
     FormModel,
     InstallationResponse,
+    LogResponse,
     RequestModel,
     ResponseModel,
     UserResponse,
@@ -195,12 +196,9 @@ class UpdateRecipeSetRequest(RequestModel):
     waived: bool | MISSING = MISSING
 
 
-class RecipeLogResponse(ResponseModel):
+class RecipeLogResponse(LogResponse):
     """A log of a recipe, a task or a result."""
 
-    id: int
-    path: str
-    href: str
     start_time: AwareDatetime | None
 
 
@@ -395,3 +393,32 @@ class RecipeSetResponse(ResponseModel):
     ktasks: int | None
     ttasks: int | None
     machine_recipes: list[RecipeSetMachineRecipeResponse]
+
+
+class ResultsXmlQuery(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    include_logs: bool = True
+
+
+class ExtendWatchdogRequest(RequestModel):
+    """How many seconds the recipe may still run, 0 ends it now."""
+
+    kill_time: int
+
+
+class ExtendWatchdogResponse(ResponseModel):
+    seconds: int
+
+
+class TaskResultSummaryResponse(ResponseModel):
+    id: int
+    label: str
+    result: TaskResult
+    score: int | None
+    started_at: AwareDatetime | None
+    logs: list[LogResponse]
+
+
+class TaskResultsResponse(ResponseModel):
+    entries: list[TaskResultSummaryResponse]

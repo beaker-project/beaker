@@ -8,6 +8,7 @@ from pydantic import AwareDatetime, BeforeValidator
 from bkr.server.core.schemas import (
     ListQuery,
     ListResponse,
+    LogResponse,
     OpenStackInstanceResponse,
     ResponseModel,
 )
@@ -52,12 +53,6 @@ class ExecutedTaskListQuery(
     distro_tree_id: Ids = []
     task_id: Ids = []
     recipe_task_id: Ids = []
-
-
-class LogResponse(ResponseModel):
-    id: int
-    path: str
-    href: str
 
 
 class ExecutedTaskResponse(ResponseModel):

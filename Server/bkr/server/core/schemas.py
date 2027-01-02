@@ -164,6 +164,12 @@ class InstallationResponse(ResponseModel):
     postinstall_finished: AwareDatetime | None
 
 
+class LogResponse(ResponseModel):
+    id: int
+    path: str
+    href: str
+
+
 class OpenStackInstanceResponse(ResponseModel):
     id: str
     floating_ip: str
