@@ -2,52 +2,119 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 
 import logging
+from datetime import UTC, datetime
 
-from flask import jsonify, request
+from flask import request
+from pydantic import MISSING
 
 from bkr.server import config, dynamic_virt, identity
 from bkr.server.app import app
 from bkr.server.bexceptions import NoChangeException
+from bkr.server.core.schemas import Page
+from bkr.server.core.users import to_user_response
+from bkr.server.core.validation import ApiResponse, api
 from bkr.server.database import session
 from bkr.server.flask_util import (
     BadRequest400,
     Conflict409,
     Forbidden403,
-    MethodNotAllowed405,
     NotFound404,
     UnsupportedMediaType415,
     admin_auth_required,
     auth_required,
     convert_internal_errors,
-    json_collection,
-    read_json_request,
 )
 from bkr.server.model import Job, SSHPubKey, System, SystemPool, SystemStatus, User
 from bkr.server.user import _disable, _remove, _unremove
 from bkr.server.users import service as users
 from bkr.server.users.repository import UserRepository
+from bkr.server.users.schemas import (
+    AddSubmissionDelegateRequest,
+    CreateKeystoneTrustRequest,
+    CreateUserRequest,
+    CurrentUserResponse,
+    KeystoneTrustResponse,
+    SSHPublicKeyResponse,
+    SubmissionDelegateQuery,
+    UpdateUserRequest,
+    UserDetailsResponse,
+    UserListQuery,
+    UserListResponse,
+    UserTypeaheadEntry,
+    UserTypeaheadQuery,
+    UserTypeaheadResponse,
+)
 from bkr.server.util import absolute_url
 
 log = logging.getLogger(__name__)
 
 
-def list_users():
-    return json_collection(
-        User.query.order_by(User.user_name),
-        columns={
-            "id": User.id,
-            "user_name": User.user_name,
-            "display_name": User.display_name,
-            "email_address": User.email_address,
-            "disabled": User.disabled,
-            "removed": User.removed,
-        },
+def _to_ssh_key_response(key: SSHPubKey) -> SSHPublicKeyResponse:
+    return SSHPublicKeyResponse(id=key.id, keytype=key.keytype, pubkey=key.pubkey, ident=key.ident)
+
+
+def _to_utc(time: datetime | None) -> datetime | None:
+    return time and time.replace(microsecond=0, tzinfo=UTC)
+
+
+def _get_private_fields(user: User) -> dict[str, object]:
+    return {
+        "root_password": user._root_password,
+        "root_password_changed": _to_utc(user.rootpw_changed),
+        "root_password_expiry": _to_utc(users.get_root_password_expiry(session, user)),
+        "ssh_public_keys": [_to_ssh_key_response(key) for key in user.sshpubkeys],
+        "submission_delegates": [
+            to_user_response(delegate) for delegate in user.submission_delegates
+        ],
+        "notify_job_completion": user.notify_job_completion,
+        "notify_broken_system": user.notify_broken_system,
+        "notify_system_loan": user.notify_system_loan,
+        "notify_group_membership": user.notify_group_membership,
+        "notify_reservesys": user.notify_reservesys,
+        "openstack_trust_id": user.openstack_trust_id,
+    }
+
+
+def _get_details(user: User, viewer: User) -> dict[str, object]:
+    can_edit = user.can_edit(viewer)
+    return {
+        **dict(to_user_response(user)),
+        "id": user.user_id,
+        "can_edit": can_edit,
+        "can_change_password": user.can_change_password(viewer),
+        "can_edit_keystone_trust": user.can_edit_keystone_trust(viewer),
+        **(_get_private_fields(user) if can_edit else {}),
+        "job_count": Job.query.filter(~Job.is_finished()).filter(Job.owner == user).count(),
+        "reservation_count": System.query.filter(System.user == user).count(),
+        "loan_count": System.query.filter(System.status != SystemStatus.removed)
+        .filter(System.loaned == user)
+        .count(),
+        "owned_system_count": System.query.filter(System.status != SystemStatus.removed)
+        .filter(System.owner == user)
+        .count(),
+        "owned_pool_count": SystemPool.query.filter(SystemPool.owning_user == user).count(),
+        # Intentionally not counting membership in inverted groups because everyone
+        # is always in those
+        "group_membership_count": len(user.group_user_assocs),
+    }
+
+
+def to_details_response(user: User, viewer: User) -> UserDetailsResponse:
+    """Return the user as a response body, with the permissions of the viewer."""
+    return UserDetailsResponse.model_validate(_get_details(user, viewer))
+
+
+def to_list_response(page: Page[User], query: UserListQuery) -> UserListResponse:
+    """Return the page as a response body."""
+    return UserListResponse.from_page(
+        [to_user_response(user) for user in page.entries], page, query
     )
 
 
 @app.route("/users/", methods=["GET"])
 @auth_required
-def get_users():
+@api.validate(resp=ApiResponse(HTTP_200=UserListResponse, errors=(401,)))
+def get_users(query: UserListQuery) -> UserListResponse:
     """
     Returns a pageable JSON collection of all users accounts in Beaker.
     Refer to :ref:`pageable-json-collections`.
@@ -70,88 +137,64 @@ def get_users():
         Timestamp when the user account was deleted, or null for a user account
         which has not been deleted.
     """
-    return jsonify(list_users())
+    return to_list_response(UserRepository(session).list(query), query)
 
 
 @app.route("/users/+typeahead")
-def users_typeahead():
-    if "q" in request.args:
-        ldap = len(request.args["q"]) >= 3  # be nice to the LDAP server
-        users = User.list_by_name(request.args["q"], find_anywhere=False, find_ldap_users=ldap)
+@api.validate(resp=ApiResponse(HTTP_200=UserTypeaheadResponse))
+def users_typeahead(query: UserTypeaheadQuery) -> UserTypeaheadResponse:
+    if query.q is not MISSING:
+        ldap = len(query.q) >= 3  # be nice to the LDAP server
+        users = User.list_by_name(query.q, find_anywhere=False, find_ldap_users=ldap)
     else:
         # not sure if this is wise, the response may be several hundred KB...
         users = User.query.filter(User.removed.is_(None)).with_entities(
             User.user_name, User.display_name
         )
-    data = [
-        {"user_name": user_name, "display_name": display_name, "tokens": [user_name]}
-        for user_name, display_name in users
-    ]
-    return jsonify(data=data)
-
-
-def user_full_json(user):
-    # Users have a minimal JSON representation which is embedded in many other
-    # objects (system owner, system user, etc) but we need more info here on
-    # the user page.
-    attributes = user.to_json()
-    if attributes["can_edit"]:
-        attributes["root_password_expiry"] = users.get_root_password_expiry(session, user)
-    attributes["job_count"] = Job.query.filter(~Job.is_finished()).filter(Job.owner == user).count()
-    attributes["reservation_count"] = System.query.filter(System.user == user).count()
-    attributes["loan_count"] = (
-        System.query.filter(System.status != SystemStatus.removed)
-        .filter(System.loaned == user)
-        .count()
+    return UserTypeaheadResponse(
+        data=[
+            UserTypeaheadEntry(user_name=user_name, display_name=display_name, tokens=[user_name])
+            for user_name, display_name in users
+        ]
     )
-    attributes["owned_system_count"] = (
-        System.query.filter(System.status != SystemStatus.removed)
-        .filter(System.owner == user)
-        .count()
-    )
-    attributes["owned_pool_count"] = SystemPool.query.filter(SystemPool.owning_user == user).count()
-    # Intentionally not counting membership in inverted groups because everyone
-    # is always in those
-    attributes["group_membership_count"] = len(user.group_user_assocs)
-    return attributes
 
 
 @app.route("/users/", methods=["POST"])
 @admin_auth_required
-def create_user():
+@api.validate(resp=ApiResponse(HTTP_201=UserDetailsResponse, errors=(401, 403, 409, 415)))
+def create_user(json: CreateUserRequest):
     """
     Creates a new user account in Beaker.
     """
-    data = read_json_request(request)
     with convert_internal_errors():
-        new_user_name = data.get("user_name", "").strip()
-        existing_user = User.by_user_name(new_user_name)
-        if existing_user is not None:
+        new_user_name = json.user_name.strip()
+        if User.by_user_name(new_user_name) is not None:
             raise Conflict409("User %s already exists" % new_user_name)
-        new_display_name = data.get("display_name", "").strip()
-        new_email_address = data.get("email_address", "").strip()
         user = User(
-            user_name=new_user_name, display_name=new_display_name, email_address=new_email_address
+            user_name=new_user_name,
+            display_name=json.display_name.strip(),
+            email_address=json.email_address.strip(),
         )
         UserRepository(session).add(user)
-    response = jsonify(user_full_json(user))
-    response.status_code = 201
-    response.headers.add("Location", absolute_url(user.href))
-    return response
+    response = to_details_response(user, identity.current.user)
+    return response, 201, {"Location": absolute_url(user.href)}
 
 
 @app.route("/users/+self", methods=["GET"])
 @auth_required
-def get_self():
+@api.validate(resp=ApiResponse(HTTP_200=CurrentUserResponse, errors=(401,)))
+def get_self() -> CurrentUserResponse:
     """
     Returns details about the currently authenticated user account.
     """
-    attributes = user_full_json(identity.current.user)
-    if identity.current.user.is_admin():
-        attributes["is_admin"] = True
-    if identity.current.proxied_by_user is not None:
-        attributes["proxied_by_user"] = user_full_json(identity.current.proxied_by_user)
-    return jsonify(attributes)
+    user = identity.current.user
+    details = _get_details(user, user)
+    if user.is_admin():
+        details["is_admin"] = True
+    proxied_by_user = identity.current.proxied_by_user
+    if proxied_by_user is not None:
+        details["proxied_by_user"] = to_details_response(proxied_by_user, user)
+    return CurrentUserResponse.model_validate(details)
 
 
 def get_user_by_name(username):
@@ -165,18 +208,20 @@ def get_user_by_name(username):
 # so we have to use a path match in our route patterns
 @app.route("/users/<path:username>", methods=["GET"])
 @auth_required
-def get_user(username):
+@api.validate(resp=ApiResponse(HTTP_200=UserDetailsResponse, errors=(401, 404)))
+def get_user(username: str) -> UserDetailsResponse:
     """
     Returns details about a Beaker user account.
 
     :param username: The user's username.
     """
-    return jsonify(user_full_json(get_user_by_name(username)))
+    return to_details_response(get_user_by_name(username), identity.current.user)
 
 
 @app.route("/users/<path:username>", methods=["PATCH"])
 @auth_required
-def update_user(username):
+@api.validate(resp=ApiResponse(HTTP_200=UserDetailsResponse, errors=(401, 403, 404, 409, 415)))
+def update_user(username: str, json: UpdateUserRequest):
     """
     Updates a Beaker user account.
 
@@ -207,65 +252,57 @@ def update_user(username):
       Pass null to un-remove a removed user account.
     """
     user = get_user_by_name(username)
-    data = read_json_request(request)
-    renamed = False
-    if data.get("password") is not None:
+    headers = {}
+    if json.password is not MISSING and json.password is not None:
         if not user.can_change_password(identity.current.user):
             raise Forbidden403("Cannot change password for user %s" % user)
         with convert_internal_errors():
-            user.password = data.pop("password")
-    if data:
+            user.password = json.password
+    if json.model_fields_set - {"password"}:
         if not user.can_edit(identity.current.user):
             raise Forbidden403("Cannot edit user %s" % user)
         with convert_internal_errors():
-            if "user_name" in data:
-                new_user_name = data["user_name"].strip()
+            if json.user_name is not MISSING:
+                new_user_name = json.user_name.strip()
                 if user.user_name != new_user_name:
                     if not user.can_rename(identity.current.user):
                         raise Forbidden403("Cannot rename user %s to %s" % (user, new_user_name))
                     if User.by_user_name(new_user_name) is not None:
                         raise Conflict409("User %s already exists" % new_user_name)
                     user.user_name = new_user_name
-                    renamed = True
-            if "display_name" in data:
-                user.display_name = data["display_name"].strip()
-            if "email_address" in data:
-                user.email_address = data["email_address"].strip()
-            if "root_password" in data:
-                new_root_password = data["root_password"]
-                if user.root_password != new_root_password:
-                    user.root_password = new_root_password
-            if "notify_job_completion" in data:
-                user.notify_job_completion = data["notify_job_completion"]
-            if "notify_broken_system" in data:
-                user.notify_broken_system = data["notify_broken_system"]
-            if "notify_system_loan" in data:
-                user.notify_system_loan = data["notify_system_loan"]
-            if "notify_group_membership" in data:
-                user.notify_group_membership = data["notify_group_membership"]
-            if "notify_reservesys" in data:
-                user.notify_reservesys = data["notify_reservesys"]
-            if "disabled" in data:
-                user.disabled = data["disabled"]
+                    headers["Location"] = absolute_url(user.href)
+            if json.display_name is not MISSING:
+                user.display_name = json.display_name.strip()
+            if json.email_address is not MISSING:
+                user.email_address = json.email_address.strip()
+            if json.root_password is not MISSING and user.root_password != json.root_password:
+                user.root_password = json.root_password
+            if json.notify_job_completion is not MISSING:
+                user.notify_job_completion = json.notify_job_completion
+            if json.notify_broken_system is not MISSING:
+                user.notify_broken_system = json.notify_broken_system
+            if json.notify_system_loan is not MISSING:
+                user.notify_system_loan = json.notify_system_loan
+            if json.notify_group_membership is not MISSING:
+                user.notify_group_membership = json.notify_group_membership
+            if json.notify_reservesys is not MISSING:
+                user.notify_reservesys = json.notify_reservesys
+            if json.disabled is not MISSING:
+                user.disabled = json.disabled
                 if user.disabled:
                     _disable(user, method="HTTP")
-            if "removed" in data:
-                if data["removed"] is None:
-                    _unremove(user)
-                elif data["removed"] == "now":
-                    _remove(user, method="HTTP")
-                else:
-                    raise ValueError('"removed" value must be "now" or null')
+            if json.removed == "now":
+                _remove(user, method="HTTP")
+            elif json.removed is None:
+                _unremove(user)
     session.flush()
-    response = jsonify(user_full_json(user))
-    if renamed:
-        response.headers.add("Location", absolute_url(user.href))
-    return response
+    return to_details_response(user, identity.current.user), 200, headers
 
 
 @app.route("/users/<path:username>/ssh-public-keys/", methods=["POST"])
 @auth_required
-def add_ssh_public_key(username):
+@api.validate(resp=ApiResponse(HTTP_200=SSHPublicKeyResponse, errors=(401, 403, 404, 415)))
+def add_ssh_public_key(username: str) -> SSHPublicKeyResponse:
     """
     Adds a new SSH public key for the given user account.
 
@@ -296,12 +333,13 @@ def add_ssh_public_key(username):
         key = SSHPubKey(*elements)
         user.sshpubkeys.append(key)
         session.flush()  # to populate id
-    return jsonify(key.__json__())
+    return _to_ssh_key_response(key)
 
 
 @app.route("/users/<path:username>/ssh-public-keys/<int:id>", methods=["DELETE"])
 @auth_required
-def delete_ssh_public_key(username, id):
+@api.validate(resp=ApiResponse("HTTP_204", errors=(401, 403, 404)))
+def delete_ssh_public_key(username: str, id: int):
     """
     Deletes a public SSH public key belonging to the given user account.
 
@@ -321,7 +359,8 @@ def delete_ssh_public_key(username, id):
 
 @app.route("/users/<path:username>/submission-delegates/", methods=["POST"])
 @auth_required
-def add_submission_delegate(username):
+@api.validate(resp=ApiResponse("HTTP_201", errors=(401, 403, 404, 409, 415)))
+def add_submission_delegate(username: str, json: AddSubmissionDelegateRequest):
     """
     Adds a submission delegate for a user account. Submission delegates are
     other users who are allowed to submit jobs on behalf of this user.
@@ -332,22 +371,20 @@ def add_submission_delegate(username):
     user = get_user_by_name(username)
     if not user.can_edit(identity.current.user):
         raise Forbidden403("Cannot edit user %s" % user)
-    data = read_json_request(request)
-    if "user_name" not in data:
-        raise BadRequest400('Missing "user_name" key to specify submission delegate')
-    submission_delegate = User.by_user_name(data["user_name"])
+    submission_delegate = User.by_user_name(json.user_name)
     if submission_delegate is None:
-        raise BadRequest400("Submission delegate %s does not exist" % data["user_name"])
+        raise BadRequest400("Submission delegate %s does not exist" % json.user_name)
     try:
         user.add_submission_delegate(submission_delegate, service="HTTP")
     except NoChangeException as e:
         raise Conflict409(str(e))
-    return "Added", 201
+    return "", 201
 
 
 @app.route("/users/<path:username>/submission-delegates/", methods=["DELETE"])
 @auth_required
-def delete_submission_delegate(username):
+@api.validate(resp=ApiResponse("HTTP_204", errors=(401, 403, 404, 409)))
+def delete_submission_delegate(username: str, query: SubmissionDelegateQuery):
     """
     Deletes a submission delegate for a user account.
 
@@ -357,11 +394,9 @@ def delete_submission_delegate(username):
     user = get_user_by_name(username)
     if not user.can_edit(identity.current.user):
         raise Forbidden403("Cannot edit user %s" % user)
-    if "user_name" not in request.args:
-        raise MethodNotAllowed405
-    submission_delegate = User.by_user_name(request.args["user_name"])
+    submission_delegate = User.by_user_name(query.user_name)
     if submission_delegate is None:
-        raise NotFound404("Submission delegate %s does not exist" % request.args["user_name"])
+        raise NotFound404("Submission delegate %s does not exist" % query.user_name)
     if not submission_delegate.is_delegate_for(user):
         raise Conflict409(
             "User %s is not a submission delegate for %s" % (submission_delegate, user)
@@ -372,7 +407,8 @@ def delete_submission_delegate(username):
 
 @app.route("/users/+self/keystone-trust", methods=["PUT"])
 @auth_required
-def create_keystone_trust_for_self():
+@api.validate(resp=ApiResponse(HTTP_200=KeystoneTrustResponse, errors=(401, 403, 415)))
+def create_keystone_trust_for_self(json: CreateKeystoneTrustRequest) -> KeystoneTrustResponse:
     """
     Creates a Keystone trust between the Beaker Keystone account and the
     currently authenticated user. This allows the Beaker Keystone account to
@@ -390,12 +426,13 @@ def create_keystone_trust_for_self():
     :status 400: Invalid data was given/OpenStack is not enabled.
     :status 403: Cannot edit Keystone trust.
     """
-    return _create_keystone_trust(identity.current.user)
+    return _create_keystone_trust(identity.current.user, json)
 
 
 @app.route("/users/<path:username>/keystone-trust", methods=["PUT"])
 @auth_required
-def create_keystone_trust(username):
+@api.validate(resp=ApiResponse(HTTP_200=KeystoneTrustResponse, errors=(401, 403, 404, 415)))
+def create_keystone_trust(username: str, json: CreateKeystoneTrustRequest) -> KeystoneTrustResponse:
     """
     Creates a Keystone trust between the Beaker Keystone account and this user.
     This allows the Beaker Keystone account to represent the delegated
@@ -415,30 +452,22 @@ def create_keystone_trust(username):
 
     """
     user = get_user_by_name(username)
-    return _create_keystone_trust(user)
+    return _create_keystone_trust(user, json)
 
 
-def _create_keystone_trust(user):
+def _create_keystone_trust(user: User, json: CreateKeystoneTrustRequest) -> KeystoneTrustResponse:
     if not config.get("openstack.identity_api_url"):
         raise BadRequest400("OpenStack Integration is not enabled")
     if not user.can_edit_keystone_trust(identity.current.user):
         raise Forbidden403("Cannot edit Keystone trust of user %s" % user.user_name)
 
-    data = read_json_request(request)
-    if "openstack_username" not in data:
-        raise BadRequest400("No OpenStack username specified")
-    if "openstack_password" not in data:
-        raise BadRequest400("No OpenStack password specified")
-    if "openstack_project_name" not in data:
-        raise BadRequest400("No OpenStack project name specified")
-
     try:
         trust_id = dynamic_virt.create_keystone_trust(
-            trustor_username=data["openstack_username"],
-            trustor_password=data["openstack_password"],
-            trustor_project_name=data["openstack_project_name"],
-            trustor_user_domain_name=data.get("openstack_user_domain_name"),
-            trustor_project_domain_name=data.get("openstack_project_domain_name"),
+            trustor_username=json.openstack_username,
+            trustor_password=json.openstack_password,
+            trustor_project_name=json.openstack_project_name,
+            trustor_user_domain_name=json.openstack_user_domain_name,
+            trustor_project_domain_name=json.openstack_project_domain_name,
         )
     except ValueError as err:
         raise BadRequest400(
@@ -448,12 +477,13 @@ def _create_keystone_trust(user):
     user.record_activity(
         user=identity.current.user, service="HTTP", field="OpenStack Trust ID", action="Changed"
     )
-    return jsonify({"openstack_trust_id": trust_id})
+    return KeystoneTrustResponse(openstack_trust_id=trust_id)
 
 
 @app.route("/users/<path:username>/keystone-trust", methods=["DELETE"])
 @auth_required
-def delete_keystone_trust(username):
+@api.validate(resp=ApiResponse("HTTP_204", errors=(401, 403, 404)))
+def delete_keystone_trust(username: str):
     """
     Deletes the Keystone trust for a user account.
 
