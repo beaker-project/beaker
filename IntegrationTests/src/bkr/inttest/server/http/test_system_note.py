@@ -174,3 +174,77 @@ class SystemNoteHTTPTest(DatabaseTestCase):
             data={"deleted": "now"},
         )
         self.assertEqual(response.status_code, 401)
+
+    def login(self):
+        s = requests.Session()
+        requests_login(s, user=self.owner.user_name, password="owner")
+        return s
+
+    def add_to_database(self, system):
+        with session.begin():
+            note = Note(text="asdf", user=self.owner)
+            system.notes.append(note)
+            session.flush()
+            return note.id
+
+    def test_returns_the_added_note(self):
+        url = get_server_base() + "systems/%s/notes/" % self.system.fqdn
+        response = post_json(url, session=self.login(), data={"text": "**bold** \u2603"})
+        self.assertEqual(200, response.status_code)
+        note = response.json()
+        self.assertEqual({"id", "user", "created", "deleted", "text"}, set(note))
+        self.assertEqual("**bold** \u2603", note["text"])
+        self.assertEqual(self.owner.user_name, note["user"]["user_name"])
+        self.assertIsNone(note["deleted"])
+        saved = requests.get(url + str(note["id"])).json()
+        self.assertEqual(dict(note, created=None), dict(saved, created=None))
+        with session.begin():
+            session.refresh(self.system)
+            activity = self.system.activity[0]
+            self.assertEqual(
+                ("HTTP", "Added", "Note", "**bold** \u2603"),
+                (activity.service, activity.action, activity.field_name, activity.new_value),
+            )
+
+    def test_note_without_a_user(self):
+        note_id = self.add_to_database(self.system)
+        with session.begin():
+            self.system.notes[0].user = None
+        url = get_server_base() + "systems/%s/notes/%s" % (self.system.fqdn, note_id)
+        self.assertIsNone(requests.get(url).json()["user"])
+
+    def test_rejects_bad_values(self):
+        note_id = self.add_to_database(self.system)
+        url = get_server_base() + "systems/%s/notes/" % self.system.fqdn
+        s = self.login()
+        for data in ({"text": None}, {"text": ""}):
+            self.assertEqual(400, post_json(url, session=s, data=data).status_code, data)
+        for deleted in ("2026-01-01", None):
+            response = patch_json(url + str(note_id), session=s, data={"deleted": deleted})
+            self.assertEqual(400, response.status_code, deleted)
+        self.assertIsNone(requests.get(url + str(note_id)).json()["deleted"])
+
+    def test_rejects_a_body_which_is_not_json(self):
+        note_id = self.add_to_database(self.system)
+        url = get_server_base() + "systems/%s/notes/" % self.system.fqdn
+        s = self.login()
+        self.assertEqual(415, s.post(url, data={"text": "x"}).status_code)
+        self.assertEqual(415, s.patch(url + str(note_id), data={"deleted": "now"}).status_code)
+
+    def test_unknown_notes_and_systems(self):
+        with session.begin():
+            other = data_setup.create_system(owner=self.owner)
+        note_id = self.add_to_database(other)
+        s = self.login()
+        for path in (
+            "%s/notes/%s" % (self.system.fqdn, note_id),
+            "%s/notes/0" % self.system.fqdn,
+            "%s/notes/x" % self.system.fqdn,
+            "notexist.invalid/notes/%s" % note_id,
+        ):
+            url = get_server_base() + "systems/" + path
+            self.assertEqual(404, s.get(url).status_code, path)
+            response = patch_json(url, session=s, data={"deleted": "now"})
+            self.assertEqual(404, response.status_code, path)
+        url = get_server_base() + "systems/notexist.invalid/notes/"
+        self.assertEqual(404, post_json(url, session=s, data={"text": "x"}).status_code)
