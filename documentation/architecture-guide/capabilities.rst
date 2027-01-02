@@ -10,10 +10,7 @@ with the ability to manage a globally distributed network of test labs.
    more on how these capabilities are likely to evolve into the future, see
    the `technical roadmap <../../dev/tech-roadmap.html>`__. In particular,
    we already allow the use of alternative test harnesses (notably
-   ``autotest``) that shouldn't need to rely on the RPM based task library
-   and are planning to further reduce the reliance on Fedora specific
-   technology (such as ``anaconda`` and ``yum``) by permitting dynamic
-   provisioning through an associated OpenStack instance.
+   ``autotest``) that shouldn't need to rely on the RPM based task library.
 
 Beaker serves two primary purposes:
 
@@ -71,14 +68,6 @@ machine running the host recipe.
 
 Recipes may also include various items to customise the kickstart file that
 is used when provisioning the system.
-
-.. note::
-
-   As part of the dynamic virtualization feature described below, we are
-   investigating the ability to use image based provisioning in OpenStack
-   for recipes which do not have specific hardware requirements and aren't
-   specifically aimed at testing the installer or otherwise require
-   execution on a fresh installation to a bare metal system.
 
 
 Test harnesses
@@ -333,21 +322,6 @@ the ``force`` attribute of the ``<hostRequires/>`` element (See
 this capability is useful is that it allows running
 diagnostic jobs on systems marked as ``broken`` before they are
 considered ready for use again.
-
-
-Dynamic virtualization
-~~~~~~~~~~~~~~~~~~~~~~
-
-Dynamic virtualization is an experimental feature of Beaker, that aims to
-avoid the limitations of always provisioning systems from bare metal
-using kickstart files, without reinventing capabilities already provided
-by existing open source Infrastructure-as-a-Service components.
-
-There is an initial limited capabability (based on oVirt engine) that still
-relies on kickstart files for installation and configuration, but it is
-expected that this will be replaced with a more efficient mechanism based
-on OpenStack (including the post-install code execution tools provided by
-Nova, the OpenStack Compute component).
 
 
 Other supporting capabilities

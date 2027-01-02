@@ -74,13 +74,6 @@ man_server_pages = [
         8,
     ),
     (
-        "admin-guide/man/beaker-create-ipxe-image",
-        "beaker-create-ipxe-image",
-        "Generate and upload iPXE boot image to Glance",
-        ["The Beaker team <beaker-devel@lists.fedorahosted.org>"],
-        8,
-    ),
-    (
         "admin-guide/man/beaker-init",
         "beaker-init",
         "Initialize and populate the Beaker database",

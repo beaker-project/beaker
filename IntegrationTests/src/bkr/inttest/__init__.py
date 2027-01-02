@@ -5,7 +5,6 @@ import logging
 import os
 import shutil
 import signal
-import socket
 import subprocess
 import sys
 import tempfile
@@ -14,32 +13,14 @@ import time
 import unittest
 from importlib.resources import files
 
-from bkr.common.helpers import utcnow
-from bkr.server.configuration import service as configuration
-
-try:
-    import glanceclient.v2.client
-
-    has_glanceclient = True
-except ImportError:
-    has_glanceclient = False
-
-try:
-    from keystoneauth1 import session as os_session
-    from keystoneauth1.identity import v3
-
-    has_keystoneauth1 = True
-except ImportError:
-    has_keystoneauth1 = False
-
+from bkr.common.helpers import utcnow as utcnow
 from bkr.inttest import kdc
 from bkr.inttest.mail_capture import MailCaptureThread
 from bkr.log import log_to_stream
 from bkr.server import config
 from bkr.server.database import session
-from bkr.server.model import Distro, LabController, OpenStackRegion, Task, User
-from bkr.server.tests import data_setup
-from bkr.server.tools import ipxe_image
+from bkr.server.model import Distro, LabController, Task
+from bkr.server.tests import data_setup as data_setup
 from bkr.server.util import load_config
 
 CONFIG_FILE = os.environ.get("BEAKER_CONFIG_FILE")
@@ -316,61 +297,6 @@ def cleanup_slapd():
 mail_capture_thread = MailCaptureThread()
 
 
-def _glance():
-    # First check if we have all dependencies for runtime
-    if not has_glanceclient:
-        raise RuntimeError("python-glanceclient is not installed")
-
-    if not has_keystoneauth1:
-        raise RuntimeError("python-keystoneauth1 is not installed")
-
-    # We upload the iPXE image to Glance using the same dummy credentials and
-    # tenant on whose behalf we will be creating VMs later.
-    username = os.environ["OPENSTACK_DUMMY_USERNAME"]
-    password = os.environ["OPENSTACK_DUMMY_PASSWORD"]
-    project_name = os.environ["OPENSTACK_DUMMY_PROJECT_NAME"]
-    auth_url = config.get("openstack.identity_api_url")
-    user_domain_name = os.environ.get("OPENSTACK_DUMMY_USER_DOMAIN_NAME")
-    project_domain_name = os.environ.get("OPENSTACK_DUMMY_PROJECT_DOMAIN_NAME")
-
-    auth = v3.Password(
-        auth_url=auth_url,
-        username=username,
-        user_domain_name=user_domain_name,
-        password=password,
-        project_name=project_name,
-        project_domain_name=project_domain_name,
-    )
-
-    sess = os_session.Session(auth=auth)
-    auth_ref = auth.get_auth_ref(sess)
-    glance_url = auth_ref.service_catalog.url_for(service_type="image", interface="public")
-
-    return glanceclient.v2.client.Client(glance_url, token=auth.get_token(sess))
-
-
-def setup_openstack():
-    with session.begin():
-        data_setup.create_openstack_region()
-        session.flush()
-        # Use a distinctive guest name prefix to give us a greater chance of
-        # tracking instances back to the test run which created them.
-        admin_user = User.by_user_name(data_setup.ADMIN_USER)
-        guest_name_prefix = "beaker-testsuite-%s-%s-" % (
-            utcnow().strftime("%Y-%m-%dT%H:%M:%S"),
-            socket.gethostname(),
-        )
-        configuration.set_value(session, "guest_name_prefix", guest_name_prefix, user=admin_user)
-        ipxe_image.upload_image(_glance(), visibility="private")
-
-
-def cleanup_openstack():
-    with session.begin():
-        region = OpenStackRegion.query.one()
-        log.info("Cleaning up Glance image %s", region.ipxe_image_id)
-        _glance().images.delete(region.ipxe_image_id)
-
-
 processes: list[Process] = []
 
 
@@ -411,9 +337,6 @@ def setup_package():
 
     setup_slapd()
     mail_capture_thread.start()
-
-    if config.get("openstack.identity_api_url"):
-        setup_openstack()
 
     global processes
     processes = []
@@ -469,9 +392,6 @@ def setup_package():
 def teardown_package():
     for process in processes:
         process.stop()
-
-    if config.get("openstack.identity_api_url"):
-        cleanup_openstack()
 
     mail_capture_thread.stop()
     kdc.cleanup()
