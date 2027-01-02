@@ -12,7 +12,20 @@ from bkr.inttest.server.requests_utils import login as requests_login
 from bkr.inttest.server.requests_utils import patch_json, post_json
 from bkr.server.configuration import service as configuration
 from bkr.server.database import session
-from bkr.server.model import Job, RecipeSetComment, TaskPriority, TaskStatus, User
+from bkr.server.model import (
+    Job,
+    LogRecipe,
+    RecipeKSAppend,
+    RecipeRepo,
+    RecipeReservationCondition,
+    RecipeReservationRequest,
+    RecipeSetComment,
+    RecipeTaskParam,
+    ReservationDuration,
+    TaskPriority,
+    TaskStatus,
+    User,
+)
 
 
 class SystemUpdateInventoryHTTPTest(DatabaseTestCase):
@@ -654,6 +667,124 @@ class RecipeSetHTTPTest(DatabaseTestCase):
         response.raise_for_status()
         json = response.json()
         self.assertEqual(json["t_id"], self.job.recipesets[0].t_id)
+
+    def test_get_running_recipeset(self):
+        with session.begin():
+            system = data_setup.create_system(lab_controller=data_setup.create_labcontroller())
+            recipe = data_setup.create_recipe(whiteboard="host", num_tasks=2)
+            recipe.partitions = '<partition fs="ext4" name="/home" size="5"/>'
+            recipe.repos.append(RecipeRepo("extras", "http://example.com/extras/"))
+            recipe.ks_appends.append(RecipeKSAppend("%post"))
+            recipe.logs.append(LogRecipe(path="/debug", filename="console.log"))
+            recipe.tasks[0].params.append(RecipeTaskParam("SIZE", "5"))
+            guest = data_setup.create_guestrecipe(host=recipe, guestname="guest1")
+            guest.reservation_request = RecipeReservationRequest(
+                ReservationDuration(3600), RecipeReservationCondition.onfail
+            )
+            job = data_setup.create_job_for_recipes([recipe, guest], owner=self.owner)
+            data_setup.mark_recipe_running(recipe, system=system)
+            data_setup.mark_recipe_running(guest)
+            guest.tasks[0].pass_("/start", 10, "started")
+            recipeset = job.recipesets[0]
+        url = f"{get_server_base()}recipesets/{recipeset.id}"
+        response = requests.get(url)
+        response.raise_for_status()
+        actual = response.json()
+        self.assertEqual(actual["status"], "Running")
+        self.assertEqual(actual["ttasks"], 3)
+        self.assertEqual(actual["comments"], [])
+        self.assertEqual(actual["allowed_priorities"], [])
+        self.assertIs(actual["can_cancel"], False)
+        [host] = actual["machine_recipes"]
+        self.assertEqual(host["t_id"], recipe.t_id)
+        self.assertEqual(host["job_id"], job.t_id)
+        self.assertEqual(host["whiteboard"], "host")
+        self.assertEqual(host["resource"]["type"], "system")
+        self.assertEqual(host["resource"]["fqdn"], system.fqdn)
+        self.assertEqual(host["resource"]["system"]["fqdn"], system.fqdn)
+        self.assertEqual(
+            host["partitions"], [{"name": "/home", "type": "part", "size": "5", "fs": "ext4"}]
+        )
+        self.assertEqual(host["repos"], [{"name": "extras", "url": "http://example.com/extras/"}])
+        self.assertEqual(host["ks_appends"], ["%post"])
+        self.assertEqual([log["path"] for log in host["logs"]], ["debug/console.log"])
+        self.assertEqual(host["installation"]["distro_tree"]["id"], recipe.distro_tree.id)
+        self.assertEqual(host["reservation_request"]["reserve"], False)
+        self.assertIsNone(host["reviewed"])
+        self.assertEqual([task["id"] for task in host["tasks"]], [t.id for t in recipe.tasks])
+        self.assertNotIn("results", host["tasks"][0])
+        self.assertEqual(host["tasks"][0]["params"][0]["name"], "SIZE")
+        [guest_recipe] = host["guest_recipes"]
+        self.assertEqual(guest_recipe["guestname"], "guest1")
+        self.assertEqual(guest_recipe["resource"]["type"], "guest")
+        self.assertEqual(
+            guest_recipe["reservation_request"],
+            {
+                "id": guest.reservation_request.id,
+                "recipe_id": guest.id,
+                "reserve": True,
+                "duration": 3600,
+                "when": "onfail",
+            },
+        )
+        self.assertEqual(guest_recipe["tasks"][0]["results"][0]["message"], "started")
+        self.assertEqual(guest_recipe["tasks"][0]["results"][0]["score"], 10)
+
+        s = requests.Session()
+        requests_login(s, user=self.owner, password="theowner")
+        actual = s.get(url).json()
+        self.assertIs(actual["can_cancel"], True)
+        self.assertEqual(actual["allowed_priorities"], ["Low", "Medium", "Normal"])
+        self.assertIs(actual["machine_recipes"][0]["can_edit"], True)
+        self.assertIs(actual["machine_recipes"][0]["reviewed"], False)
+
+    def test_get_recipeset_of_openstack_recipe(self):
+        with session.begin():
+            recipe = data_setup.create_recipe()
+            job = data_setup.create_job_for_recipes([recipe])
+            data_setup.mark_recipe_scheduled(recipe, virt=True)
+        response = requests.get(f"{get_server_base()}recipesets/{job.recipesets[0].id}")
+        response.raise_for_status()
+        resource = response.json()["machine_recipes"][0]["resource"]
+        self.assertEqual(resource["type"], "virt")
+        self.assertEqual(resource["instance_id"], str(recipe.resource.instance_id))
+
+    def test_get_recipeset_without_optional_values(self):
+        with session.begin():
+            recipe = self.job.recipesets[0].recipes[0]
+            recipe.distro_tree = None
+            recipe.installation = None
+            recipe.ntasks = None
+            recipe.recipeset.ntasks = None
+        response = requests.get(f"{get_server_base()}recipesets/{self.job.recipesets[0].id}")
+        response.raise_for_status()
+        actual = response.json()
+        self.assertIsNone(actual["ntasks"])
+        self.assertIsNone(actual["machine_recipes"][0]["installation"])
+        self.assertIsNone(actual["machine_recipes"][0]["distro_tree"])
+
+    def test_invalid_recipeset_update(self):
+        s = requests.Session()
+        requests_login(s, user=self.owner, password="theowner")
+        for data in ({"priority": "Bogus"}, {"waived": "true"}):
+            for id in (self.job.recipesets[0].id, "by-taskspec/" + self.job.t_id):
+                with self.subTest(data=data, id=id):
+                    response = patch_json(
+                        get_server_base() + "recipesets/%s" % id, session=s, data=data
+                    )
+                    self.assertEqual(response.status_code, 400)
+
+    def test_update_by_invalid_taskspec(self):
+        s = requests.Session()
+        requests_login(s, user=self.owner, password="theowner")
+        for taskspec, status in (("R:1", 400), ("J:0", 404), ("RS:0", 404)):
+            with self.subTest(taskspec=taskspec):
+                response = patch_json(
+                    get_server_base() + "recipesets/by-taskspec/" + taskspec,
+                    session=s,
+                    data={"waived": True},
+                )
+                self.assertEqual(response.status_code, status)
 
     def test_recipeset_definition_can_be_submitted(self):
         with session.begin():
