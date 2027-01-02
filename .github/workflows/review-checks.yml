@@ -23,7 +23,7 @@ jobs:
       - run: sudo apt-get update
       - run: sudo apt-get install -y libkrb5-dev libldap-dev libmariadb-dev libsasl2-dev
       - run: uv sync --locked
-      - run: uv run ruff check
+      - run: uv run ruff check --output-format github
       - run: uv run ruff format --check
       - run: uv run ty check
       - run: uv run lint-imports
