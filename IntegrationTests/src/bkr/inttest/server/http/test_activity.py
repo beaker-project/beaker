@@ -1,6 +1,8 @@
 # Copyright Contributors to the Beaker project.
 # SPDX-License-Identifier: GPL-2.0-or-later
 
+import datetime
+
 import requests
 
 from bkr.inttest import DatabaseTestCase, data_setup, get_server_base
@@ -261,3 +263,75 @@ class ActivityHTTPTest(DatabaseTestCase):
             "activity/system", q=q, sort_by="id", order="asc", page_size=2, page=2
         )
         self.assertEqual([entry["id"] for entry in entries], [ids[2]])
+
+    def test_pool_activity_returns_id_and_name_of_the_pool(self):
+        with session.begin():
+            pool = data_setup.create_system_pool(systems=[data_setup.create_system()])
+            activity = self.record_activity(pool)
+            session.flush()
+        for path in ("activity/", "activity/pool"):
+            with self.subTest(path=path):
+                (entry,) = self.get_entries(path, q="id:%s" % activity.id)
+                self.assertEqual(entry["pool"], {"id": pool.id, "name": pool.name})
+
+    def test_lists_return_count_and_utc_times(self):
+        with session.begin():
+            system = data_setup.create_system()
+            for _ in range(3):
+                activity = self.record_activity(system)
+            activity.created = datetime.datetime(2026, 1, 31, 12, 30, 5)
+            session.flush()
+        q = "system.fqdn:%s field_name:Nonsense" % system.fqdn
+        response = requests.get(
+            get_server_base() + "activity/system",
+            params={"q": q, "page_size": 1},
+            headers={"Accept": "application/json"},
+        )
+        response.raise_for_status()
+        self.assertEqual(response.json()["count"], 3)
+        self.assertEqual(response.json()["entries"][0]["created"], "2026-01-31T12:30:05Z")
+
+    def test_invalid_query_parameters_are_rejected(self):
+        for path in (
+            "",
+            "distro",
+            "distrotree",
+            "group",
+            "labcontroller",
+            "system",
+            "pool",
+        ):
+            for params in ({"sort_by": "color"}, {"order": "up"}, {"page": 0}, {"color": "red"}):
+                with self.subTest(path=path, params=params):
+                    response = requests.get(
+                        get_server_base() + "activity/" + path,
+                        params=params,
+                        headers={"Accept": "application/json"},
+                    )
+                    self.assertEqual(response.status_code, 400)
+
+    def test_count_has_only_the_type_of_the_list(self):
+        service = data_setup.unique_name("service%s")
+        with session.begin():
+            system = data_setup.create_system()
+            self.record_activity(system, service=service)
+            self.record_activity(system, service=service)
+            self.record_activity(data_setup.create_group(), service=service)
+        for path, q, count in [
+            ("activity/", "service:%s" % service, 3),
+            ("activity/system", "service:%s" % service, 2),
+            ("activity/system", service, 2),
+            ("activity/system", "service:%s system.fqdn:%s" % (service, system.fqdn), 2),
+            ("activity/system", "service:%s system.fqdn:other" % service, 0),
+            ("activity/group", "service:%s" % service, 1),
+            ("activity/pool", "service:%s" % service, 0),
+        ]:
+            with self.subTest(path=path, q=q):
+                response = requests.get(
+                    get_server_base() + path,
+                    params={"q": q},
+                    headers={"Accept": "application/json"},
+                )
+                response.raise_for_status()
+                self.assertEqual(response.json()["count"], count)
+                self.assertEqual(len(response.json()["entries"]), count)

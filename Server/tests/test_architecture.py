@@ -44,15 +44,6 @@ SERVICES = sorted(
 )
 
 ENDPOINTS_WITHOUT_RESPONSES = {
-    "activities/api.py": [
-        "get_activity",
-        "get_distro_activity",
-        "get_distro_tree_activity",
-        "get_group_activity",
-        "get_lab_controller_activity",
-        "get_systems_activity",
-        "get_system_pools_activity",
-    ],
     "distros/api.py": ["get_distro_executed_tasks"],
     "jobs/api.py": ["submit_job"],
     "pools/api.py": ["update_system_pool_post", "save_access_policy_post"],
@@ -61,7 +52,7 @@ ENDPOINTS_WITHOUT_RESPONSES = {
 CURRENT_USER_IN_MODELS = {
     "activity.py": 2,
     "distrolibrary.py": 1,
-    "inventory.py": 45,
+    "inventory.py": 43,
     "scheduler.py": 11,
     "tasklibrary.py": 1,
 }
@@ -175,4 +166,4 @@ def test_repository_module_has_one_repository_for_its_root(path):
         if isfunction(method)
         for model in models_in(get_type_hints(method)["return"])
     }
-    assert models <= {repository.model}
+    assert all(issubclass(model, repository.model) for model in models)

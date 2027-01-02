@@ -4,7 +4,7 @@
 from collections.abc import Callable, Collection, Mapping, Sequence
 
 from pydantic import MISSING
-from sqlalchemy import ColumnElement, Row, Select
+from sqlalchemy import ColumnElement, FromClause, Row, Select
 from sqlalchemy.orm import InstrumentedAttribute, QueryableAttribute
 from sqlalchemy.sql import func, select
 
@@ -28,6 +28,7 @@ def paginate[Columns: tuple, Entry](
     default_order: Sequence[SortableColumn],
     related_columns: Mapping[str, RelatedColumn] | None = None,
     partial_columns: Collection[InstrumentedAttribute] = (),
+    count_table: FromClause | None = None,
 ) -> Page[Entry]:
     """Return one page of the rows, filtered and sorted by the query parameters.
 
@@ -48,7 +49,8 @@ def paginate[Columns: tuple, Entry](
                 partial_columns=partial_columns,
             )
         )
-    count = session.scalar(select(func.count()).select_from(statement.subquery()))
+    counted = statement.subquery() if query.q or count_table is None else count_table
+    count = session.scalar(select(func.count()).select_from(counted))
     if query.sort_by is not MISSING:
         column = columns[query.sort_by]
         statement = statement.order_by(column.desc() if query.order == "desc" else column)
