@@ -1639,18 +1639,6 @@ class RecipeSet(TaskBase, ActivityMixin):
             for recipe in self.recipes:
                 recipe.cleanup()
 
-    def machine_recipes_orderby(self, labcontroller):
-        system_count = func.count(System.id).label("count")
-        query = (
-            select(Recipe.id, system_count)
-            .join(Recipe.systems)
-            .where(Recipe.recipe_set_id == self.id)
-            .where(System.lab_controller_id == labcontroller.id)
-            .group_by(Recipe.id)
-            .order_by(system_count)
-        )
-        return [MachineRecipe.query.filter_by(id=row[0]).first() for row in session.execute(query)]
-
     def task_info(self):
         """
         Method for exporting RecipeSet status for TaskWatcher

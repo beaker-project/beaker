@@ -1698,8 +1698,8 @@ class TestBeakerd(DatabaseTestCase):
         #     R1 -> [B]
         #     R2 -> [A, B]
         #     R3 -> [A, B, C]
-        # The recipe set is aborted because R2 will have no candidates (they
-        # will be removed in favour of R0 and R1).
+        # The recipe set is aborted because R0, R1 and R2 need three systems
+        # but can only use A and B.
         with session.begin():
             lc = data_setup.create_labcontroller()
             system_a = data_setup.create_system(lab_controller=lc)
@@ -1723,11 +1723,58 @@ class TestBeakerd(DatabaseTestCase):
         with session.begin():
             job = session.get_one(Job, job.id)
             self.assertEqual(job.recipesets[0].status, TaskStatus.aborted)
-            expected_msg = (
-                "Recipe ID %s does not match any systems" % job.recipesets[0].recipes[2].id
-            )
+            recipe_ids = [str(recipe.id) for recipe in job.recipesets[0].recipes]
+            expected_msg = "Recipe ID %s does not match any systems" % ", ".join(recipe_ids)
             for recipe in job.all_recipes:
                 self.assertEqual(recipe.tasks[0].results[-1].log, expected_msg)
+
+    def test_shared_system_is_left_to_the_recipe_with_fewer_choices(self):
+        with session.begin():
+            system_a = data_setup.create_system(lab_controller=self.lab_controller)
+            system_b = data_setup.create_system(lab_controller=self.lab_controller)
+            pool = data_setup.create_system_pool(systems=[system_a, system_b])
+            data_setup.create_manual_reservation(system_a)
+            data_setup.create_manual_reservation(system_b)
+            job = data_setup.create_job(num_recipes=2)
+            first, second = job.recipesets[0].recipes
+            first._host_requires = '<hostRequires><pool value="%s"/></hostRequires>' % pool.name
+            second._host_requires = (
+                '<hostRequires><hostname value="%s"/></hostRequires>' % system_a.fqdn
+            )
+        beakerd.process_new_recipes()
+        beakerd.update_dirty_jobs()
+        beakerd.queue_processed_recipesets()
+        beakerd.update_dirty_jobs()
+        with session.begin():
+            first, second = session.get_one(Job, job.id).recipesets[0].recipes
+            self.assertEqual(first.status, TaskStatus.queued)
+            self.assertEqual(second.status, TaskStatus.queued)
+            self.assertEqual([s.fqdn for s in first.systems], [system_b.fqdn])
+            self.assertEqual([s.fqdn for s in second.systems], [system_a.fqdn])
+
+    def test_recipes_which_share_all_their_systems_are_scheduled(self):
+        with session.begin():
+            a, b, c = [
+                data_setup.create_system(lab_controller=self.lab_controller) for _ in range(3)
+            ]
+            job = data_setup.create_job(num_recipes=3)
+            for recipe, systems in zip(
+                job.recipesets[0].recipes, [[a, b], [b, c], [a, c]], strict=True
+            ):
+                pool = data_setup.create_system_pool(systems=systems)
+                recipe._host_requires = (
+                    '<hostRequires><pool value="%s"/></hostRequires>' % pool.name
+                )
+        beakerd.process_new_recipes()
+        beakerd.update_dirty_jobs()
+        beakerd.queue_processed_recipesets()
+        beakerd.update_dirty_jobs()
+        with session.begin():
+            recipes = session.get_one(Job, job.id).recipesets[0].recipes
+            self.assertEqual({r.status for r in recipes}, {TaskStatus.scheduled})
+            self.assertCountEqual(
+                [r.resource.system.fqdn for r in recipes], [a.fqdn, b.fqdn, c.fqdn]
+            )
 
     def test_system_with_two_cpu_rows_is_stored_once(self):
         with session.begin():
