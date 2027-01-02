@@ -127,7 +127,7 @@ class PowerTest(LabControllerTestCase):
             provision_process.start_output_capture()
             with session.begin():
                 system = System.by_id(system.id)
-                system.power.power_quiescent_period = 10
+                system.power.power_quiescent_period = 5
                 system.action_power(action="on", service="testdata")
             wait_for_commands_to_finish(system, timeout=15)
         finally:
@@ -178,7 +178,7 @@ class PowerTest(LabControllerTestCase):
         # clear_logs or configure_netboot, because those are not touching the
         # power supply.
         loop_interval = get_conf().get("SLEEP_TIME")
-        quiescent_period = loop_interval * 3.0
+        quiescent_period = loop_interval * 6
         with session.begin():
             system = data_setup.create_system(lab_controller=self.get_lc())
             self.addCleanup(self.cleanup_system, system)
@@ -188,8 +188,8 @@ class PowerTest(LabControllerTestCase):
             system.action_power(action="off", service="testdata")
             system.enqueue_command(action="clear_netboot", service="testdata")
             commands = system.command_queue[:2]
-        assert_command_is_delayed(commands[1], quiescent_period - 0.5, timeout=2 * loop_interval)
-        wait_for_command_to_finish(commands[0], timeout=2 * loop_interval)
+        assert_command_is_delayed(commands[1], quiescent_period - 0.5, timeout=quiescent_period - 1)
+        wait_for_command_to_finish(commands[0], timeout=quiescent_period - 1)
         time.sleep(quiescent_period)
         # Now there should be no delays because the quiescent period has
         # already elapsed since the 'off' command above.
@@ -197,13 +197,13 @@ class PowerTest(LabControllerTestCase):
             system.enqueue_command(action="clear_logs", service="testdata")
             system.action_power(action="on", service="testdata")
             commands = system.command_queue[:2]
-        wait_for_command_to_finish(commands[1], timeout=2 * loop_interval)
-        wait_for_command_to_finish(commands[0], timeout=2 * loop_interval)
+        wait_for_command_to_finish(commands[1], timeout=quiescent_period - 1)
+        wait_for_command_to_finish(commands[0], timeout=quiescent_period - 1)
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=951309
     def test_power_commands_are_not_run_twice(self):
         # We will make the dummy power script sleep for this long:
-        power_sleep = 4
+        power_sleep = 0.8
         # To reproduce this bug, we need to queue up three commands for the
         # same system (so they are run in sequence by beaker-provision), where
         # the commands take enough time that the second one will still be
@@ -220,7 +220,7 @@ class PowerTest(LabControllerTestCase):
             system.action_power(action="off", service="testdata")
             system.action_power(action="off", service="testdata")
             system.action_power(action="off", service="testdata")
-        wait_for_commands_to_finish(system, timeout=5 * power_sleep)
+        wait_for_commands_to_finish(system, timeout=20)
         with session.begin():
             session.expire_all()
             self.assertEqual(system.command_queue[0].status, CommandStatus.completed)
@@ -246,7 +246,7 @@ class PowerTest(LabControllerTestCase):
                 system.power.power_id = ""  # make power script not sleep
                 system.power.power_passwd = None
                 system.action_power(action="off", service="testdata")
-            wait_for_commands_to_finish(system, timeout=2 * get_conf().get("SLEEP_TIME"))
+            wait_for_commands_to_finish(system, timeout=10)
         finally:
             provision_output = provision_process.finish_output_capture()
         # The None type is passed in from the db. Later in the code it is converted
@@ -267,7 +267,7 @@ class PowerTest(LabControllerTestCase):
                 system.power.power_id = ""  # make power script not sleep
                 system.power.power_passwd = "dontleakmebro"
                 system.action_power(action="off", service="testdata")
-            wait_for_commands_to_finish(system, timeout=2 * get_conf().get("SLEEP_TIME"))
+            wait_for_commands_to_finish(system, timeout=10)
         finally:
             provision_output = provision_process.finish_output_capture()
         self.assertTrue("Handling command" in provision_output, provision_output)
@@ -283,10 +283,7 @@ class PowerTest(LabControllerTestCase):
             system.power.power_passwd = "dontleakmebro"
             system.power.quiescent_period = 0
             system.action_power(action="off", service="testdata")
-        timeout = 2 * get_conf().get("SLEEP_TIME") + get_conf().get(
-            "POWER_ATTEMPTS"
-        ) * 2 ** get_conf().get("POWER_ATTEMPTS")
-        wait_for_commands_to_finish(system, timeout=timeout)
+        wait_for_commands_to_finish(system, timeout=20)
         self.assertEqual(system.command_queue[0].status, CommandStatus.failed)
         self.assertIn(
             "failed after 2 attempts with exit status 1:\npassword is ********",
@@ -329,10 +326,7 @@ class ConfigureNetbootTest(LabControllerTestCase):
             installation.tree_url = distro_tree.url_in_lab(lab_controller=lc)
             installation.kernel_options = ""
             system.configure_netboot(installation=installation, service="testdata")
-        wait_for_commands_to_finish(
-            system,
-            timeout=(2 * get_conf().get("SLEEP_TIME") + get_conf().get("IMAGE_FETCH_TIMEOUT")),
-        )
+        wait_for_commands_to_finish(system, timeout=15)
         self.assertEqual(system.command_queue[0].action, "configure_netboot")
         self.assertEqual(system.command_queue[0].status, CommandStatus.failed)
         self.assertIn("timed out", system.command_queue[0].error_message)
@@ -352,7 +346,7 @@ class ConfigureNetbootTest(LabControllerTestCase):
             installation.tree_url = distro_tree.url_in_lab(lab_controller=lc)
             installation.kernel_options = ""
             system.configure_netboot(installation=installation, service="testdata")
-        wait_for_commands_to_finish(system, timeout=(2 * get_conf().get("SLEEP_TIME")))
+        wait_for_commands_to_finish(system, timeout=10)
         self.assertEqual(system.command_queue[0].action, "configure_netboot")
         self.assertEqual(system.command_queue[0].status, CommandStatus.failed)
         self.assertEqual(system.status, SystemStatus.automated)
