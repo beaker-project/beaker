@@ -2296,7 +2296,7 @@ class SystemPoolActivity(Activity):
         return result
 
 
-class SystemPool(DeclarativeMappedObject, ActivityMixin):
+class SystemPool(AggregateRoot, DeclarativeMappedObject, ActivityMixin):
     __tablename__ = "system_pool"
     __table_args__ = {"mysql_engine": "InnoDB"}
     id: Mapped[int] = mapped_column(Integer, autoincrement=True, primary_key=True)

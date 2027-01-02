@@ -46,6 +46,21 @@ SERVICES = sorted(
 ENDPOINTS_WITHOUT_RESPONSES = {
     "distros/api.py": ["get_distro_executed_tasks"],
     "jobs/api.py": ["submit_job"],
+    "pools/api.py": [
+        "get_pools",
+        "pools_typeahead",
+        "get_pool",
+        "create_pool",
+        "update_pool",
+        "update_system_pool_post",
+        "add_system_to_pool",
+        "remove_system_from_pool",
+        "get_access_policy",
+        "save_access_policy",
+        "add_access_policy_rule",
+        "delete_access_policy_rules",
+        "delete_pool",
+    ],
 }
 
 CURRENT_USER_IN_MODELS = {

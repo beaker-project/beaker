@@ -3,12 +3,13 @@
 
 import re
 
-from flask import jsonify, render_template, request
+from flask import jsonify, request
 from sqlalchemy.orm import contains_eager
 from sqlalchemy.orm.exc import NoResultFound
 
 from bkr.common.helpers import utcnow
 from bkr.server import identity
+from bkr.server.activities.repository import ActivityRepository
 from bkr.server.api.system_actions import _edit_access_policy_rules, _get_system_by_FQDN
 from bkr.server.app import app
 from bkr.server.bexceptions import DatabaseLookupError
@@ -24,7 +25,6 @@ from bkr.server.flask_util import (
     convert_internal_errors,
     json_collection,
     read_json_request,
-    request_wants_json,
 )
 from bkr.server.model import (
     Activity,
@@ -36,7 +36,28 @@ from bkr.server.model import (
     SystemPool,
     User,
 )
+from bkr.server.pools.repository import SystemPoolRepository
 from bkr.server.util import absolute_url
+
+
+def list_pools():
+    query = SystemPool.query.order_by(SystemPool.name)
+    # join User and Group for sorting/filtering and also for eager loading
+    query = (
+        query.outerjoin(SystemPool.owning_user)
+        .options(contains_eager(SystemPool.owning_user))
+        .outerjoin(SystemPool.owning_group)
+        .options(contains_eager(SystemPool.owning_group))
+    )
+    return json_collection(
+        query,
+        columns={
+            "id": SystemPool.id,
+            "name": SystemPool.name,
+            "owner.user_name": User.user_name,
+            "owner.group_name": Group.group_name,
+        },
+    )
 
 
 @app.route("/pools/", methods=["GET"])
@@ -58,35 +79,7 @@ def get_pools():
         Name of the pool's owning group (if the pool is owned by a group rather
         than by a user).
     """
-    query = SystemPool.query.order_by(SystemPool.name)
-    # join User and Group for sorting/filtering and also for eager loading
-    query = (
-        query.outerjoin(SystemPool.owning_user)
-        .options(contains_eager(SystemPool.owning_user))
-        .outerjoin(SystemPool.owning_group)
-        .options(contains_eager(SystemPool.owning_group))
-    )
-    json_result = json_collection(
-        query,
-        columns={
-            "id": SystemPool.id,
-            "name": SystemPool.name,
-            "owner.user_name": User.user_name,
-            "owner.group_name": Group.group_name,
-        },
-    )
-    if request_wants_json():
-        return jsonify(json_result)
-    return render_template(
-        "backgrid.html",
-        title="Pools",
-        grid_collection_type="SystemPools",
-        grid_collection_data=json_result,
-        grid_collection_url=request.path,
-        grid_view_type="PoolsView",
-        grid_add_label="Create",
-        grid_add_view_type="PoolCreateModal" if not identity.current.anonymous else "null",
-    )
+    return jsonify(list_pools())
 
 
 _typeahead_split_pattern = re.compile(r"[-\s]+")
@@ -105,7 +98,7 @@ def pools_typeahead():
     return jsonify(data=data)
 
 
-def _get_pool_by_name(pool_name, lockmode=False):
+def get_pool_by_name(pool_name, lockmode=False):
     """Get system pool by name, reporting HTTP 404 if the system pool is not found"""
     try:
         return SystemPool.by_name(pool_name, lockmode)
@@ -120,14 +113,8 @@ def get_pool(pool_name):
 
     :param pool_name: System pool's name.
     """
-    pool = _get_pool_by_name(pool_name)
-    if request_wants_json():
-        return jsonify(pool.__json__())
-    return render_template(
-        "system_pool.html",
-        title=pool.name,
-        system_pool=pool,
-    )
+    pool = get_pool_by_name(pool_name)
+    return jsonify(pool.__json__())
 
 
 def _get_owner(data):
@@ -193,7 +180,6 @@ def create_pool():
         if SystemPool.query.filter(SystemPool.name == new_name).count() != 0:
             raise Conflict409("System pool with name '%s' already exists" % new_name)
         pool = SystemPool(name=new_name, description=description)
-        session.add(pool)
         if owner:
             owner, owner_type = _get_owner(owner)
             if owner_type == "user":
@@ -204,6 +190,7 @@ def create_pool():
             pool.owning_user = u
         # new systems pool are visible to everybody by default
         pool.access_policy = SystemAccessPolicy()
+        SystemPoolRepository(session).add(pool)
         pool.access_policy.add_rule(SystemPermission.view, everybody=True)
         pool.record_activity(user=u, service="HTTP", action="Created", field="Pool", new=str(pool))
     response = jsonify(pool.__json__())
@@ -227,7 +214,7 @@ def update_pool(pool_name):
     :status 200: System pool was updated.
     :status 400: Invalid data was given.
     """
-    pool = _get_pool_by_name(pool_name)
+    pool = get_pool_by_name(pool_name)
     if not pool.can_edit(identity.current.user):
         raise Forbidden403("Cannot edit system pool")
     data = read_json_request(request)
@@ -284,7 +271,7 @@ def add_system_to_pool(pool_name):
     """
     u = identity.current.user
     data = read_json_request(request)
-    pool = _get_pool_by_name(pool_name, lockmode="update")
+    pool = get_pool_by_name(pool_name, lockmode="update")
     if "fqdn" not in data:
         raise BadRequest400("System FQDN not specified")
     try:
@@ -327,7 +314,7 @@ def remove_system_from_pool(pool_name):
     fqdn = request.args["fqdn"]
     system = _get_system_by_FQDN(fqdn)
     u = identity.current.user
-    pool = _get_pool_by_name(pool_name, lockmode="update")
+    pool = get_pool_by_name(pool_name, lockmode="update")
     if pool in system.pools:
         if pool.can_edit(u) or system.can_edit(u):
             if system.active_access_policy == pool.access_policy:
@@ -365,7 +352,7 @@ def get_access_policy(pool_name):
 
     :param pool_name: System pool's name.
     """
-    pool = _get_pool_by_name(pool_name)
+    pool = get_pool_by_name(pool_name)
     rules = pool.access_policy.rules
     return jsonify(
         {
@@ -399,7 +386,7 @@ def save_access_policy(pool_name):
       replaces all existing rules in the policy. Each rule is a JSON object
       with ``user``, ``group``, and ``everybody`` keys.
     """
-    pool = _get_pool_by_name(pool_name)
+    pool = get_pool_by_name(pool_name)
     if not pool.can_edit_policy(identity.current.user):
         raise Forbidden403("Cannot edit system pool policy")
     data = read_json_request(request)
@@ -418,7 +405,7 @@ def add_access_policy_rule(pool_name):
 
     :param pool_name: System pool's name.
     """
-    pool = _get_pool_by_name(pool_name)
+    pool = get_pool_by_name(pool_name)
     if not pool.can_edit_policy(identity.current.user):
         raise Forbidden403("Cannot edit system pool policy")
     policy = pool.access_policy
@@ -468,7 +455,7 @@ def delete_access_policy_rules(pool_name):
     :param pool_name: System pool's name.
 
     """
-    pool = _get_pool_by_name(pool_name)
+    pool = get_pool_by_name(pool_name)
     if not pool.can_edit_policy(identity.current.user):
         raise Forbidden403("Cannot edit system policy")
 
@@ -496,7 +483,7 @@ def delete_access_policy_rules(pool_name):
         raise MethodNotAllowed405
     for rule in query:
         rule.record_deletion(service="HTTP")
-        session.delete(rule)
+        policy.rules.remove(rule)
     return "", 204
 
 
@@ -509,7 +496,7 @@ def delete_pool(pool_name):
     :param pool_name: System pool's name
 
     """
-    pool = _get_pool_by_name(pool_name, lockmode="update")
+    pool = get_pool_by_name(pool_name, lockmode="update")
     u = identity.current.user
     if not pool.can_edit(u):
         raise Forbidden403("Cannot delete pool %s" % pool_name)
@@ -539,7 +526,7 @@ def delete_pool(pool_name):
         old="Pool policy: %s" % pool_name,
         new="Custom access policy",
     )
-    session.delete(pool)
+    SystemPoolRepository(session).remove(pool)
     activity = Activity(u, "HTTP", "Deleted", "Pool", pool_name)
-    session.add(activity)
+    ActivityRepository(session).add(activity)
     return "", 204

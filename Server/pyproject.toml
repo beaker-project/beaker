@@ -111,6 +111,7 @@ forbidden_modules = ["sqlalchemy"]
 ignored_imports = [
     "bkr.server.groups.api -> sqlalchemy",
     "bkr.server.jobs.pages -> sqlalchemy",
+    "bkr.server.pools.api -> sqlalchemy",
 ]
 allow_indirect_imports = true
 

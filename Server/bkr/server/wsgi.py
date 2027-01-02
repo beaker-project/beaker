@@ -99,7 +99,8 @@ import bkr.server.login
 import bkr.server.new_job
 import bkr.server.os_versions.api
 import bkr.server.os_versions.pages
-import bkr.server.pools
+import bkr.server.pools.api
+import bkr.server.pools.pages
 import bkr.server.power_types.api
 import bkr.server.power_types.pages
 import bkr.server.products.api
