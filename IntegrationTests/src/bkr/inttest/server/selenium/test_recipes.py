@@ -12,7 +12,7 @@ from selenium.webdriver.common.by import By
 
 from bkr.common.helpers import utcnow
 from bkr.inttest import data_setup, get_server_base, mail_capture_thread
-from bkr.inttest.assertions import assert_datetime_within, assert_sorted
+from bkr.inttest.assertions import assert_datetime_within, assert_sorted, wait_for_condition
 from bkr.inttest.mail_capture import get_mail_body
 from bkr.inttest.server.selenium import WebDriverTestCase
 from bkr.inttest.server.webdriver_utils import login, wait_for_ajax_loading
@@ -114,6 +114,21 @@ class TestRecipesDataGrid(WebDriverTestCase):
             assert m, raw_value
             cell_values.append(int(m.group(1)))
         assert_sorted(cell_values)
+
+
+def refresh_recipe_every_second(browser):
+    browser.execute_cdp_cmd(
+        "Page.addScriptToEvaluateOnNewDocument",
+        {
+            "source": """
+                {
+                    const setTimeout = window.setTimeout;
+                    window.setTimeout = (callback, delay, ...args) =>
+                        setTimeout(callback, delay === 30000 ? 1000 : delay, ...args);
+                }
+            """
+        },
+    )
 
 
 def go_to_recipe_view(browser, recipe, tab=None):
@@ -218,6 +233,7 @@ class TestRecipeView(WebDriverTestCase):
             job = data_setup.create_job(owner=self.user, distro_tree=distro_tree)
             recipe = job.recipesets[0].recipes[0]
         b = self.browser
+        refresh_recipe_every_second(b)
         # Open the recipe page while the recipe is still Queued.
         go_to_recipe_view(b, recipe)
         # Let the recipe finish (in reality there are of course many
@@ -239,7 +255,10 @@ class TestRecipeView(WebDriverTestCase):
                 finish_time=finish_time,
             )
         # Wait for the page to re-fetch the recipe JSON.
-        time.sleep(40)
+        b.find_element(
+            By.XPATH,
+            '//div[@class="recipe-summary"]/p[1][contains(normalize-space(.), "finished in 00:00:01")]',
+        )
         # Check that everything has updated itself.
         self.assertEqual(
             b.find_element(By.XPATH, '//div[@class="recipe-summary"]/p[1]').text,
@@ -780,16 +799,19 @@ class TestRecipeView(WebDriverTestCase):
 
         b = self.browser
         login(b, user=self.user.user_name, password="password")
+        refresh_recipe_every_second(b)
         go_to_recipe_view(b, recipe)
 
         with session.begin():
             # mark completed
             data_setup.mark_recipe_complete(recipe, only=True)
+
+        def completed_recipe_is_reviewed():
+            with session.begin():
+                return recipe.get_reviewed_state(self.user)
+
         # wait for recipes page to refresh
-        time.sleep(40)
-        with session.begin():
-            # assert that completed recipe is marked reviewed
-            self.assertTrue(recipe.get_reviewed_state(self.user))
+        wait_for_condition(completed_recipe_is_reviewed)
 
     def test_anonymous_can_see_recipetask_comments(self):
         with session.begin():

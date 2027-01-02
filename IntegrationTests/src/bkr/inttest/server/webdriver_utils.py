@@ -67,8 +67,10 @@ def wait_for_ajax_loading(browser, class_name):
     """
     Waits until the ajax loading indicator disappears.
     """
+    browser.implicitly_wait(0)
     wait = WebDriverWait(browser, 30)
-    wait.until(lambda browser: len(browser.find_elements(By.CLASS_NAME, class_name)) == 0)
+    wait.until(lambda browser: not browser.find_elements(By.CLASS_NAME, class_name))
+    browser.implicitly_wait(IMPLICIT_WAIT)
 
 
 def _activity_row_xpath(activity):
