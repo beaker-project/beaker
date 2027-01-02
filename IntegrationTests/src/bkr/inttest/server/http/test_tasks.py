@@ -418,6 +418,16 @@ class ExecutedTasksHTTPTest(DatabaseTestCase):
             [recipe.tasks[0].id for recipe in reversed(self.recipes)], self.get_ids(page_size=3)
         )
 
+    def test_pages_leave_out_deleted_jobs(self):
+        first, second, third = self.recipes
+        with session.begin():
+            second.recipeset.job.deleted = datetime(2026, 1, 1)
+        expected = [third.tasks[0].id, first.tasks[0].id]
+        self.assertEqual(expected, self.get_ids(page_size=2))
+        self.assertEqual(expected[:1], self.get_ids(page_size=1))
+        self.assertEqual(expected[1:], self.get_ids(page_size=1, page=2))
+        self.assertEqual(expected, self.get_ids(page_size=2, sort_by="id", order="desc"))
+
     def test_negative_search_includes_tasks_without_a_value(self):
         with session.begin():
             queued = data_setup.create_job().recipesets[0].recipes[0]

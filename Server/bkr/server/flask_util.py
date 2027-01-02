@@ -76,6 +76,7 @@ def json_collection(
     force_paging_for_count=500,
     skip_count=False,
     partial_columns=(),
+    id_query=None,
 ):
     """
     Helper function for Flask request handlers which want to return
@@ -89,6 +90,10 @@ def json_collection(
 
     Search terms without a field name must equal the whole value of one of the
     *columns*, or be any part of the value of one of the *partial_columns*.
+
+    *id_query* returns only the ids of the rows in *query*, in the same order.
+    Without a search or sort_by the page is read from it first, and then only
+    the rows with those ids are loaded from *query*.
     """
     if columns is None:
         columns = {}
@@ -105,8 +110,9 @@ def json_collection(
             )
         )
         result["q"] = request.args["q"]
+        id_query = None
     if not skip_count:
-        total_count = query.order_by(None).count()
+        total_count = (query if id_query is None else id_query).order_by(None).count()
         result["count"] = total_count
         force_paging = total_count > force_paging_for_count
     else:
@@ -121,6 +127,7 @@ def json_collection(
         sort_order = "desc" if request.args.get("order") == "desc" else "asc"
         result["order"] = sort_order
         query = query.order_by(None)
+        id_query = None
         for sort_column in sort_columns:
             if sort_order == "desc":
                 query = query.order_by(sort_column.desc())
@@ -155,10 +162,15 @@ def json_collection(
         else:
             page_size = None
         if page_size:
-            query = query.limit(page_size)
             page = int(request.args.get("page", 1))
+            page_query = (query if id_query is None else id_query).limit(page_size)
             if page > 1:
-                query = query.offset((page - 1) * page_size)
+                page_query = page_query.offset((page - 1) * page_size)
+            if id_query is None:
+                query = page_query
+            else:
+                id_column = id_query.column_descriptions[0]["expr"]
+                query = query.filter(id_column.in_([row_id for (row_id,) in page_query]))
             result["page"] = page
             result["page_size"] = page_size
         result["entries"] = query.all()

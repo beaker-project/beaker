@@ -3,9 +3,10 @@
 
 import isodate
 from flask import request
-from sqlalchemy import and_, not_
+from sqlalchemy import and_, not_, select
 from sqlalchemy.orm import contains_eager, joinedload, subqueryload
 
+from bkr.server.database import session
 from bkr.server.flask_util import convert_internal_errors, json_collection
 from bkr.server.model import (
     Arch,
@@ -131,6 +132,20 @@ def list_executed_tasks(*criteria):
         )
         .order_by(RecipeTask.id.desc())
     )
+    id_query = None
+    if not criteria and not ids_match:
+        job_deleted = (
+            select(Job.deleted)
+            .join(Job.recipesets)
+            .join(RecipeSet.recipes)
+            .where(Recipe.id == RecipeTask.recipe_id)
+            .scalar_subquery()
+        )
+        id_query = (
+            session.query(RecipeTask.id)
+            .filter(job_deleted.is_(None))
+            .order_by(RecipeTask.id.desc())
+        )
     result = json_collection(
         query,
         columns={
@@ -151,6 +166,7 @@ def list_executed_tasks(*criteria):
         },
         extra_sort_columns={"t_id": RecipeTask.id},
         skip_count=True,
+        id_query=id_query,
     )
     result["entries"] = [_serialize_executed_task(task) for task in result["entries"]]
     return result
