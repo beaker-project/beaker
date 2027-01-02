@@ -55,6 +55,85 @@ class RecipeHTTPTest(DatabaseTestCase):
         json = response.json()
         self.assertEqual(json["t_id"], self.recipe.t_id)
 
+    def get_recipe(self, recipe, session=requests):
+        response = session.get(
+            get_server_base() + "recipes/%s" % recipe.id, headers={"Accept": "application/json"}
+        )
+        response.raise_for_status()
+        return response.json()
+
+    def test_host_and_guest_recipe(self):
+        with session.begin():
+            host = data_setup.create_recipe()
+            guest = data_setup.create_guestrecipe(host=host)
+            data_setup.create_job_for_recipes([host, guest])
+            data_setup.mark_recipe_complete(host)
+        recipe = self.get_recipe(host)
+        self.assertNotIn("hostrecipe", recipe)
+        self.assertEqual(recipe["tasks"][0]["results"][0]["id"], host.tasks[0].results[0].id)
+        [guest_recipe] = recipe["guest_recipes"]
+        self.assertEqual(guest_recipe["id"], guest.id)
+        self.assertEqual(guest_recipe["tasks"][0]["id"], guest.tasks[0].id)
+        self.assertNotIn("recipeset", guest_recipe)
+        recipe = self.get_recipe(guest)
+        self.assertEqual(recipe["guestname"], guest.guestname)
+        self.assertEqual(recipe["guestargs"], guest.guestargs)
+        self.assertEqual(recipe["hostrecipe"]["id"], host.id)
+        self.assertNotIn("tasks", recipe["hostrecipe"])
+        self.assertNotIn("guest_recipes", recipe["hostrecipe"])
+        self.assertEqual(recipe["recipeset"]["id"], host.recipeset.id)
+
+    def test_recipe_set_and_job_of_a_recipe(self):
+        with session.begin():
+            group = data_setup.create_group()
+            self.job.group = group
+            self.job.cc = ["someone@example.com"]
+        recipeset = self.get_recipe(self.recipe)["recipeset"]
+        self.assertEqual(recipeset["t_id"], self.recipe.recipeset.t_id)
+        self.assertNotIn("machine_recipes", recipeset)
+        job = recipeset["job"]
+        self.assertEqual(job["t_id"], self.job.t_id)
+        self.assertEqual(job["owner"]["user_name"], self.owner.user_name)
+        self.assertEqual(job["group"]["group_name"], group.group_name)
+        self.assertEqual(job["group"]["ldap"], False)
+        self.assertEqual(job["cc"], ["someone@example.com"])
+        self.assertEqual(job["retention_tag"], self.job.retention_tag.tag)
+        self.assertNotIn("recipesets", job)
+        self.assertNotIn("possible_retention_tags", job)
+        self.assertNotIn("possible_products", job)
+        self.assertEqual(job["can_edit"], False)
+
+    def test_job_owner_gets_possible_tags_and_products(self):
+        with session.begin():
+            product = data_setup.create_product()
+        s = requests.Session()
+        requests_login(s, user=self.owner, password="theowner")
+        job = self.get_recipe(self.recipe, session=s)["recipeset"]["job"]
+        self.assertEqual(job["can_edit"], True)
+        self.assertIn({"tag": "scratch", "needs_product": False}, job["possible_retention_tags"])
+        self.assertIn({"name": product.name}, job["possible_products"])
+
+    def test_opening_a_finished_recipe_marks_it_as_reviewed(self):
+        with session.begin():
+            data_setup.mark_recipe_complete(self.recipe)
+        s = requests.Session()
+        requests_login(s, user=self.owner, password="theowner")
+        self.assertEqual(self.get_recipe(self.recipe, session=s)["reviewed"], True)
+        other = self.recipe_with_reservation_request
+        self.assertEqual(self.get_recipe(other, session=s)["reviewed"], False)
+
+    def test_update_needs_permission(self):
+        url = get_server_base() + "recipes/%s" % self.recipe.id
+        data = {"whiteboard": "new"}
+        self.assertEqual(patch_json(url, data=data).status_code, 401)
+        with session.begin():
+            user = data_setup.create_user(password="password")
+        s = requests.Session()
+        requests_login(s, user=user, password="password")
+        self.assertEqual(patch_json(url, session=s, data=data).status_code, 403)
+        url = get_server_base() + "recipes/0"
+        self.assertEqual(patch_json(url, session=s, data=data).status_code, 404)
+
     def test_system_of_a_recipe_has_the_same_fields_as_the_system(self):
         with session.begin():
             system = data_setup.create_system(lab_controller=data_setup.create_labcontroller())
