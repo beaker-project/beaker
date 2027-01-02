@@ -1,6 +1,7 @@
 # Copyright Contributors to the Beaker project.
 # SPDX-License-Identifier: GPL-2.0-or-later
 
+import datetime
 from unittest import SkipTest
 
 import requests
@@ -127,6 +128,43 @@ class UserHTTPTest(DatabaseTestCase):
         self.assertEqual(list_names(q=q, sort_by="user_name", order="desc"), names[::-1])
         self.assertEqual(list_names(q=q, page_size=1, page=2), names[1:2])
         self.assertEqual(list_names(q=q + " disabled:true"), names[2:])
+
+    def test_invalid_requests_are_rejected(self):
+        s = requests.Session()
+        requests_login(s)
+        users_url = get_server_base() + "users/"
+        user_url = users_url + data_setup.ADMIN_USER
+        for response, field in (
+            (post_json(users_url, session=s, data={"user_name": "x"}), "display_name"),
+            (patch_json(user_url, session=s, data={"nickname": "x"}), "nickname"),
+            (patch_json(user_url, session=s, data={"disabled": "yes"}), "disabled"),
+            (patch_json(user_url, session=s, data={"removed": "tomorrow"}), "removed"),
+            (s.delete(user_url + "/submission-delegates/"), "user_name"),
+            (
+                s.get(
+                    users_url,
+                    params={"sort_by": "password"},
+                    headers={"Accept": "application/json"},
+                ),
+                "sort_by",
+            ),
+        ):
+            self.assertEqual(response.status_code, 400, response.text)
+            self.assertIn(field, response.json()["errors"][0]["field"])
+
+    def test_times_have_a_timezone(self):
+        with session.begin():
+            user = data_setup.create_user()
+            user.root_password = "D6BeK7Cq9a4M"
+            user.rootpw_changed = user.removed = datetime.datetime(2026, 1, 31, 12, 30, 5)
+        s = requests.Session()
+        requests_login(s)
+        response = s.get(
+            get_server_base() + "users/%s" % user.user_name, headers={"Accept": "application/json"}
+        )
+        response.raise_for_status()
+        self.assertEqual(response.json()["removed"], "2026-01-31T12:30:05Z")
+        self.assertEqual(response.json()["root_password_changed"], "2026-01-31T12:30:05Z")
 
     def test_regular_user_cannot_change_other_users(self):
         with session.begin():

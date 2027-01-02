@@ -46,27 +46,11 @@ SERVICES = sorted(
 ENDPOINTS_WITHOUT_RESPONSES = {
     "distros/api.py": ["get_distro_executed_tasks"],
     "jobs/api.py": ["submit_job"],
-    "users/api.py": [
-        "get_users",
-        "users_typeahead",
-        "create_user",
-        "get_self",
-        "get_user",
-        "update_user",
-        "add_ssh_public_key",
-        "delete_ssh_public_key",
-        "add_submission_delegate",
-        "delete_submission_delegate",
-        "create_keystone_trust_for_self",
-        "create_keystone_trust",
-        "delete_keystone_trust",
-    ],
 }
 
 CURRENT_USER_IN_MODELS = {
     "activity.py": 2,
     "distrolibrary.py": 1,
-    "identity.py": 4,
     "inventory.py": 45,
     "scheduler.py": 11,
     "tasklibrary.py": 1,
