@@ -7,6 +7,7 @@ import shlex
 import string
 import urllib.parse as urlparse
 
+import jinja2.bccache
 import jinja2.ext
 import jinja2.nodes
 import jinja2.sandbox
@@ -52,12 +53,26 @@ class SnippetExtension(jinja2.ext.Extension):
         return node
 
 
+class MemoryBytecodeCache(jinja2.BytecodeCache):
+    def __init__(self) -> None:
+        self._bytecode: dict[str, bytes] = {}
+
+    def load_bytecode(self, bucket: jinja2.bccache.Bucket) -> None:
+        bytecode = self._bytecode.get(bucket.key)
+        if bytecode is not None:
+            bucket.bytecode_from_string(bytecode)
+
+    def dump_bytecode(self, bucket: jinja2.bccache.Bucket) -> None:
+        self._bytecode[bucket.key] = bucket.bytecode_to_string()
+
+
 class KickstartEnvironment(jinja2.sandbox.SandboxedEnvironment):
     globals: dict[str, object]
 
 
 template_env = KickstartEnvironment(
     cache_size=0,  # https://bugzilla.redhat.com/show_bug.cgi?id=862235
+    bytecode_cache=MemoryBytecodeCache(),
     loader=jinja2.ChoiceLoader(
         [
             jinja2.FileSystemLoader("/etc/beaker"),
