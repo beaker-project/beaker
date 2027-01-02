@@ -44,6 +44,7 @@ def create_client_config(
                 # Kobo wigs out if HUB_URL ends with a trailing slash, not sure why..
                 'HUB_URL = "%s"' % hub_url.rstrip("/"),
                 cacert_conf,
+                "WATCH_INTERVAL = 1",
             ]
         )
     )

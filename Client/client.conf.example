@@ -36,3 +36,6 @@ AUTH_METHOD = "password"
 # invalid or not signed by a trusted CA. Set this to False to disable validity
 # checks. The --insecure option has the same effect.
 #SSL_VERIFY = True
+
+# Seconds between status checks of watched jobs.
+#WATCH_INTERVAL = 30

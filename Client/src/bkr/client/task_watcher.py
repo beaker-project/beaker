@@ -21,7 +21,7 @@ def display_tasklist_status(task_list):
     )
 
 
-def watch_tasks(hub, task_id_list, indentation_level=0, sleep_time=30, task_url=None):
+def watch_tasks(hub, task_id_list, indentation_level=0, task_url=None):
     """
     Watch the task statuses until they finish.
     """
@@ -48,7 +48,7 @@ def watch_tasks(hub, task_id_list, indentation_level=0, sleep_time=30, task_url=
                 display_tasklist_status(watcher.task_list)
             if all_done:
                 break
-            time.sleep(sleep_time)
+            time.sleep(hub._conf.get("WATCH_INTERVAL", 30))
     except KeyboardInterrupt:
         running_task_list = [t.task_id for t in watcher.task_list if not watcher.is_finished(t)]
         if running_task_list:
