@@ -170,6 +170,13 @@ class ManualProvisionHTTPTest(DatabaseTestCase):
             with self.subTest(data=data):
                 self.assertEqual(400, self.post(data).status_code)
 
+    def test_anonymous_cannot_provision(self):
+        response = requests.post(
+            get_server_base() + "systems/%s/installations/" % self.system.fqdn,
+            json={"distro_tree": {"id": self.distro_tree.id}},
+        )
+        self.assertEqual(401, response.status_code)
+
     def test_unknown_system(self):
         data = {"distro_tree": {"id": self.distro_tree.id}}
         s = requests.Session()

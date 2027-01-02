@@ -55,11 +55,11 @@ window.SystemProvisionView = Backbone.View.extend({
     },
     submit_confirmed: function () {
         this.model.provision({
-            distro_tree_id: this.distro_picker.selection.get('distro_tree_id'),
+            distro_tree_id: parseInt(this.distro_picker.selection.get('distro_tree_id'), 10),
             ks_meta: this.$('[name=ks_meta]').val(),
             koptions: this.$('[name=koptions]').val(),
             koptions_post: this.$('[name=koptions_post]').val(),
-            reboot: this.$('[name=reboot]:checked').val(),
+            reboot: this.$('[name=reboot]').is(':checked'),
             success: _.bind(this.submit_success, this),
             error: _.bind(this.submit_error, this),
         });

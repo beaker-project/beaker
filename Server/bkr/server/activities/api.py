@@ -28,6 +28,7 @@ from bkr.server.activities.schemas import (
     LabControllerActivityListQuery,
     LabControllerActivityListResponse,
     LabControllerActivityResponse,
+    OneSystemActivityListQuery,
     OtherActivityResponse,
     PoolActivityListQuery,
     PoolActivityListResponse,
@@ -39,6 +40,7 @@ from bkr.server.activities.schemas import (
     SystemActivityResponse,
     UserActivityResponse,
 )
+from bkr.server.api.systems import get_system_by_fqdn
 from bkr.server.app import app
 from bkr.server.core.distro_trees import (
     to_distro_name_response,
@@ -368,6 +370,45 @@ def get_systems_activity(
         FQDN of the system affected.
     """
     return list_systems_activity(query)
+
+
+@app.route("/systems/<fqdn>/activity/", methods=["GET"])
+@api.validate(resp=ApiResponse(HTTP_200=SystemActivityListResponse, errors=(404,)))
+def get_system_activity(fqdn: str, query: OneSystemActivityListQuery) -> SystemActivityListResponse:
+    """
+    Returns a pageable JSON collection of the historical activity records for
+    a system. Refer to :ref:`pageable-json-collections`.
+
+    The following fields are supported for filtering and sorting:
+
+    ``id``
+        ID of the activity.
+    ``user``
+        Username of the user who performed the action.
+    ``user.user_name``
+        Username of the user who performed the action.
+    ``user.email_address``
+        Email address of the user who performed the action.
+    ``user.display_name``
+        Full display name of the user who performed the action.
+    ``service``
+        Service through which the action was performed. Usually this is
+        ``XMLRPC``, ``WEBUI``, ``HTTP``, or ``Scheduler``.
+    ``created``
+        Timestamp at which the activity was recorded.
+    ``action``
+        Action which was recorded.
+    ``field_name``
+        Field in the system data which was affected by the action.
+    ``old_value``
+        Previous value of the field before the action was performed (if applicable).
+    ``new_value``
+        New value of the field after the action was performed (if applicable).
+    """
+    page = ActivityRepository(session).list_for_system(query, get_system_by_fqdn(fqdn))
+    return SystemActivityListResponse.from_page(
+        [_to_system_activity(activity) for activity in page.entries], page, query
+    )
 
 
 def list_system_pools_activity(query: PoolActivityListQuery) -> PoolActivityListResponse:

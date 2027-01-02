@@ -188,6 +188,26 @@ class ActivityRepository(Repository[Activity]):
             ignored_index="ix_system_activity_system_id",
         )
 
+    def list_for_system(self, query: ListQuery, system: System) -> Page[SystemActivity]:
+        """Return one page of the activity of one system, newest first."""
+        return paginate(
+            self.session,
+            select(SystemActivity)
+            .outerjoin(SystemActivity.user)
+            .where(SystemActivity.object == system)
+            .options(contains_eager(SystemActivity.user)),
+            {
+                **_COLUMNS,
+                "user": User.user_name,
+                "user.user_name": User.user_name,
+                "user.email_address": User.email_address,
+                "user.display_name": User.display_name,
+            },
+            query,
+            lambda row: row[0],
+            default_order=[SystemActivity.id.desc()],
+        )
+
     def list_pools(self, query: ListQuery) -> Page[SystemPoolActivity]:
         """Return one page of system pool activity, newest first."""
         return self._list_type(
