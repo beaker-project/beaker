@@ -8,11 +8,12 @@ import signal
 import sys
 import threading
 import time
+from collections import deque
 
 import daemon
 from daemon import pidfile
 from lockfile import pidlockfile
-from sqlalchemy import insert
+from sqlalchemy import delete, insert, select
 from sqlalchemy.sql.expression import and_, false, not_, or_
 
 from bkr.common import __version__
@@ -253,108 +254,97 @@ def queue_processed_recipesets(*args):
     return work_done
 
 
+def assign_systems(candidates: dict[int, set[int]]) -> dict[int, int]:
+    system_by_recipe: dict[int, int] = {}
+    recipe_by_system: dict[int, int] = {}
+    for first_recipe_id in candidates:
+        wanted_by: dict[int, int] = {}
+        queue = deque([first_recipe_id])
+        free_system_id = None
+        while queue and free_system_id is None:
+            recipe_id = queue.popleft()
+            for system_id in sorted(candidates[recipe_id] - wanted_by.keys()):
+                wanted_by[system_id] = recipe_id
+                if system_id not in recipe_by_system:
+                    free_system_id = system_id
+                    break
+                queue.append(recipe_by_system[system_id])
+        while free_system_id is not None:
+            recipe_id = wanted_by[free_system_id]
+            previous_system_id = system_by_recipe.get(recipe_id)
+            system_by_recipe[recipe_id] = free_system_id
+            recipe_by_system[free_system_id] = recipe_id
+            free_system_id = previous_system_id
+    return system_by_recipe
+
+
+def find_unusable_systems(
+    candidates: dict[int, set[int]], needed_systems: int
+) -> dict[int, set[int]]:
+    if all(len(systems) >= needed_systems for systems in candidates.values()):
+        # There are enough choices. We don't need to worry about deadlocks.
+        return {}
+    assigned = assign_systems(candidates)
+    if len(assigned) < len(candidates):
+        return candidates
+    usable = {recipe_id: set(systems) for recipe_id, systems in candidates.items()}
+    for recipe_id in sorted(usable, key=lambda id: (len(usable[id]), id)):
+        for other in usable.values():
+            if usable[recipe_id] - other:
+                usable[recipe_id] -= other
+    if len(assign_systems(usable)) == len(candidates):
+        return {recipe_id: systems - usable[recipe_id] for recipe_id, systems in candidates.items()}
+    return {
+        recipe_id: systems & (set(assigned.values()) - {assigned[recipe_id]})
+        for recipe_id, systems in candidates.items()
+    }
+
+
+def remove_unusable_systems(recipeset: RecipeSet) -> dict[int, set[int]]:
+    recipe_ids = [recipe.id for recipe in recipeset.machine_recipes]
+    rows = session.execute(
+        select(system_recipe_map.c.recipe_id, System.id, System.lab_controller_id)
+        .join(System, System.id == system_recipe_map.c.system_id)
+        .where(system_recipe_map.c.recipe_id.in_(recipe_ids))
+    )
+    remaining: dict[int, set[int]] = {recipe_id: set() for recipe_id in recipe_ids}
+    labs: dict[int, dict[int, set[int]]] = {}
+    for recipe_id, system_id, lab_controller_id in rows:
+        remaining[recipe_id].add(system_id)
+        if lab_controller_id is not None:
+            if lab_controller_id not in labs:
+                labs[lab_controller_id] = {id: set() for id in recipe_ids}
+            labs[lab_controller_id][recipe_id].add(system_id)
+    for lab_controller_id, candidates in labs.items():
+        unusable = find_unusable_systems(candidates, len(recipeset.recipes))
+        for recipe_id, system_ids in unusable.items():
+            if system_ids:
+                log.debug(
+                    "recipe: %s labController: %s Removing %d systems",
+                    recipe_id,
+                    lab_controller_id,
+                    len(system_ids),
+                )
+                remaining[recipe_id] -= system_ids
+                session.execute(
+                    delete(system_recipe_map)
+                    .where(system_recipe_map.c.recipe_id == recipe_id)
+                    .where(system_recipe_map.c.system_id.in_(system_ids))
+                )
+    for recipe in recipeset.machine_recipes:
+        session.expire(recipe, ["systems"])
+    return remaining
+
+
 def queue_processed_recipeset(recipeset_id):
     recipeset = RecipeSet.by_id(recipeset_id)
 
     # We only need to check "not enough systems" logic for multi-host recipe sets
-    if len(list(recipeset.machine_recipes)) > 1:
-        bad_l_controllers = set()
-        # Find all the lab controllers that this recipeset may run.
-        rsl_controllers = set(
-            LabController.query.join(LabController.systems)
-            .join(System.queued_recipes)
-            .join(Recipe.recipeset)
-            .filter(RecipeSet.id == recipeset.id)
-            .all()
-        )
-
-        # Any lab controllers that are not associated to all recipes in the
-        # recipe set must have those systems on that lab controller removed
-        # from any recipes.  For multi-host all recipes must be schedulable
-        # on one lab controller
-        for recipe in recipeset.machine_recipes:
-            rl_controllers = set(
-                LabController.query.join(LabController.systems)
-                .join(System.queued_recipes)
-                .filter(Recipe.id == recipe.id)
-                .all()
-            )
-            bad_l_controllers = bad_l_controllers.union(rl_controllers.difference(rsl_controllers))
-
-        for l_controller in rsl_controllers:
-            enough_systems = False
-            for recipe in recipeset.machine_recipes:
-                systems = recipe.dyn_systems.filter(System.lab_controller == l_controller).all()
-                if len(systems) < len(recipeset.recipes):
-                    break
-            else:
-                # There are enough choices We don't need to worry about dead
-                # locks
-                enough_systems = True
-            if not enough_systems:
-                log.debug(
-                    "recipe: %s labController:%s entering not enough systems logic"
-                    % (recipe.id, l_controller)
-                )
-                # Eliminate bad choices.
-                for recipe in recipeset.machine_recipes_orderby(l_controller)[:]:
-                    for tmprecipe in recipeset.machine_recipes:
-                        systemsa = set(
-                            recipe.dyn_systems.filter(System.lab_controller == l_controller).all()
-                        )
-                        systemsb = set(
-                            tmprecipe.dyn_systems.filter(
-                                System.lab_controller == l_controller
-                            ).all()
-                        )
-
-                        if systemsa.difference(systemsb):
-                            for rem_system in systemsa.intersection(systemsb):
-                                if rem_system in recipe.systems:
-                                    log.debug(
-                                        "recipe: %s labController:%s Removing system %s"
-                                        % (recipe.id, l_controller, rem_system)
-                                    )
-                                    recipe.systems.remove(rem_system)
-                for recipe in recipeset.machine_recipes:
-                    count = 0
-                    systems = recipe.dyn_systems.filter(System.lab_controller == l_controller).all()
-                    for tmprecipe in recipeset.machine_recipes:
-                        tmpsystems = tmprecipe.dyn_systems.filter(
-                            System.lab_controller == l_controller
-                        ).all()
-                        if recipe != tmprecipe and systems == tmpsystems:
-                            count += 1
-                    if len(systems) <= count:
-                        # Remove all systems from this lc on this rs.
-                        log.debug(
-                            "recipe: %s labController:%s %s <= %s Removing lab"
-                            % (recipe.id, l_controller, len(systems), count)
-                        )
-                        bad_l_controllers = bad_l_controllers.union([l_controller])
-
-        # Remove systems that are on bad lab controllers
-        # This means one of the recipes can be fullfilled on a lab controller
-        # but not the rest of the recipes in the recipeSet.
-        # This could very well remove ALL systems from all recipes in this
-        # recipeSet.  If that happens then the recipeSet cannot be scheduled
-        # and will be aborted by the abort process.
-        for recipe in recipeset.machine_recipes:
-            for l_controller in bad_l_controllers:
-                systems = recipe.dyn_systems.filter(System.lab_controller == l_controller).all()
-                log.debug("recipe: %s labController: %s Removing lab" % (recipe.id, l_controller))
-                for system in systems:
-                    if system in recipe.systems:
-                        log.debug(
-                            "recipe: %s labController: %s Removing system %s"
-                            % (recipe.id, l_controller, system)
-                        )
-                        recipe.systems.remove(system)
-        # Make the removal of systems visible to subsequent queries which use .dyn_systems
-        session.flush()
-
+    machine_recipes = list(recipeset.machine_recipes)
+    if len(machine_recipes) > 1:
+        remaining = remove_unusable_systems(recipeset)
         # Are we left with any recipes having no candidate systems?
-        dead_recipes = [recipe for recipe in recipeset.machine_recipes if not recipe.systems]
+        dead_recipes = [recipe for recipe in machine_recipes if not remaining[recipe.id]]
         if dead_recipes:
             # Set status to Aborted
             log.debug(
