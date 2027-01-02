@@ -145,3 +145,68 @@ class AccessPolicyFilterQuery(BaseModel):
         if len(self.model_fields_set) > 1:
             raise ValueError("Set only one of mine, user and group")
         return self
+
+
+class LoanRequest(RequestModel):
+    message: str | None = None
+
+
+class ProblemReportRequest(RequestModel):
+    message: str | None = None
+    recipe_id: int | None = None
+
+
+class LoanRecipientRequest(RequestModel):
+    user_name: str
+
+
+class GrantLoanRequest(RequestModel):
+    """Without a recipient the system is lent to the current user."""
+
+    recipient: LoanRecipientRequest | str | None = None
+    comment: str | None = None
+
+
+class UpdateLoanRequest(RequestModel):
+    """A loan can only be returned."""
+
+    finish: Literal["now"]
+
+
+class EndReservationRequest(RequestModel):
+    """A reservation can only be ended."""
+
+    finish_time: Literal["now"]
+
+
+class LoanResponse(ResponseModel):
+    recipient: str
+    recipient_user: UserResponse
+    comment: str | None
+
+
+class ReturnedLoanResponse(ResponseModel):
+    """Empty, because the system is not on loan any more."""
+
+
+class SystemReservationResponse(ResponseModel):
+    type: str
+    user: UserResponse
+    start_time: AwareDatetime
+    finish_time: AwareDatetime | None
+    recipe_id: int | None
+
+
+class CurrentReservationResponse(ResponseModel):
+    """The recipe_id and start_time are only there if a recipe uses the system."""
+
+    user: UserResponse
+    user_name: str
+    recipe_id: str | MISSING = MISSING
+    start_time: str | MISSING = MISSING
+
+
+class SystemStatusResponse(ResponseModel):
+    condition: Literal["Automated", "Broken", "Manual", "Removed"]
+    current_loan: LoanResponse | None
+    current_reservation: CurrentReservationResponse | None

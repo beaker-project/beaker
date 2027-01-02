@@ -253,6 +253,24 @@ class SystemLoanPermissionsHTTPTest(DatabaseTestCase):
             self.assertEqual(400, s.patch(url, json={"finish": finish}).status_code, finish)
         self.check_loaned_to(self.user)
 
+    def test_rejects_bad_recipients(self):
+        s = requests.Session()
+        requests_login(s)
+        url = get_server_base() + "systems/%s/loans/" % self.system.fqdn
+        for data in (
+            {"recipient": ""},
+            {"recipient": {"user_name": ""}},
+            {"recipient": {"user_name": None}},
+            {"recipient": {}},
+            {"recipient": 1},
+            {"comment": 1},
+            {"color": "red"},
+        ):
+            with self.subTest(data=data):
+                self.assertEqual(400, s.post(url, json=data).status_code)
+        self.assertEqual(415, s.post(url, data={"recipient": "x"}).status_code)
+        self.check_loaned_to(None)
+
     def test_loans_need_a_login_and_a_system(self):
         url = get_server_base() + "systems/%s/loans/"
         s = requests.Session()
