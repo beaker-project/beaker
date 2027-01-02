@@ -1,15 +1,16 @@
 # Copyright Contributors to the Beaker project.
 # SPDX-License-Identifier: GPL-2.0-or-later
 
-from collections.abc import Callable, Iterable
-from datetime import UTC, datetime
+from collections.abc import Callable, Iterable, Sequence
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
+from flask import redirect
 from pydantic import MISSING
 
 from bkr.common.helpers import utcnow
 from bkr.server import identity, mail
-from bkr.server.api.system_actions import _edit_access_policy_rules
+from bkr.server.api.system_actions import _edit_access_policy_rules, _update_system
 from bkr.server.api.systems import (
     get_editable_system,
     get_search_criteria,
@@ -21,6 +22,7 @@ from bkr.server.core.access_policies import (
     to_filtered_access_policy_response,
 )
 from bkr.server.core.distro_trees import to_distro_tree_name_response
+from bkr.server.core.lab_controllers import to_lab_controller_response
 from bkr.server.core.schemas import (
     AccessPolicyResponse,
     AccessPolicyRuleQuery,
@@ -34,6 +36,7 @@ from bkr.server.database import session
 from bkr.server.distro_trees.repository import DistroTreeRepository
 from bkr.server.flask_util import (
     BadRequest400,
+    Conflict409,
     Forbidden403,
     NotFound404,
     Unauthorised401,
@@ -48,6 +51,7 @@ from bkr.server.model import (
     Arch,
     Command,
     Cpu,
+    Disk,
     DistroTree,
     ExcludeOSMajor,
     ExcludeOSVersion,
@@ -62,15 +66,19 @@ from bkr.server.model import (
     Note,
     OSMajor,
     OSVersion,
+    Power,
     Provision,
     ProvisionFamily,
     ProvisionFamilyUpdate,
     Recipe,
+    ReleaseAction,
     Reservation,
     System,
     SystemAccessPolicy,
     SystemAccessPolicyRule,
     SystemPermission,
+    SystemStatus,
+    SystemType,
     TaskStatus,
     User,
 )
@@ -80,14 +88,19 @@ from bkr.server.systems import queries
 from bkr.server.systems.queries import CommandItem, ReservationItem
 from bkr.server.systems.schemas import (
     AccessPolicyFilterQuery,
+    ActiveAccessPolicyResponse,
     AddKeyValueRequest,
+    AddSystemFormRequest,
     AddSystemNoteRequest,
+    AddSystemRequest,
     CpuSummaryResponse,
     CurrentReservationResponse,
+    DiskResponse,
     EndReservationRequest,
     ExcludedFamiliesResponse,
     ExcludedFamilyResponse,
     GrantLoanRequest,
+    HardwareScanResponse,
     InstallationResponse,
     KeyValueResponse,
     KeyValuesResponse,
@@ -109,6 +122,7 @@ from bkr.server.systems.schemas import (
     SaveSystemInstallOptionsRequest,
     SystemCommandFormRequest,
     SystemCommandRequest,
+    SystemDetailsResponse,
     SystemInstallOptionsEntryResponse,
     SystemInstallOptionsResponse,
     SystemListQuery,
@@ -120,8 +134,10 @@ from bkr.server.systems.schemas import (
     UpdateLabInfoRequest,
     UpdateLoanRequest,
     UpdateSystemNoteRequest,
+    UpdateSystemRequest,
 )
 from bkr.server.users import service as users
+from bkr.server.util import absolute_url
 
 _INSTALL_OPTIONS = ("ks_meta", "kernel_options", "kernel_options_post")
 _COSTS = ("orig_cost", "curr_cost")
@@ -1361,3 +1377,337 @@ def list_systems(query: SystemListQuery) -> SystemListResponse:
 @api.validate(resp=ApiResponse(HTTP_200=SystemListResponse, errors=(401,)))
 def get_systems(query: SystemListQuery) -> SystemListResponse:
     return list_systems(query)
+
+
+_SYSTEM_PERMISSIONS = (
+    "can_change_fqdn",
+    "can_add_to_pool",
+    "can_change_owner",
+    "can_edit_policy",
+    "can_change_notify_cc",
+    "can_change_status",
+    "can_change_type",
+    "can_change_hardware",
+    "can_change_power",
+    "can_change_notes",
+    "can_view_power",
+    "can_power",
+    "can_configure_netboot",
+    "can_take",
+    "can_return",
+    "can_borrow",
+    "can_lend",
+    "can_return_loan",
+    "can_reserve",
+)
+
+
+def _get_system_permissions(system: System, user: User | None) -> dict[str, bool]:
+    if user is None:
+        return dict.fromkeys(_SYSTEM_PERMISSIONS, False)
+    can_edit = system.can_edit(user)
+    reservation = system.open_reservation
+    return {
+        "can_change_fqdn": can_edit,
+        "can_add_to_pool": can_edit,
+        "can_change_owner": bool(system.can_change_owner(user)),
+        "can_edit_policy": bool(system.can_edit_policy(user)),
+        "can_change_notify_cc": can_edit,
+        "can_change_status": can_edit,
+        "can_change_type": can_edit,
+        "can_change_hardware": can_edit,
+        "can_change_power": can_edit,
+        "can_change_notes": can_edit,
+        "can_view_power": bool(system.can_view_power(user)),
+        "can_power": bool(system.can_power(user)),
+        "can_configure_netboot": bool(system.can_configure_netboot(user)),
+        "can_take": bool(system.is_free(user) and system.can_reserve_manually(user)),
+        "can_return": bool(
+            reservation is not None and reservation.type != "recipe" and system.can_unreserve(user)
+        ),
+        "can_borrow": bool(system.loaned is not user and system.can_borrow(user)),
+        "can_lend": bool(system.can_lend(user)),
+        "can_return_loan": bool(system.loaned is not None and system.can_return_loan(user)),
+        "can_reserve": bool(system.can_reserve(user)),
+    }
+
+
+def _get_power_fields(power: Power | None, power_types: Sequence[str]) -> dict[str, object]:
+    return {
+        "power_type": power.power_type.name if power else None,
+        "power_address": power.power_address if power else None,
+        "power_user": power.power_user if power else None,
+        "power_password": power.power_passwd if power else None,
+        "power_id": power.power_id if power else None,
+        "power_quiescent_period": power.power_quiescent_period
+        if power
+        else Power.default_quiescent_period,
+        "possible_power_types": list(power_types),
+    }
+
+
+def _get_cpu_fields(cpu: Cpu) -> dict[str, object]:
+    return {
+        "cpu_flags": [flag.flag for flag in cpu.flags],
+        "cpu_vendor": cpu.vendor,
+        "cpu_model": cpu.model,
+        "cpu_family": cpu.family,
+        "cpu_stepping": cpu.stepping,
+        "cpu_speed": cpu.speed,
+        "cpu_processors": cpu.processors,
+        "cpu_cores": cpu.cores,
+        "cpu_sockets": cpu.sockets,
+        "cpu_hyper": cpu.hyper,
+    }
+
+
+def _to_hardware_scan_response(recipe: Recipe) -> HardwareScanResponse:
+    return HardwareScanResponse(
+        recipe_id=recipe.id, job_id=recipe.recipeset.job.t_id, status=recipe.status.value
+    )
+
+
+def _to_disk_response(disk: Disk) -> DiskResponse:
+    return DiskResponse(
+        model=disk.model,
+        size=disk.size,
+        sector_size=disk.sector_size,
+        phys_sector_size=disk.phys_sector_size,
+    )
+
+
+def _to_active_access_policy_response(system: System) -> ActiveAccessPolicyResponse:
+    pool = system.active_access_policy.system_pool
+    if pool is None:
+        return ActiveAccessPolicyResponse(type="custom")
+    return ActiveAccessPolicyResponse(type="pool", pool_name=pool.name)
+
+
+def to_system_details_response(system: System, user: User | None) -> SystemDetailsResponse:
+    """Return the system with everything the user can see and do as a response body."""
+    choices = queries.get_system_choices(session, system)
+    usage = queries.get_system_usage(session, system, since=utcnow() - timedelta(days=7))
+    permissions = _get_system_permissions(system, user)
+    policy = system.custom_access_policy
+    distro_tree = system.reprovision_distro_tree
+    scan = system.find_current_hardware_scan_recipe()
+    current, previous = system.open_reservation, usage.previous_reservation
+    fields: dict[str, object] = {**permissions}
+    if permissions["can_view_power"]:
+        fields |= _get_power_fields(system.power, choices.power_types)
+    if system.cpu:
+        fields |= _get_cpu_fields(system.cpu)
+    return SystemDetailsResponse.model_validate(
+        {
+            **fields,
+            "id": system.id,
+            "fqdn": system.fqdn,
+            "owner": to_user_response(system.owner),
+            "notify_cc": list(system.cc),
+            "status": system.status.value,
+            "possible_statuses": [status.value for status in SystemStatus],
+            "status_reason": system.status_reason,
+            "status_since": system.status_durations[0].start_time.replace(tzinfo=UTC),
+            "type": system.type.value,
+            "possible_types": [type.value for type in SystemType],
+            "arches": [arch.arch for arch in system.arch],
+            "possible_arches": [arch.arch for arch in choices.arches],
+            "lab_controller_id": system.lab_controller_id,
+            "possible_lab_controllers": [
+                to_lab_controller_response(lab_controller)
+                for lab_controller in choices.lab_controllers
+            ],
+            "possible_osmajors": [osmajor.osmajor for osmajor in choices.osmajors],
+            "kernel_type": system.kernel_type.kernel_type,
+            "possible_kernel_types": list(choices.kernel_types),
+            "location": system.location,
+            "lender": system.lender,
+            "release_action": system.release_action.value,
+            "possible_release_actions": [action.value for action in ReleaseAction],
+            "reprovision_distro_tree": distro_tree and to_distro_tree_name_response(distro_tree),
+            "has_power": bool(system.power and system.power.power_type),
+            "has_console": False,
+            "created_date": system.date_added.replace(tzinfo=UTC),
+            "hardware_scan_date": _to_utc(system.date_lastcheckin),
+            "in_progress_scan": scan and _to_hardware_scan_response(scan),
+            "hypervisor": system.hypervisor and system.hypervisor.hypervisor,
+            "possible_hypervisors": list(choices.hypervisors),
+            "vendor": system.vendor,
+            "model": system.model,
+            "serial_number": system.serial,
+            "mac_address": system.mac_address,
+            "memory": system.memory,
+            "numa_nodes": system.numa and system.numa.nodes,
+            "cpu_model_name": system.cpu and system.cpu.model_name,
+            "disks": [_to_disk_response(disk) for disk in system.disks],
+            "disk_space": sum(disk.size or 0 for disk in system.disks) if system.disks else None,
+            "disk_count": len(system.disks) or None,
+            "notes": [_to_note_response(note) for note in system.notes],
+            "pools": [pool.name for pool in system.pools],
+            "active_access_policy": _to_active_access_policy_response(system),
+            "access_policy": to_filtered_access_policy_response(
+                policy, policy.rules if policy else []
+            ),
+            "queue_size": usage.queue_size,
+            "recipes_run_past_week": usage.recipes,
+            "recipes_aborted_past_week": usage.aborted_recipes,
+            "current_reservation": current and _to_system_reservation_response(current),
+            "previous_reservation": previous and _to_system_reservation_response(previous),
+            "current_loan": _to_loan_response(system) if system.loaned else None,
+            "can_remove_from_pool": {
+                pool.name: bool(user and (permissions["can_add_to_pool"] or pool.can_edit(user)))
+                for pool in system.pools
+            },
+        }
+    )
+
+
+@app.route("/systems/", methods=["POST"])
+@auth_required
+@api.validate(resp=ApiResponse("HTTP_302", errors=(401, 403, 409, 415)))
+def add_system(json: AddSystemRequest, form: AddSystemFormRequest):
+    """
+    Adds a new system to Beaker. The request must be :mimetype:`application/json`.
+
+    :jsonparam string fqdn: Fully-qualified domain name for the new system.
+    :jsonparam object owner: JSON object containing a ``user_name`` key
+      identifying the new owner for the system.
+    :jsonparam string status: System status: ``Automated``, ``Manual``,
+      ``Broken``, or ``Removed``.
+    :jsonparam string status_reason: Description of why the status has been
+      changed. Only valid when the status is ``Broken`` or ``Removed``.
+    :jsonparam string type: System type: ``Machine``, ``Prototype``,
+      ``Resource``.
+    :jsonparam array arches: Array of architecture names (strings) supported by
+      the system, for example ``['i386', 'x86_64']``.
+    :jsonparam int lab_controller_id: Lab controller which the system is
+      attached to.
+    :jsonparam object lab_controller: JSON object containing a ``fqdn`` key
+      identifying the lab controller which the system is attached to.
+    :jsonparam string power_type: Remote power control type. This value must be
+      a valid power type configured by the Beaker administrator (or one of the
+      Beaker defaults).
+    :jsonparam string power_address: Address passed to the power control script.
+    :jsonparam string power_user: Username passed to the power control script.
+    :jsonparam string power_password: Password passed to the power control script.
+    :jsonparam string power_id: Unique identifier passed to the power control
+      script. The meaning of the power ID depends on which power type is
+      selected. Typically this field identifies a particular plug, socket,
+      port, or virtual guest name.
+    :jsonparam int power_quiescent_period: Quiescent period for power control.
+      Beaker will delay at least this long between consecutive power commands.
+    :jsonparam string release_action: Action to take whenever a reservation for
+      this system is returned: ``PowerOff``, ``LeaveOn``, ``ReProvision``.
+    :jsonparam object reprovision_distro_tree: JSON object containing an ``id``
+      key identifying the distro tree to be installed when the release action
+      is ``ReProvision``.
+    :jsonparam string location: Physical location of the system.
+    :jsonparam string lender: Organization who lent this system to Beaker's
+      inventory.
+    :jsonparam string kernel_type: Kernel types are only relevant for the ARM
+      architecture.
+    :jsonparam string hypervisor: Type of hypervisor which this system is
+      hosted on, or ``null`` if it is not virtualized. Valid values are
+      configurable by the Beaker administrator, but by default include:
+      ``KVM``, ``Xen``, ``HyperV``, ``VMWare``.
+    :jsonparam string vendor: Vendor who produced the system.
+    :jsonparam string model: Model name or number.
+    :jsonparam string serial_number: Serial number.
+    :jsonparam string mac_address: MAC address of the default network interface.
+    :jsonparam int memory: Amount of memory (MB) installed in the system.
+    :jsonparam int numa_nodes: Number of nodes in the system's NUMA topology.
+    :jsonparam object active_access_policy: JSON object containing a ``pool_name``
+      key with the name of the system pool or a ``custom`` key set to True to change
+      the active access policy for the system.
+
+    :status 302: The system was successfully created and can be found at the
+      redirected location.
+    """
+    data = json.model_dump(exclude_unset=True) if json else {}
+    fqdn = json.fqdn if json else form.fqdn
+    user = identity.current.user
+    if queries.has_system(session, fqdn):
+        raise Conflict409("System with fqdn %r already exists" % fqdn)
+    with convert_internal_errors():
+        system = System(fqdn=fqdn, owner=user)
+        session.add(system)
+        # new systems are visible to everybody by default
+        system.custom_access_policy = SystemAccessPolicy()
+        system.custom_access_policy.rules.append(
+            SystemAccessPolicyRule(permission=SystemPermission.view)
+        )
+        _update_system(system, data)
+    # XXX this should be 201 with Location: /systems/FQDN/ but 302 is more
+    # convenient because it lets us use a traditional browser form without AJAX
+    # handling, and for now we're redirecting to /view/FQDN until that is moved
+    # to /systems/FQDN/
+    return redirect(absolute_url(system.href))
+
+
+@app.route("/systems/<fqdn>/", methods=["GET"])
+@api.validate(resp=ApiResponse(HTTP_200=SystemDetailsResponse, errors=(404,)))
+def get_system(fqdn: str) -> SystemDetailsResponse:
+    """
+    Provides detailed information about a system in JSON format. In a future
+    release this will be consolidated with the :http:get:`/view/(fqdn)`
+    resource.
+
+    :param fqdn: The system's fully-qualified domain name.
+    """
+    return to_system_details_response(get_system_by_fqdn(fqdn), identity.current.user)
+
+
+def _rename_system(system: System, fqdn: str) -> None:
+    if queries.has_system(session, fqdn):
+        raise Conflict409("System %s already exists" % fqdn)
+    old_fqdn = system.fqdn
+    with convert_internal_errors():
+        system.fqdn = fqdn
+    system.record_activity(
+        user=identity.current.user,
+        service="HTTP",
+        action="Changed",
+        field="FQDN",
+        old=old_fqdn,
+        new=fqdn,
+    )
+
+
+@app.route("/systems/<fqdn>/", methods=["PATCH"])
+@auth_required
+@api.validate(resp=ApiResponse(HTTP_200=SystemDetailsResponse, errors=(401, 403, 404, 409, 415)))
+def update_system(fqdn: str, json: UpdateSystemRequest):
+    """
+    Updates attributes of an existing system. The request body must be a JSON
+    object containing one or more of the following keys.
+
+    :param fqdn: The system's fully-qualified domain name.
+    :jsonparam string fqdn: New FQDN for the system (it will be renamed).
+
+    See :http:POST:`/systems/` for more parameters.
+
+    :status 200: System was updated.
+    :status 400: Invalid data was given.
+    :status 409: Attempted to change the lab controller while the system is
+      reserved. Return the system (cancel the running recipe) before changing
+      which lab controller it is attached to.
+    """
+    system = get_system_by_fqdn(fqdn)
+    changed = _update_system(system, json.model_dump(exclude_unset=True))
+    headers = {}
+    if json.fqdn is not MISSING and json.fqdn.lower() != system.fqdn:
+        _rename_system(system, json.fqdn.lower())
+        changed = True
+        headers["Location"] = absolute_url(system.href)
+    if changed:
+        # XXX clear checksum!?
+        system.date_modified = utcnow()
+    session.flush()
+    session.expire_all()
+    return to_system_details_response(system, identity.current.user), 200, headers
+
+
+# For compat only. Separate function so that it doesn't appear in the docs.
+@app.route("/systems/<fqdn>/", methods=["POST"])
+def update_system_post(fqdn):
+    return update_system(fqdn)

@@ -3,11 +3,21 @@
 
 from typing import Annotated, Literal, Self
 
-from pydantic import MISSING, AwareDatetime, BaseModel, ConfigDict, Field, model_validator
+from pydantic import (
+    MISSING,
+    AwareDatetime,
+    BaseModel,
+    BeforeValidator,
+    ConfigDict,
+    Field,
+    model_validator,
+)
 
 from bkr.server.core.schemas import (
+    AccessPolicyResponse,
     DistroTreeNameResponse,
     FormModel,
+    LabControllerResponse,
     ListQuery,
     ListResponse,
     RequestModel,
@@ -385,3 +395,189 @@ class SystemSummaryResponse(ResponseModel):
 
 
 SystemListResponse = ListResponse[SystemSummaryResponse]
+
+
+_MAX_INT = 2**31 - 1
+
+# bkr and the old pages send numbers as strings, and an empty one for no value
+type _Number = Annotated[int, Field(strict=False, ge=-_MAX_INT, le=_MAX_INT)]
+type _OptionalNumber = Annotated[
+    _Number | None, BeforeValidator(lambda value: None if value == "" else value)
+]
+type _Status = Literal["Automated", "Broken", "Manual", "Removed"]
+type _ReleaseAction = Literal["PowerOff", "LeaveOn", "ReProvision"]
+
+
+class SystemOwnerRequest(RequestModel):
+    user_name: str
+
+
+class SystemLabControllerRequest(RequestModel):
+    fqdn: str
+
+
+class ReprovisionDistroTreeRequest(RequestModel):
+    id: _Number
+
+
+class ActiveAccessPolicyRequest(RequestModel):
+    """Either the name of a pool, or custom for the own policy of the system."""
+
+    pool_name: str | MISSING = MISSING
+    custom: bool | MISSING = MISSING
+
+
+class SystemFieldsRequest(RequestModel):
+    owner: SystemOwnerRequest | MISSING = MISSING
+    status: _Status | MISSING = MISSING
+    status_reason: str | MISSING | None = MISSING
+    type: Literal["Laptop", "Machine", "Prototype", "Resource"] | MISSING = MISSING
+    arches: list[str] | MISSING | None = MISSING
+    lab_controller_id: _OptionalNumber | MISSING = MISSING
+    lab_controller: SystemLabControllerRequest | MISSING | None = MISSING
+    power_type: str | MISSING = MISSING
+    power_address: str | MISSING = MISSING
+    power_user: str | MISSING | None = MISSING
+    power_password: str | MISSING | None = MISSING
+    power_id: str | MISSING | None = MISSING
+    power_quiescent_period: _Number | MISSING = MISSING
+    release_action: _ReleaseAction | MISSING = MISSING
+    reprovision_distro_tree: ReprovisionDistroTreeRequest | MISSING | None = MISSING
+    location: str | MISSING | None = MISSING
+    lender: str | MISSING | None = MISSING
+    kernel_type: str | MISSING = MISSING
+    hypervisor: str | MISSING | None = MISSING
+    vendor: str | MISSING | None = MISSING
+    model: str | MISSING | None = MISSING
+    serial_number: str | MISSING | None = MISSING
+    mac_address: str | MISSING | None = MISSING
+    memory: _OptionalNumber | MISSING = MISSING
+    numa_nodes: _OptionalNumber | MISSING = MISSING
+    active_access_policy: ActiveAccessPolicyRequest | MISSING = MISSING
+
+
+class AddSystemRequest(SystemFieldsRequest):
+    fqdn: str
+
+
+class UpdateSystemRequest(SystemFieldsRequest):
+    fqdn: str | MISSING = MISSING
+
+
+class AddSystemFormRequest(FormModel):
+    fqdn: str
+
+
+class DiskResponse(ResponseModel):
+    model: str | None
+    size: int | None
+    sector_size: int | None
+    phys_sector_size: int | None
+
+
+class HardwareScanResponse(ResponseModel):
+    recipe_id: int
+    job_id: str
+    status: str
+
+
+class ActiveAccessPolicyResponse(ResponseModel):
+    """The pool_name is only there for the type pool."""
+
+    type: Literal["custom", "pool"]
+    pool_name: str | MISSING = MISSING
+
+
+class SystemDetailsResponse(ResponseModel):
+    """A system with everything the current user can see and do.
+
+    The power settings are only there if the user can see them, and the details of
+    the CPU only if they are known.
+    """
+
+    id: int
+    fqdn: str
+    owner: UserResponse
+    notify_cc: list[str]
+    status: _Status
+    possible_statuses: list[_Status]
+    status_reason: str | None
+    status_since: AwareDatetime
+    type: str
+    possible_types: list[str]
+    arches: list[str]
+    possible_arches: list[str]
+    lab_controller_id: int | None
+    possible_lab_controllers: list[LabControllerResponse]
+    possible_osmajors: list[str]
+    kernel_type: str
+    possible_kernel_types: list[str]
+    location: str | None
+    lender: str | None
+    release_action: _ReleaseAction
+    possible_release_actions: list[_ReleaseAction]
+    reprovision_distro_tree: DistroTreeNameResponse | None
+    has_power: bool
+    has_console: bool
+    power_type: str | MISSING | None = MISSING
+    power_address: str | MISSING | None = MISSING
+    power_user: str | MISSING | None = MISSING
+    power_password: str | MISSING | None = MISSING
+    power_id: str | MISSING | None = MISSING
+    power_quiescent_period: int | MISSING = MISSING
+    possible_power_types: list[str] | MISSING = MISSING
+    created_date: AwareDatetime
+    hardware_scan_date: AwareDatetime | None
+    in_progress_scan: HardwareScanResponse | None
+    hypervisor: str | None
+    possible_hypervisors: list[str]
+    vendor: str | None
+    model: str | None
+    serial_number: str | None
+    mac_address: str | None
+    memory: int | None
+    numa_nodes: int | None
+    cpu_model_name: str | None
+    cpu_vendor: str | MISSING | None = MISSING
+    cpu_model: int | MISSING | None = MISSING
+    cpu_family: int | MISSING | None = MISSING
+    cpu_flags: list[str] | MISSING = MISSING
+    cpu_stepping: int | MISSING | None = MISSING
+    cpu_speed: float | MISSING | None = MISSING
+    cpu_processors: int | MISSING | None = MISSING
+    cpu_cores: int | MISSING | None = MISSING
+    cpu_sockets: int | MISSING | None = MISSING
+    cpu_hyper: bool | MISSING | None = MISSING
+    disks: list[DiskResponse]
+    disk_space: int | None
+    disk_count: int | None
+    notes: list[SystemNoteResponse]
+    pools: list[str]
+    active_access_policy: ActiveAccessPolicyResponse
+    access_policy: AccessPolicyResponse
+    queue_size: int | None
+    recipes_run_past_week: int
+    recipes_aborted_past_week: int
+    current_reservation: SystemReservationResponse | None
+    previous_reservation: SystemReservationResponse | None
+    current_loan: LoanResponse | None
+    can_change_fqdn: bool
+    can_add_to_pool: bool
+    can_change_owner: bool
+    can_edit_policy: bool
+    can_change_notify_cc: bool
+    can_change_status: bool
+    can_change_type: bool
+    can_change_hardware: bool
+    can_change_power: bool
+    can_change_notes: bool
+    can_view_power: bool
+    can_power: bool
+    can_configure_netboot: bool
+    can_take: bool
+    can_return: bool
+    can_borrow: bool
+    can_lend: bool
+    can_return_loan: bool
+    can_reserve: bool
+    can_remove_from_pool: dict[str, bool]

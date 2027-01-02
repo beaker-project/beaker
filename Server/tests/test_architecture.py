@@ -50,6 +50,7 @@ ENDPOINTS_WITHOUT_RESPONSES = {
         "save_system_access_policy_post",
         "update_reservation_put",
         "update_loan_put",
+        "update_system_post",
     ],
 }
 

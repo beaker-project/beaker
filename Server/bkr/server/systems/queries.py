@@ -6,26 +6,32 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime
 
-from sqlalchemy import ColumnElement, Row
-from sqlalchemy.orm import aliased, contains_eager, selectinload
-from sqlalchemy.sql import select
+from sqlalchemy import ColumnElement, Row, case
+from sqlalchemy.orm import aliased, contains_eager, joinedload, selectinload
+from sqlalchemy.sql import func, select
 
 from bkr.server.core.paging import paginate
 from bkr.server.core.schemas import Page
 from bkr.server.database import AnySession
 from bkr.server.model import (
+    Arch,
     Command,
     CommandStatus,
     Cpu,
     Hypervisor,
+    KernelType,
     LabController,
     Numa,
+    OSMajor,
     Power,
     PowerType,
+    Recipe,
     Reservation,
     System,
     SystemPool,
     SystemResource,
+    SystemStatus,
+    TaskStatus,
     User,
 )
 from bkr.server.systems.schemas import (
@@ -269,3 +275,81 @@ def list_systems(
         lambda row: row[0],
         default_order=[System.fqdn],
     )
+
+
+@dataclass(frozen=True)
+class SystemChoices:
+    """The values which a system can have."""
+
+    lab_controllers: Sequence[LabController]
+    osmajors: Sequence[OSMajor]
+    arches: Sequence[Arch]
+    kernel_types: Sequence[str]
+    hypervisors: Sequence[str]
+    power_types: Sequence[str]
+
+
+def get_system_choices(session: AnySession, system: System) -> SystemChoices:
+    """Return the values which the system can have."""
+    return SystemChoices(
+        lab_controllers=session.scalars(
+            select(LabController)
+            .where(LabController.removed.is_(None))
+            .options(joinedload(LabController.user))
+            .order_by(LabController.id)
+        ).all(),
+        osmajors=OSMajor.ordered_by_osmajor(OSMajor.in_lab(system.lab_controller))
+        if system.lab_controller
+        else [],
+        arches=session.scalars(select(Arch).order_by(Arch.id)).all(),
+        kernel_types=session.scalars(select(KernelType.kernel_type).order_by(KernelType.id)).all(),
+        hypervisors=session.scalars(select(Hypervisor.hypervisor).order_by(Hypervisor.id)).all(),
+        power_types=session.scalars(select(PowerType.name).order_by(PowerType.name)).all(),
+    )
+
+
+@dataclass(frozen=True)
+class SystemUsage:
+    """The queue_size is None for a system which the scheduler does not use."""
+
+    queue_size: int | None
+    recipes: int
+    aborted_recipes: int
+    previous_reservation: Reservation | None
+
+
+def _count_queued_recipes(session: AnySession, system: System) -> int:
+    statement = select(func.count(Recipe.id)).where(
+        Recipe.status == TaskStatus.queued, Recipe.systems.contains(system)
+    )
+    return session.scalar(statement) or 0
+
+
+def get_system_usage(session: AnySession, system: System, since: datetime) -> SystemUsage:
+    """Return how the system is used, with the recipes which finished since the given time."""
+    recipes, aborted_recipes = session.execute(
+        select(
+            func.count(Recipe.id),
+            func.coalesce(func.sum(case((Recipe.status == TaskStatus.aborted, 1), else_=0)), 0),
+        )
+        .join(Recipe.resource.of_type(SystemResource))
+        .where(SystemResource.system == system, Recipe.finish_time >= since)
+    ).one()
+    return SystemUsage(
+        queue_size=_count_queued_recipes(session, system)
+        if system.status == SystemStatus.automated
+        else None,
+        recipes=recipes,
+        aborted_recipes=int(aborted_recipes),
+        previous_reservation=session.scalars(
+            select(Reservation)
+            .where(Reservation.system == system, Reservation.finish_time.is_not(None))
+            .order_by(Reservation.finish_time.desc())
+            .limit(1)
+        ).one_or_none(),
+    )
+
+
+def has_system(session: AnySession, fqdn: str) -> bool:
+    """Return whether there is a system with this name, visible to the user or not."""
+    return session.scalar(select(System.id).where(System.fqdn == fqdn)) is not None

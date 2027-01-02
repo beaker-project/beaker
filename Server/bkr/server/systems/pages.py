@@ -17,6 +17,7 @@ from bkr.server.systems.api import (
     to_key_values_response,
     to_lab_info_response,
     to_reservation_list_response,
+    to_system_details_response,
 )
 from bkr.server.systems.schemas import ReservationListQuery
 from bkr.server.util import absolute_url, url
@@ -50,6 +51,7 @@ def _render_page(system):
         title=system.fqdn,
         readonly=not user or not system.can_edit(user),
         value=system,
+        system=to_system_details_response(system, user).model_dump(mode="json"),
         key_values=to_key_values_response(system).model_dump(mode="json"),
         # Lab Info is deprecated, only show it if the system has existing data
         lab_info=to_lab_info_response(system).model_dump(mode="json") if system.labinfo else None,

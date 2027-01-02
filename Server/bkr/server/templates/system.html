@@ -2,7 +2,7 @@
 {% block title %}{{ title }}{% endblock %}
 {% block head %}
   <script type="text/javascript">
-    var system = new System({{ value|tojson }}, {parse: true, url: {{ (url('/systems/%s/' % value.fqdn))|tojson }}});
+    var system = new System({{ system|tojson }}, {parse: true, url: {{ (url('/systems/%s/' % value.fqdn))|tojson }}});
     var distro_picker_options = {{ distro_picker_options|tojson }};
     $(function () {
         if (system.get('can_change_fqdn')) {
