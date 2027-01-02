@@ -44,22 +44,7 @@ SERVICES = sorted(
 )
 
 ENDPOINTS_WITHOUT_RESPONSES = {
-    "jobs/api.py": [
-        "submit_job",
-        "recipe_xml",
-        "recipe_junit_xml",
-        "get_recipe_log",
-        "extend_watchdog",
-        "extend_watchdog_by_taskspec",
-        "extend_watchdog_by_fqdn",
-        "get_recipe_task_log",
-        "get_recipe_task_comments",
-        "post_recipe_task_comment",
-        "get_recipe_task_results",
-        "get_recipe_task_result_log",
-        "get_recipe_task_result_comments",
-        "post_recipe_task_result_comment",
-    ],
+    "jobs/api.py": ["submit_job"],
     "pools/api.py": ["update_system_pool_post", "save_access_policy_post"],
     "systems/api.py": [
         "save_system_access_policy_post",

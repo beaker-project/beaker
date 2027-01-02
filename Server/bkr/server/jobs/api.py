@@ -5,19 +5,20 @@ import logging
 from datetime import UTC
 from importlib.resources import files
 
-from flask import Response, jsonify, make_response, redirect, request
+from flask import Response, jsonify, redirect, request
 from flask.typing import ResponseReturnValue
 from lxml import etree
 from pydantic import MISSING
+from werkzeug.wrappers import Response as BaseResponse
 
 from bkr.common.bexceptions import BX
 from bkr.server import identity
-from bkr.server.api.executed_tasks import serialize_task_results
 from bkr.server.app import app
 from bkr.server.bexceptions import BeakerException, DatabaseLookupError
 from bkr.server.core.distro_trees import to_distro_tree_name_response
 from bkr.server.core.errors import DomainError
 from bkr.server.core.installations import to_installation_response
+from bkr.server.core.schemas import LogResponse
 from bkr.server.core.times import to_utc
 from bkr.server.core.users import to_user_response
 from bkr.server.core.validation import ApiResponse, api
@@ -29,7 +30,6 @@ from bkr.server.flask_util import (
     UnsupportedMediaType415,
     auth_required,
     convert_internal_errors,
-    read_json_request,
     stringbool,
 )
 from bkr.server.jobs import service
@@ -37,6 +37,8 @@ from bkr.server.jobs.schemas import (
     AddCommentRequest,
     CommentResponse,
     CommentsResponse,
+    ExtendWatchdogRequest,
+    ExtendWatchdogResponse,
     GuestResourceResponse,
     PossibleSystemResponse,
     RecipeLogResponse,
@@ -52,9 +54,12 @@ from bkr.server.jobs.schemas import (
     RecipeTaskParamResponse,
     RecipeTaskResponse,
     RecipeTaskResultResponse,
+    ResultsXmlQuery,
     SubmitInventoryJobRequest,
     SubmitInventoryJobResponse,
     SystemResourceResponse,
+    TaskResultsResponse,
+    TaskResultSummaryResponse,
     UpdateJobRequest,
     UpdateJobResponse,
     UpdateRecipeSetRequest,
@@ -210,7 +215,9 @@ def get_recipeset_definition(id: int) -> Response:
     return _definition_response(_get_recipeset(id))
 
 
-def _to_comment_response(comment: RecipeSetComment) -> CommentResponse:
+def _to_comment_response(
+    comment: RecipeSetComment | RecipeTaskComment | RecipeTaskResultComment,
+) -> CommentResponse:
     return CommentResponse(
         id=comment.id,
         user=to_user_response(comment.user),
@@ -577,51 +584,45 @@ def post_recipeset_comment(id: int, json: AddCommentRequest) -> CommentResponse:
     return _to_comment_response(comment)
 
 
-def _get_recipe(id):
+def _get_recipe(id: int) -> Recipe:
     recipe = session.get(Recipe, id)
     if recipe is None:
         raise NotFound404("Recipe not found")
     return recipe
 
 
-def _record_recipe_activity(recipe, field, old, new, action="Changed"):
+def _record_recipe_activity(recipe: Recipe, field: str, old: object, new: object) -> None:
     recipe.record_activity(
-        user=identity.current.user, service="HTTP", action=action, field=field, old=old, new=new
+        user=identity.current.user, service="HTTP", action="Changed", field=field, old=old, new=new
     )
 
 
 @app.route("/recipes/<int:id>.xml", methods=["GET"])
-def recipe_xml(id):
-    """
-    Returns the recipe in Beaker results XML format.
-
-    :status 200: The recipe xml file was successfully generated.
-    """
+@api.validate(resp=ApiResponse("HTTP_200", errors=(404,), media_type="text/xml"))
+def recipe_xml(id: int, query: ResultsXmlQuery) -> Response:
+    """Returns the recipe in Beaker results XML format."""
     recipe = _get_recipe(id)
-    include_logs = request.args.get("include_logs", type=stringbool, default=True)
-    xmlstr = etree.tostring(
-        recipe.to_xml(clone=False, include_logs=include_logs), pretty_print=True, encoding="utf8"
+    xml = etree.tostring(
+        recipe.to_xml(clone=False, include_logs=query.include_logs),
+        pretty_print=True,
+        encoding="utf8",
     )
-    response = make_response(xmlstr)
-    response.status_code = 200
-    response.headers.add("Content-Type", "text/xml; charset=utf-8")
-    return response
+    return Response(xml, content_type="text/xml; charset=utf-8")
 
 
 @app.route("/recipes/<int:id>.junit.xml", methods=["GET"])
-def recipe_junit_xml(id):
+@api.validate(resp=ApiResponse("HTTP_200", errors=(404,), media_type="text/xml"))
+def recipe_junit_xml(id: int) -> Response:
     """
     Returns the recipe in JUnit-compatible XML format.
     """
-    recipe = _get_recipe(id)
-    response = make_response(recipe_to_junit_xml(recipe))
-    response.status_code = 200
-    response.headers.add("Content-Type", "text/xml; charset=utf-8")
-    return response
+    xml = recipe_to_junit_xml(_get_recipe(id))
+    return Response(xml, content_type="text/xml; charset=utf-8")
 
 
 @app.route("/recipes/<int:id>/logs/<path:path>", methods=["GET"])
-def get_recipe_log(id, path):
+@api.validate(resp=ApiResponse("HTTP_307", errors=(404,)))
+def get_recipe_log(id: int, path: str) -> BaseResponse:
     """
     Redirects to the actual storage location for the requested recipe log.
 
@@ -632,7 +633,7 @@ def get_recipe_log(id, path):
     for log in recipe.logs:
         if log.combined_path == path:
             return redirect(log.absolute_url, code=307)
-    return NotFound404("Recipe log %s for recipe %s not found" % (path, id))
+    raise NotFound404("Recipe log %s for recipe %s not found" % (path, id))
 
 
 @app.route("/recipes/<int:id>/reservation-request", methods=["PATCH"])
@@ -676,37 +677,38 @@ def update_reservation_request(
         return _to_reservation_response(None)
 
 
-def _extend_watchdog(recipe_id, data):
-    recipe = _get_recipe(recipe_id)
-    kill_time = data.get("kill_time")
+def _extend_watchdog(recipe: Recipe, request: ExtendWatchdogRequest) -> ExtendWatchdogResponse:
     with convert_internal_errors():
-        seconds = recipe.extend(kill_time)
-    return jsonify({"seconds": seconds})
+        seconds = recipe.extend(request.kill_time)
+    return ExtendWatchdogResponse(seconds=seconds)
 
 
 @app.route("/recipes/<int:recipe_id>/watchdog", methods=["POST"])
 @auth_required
-def extend_watchdog(recipe_id):
+@api.validate(resp=ApiResponse(HTTP_200=ExtendWatchdogResponse, errors=(401, 404, 415)))
+def extend_watchdog(recipe_id: int, json: ExtendWatchdogRequest) -> ExtendWatchdogResponse:
     """
     Extend the watchdog for a recipe.
 
     :param recipe_id: The id of the recipe.
-    :jsonparam string kill_time: Time in seconds to extend the watchdog by.
+    :jsonparam integer kill_time: Time in seconds to extend the watchdog by.
     """
-    data = read_json_request(request)
-    return _extend_watchdog(recipe_id, data)
+    return _extend_watchdog(_get_recipe(recipe_id), json)
 
 
 @app.route("/recipes/by-taskspec/<taskspec>/watchdog", methods=["POST"])
 @auth_required
-def extend_watchdog_by_taskspec(taskspec):
+@api.validate(resp=ApiResponse(HTTP_200=ExtendWatchdogResponse, errors=(401, 404, 415)))
+def extend_watchdog_by_taskspec(
+    taskspec: str, json: ExtendWatchdogRequest
+) -> ExtendWatchdogResponse:
     """
     Extend the watchdog for a recipe identified by a taskspec. The valid type
     of a taskspec is either R(recipe) or T(recipe-task).
     See :ref:`Specifying tasks <taskspec>` in :manpage:`bkr(1)`.
 
     :param taskspec: A taskspec argument that identifies a recipe or recipe task.
-    :jsonparam string kill_time: Time in seconds to extend the watchdog by.
+    :jsonparam integer kill_time: Time in seconds to extend the watchdog by.
     """
     if not taskspec.startswith(("R", "T")):
         raise BadRequest400("Taskspec type must be one of [R, T]")
@@ -717,18 +719,18 @@ def extend_watchdog_by_taskspec(taskspec):
         raise NotFound404(str(exc))
 
     recipe = obj if isinstance(obj, Recipe) else obj.recipe
-    data = read_json_request(request)
-    return _extend_watchdog(recipe.id, data)
+    return _extend_watchdog(recipe, json)
 
 
 @app.route("/recipes/by-fqdn/<fqdn>/watchdog", methods=["POST"])
 @auth_required
-def extend_watchdog_by_fqdn(fqdn):
+@api.validate(resp=ApiResponse(HTTP_200=ExtendWatchdogResponse, errors=(401, 404, 415)))
+def extend_watchdog_by_fqdn(fqdn: str, json: ExtendWatchdogRequest) -> ExtendWatchdogResponse:
     """
     Extend the watchdog for a recipe that is running on the system.
 
     :param fqdn: The system's fully-qualified domain name.
-    :jsonparam string kill_time: Time in seconds to extend the watchdog by.
+    :jsonparam integer kill_time: Time in seconds to extend the watchdog by.
     """
     recipe = (
         Recipe.query.join(Recipe.watchdog)
@@ -739,11 +741,10 @@ def extend_watchdog_by_fqdn(fqdn):
     )
     if recipe is None:
         raise NotFound404("Cannot find any recipe running on %s" % fqdn)
-    data = read_json_request(request)
-    return _extend_watchdog(recipe.id, data)
+    return _extend_watchdog(recipe, json)
 
 
-def _get_recipe_task(recipeid, taskid):
+def _get_recipe_task(recipeid: str, taskid: str) -> RecipeTask:
     task = session.get(RecipeTask, int(taskid)) if taskid.isdecimal() else None
     if task is None:
         raise NotFound404("Recipe task not found")
@@ -753,7 +754,8 @@ def _get_recipe_task(recipeid, taskid):
 
 
 @app.route("/recipes/<recipeid>/tasks/<taskid>/logs/<path:path>", methods=["GET"])
-def get_recipe_task_log(recipeid, taskid, path):
+@api.validate(resp=ApiResponse("HTTP_307", errors=(404,)))
+def get_recipe_task_log(recipeid: str, taskid: str, path: str) -> BaseResponse:
     """
     Redirects to the actual storage location for the requested task log.
 
@@ -770,11 +772,12 @@ def get_recipe_task_log(recipeid, taskid, path):
         for log in task.logs:
             if log.combined_path == "taskout.log":
                 return redirect(log.absolute_url, code=307)
-    return NotFound404("Task log %s for recipe %s task %s not found" % (path, recipeid, taskid))
+    raise NotFound404("Task log %s for recipe %s task %s not found" % (path, recipeid, taskid))
 
 
 @app.route("/recipes/<recipeid>/tasks/<taskid>/comments/", methods=["GET"])
-def get_recipe_task_comments(recipeid, taskid):
+@api.validate(resp=ApiResponse(HTTP_200=CommentsResponse, errors=(404,)))
+def get_recipe_task_comments(recipeid: str, taskid: str) -> CommentsResponse:
     """
     Returns a JSON collection of comments made on a recipe task.
 
@@ -782,15 +785,17 @@ def get_recipe_task_comments(recipeid, taskid):
     :param taskid: Recipe task id.
     """
     task = _get_recipe_task(recipeid, taskid)
-    with convert_internal_errors():
-        return jsonify({"entries": task.comments})
+    return CommentsResponse(entries=[_to_comment_response(comment) for comment in task.comments])
 
 
 @app.route("/recipes/<recipeid>/tasks/<taskid>/comments/", methods=["POST"])
 @auth_required
-def post_recipe_task_comment(recipeid, taskid):
+@api.validate(resp=ApiResponse(HTTP_200=CommentResponse, errors=(401, 403, 404, 415)))
+def post_recipe_task_comment(
+    recipeid: str, taskid: str, json: AddCommentRequest
+) -> CommentResponse:
     """
-    Adds a new comment to a recipe task. The request must be :mimetype:`application/json`.
+    Adds a new comment to a recipe task.
 
     :param recipeid: Recipe id.
     :param taskid: Recipe task id.
@@ -799,18 +804,31 @@ def post_recipe_task_comment(recipeid, taskid):
     task = _get_recipe_task(recipeid, taskid)
     if not task.can_comment(identity.current.user):
         raise Forbidden403("Cannot post recipe task comment")
-    data = read_json_request(request)
-    if "comment" not in data:
-        raise BadRequest400('Missing "comment" key')
     with convert_internal_errors():
-        comment = RecipeTaskComment(user=identity.current.user, comment=data["comment"])
+        comment = RecipeTaskComment(user=identity.current.user, comment=json.comment)
         task.comments.append(comment)
-    session.flush()  # to populate the id
-    return jsonify(comment.__json__())
+    session.flush()
+    session.refresh(comment)
+    return _to_comment_response(comment)
+
+
+def _to_result_summary_response(result: RecipeTaskResult) -> TaskResultSummaryResponse:
+    return TaskResultSummaryResponse(
+        id=result.id,
+        label=result.display_label,
+        result=result.result,
+        score=None if result.score is None else int(result.score),
+        started_at=to_utc(result.start_time),
+        logs=[
+            LogResponse(id=log_file.id, path=log_file.combined_path, href=url(log_file.href))
+            for log_file in result.logs
+        ],
+    )
 
 
 @app.route("/recipes/<recipeid>/tasks/<taskid>/results/", methods=["GET"])
-def get_recipe_task_results(recipeid, taskid):
+@api.validate(resp=ApiResponse(HTTP_200=TaskResultsResponse, errors=(404,)))
+def get_recipe_task_results(recipeid: str, taskid: str) -> TaskResultsResponse:
     """
     Returns a JSON collection of the results of a recipe task, oldest first.
 
@@ -818,10 +836,11 @@ def get_recipe_task_results(recipeid, taskid):
     :param taskid: Recipe task id.
     """
     task = _get_recipe_task(recipeid, taskid)
-    return jsonify({"entries": serialize_task_results(task.results)})
+    results = sorted(task.results, key=lambda result: result.id)
+    return TaskResultsResponse(entries=[_to_result_summary_response(result) for result in results])
 
 
-def _get_recipe_task_result(recipeid, taskid, resultid):
+def _get_recipe_task_result(recipeid: str, taskid: str, resultid: str) -> RecipeTaskResult:
     result = session.get(RecipeTaskResult, int(resultid)) if resultid.isdecimal() else None
     if result is None:
         raise NotFound404("Recipe task result not found")
@@ -835,7 +854,10 @@ def _get_recipe_task_result(recipeid, taskid, resultid):
 @app.route(
     "/recipes/<recipeid>/tasks/<taskid>/results/<resultid>/logs/<path:path>", methods=["GET"]
 )
-def get_recipe_task_result_log(recipeid, taskid, resultid, path):
+@api.validate(resp=ApiResponse("HTTP_307", errors=(404,)))
+def get_recipe_task_result_log(
+    recipeid: str, taskid: str, resultid: str, path: str
+) -> BaseResponse:
     """
     Redirects to the actual storage location for the requested result log.
 
@@ -848,14 +870,15 @@ def get_recipe_task_result_log(recipeid, taskid, resultid, path):
     for log in result.logs:
         if log.combined_path == path:
             return redirect(log.absolute_url, code=307)
-    return NotFound404(
+    raise NotFound404(
         "Result log %s for recipe %s task %s result %s not found"
         % (path, recipeid, taskid, resultid)
     )
 
 
 @app.route("/recipes/<recipeid>/tasks/<taskid>/results/<resultid>/comments/", methods=["GET"])
-def get_recipe_task_result_comments(recipeid, taskid, resultid):
+@api.validate(resp=ApiResponse(HTTP_200=CommentsResponse, errors=(404,)))
+def get_recipe_task_result_comments(recipeid: str, taskid: str, resultid: str) -> CommentsResponse:
     """
     Returns a JSON collection of comments made on a recipe task result.
 
@@ -864,15 +887,17 @@ def get_recipe_task_result_comments(recipeid, taskid, resultid):
     :param resultid: Recipe task result id.
     """
     result = _get_recipe_task_result(recipeid, taskid, resultid)
-    with convert_internal_errors():
-        return jsonify({"entries": result.comments})
+    return CommentsResponse(entries=[_to_comment_response(comment) for comment in result.comments])
 
 
 @app.route("/recipes/<recipeid>/tasks/<taskid>/results/<resultid>/comments/", methods=["POST"])
 @auth_required
-def post_recipe_task_result_comment(recipeid, taskid, resultid):
+@api.validate(resp=ApiResponse(HTTP_200=CommentResponse, errors=(401, 403, 404, 415)))
+def post_recipe_task_result_comment(
+    recipeid: str, taskid: str, resultid: str, json: AddCommentRequest
+) -> CommentResponse:
     """
-    Adds a new comment to a recipe task. The request must be :mimetype:`application/json`.
+    Adds a new comment to a recipe task result.
 
     :param recipeid: Recipe id.
     :param taskid: Recipe task id.
@@ -882,11 +907,9 @@ def post_recipe_task_result_comment(recipeid, taskid, resultid):
     result = _get_recipe_task_result(recipeid, taskid, resultid)
     if not result.can_comment(identity.current.user):
         raise Forbidden403("Cannot post recipe task result comment")
-    data = read_json_request(request)
-    if "comment" not in data:
-        raise BadRequest400('Missing "comment" key')
     with convert_internal_errors():
-        comment = RecipeTaskResultComment(user=identity.current.user, comment=data["comment"])
+        comment = RecipeTaskResultComment(user=identity.current.user, comment=json.comment)
         result.comments.append(comment)
-    session.flush()  # to populate the id
-    return jsonify(comment.__json__())
+    session.flush()
+    session.refresh(comment)
+    return _to_comment_response(comment)

@@ -129,6 +129,10 @@ class RecipeHTTPTest(DatabaseTestCase):
         response.raise_for_status()
         self.assertNotIn("<log", response.text)
 
+    def test_invalid_include_logs(self):
+        url = get_server_base() + "recipes/%s.xml" % self.recipe.id
+        self.assertEqual(requests.get(url + "?include_logs=maybe").status_code, 400)
+
     def test_get_junit_xml(self):
         with session.begin():
             data_setup.mark_job_complete(self.job)
@@ -463,7 +467,7 @@ class RecipeHTTPTest(DatabaseTestCase):
         for path in ("%s.xml", "%s.junit.xml"):
             with self.subTest(path=path):
                 response = requests.get(get_server_base() + "recipes/" + path % self.recipe.id)
-                self.assertIn("text/xml; charset=utf-8", response.headers["Content-Type"])
+                self.assertEqual(response.headers["Content-Type"], "text/xml; charset=utf-8")
 
 
 class WatchdogHTTPTest(DatabaseTestCase):
@@ -512,6 +516,13 @@ class WatchdogHTTPTest(DatabaseTestCase):
         for url in self.urls:
             with self.subTest(url=url):
                 self.assertEqual(post_json(url, data={"kill_time": 60}).status_code, 401)
+
+    def test_invalid_kill_time(self):
+        for data in ({"kill_time": "60"}, {"seconds": 60}, {"kill_time": 60, "force": True}):
+            for url in self.urls:
+                with self.subTest(url=url, data=data):
+                    response = post_json(url, session=self.session, data=data)
+                    self.assertEqual(response.status_code, 400)
 
     def test_recipe_without_watchdog(self):
         url = get_server_base() + "recipes/%s/watchdog" % self.queued_recipe.id
