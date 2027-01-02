@@ -1,11 +1,11 @@
 # Copyright Contributors to the Beaker project.
 # SPDX-License-Identifier: GPL-2.0-or-later
 
-from flask import jsonify, render_template, request
+from flask import jsonify, request
 from sqlalchemy.orm import contains_eager
 
 from bkr.server.app import app
-from bkr.server.flask_util import json_collection, request_wants_json
+from bkr.server.flask_util import json_collection
 from bkr.server.model import (
     Activity,
     Arch,
@@ -37,6 +37,11 @@ common_activity_search_columns = {
 }
 
 
+def list_activity():
+    query = Activity.query.order_by(Activity.id.desc())
+    return json_collection(query, columns=common_activity_search_columns, skip_count=True)
+
+
 @app.route("/activity/", methods=["GET"])
 def get_activity():
     """
@@ -66,17 +71,28 @@ def get_activity():
     ``new_value``
         New value of the field after the action was performed (if applicable).
     """
-    query = Activity.query.order_by(Activity.id.desc())
-    json_result = json_collection(query, columns=common_activity_search_columns, skip_count=True)
-    if request_wants_json():
-        return jsonify(json_result)
-    return render_template(
-        "backgrid.html",
-        title="Activity",
-        grid_collection_type="Activity",
-        grid_collection_data=json_result,
-        grid_collection_url=request.path,
-        grid_view_type="ActivityView",
+    return jsonify(list_activity())
+
+
+def list_distro_activity():
+    query = DistroActivity.query.order_by(DistroActivity.id.desc())
+    # join Distro for sorting/filtering and also for eager loading
+    query = query.join(DistroActivity.object).options(contains_eager(DistroActivity.object))
+    if not request.args.get("q"):
+        # need to avoid a filesort due to MySQL picking distro as first table
+        query = query.with_hint(
+            DistroActivity.__table__, "IGNORE INDEX (ix_distro_activity_distro_id)", "mysql"
+        )
+    return json_collection(
+        query,
+        columns=dict(
+            common_activity_search_columns,
+            **{
+                "distro": Distro.name,
+                "distro.name": Distro.name,
+            },
+        ),
+        skip_count=True,
     )
 
 
@@ -93,34 +109,38 @@ def get_distro_activity():
     ``distro.name``
         Name of the distro affected.
     """
-    query = DistroActivity.query.order_by(DistroActivity.id.desc())
-    # join Distro for sorting/filtering and also for eager loading
-    query = query.join(DistroActivity.object).options(contains_eager(DistroActivity.object))
+    return jsonify(list_distro_activity())
+
+
+def list_distro_tree_activity():
+    query = DistroTreeActivity.query.order_by(DistroTreeActivity.id.desc())
+    # join DistroTree, Distro, and Arch for sorting/filtering and also for eager loading
+    query = (
+        query.join(DistroTreeActivity.object)
+        .join(DistroTree.distro)
+        .join(DistroTree.arch)
+        .options(contains_eager(DistroTreeActivity.object).contains_eager(DistroTree.distro))
+        .options(contains_eager(DistroTreeActivity.object).contains_eager(DistroTree.arch))
+    )
     if not request.args.get("q"):
-        # need to avoid a filesort due to MySQL picking distro as first table
+        # need to avoid a filesort due to MySQL picking distro_tree as first table
         query = query.with_hint(
-            DistroActivity.__table__, "IGNORE INDEX (ix_distro_activity_distro_id)", "mysql"
+            DistroTreeActivity.__table__,
+            "IGNORE INDEX (ix_distro_tree_activity_distro_tree_id)",
+            "mysql",
         )
-    json_result = json_collection(
+    return json_collection(
         query,
         columns=dict(
             common_activity_search_columns,
             **{
-                "distro": Distro.name,
-                "distro.name": Distro.name,
+                "distro_tree.distro": Distro.name,
+                "distro_tree.distro.name": Distro.name,
+                "distro_tree.variant": DistroTree.variant,
+                "distro_tree.arch": Arch.arch,
             },
         ),
         skip_count=True,
-    )
-    if request_wants_json():
-        return jsonify(json_result)
-    return render_template(
-        "backgrid.html",
-        title="Distro Activity",
-        grid_collection_type="Activity",
-        grid_collection_data=json_result,
-        grid_collection_url=request.path,
-        grid_view_type="DistroActivityView",
     )
 
 
@@ -141,44 +161,27 @@ def get_distro_tree_activity():
     ``distro_tree.arch``
         Arch of the tree affected.
     """
-    query = DistroTreeActivity.query.order_by(DistroTreeActivity.id.desc())
-    # join DistroTree, Distro, and Arch for sorting/filtering and also for eager loading
-    query = (
-        query.join(DistroTreeActivity.object)
-        .join(DistroTree.distro)
-        .join(DistroTree.arch)
-        .options(contains_eager(DistroTreeActivity.object).contains_eager(DistroTree.distro))
-        .options(contains_eager(DistroTreeActivity.object).contains_eager(DistroTree.arch))
-    )
+    return jsonify(list_distro_tree_activity())
+
+
+def list_group_activity():
+    query = GroupActivity.query.order_by(GroupActivity.id.desc())
+    # join Group for sorting/filtering and also for eager loading
+    query = query.join(GroupActivity.object).options(contains_eager(GroupActivity.object))
     if not request.args.get("q"):
-        # need to avoid a filesort due to MySQL picking distro_tree as first table
+        # need to avoid a filesort due to MySQL picking group as first table
         query = query.with_hint(
-            DistroTreeActivity.__table__,
-            "IGNORE INDEX (ix_distro_tree_activity_distro_tree_id)",
-            "mysql",
+            GroupActivity.__table__, "IGNORE INDEX (ix_group_activity_group_id)", "mysql"
         )
-    json_result = json_collection(
+    return json_collection(
         query,
         columns=dict(
             common_activity_search_columns,
             **{
-                "distro_tree.distro": Distro.name,
-                "distro_tree.distro.name": Distro.name,
-                "distro_tree.variant": DistroTree.variant,
-                "distro_tree.arch": Arch.arch,
+                "group": Group.group_name,
+                "group.group_name": Group.group_name,
             },
         ),
-        skip_count=True,
-    )
-    if request_wants_json():
-        return jsonify(json_result)
-    return render_template(
-        "backgrid.html",
-        title="Distro Tree Activity",
-        grid_collection_type="Activity",
-        grid_collection_data=json_result,
-        grid_collection_url=request.path,
-        grid_view_type="DistroTreeActivityView",
     )
 
 
@@ -195,33 +198,31 @@ def get_group_activity():
     ``group.group_name``
         Name of the group affected.
     """
-    query = GroupActivity.query.order_by(GroupActivity.id.desc())
-    # join Group for sorting/filtering and also for eager loading
-    query = query.join(GroupActivity.object).options(contains_eager(GroupActivity.object))
+    return jsonify(list_group_activity())
+
+
+def list_lab_controller_activity():
+    query = LabControllerActivity.query.order_by(LabControllerActivity.id.desc())
+    # join LabController for sorting/filtering and also for eager loading
+    query = query.join(LabControllerActivity.object).options(
+        contains_eager(LabControllerActivity.object)
+    )
     if not request.args.get("q"):
-        # need to avoid a filesort due to MySQL picking group as first table
+        # need to avoid a filesort due to MySQL picking lab_controller as first table
         query = query.with_hint(
-            GroupActivity.__table__, "IGNORE INDEX (ix_group_activity_group_id)", "mysql"
+            LabControllerActivity.__table__,
+            "IGNORE INDEX (ix_lab_controller_activity_lab_controller_id)",
+            "mysql",
         )
-    json_result = json_collection(
+    return json_collection(
         query,
         columns=dict(
             common_activity_search_columns,
             **{
-                "group": Group.group_name,
-                "group.group_name": Group.group_name,
+                "lab_controller": LabController.fqdn,
+                "lab_controller.fqdn": LabController.fqdn,
             },
         ),
-    )
-    if request_wants_json():
-        return jsonify(json_result)
-    return render_template(
-        "backgrid.html",
-        title="Group Activity",
-        grid_collection_type="Activity",
-        grid_collection_data=json_result,
-        grid_collection_url=request.path,
-        grid_view_type="GroupActivityView",
     )
 
 
@@ -238,37 +239,28 @@ def get_lab_controller_activity():
     ``lab_controller.fqdn``
         FQDN of the lab controller affected.
     """
-    query = LabControllerActivity.query.order_by(LabControllerActivity.id.desc())
-    # join LabController for sorting/filtering and also for eager loading
-    query = query.join(LabControllerActivity.object).options(
-        contains_eager(LabControllerActivity.object)
-    )
+    return jsonify(list_lab_controller_activity())
+
+
+def list_systems_activity():
+    query = SystemActivity.query.order_by(SystemActivity.id.desc())
+    # join System for sorting/filtering and also for eager loading
+    query = query.join(SystemActivity.object).options(contains_eager(SystemActivity.object))
     if not request.args.get("q"):
-        # need to avoid a filesort due to MySQL picking lab_controller as first table
+        # need to avoid a filesort due to MySQL picking system as first table
         query = query.with_hint(
-            LabControllerActivity.__table__,
-            "IGNORE INDEX (ix_lab_controller_activity_lab_controller_id)",
-            "mysql",
+            SystemActivity.__table__, "IGNORE INDEX (ix_system_activity_system_id)", "mysql"
         )
-    json_result = json_collection(
+    return json_collection(
         query,
         columns=dict(
             common_activity_search_columns,
             **{
-                "lab_controller": LabController.fqdn,
-                "lab_controller.fqdn": LabController.fqdn,
+                "system": System.fqdn,
+                "system.fqdn": System.fqdn,
             },
         ),
-    )
-    if request_wants_json():
-        return jsonify(json_result)
-    return render_template(
-        "backgrid.html",
-        title="Lab Controller Activity",
-        grid_collection_type="Activity",
-        grid_collection_data=json_result,
-        grid_collection_url=request.path,
-        grid_view_type="LabControllerActivityView",
+        skip_count=True,
     )
 
 
@@ -285,34 +277,29 @@ def get_systems_activity():  # distinct from get_system_activity
     ``system.fqdn``
         FQDN of the system affected.
     """
-    query = SystemActivity.query.order_by(SystemActivity.id.desc())
-    # join System for sorting/filtering and also for eager loading
-    query = query.join(SystemActivity.object).options(contains_eager(SystemActivity.object))
-    if not request.args.get("q"):
-        # need to avoid a filesort due to MySQL picking system as first table
-        query = query.with_hint(
-            SystemActivity.__table__, "IGNORE INDEX (ix_system_activity_system_id)", "mysql"
-        )
-    json_result = json_collection(
+    return jsonify(list_systems_activity())
+
+
+def list_system_pools_activity():
+    query = SystemPoolActivity.query.order_by(SystemPoolActivity.id.desc())
+    query = (
+        query.join(SystemPoolActivity.object)
+        .options(contains_eager(SystemPoolActivity.object))
+        .outerjoin(SystemPool.owning_user)
+        .outerjoin(SystemPool.owning_group)
+    )
+    return json_collection(
         query,
         columns=dict(
             common_activity_search_columns,
             **{
-                "system": System.fqdn,
-                "system.fqdn": System.fqdn,
+                "pool": SystemPool.name,
+                "pool.name": SystemPool.name,
+                "pool.owner.user_name": User.user_name,
+                "pool.owner.group_name": Group.group_name,
             },
         ),
         skip_count=True,
-    )
-    if request_wants_json():
-        return jsonify(json_result)
-    return render_template(
-        "backgrid.html",
-        title="System Activity",
-        grid_collection_type="Activity",
-        grid_collection_data=json_result,
-        grid_collection_url=request.path,
-        grid_view_type="SystemsActivityView",
     )
 
 
@@ -336,33 +323,4 @@ def get_system_pools_activity():
         than by a user).
 
     """
-    query = SystemPoolActivity.query.order_by(SystemPoolActivity.id.desc())
-    query = (
-        query.join(SystemPoolActivity.object)
-        .options(contains_eager(SystemPoolActivity.object))
-        .outerjoin(SystemPool.owning_user)
-        .outerjoin(SystemPool.owning_group)
-    )
-    json_result = json_collection(
-        query,
-        columns=dict(
-            common_activity_search_columns,
-            **{
-                "pool": SystemPool.name,
-                "pool.name": SystemPool.name,
-                "pool.owner.user_name": User.user_name,
-                "pool.owner.group_name": Group.group_name,
-            },
-        ),
-        skip_count=True,
-    )
-    if request_wants_json():
-        return jsonify(json_result)
-    return render_template(
-        "backgrid.html",
-        title="System Pool Activity",
-        grid_collection_type="Activity",
-        grid_collection_data=json_result,
-        grid_collection_url=request.path,
-        grid_view_type="SystemPoolActivityView",
-    )
+    return jsonify(list_system_pools_activity())
