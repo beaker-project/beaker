@@ -939,7 +939,7 @@ class RecipeSetHTTPTest(DatabaseTestCase):
         json = response.json()
         self.assertEqual(len(json["entries"]), 1)
         self.assertEqual(json["entries"][0]["user"]["user_name"], "jim")
-        self.assertEqual(json["entries"][0]["created"], "2015-11-05 17:00:55")
+        self.assertEqual(json["entries"][0]["created"], "2015-11-05T17:00:55Z")
         self.assertIn("Microsoft", json["entries"][0]["comment"])
 
     def test_post_recipeset_comment(self):
@@ -995,10 +995,27 @@ class RecipeSetHTTPTest(DatabaseTestCase):
     def test_status_must_be_cancelled(self):
         s = requests.Session()
         requests_login(s, user=self.owner, password="theowner")
-        for data in ({"status": "Completed"}, {"msg": "no status"}):
+        for data in (
+            {"status": "Completed"},
+            {"status": "Bogus"},
+            {"msg": "no status"},
+            {"status": "Cancelled", "message": "unknown field"},
+        ):
             with self.subTest(data=data):
                 response = post_json(
                     get_server_base() + "recipesets/%s/status" % self.job.recipesets[0].id,
+                    session=s,
+                    data=data,
+                )
+                self.assertEqual(response.status_code, 400)
+
+    def test_invalid_comment_is_rejected(self):
+        s = requests.Session()
+        requests_login(s, user=self.owner, password="theowner")
+        for data in ({"comment": "x" * 4001}, {"comment": "hello", "user": "someone"}):
+            with self.subTest(data=data):
+                response = post_json(
+                    get_server_base() + "recipesets/%s/comments/" % self.job.recipesets[0].id,
                     session=s,
                     data=data,
                 )

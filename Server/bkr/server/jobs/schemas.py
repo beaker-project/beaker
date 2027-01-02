@@ -3,9 +3,9 @@
 
 from typing import Annotated, Literal
 
-from pydantic import MISSING, BeforeValidator, Field
+from pydantic import MISSING, AwareDatetime, BeforeValidator, Field
 
-from bkr.server.core.schemas import FormModel, RequestModel, ResponseModel
+from bkr.server.core.schemas import FormModel, RequestModel, ResponseModel, UserResponse
 from bkr.server.model import RecipeReservationCondition, TaskPriority
 
 
@@ -157,3 +157,25 @@ class SubmitInventoryJobResponse(ResponseModel):
     recipe_id: int | None
     status: str | None
     job_xml: str
+
+
+class UpdateRecipeSetStatusRequest(RequestModel):
+    status: Literal["Cancelled"]
+    msg: str | None = None
+
+
+class AddCommentRequest(RequestModel):
+    comment: str = Field(max_length=4000)
+
+
+class CommentResponse(ResponseModel):
+    """A comment on a recipe set, a task or a result."""
+
+    id: int
+    user: UserResponse
+    comment: str
+    created: AwareDatetime
+
+
+class CommentsResponse(ResponseModel):
+    entries: list[CommentResponse]
