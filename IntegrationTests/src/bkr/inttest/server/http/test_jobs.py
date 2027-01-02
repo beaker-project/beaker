@@ -977,6 +977,67 @@ class RecipeSetHTTPTest(DatabaseTestCase):
         )
         self.assertEqual(response.status_code, 400)
 
+    def test_cancel_message_is_recorded(self):
+        s = requests.Session()
+        requests_login(s, user=self.owner, password="theowner")
+        response = post_json(
+            get_server_base() + "recipesets/%s/status" % self.job.recipesets[0].id,
+            session=s,
+            data={"status": "Cancelled", "msg": "wrong distro"},
+        )
+        self.assertEqual(response.status_code, 204)
+        self.assertEqual(response.content, b"")
+        with session.begin():
+            session.expire_all()
+            results = self.job.recipesets[0].recipes[0].tasks[0].results
+            self.assertEqual([result.log for result in results], ["wrong distro"])
+
+    def test_status_must_be_cancelled(self):
+        s = requests.Session()
+        requests_login(s, user=self.owner, password="theowner")
+        for data in ({"status": "Completed"}, {"msg": "no status"}):
+            with self.subTest(data=data):
+                response = post_json(
+                    get_server_base() + "recipesets/%s/status" % self.job.recipesets[0].id,
+                    session=s,
+                    data=data,
+                )
+                self.assertEqual(response.status_code, 400)
+
+    def test_anonymous_cannot_comment(self):
+        response = post_json(
+            get_server_base() + "recipesets/%s/comments/" % self.job.recipesets[0].id,
+            data={"comment": "hello"},
+        )
+        self.assertEqual(response.status_code, 401)
+
+    def test_any_user_can_comment(self):
+        with session.begin():
+            user = data_setup.create_user(password="other")
+        s = requests.Session()
+        requests_login(s, user=user, password="other")
+        url = get_server_base() + "recipesets/%s/comments/" % self.job.recipesets[0].id
+        response = post_json(url, session=s, data={"comment": "known bug"})
+        response.raise_for_status()
+        comment = response.json()
+        self.assertEqual(comment["comment"], "known bug")
+        self.assertEqual(comment["user"]["user_name"], user.user_name)
+        self.assertEqual([entry["id"] for entry in s.get(url).json()["entries"]], [comment["id"]])
+
+    def test_missing_recipeset(self):
+        s = requests.Session()
+        requests_login(s, user=self.owner, password="theowner")
+        url = get_server_base() + "recipesets/0"
+        for response in (
+            s.get(url),
+            s.get(url + "/comments/"),
+            patch_json(url, session=s, data={"waived": True}),
+            post_json(url + "/comments/", session=s, data={"comment": "hello"}),
+            post_json(url + "/status", session=s, data={"status": "Cancelled"}),
+        ):
+            with self.subTest(url=response.url, method=response.request.method):
+                self.assertEqual(response.status_code, 404)
+
 
 class JobListHTTPTest(DatabaseTestCase):
     def setUp(self):
