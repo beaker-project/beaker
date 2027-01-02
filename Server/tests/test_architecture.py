@@ -44,6 +44,15 @@ SERVICES = sorted(
 )
 
 ENDPOINTS_WITHOUT_RESPONSES = {
+    "distro_trees/api.py": [
+        "get_distro_trees",
+        "get_distro_tree",
+        "update_distro_tree",
+        "add_distro_tree_location",
+        "remove_distro_tree_location",
+        "get_distro_tree_executed_tasks",
+        "get_yum_config",
+    ],
     "distros/api.py": ["get_distro_executed_tasks"],
     "jobs/api.py": ["submit_job"],
     "pools/api.py": ["update_system_pool_post", "save_access_policy_post"],

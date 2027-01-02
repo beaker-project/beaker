@@ -63,7 +63,6 @@ import bkr.server.activities.api
 import bkr.server.activities.pages
 import bkr.server.api.csv_exports
 import bkr.server.api.csv_imports
-import bkr.server.api.distrotrees
 import bkr.server.api.job_matrix
 import bkr.server.api.jobs
 import bkr.server.api.recipes
@@ -86,6 +85,8 @@ import bkr.server.devices.api
 import bkr.server.devices.pages
 import bkr.server.distro_tags.api
 import bkr.server.distro_tags.pages
+import bkr.server.distro_trees.api
+import bkr.server.distro_trees.pages
 import bkr.server.distros.api
 import bkr.server.distros.pages
 import bkr.server.groups.api

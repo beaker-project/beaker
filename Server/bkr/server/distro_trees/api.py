@@ -17,7 +17,6 @@ from bkr.server.flask_util import (
     convert_internal_errors,
     json_collection,
     read_json_request,
-    request_wants_json,
 )
 from bkr.server.model import (
     Arch,
@@ -91,14 +90,10 @@ def list_distro_trees():
 
 @app.route("/distrotrees/", methods=["GET"], strict_slashes=False)
 def get_distro_trees():
-    if request_wants_json():
-        return jsonify(list_distro_trees())
-    from bkr.server.distrotrees import render_distro_trees_page
-
-    return render_distro_trees_page()
+    return jsonify(list_distro_trees())
 
 
-def _get_distro_tree(distro_tree_id):
+def load_distro_tree(distro_tree_id):
     try:
         return DistroTree.by_id(distro_tree_id)
     except NoResultFound:
@@ -144,18 +139,13 @@ def describe_distro_tree(distro_tree):
 
 @app.route("/distrotrees/<int:distro_tree_id>", methods=["GET"])
 def get_distro_tree(distro_tree_id):
-    distro_tree = _get_distro_tree(distro_tree_id)
-    if request_wants_json():
-        return jsonify(describe_distro_tree(distro_tree))
-    from bkr.server.distrotrees import render_distro_tree_page
-
-    return render_distro_tree_page(distro_tree)
+    return jsonify(describe_distro_tree(load_distro_tree(distro_tree_id)))
 
 
 @app.route("/distrotrees/<int:distro_tree_id>", methods=["PATCH"])
 @admin_auth_required
 def update_distro_tree(distro_tree_id):
-    distro_tree = _get_distro_tree(distro_tree_id)
+    distro_tree = load_distro_tree(distro_tree_id)
     data = read_json_request(request)
     for name in _INSTALL_OPTIONS:
         if name not in data:
@@ -184,7 +174,7 @@ def add_distro_tree_location(distro_tree_id):
 
     It replaces the URL with the same scheme in that lab, if there is one.
     """
-    distro_tree = _get_distro_tree(distro_tree_id)
+    distro_tree = load_distro_tree(distro_tree_id)
     data = read_json_request(request)
     location = data.get("url")
     if not isinstance(location, str) or not location.strip():
@@ -206,7 +196,7 @@ def add_distro_tree_location(distro_tree_id):
 )
 @admin_auth_required
 def remove_distro_tree_location(distro_tree_id, location_id):
-    distro_tree = _get_distro_tree(distro_tree_id)
+    distro_tree = load_distro_tree(distro_tree_id)
     location = LabControllerDistroTree.query.filter_by(
         id=location_id, distro_tree=distro_tree
     ).first()
@@ -225,7 +215,7 @@ def remove_distro_tree_location(distro_tree_id, location_id):
 
 @app.route("/distrotrees/<int:distro_tree_id>/executed-tasks/", methods=["GET"])
 def get_distro_tree_executed_tasks(distro_tree_id):
-    distro_tree = _get_distro_tree(distro_tree_id)
+    distro_tree = load_distro_tree(distro_tree_id)
     return jsonify(list_executed_tasks(Recipe.distro_tree == distro_tree))
 
 
@@ -251,7 +241,7 @@ def get_yum_config(distro_tree_id, filename=None):
     :queryparam lab: FQDN of the lab controller to use in the repo URLs. If it
         is not given, any lab controller which has the distro tree is used.
     """
-    distro_tree = _get_distro_tree(distro_tree_id)
+    distro_tree = load_distro_tree(distro_tree_id)
     lab_controller = _lab_controller_for(distro_tree, request.args.get("lab"))
     base = distro_tree.url_in_lab(lab_controller, scheme="http")
     if not base:
