@@ -89,14 +89,12 @@ class LogDelete(DatabaseTestCase):
 
         # Test with limit
         _create_jobs()
-        with_limit = run_command(
-            "log_delete.py", "beaker-log-delete", ["--dry-run", "--verbose", "--limit=10"]
-        )
+        with_limit = run_command("beaker-log-delete", ["--dry-run", "--verbose", "--limit=10"])
         self.assertTrue(len(with_limit.splitlines()) == limit)
 
         # Test no limit set
         _create_jobs()
-        no_limit = run_command("log_delete.py", "beaker-log-delete", ["--dry-run", "--verbose"])
+        no_limit = run_command("beaker-log-delete", ["--dry-run", "--verbose"])
         self.assertTrue(len(no_limit.splitlines()) > limit)
 
     def test_log_not_delete(self):
@@ -113,7 +111,7 @@ class LogDelete(DatabaseTestCase):
         self.make_dir(dir_not_delete)
         ft = open(os.path.join(dir_not_delete, "test.log"), "w")
         ft.close()
-        run_command("log_delete.py", "beaker-log-delete")
+        run_command("beaker-log-delete")
         self.assertRaises(AssertionError, self._assert_logs_not_in_db, self.job_to_delete)
         try:
             self.check_dir_not_there(dir_not_delete)
@@ -135,7 +133,7 @@ class LogDelete(DatabaseTestCase):
         self.make_dir(dir_delete)
         fd = open(os.path.join(dir_delete, "test.log"), "w")
         fd.close()
-        run_command("log_delete.py", "beaker-log-delete")
+        run_command("beaker-log-delete")
         self._assert_logs_not_in_db(job_to_delete)
         self.check_dir_not_there(dir_delete)
 
@@ -148,7 +146,7 @@ class LogDelete(DatabaseTestCase):
         self.make_dir(dir)
         f = open(os.path.join(dir, "test.log"), "w")
         f.close()
-        run_command("log_delete.py", "beaker-log-delete")
+        run_command("beaker-log-delete")
         self._assert_logs_not_in_db(self.job_to_delete)
         self.check_dir_not_there(dir)
 
@@ -160,7 +158,7 @@ class LogDelete(DatabaseTestCase):
             recipe.installation.rendered_kickstart = ks
             session.flush()
             ks_id = ks.id
-        run_command("log_delete.py", "beaker-log-delete")
+        run_command("beaker-log-delete")
         with session.begin():
             session.expire_all()
             self.assertEqual(recipe.installation.rendered_kickstart, None)
@@ -173,7 +171,7 @@ class LogDelete(DatabaseTestCase):
             recipe = self.job_to_delete.recipesets[0].recipes[0]
             recipetask = recipe.tasks[0]
             self.assertEqual(len(recipetask.results), 1)
-        run_command("log_delete.py", "beaker-log-delete")
+        run_command("beaker-log-delete")
         with session.begin():
             session.expire_all()
             self.assertEqual(len(recipetask.results), 0)
@@ -194,7 +192,7 @@ class LogDelete(DatabaseTestCase):
             self.assertIsNone(aborted_job.recipesets[0].recipes[0].finish_time)
             self.assertIsNone(cancelled_job.deleted)
             self.assertIsNone(aborted_job.deleted)
-        run_command("log_delete.py", "beaker-log-delete")
+        run_command("beaker-log-delete")
         with session.begin():
             session.expire_all()
             self.assertIsNotNone(cancelled_job.deleted)
@@ -268,24 +266,24 @@ class RemoteLogDeletionTest(DatabaseTestCase):
     def test_purge(self):
         open(os.path.join(self.recipe_logs_dir, "dummy.txt"), "w").write("dummy")
         self.create_deleted_job_with_log("recipe/", "dummy.txt")
-        run_command("log_delete.py", "beaker-log-delete")
+        run_command("beaker-log-delete")
         self.assertTrue(not os.path.exists(os.path.join(self.logs_dir, "recipe")))
 
     def test_301_redirect(self):
         open(os.path.join(self.recipe_logs_dir, "dummy.txt"), "w").write("dummy")
         self.create_deleted_job_with_log("redirect/301/recipe/", "dummy.txt")
-        run_command("log_delete.py", "beaker-log-delete")
+        run_command("beaker-log-delete")
         self.assertTrue(not os.path.exists(os.path.join(self.logs_dir, "recipe")))
 
     def test_302_redirect(self):
         open(os.path.join(self.recipe_logs_dir, "dummy.txt"), "w").write("dummy")
         self.create_deleted_job_with_log("redirect/302/recipe/", "dummy.txt")
-        run_command("log_delete.py", "beaker-log-delete")
+        run_command("beaker-log-delete")
         self.assertTrue(not os.path.exists(os.path.join(self.logs_dir, "recipe")))
 
     def test_404(self):
         self.create_deleted_job_with_log("notexist/", "dummy.txt")
-        run_command("log_delete.py", "beaker-log-delete")
+        run_command("beaker-log-delete")
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1293011
     def test_does_not_load_RecipeTaskResults(self):

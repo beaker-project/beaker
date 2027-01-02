@@ -85,10 +85,10 @@ class CreateKickstartTest(DatabaseTestCase):
         return aarch64_distro
 
     def _run_create_kickstart(self, args):
-        return run_command("create_kickstart.py", "beaker-create-kickstart", args)
+        return run_command("beaker-create-kickstart", args)
 
     def test_version(self):
-        out = run_command("create_kickstart.py", "beaker-create-kickstart", ["--version"])
+        out = run_command("beaker-create-kickstart", ["--version"])
         self.assertEqual(out.strip(), __version__)
 
     def test_nonexistent_recipe_id(self):

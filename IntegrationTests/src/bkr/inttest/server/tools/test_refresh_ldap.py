@@ -31,12 +31,12 @@ class RefreshLdapTest(DatabaseTestCase):
             )
             old_member = data_setup.create_user(user_name="krudd")
             group.add_member(old_member)
-        run_command("refresh_ldap.py", "beaker-refresh-ldap")
+        run_command("beaker-refresh-ldap")
         with session.begin():
             session.expire_all()
             self.assertEqual(group.users, [User.by_user_name("jgillard")])
         # second time is a no-op
-        run_command("refresh_ldap.py", "beaker-refresh-ldap")
+        run_command("beaker-refresh-ldap")
         with session.begin():
             session.expire_all()
             self.assertEqual(group.users, [User.by_user_name("jgillard")])

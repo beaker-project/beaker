@@ -4,8 +4,7 @@
 import logging
 import os
 import subprocess
-import sys
-from importlib.resources import files
+import sysconfig
 
 from bkr.common.helpers import ensure_str
 
@@ -21,15 +20,8 @@ class CommandError(Exception):
         self.stderr_output = stderr_output
 
 
-def run_command(script_filename, executable_filename, args=None, ignore_stderr=False):
-    # XXX maybe find a better condition than this?
-    if os.environ.get("BEAKER_CLIENT_COMMAND") == "bkr":
-        # Running in dogfood, invoke the real executable
-        cmdline = [executable_filename] + (args or [])
-    else:
-        # Running from the source tree
-        script = str(files("bkr.server.tools").joinpath(script_filename))
-        cmdline = [sys.executable, script] + (args or [])
+def run_command(command, args=None, ignore_stderr=False):
+    cmdline = [os.path.join(sysconfig.get_path("scripts"), command)] + (args or [])
     p = subprocess.Popen(cmdline, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     out, err = p.communicate()
     out = ensure_str(out)

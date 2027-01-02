@@ -69,7 +69,6 @@ class RepoUpdate(DatabaseTestCase):
                 osmajor="foobazmajor", harness_dir=False, lab_controllers=[lab_controller]
             )
         run_command(
-            "repo_update.py",
             "beaker-repo-update",
             ["-b", self.harness_repo_url, "-d", faux_local_harness],
             ignore_stderr=True,
@@ -90,7 +89,6 @@ class RepoUpdate(DatabaseTestCase):
         self._create_remote_harness(osmajor)
         # run it once, repo is built
         run_command(
-            "repo_update.py",
             "beaker-repo-update",
             ["-b", self.harness_repo_url, "-d", local_harness_dir],
             ignore_stderr=True,
@@ -100,7 +98,6 @@ class RepoUpdate(DatabaseTestCase):
         # run it again, repo should not be rebuilt
         time.sleep(0.001)
         run_command(
-            "repo_update.py",
             "beaker-repo-update",
             ["-b", self.harness_repo_url, "-d", local_harness_dir],
             ignore_stderr=True,
@@ -120,7 +117,6 @@ class RepoUpdate(DatabaseTestCase):
         self.addCleanup(shutil.rmtree, local_harness_dir)
         self._create_remote_harness(osmajor.osmajor)
         run_command(
-            "repo_update.py",
             "beaker-repo-update",
             ["-b", self.harness_repo_url, "-d", local_harness_dir],
             ignore_stderr=True,
@@ -147,7 +143,6 @@ class RepoUpdate(DatabaseTestCase):
             f.write(b"a" * orig_size)
 
         run_command(
-            "repo_update.py",
             "beaker-repo-update",
             ["--debug", "-b", self.harness_repo_url, "-d", local_harness_dir],
             ignore_stderr=True,
@@ -172,7 +167,6 @@ class RepoUpdate(DatabaseTestCase):
         local_harness_dir = tempfile.mkdtemp(suffix="local")
         self.addCleanup(shutil.rmtree, local_harness_dir)
         run_command(
-            "repo_update.py",
             "beaker-repo-update",
             ["-b", self.harness_repo_url, "-d", local_harness_dir],
             ignore_stderr=True,

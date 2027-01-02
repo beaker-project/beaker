@@ -79,9 +79,8 @@ jobs:
       - name: Install the locked Python packages
         run: |
           dnf install -y gcc krb5-devel mariadb-connector-c-devel openldap-devel python3-devel
-          uv venv --system-site-packages --python /usr/bin/python3
           cd IntegrationTests
-          uv sync --locked
+          uv sync --locked --python /usr/bin/python3
       - name: Wait for database
         run: |
           for i in $(seq 1 60); do
@@ -110,7 +109,7 @@ jobs:
         run: |
           pushd IntegrationTests
           rm -rf src/bkr/inttest/server/selenium
-          uv run ./run-tests.sh -v ${{ matrix.test-target }}
+          uv run pytest -v --pyargs ${{ matrix.test-target }}
 
   unit-tests:
     runs-on: ubuntu-latest
@@ -156,9 +155,8 @@ jobs:
       - name: Install the locked Python packages
         run: |
           dnf install -y gcc krb5-devel mariadb-connector-c-devel openldap-devel python3-devel
-          uv venv --system-site-packages --python /usr/bin/python3
           cd IntegrationTests
-          uv sync --locked
+          uv sync --locked --python /usr/bin/python3
       - name: Wait for database
         run: |
           for i in $(seq 1 60); do
@@ -195,7 +193,7 @@ jobs:
           echo "Shard ${{ matrix.shard }} modules:"; echo "$modules"
           rc=0
           for m in $modules; do
-            uv run ./run-tests.sh --junit-xml=results/${m}.xml -v bkr.inttest.server.selenium.${m} || rc=1
+            uv run pytest --junit-xml=results/${m}.xml -v --pyargs bkr.inttest.server.selenium.${m} || rc=1
           done
           exit $rc
 

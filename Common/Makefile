@@ -17,11 +17,3 @@ install: build
 .PHONY: clean
 clean:
 	rm -rf build
-
-.PHONY: check
-check:
-	env PYTHONPATH=../Client/src:../Common$${PYTHONPATH:+:$$PYTHONPATH} python3 -m pytest
-
-.PHONY: devel
-devel:
-	DESTDIR="/" make install

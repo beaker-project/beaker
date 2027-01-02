@@ -18,13 +18,6 @@ install:
 clean:
 	set -e; for i in $(SUBDIRS); do $(MAKE) -C $$i clean; done
 
-check:
-	set -e; for i in $(SUBDIRS); do $(MAKE) -C $$i check; done
-
-.PHONY: devel
-devel: build
-	set -e; for i in $(SUBDIRS); do $(MAKE) -C $$i devel; done
-
 submods:
 	git submodules init
 	git submodules update

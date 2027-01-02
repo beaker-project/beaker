@@ -6,6 +6,7 @@ import os
 import re
 import shlex
 import subprocess
+import sysconfig
 import tempfile
 
 from bkr.client import wizard
@@ -74,13 +75,7 @@ def censor_passwords(command_args):
     return " ".join(re.sub(r"(pass.*=).*\b", r"\1***", shlex.quote(arg)) for arg in command_args)
 
 
-# If running against installed beaker-client, BEAKER_CLIENT_COMMAND=bkr should
-# be set in the environment. Otherwise we assume we're in a source checkout and
-# fall back to the run-client.sh script.
-dev_client_command = os.path.join(
-    os.path.dirname(__file__), "..", "..", "..", "..", "run-client.sh"
-)
-client_command = os.environ.get("BEAKER_CLIENT_COMMAND", dev_client_command)
+client_command = os.path.join(sysconfig.get_path("scripts"), "bkr")
 
 
 def start_client(args, config=None, env=None, extra_env=None, **kwargs):
@@ -132,10 +127,7 @@ def find_job_id(output: str) -> int:
     return int(match.group(1))
 
 
-dev_wizard_command = os.path.join(
-    os.path.dirname(__file__), "..", "..", "..", "..", "run-wizard.sh"
-)
-wizard_command = os.environ.get("BEAKER_WIZARD_COMMAND", dev_wizard_command)
+wizard_command = os.path.join(sysconfig.get_path("scripts"), "beaker-wizard")
 
 
 def start_wizard(args, config=None, env=None, extra_env=None, **kwargs):

@@ -23,10 +23,10 @@ class BeakerInitTest(DatabaseTestCase):
             admin_group = Group.by_name("admin")
             existing_user = data_setup.create_user()
             self.assertNotIn(admin_group, existing_user.groups)
-        run_command("init.py", "beaker-init", ["--user", existing_user.user_name])
+        run_command("beaker-init", ["--user", existing_user.user_name])
         with session.begin():
             admin_group = Group.by_name("admin")
             existing_user = session.get_one(User, existing_user.user_id)
             self.assertIn(admin_group, existing_user.groups)
         # run the same thing again, should have no effect but should not break
-        run_command("init.py", "beaker-init", ["--user", existing_user.user_name])
+        run_command("beaker-init", ["--user", existing_user.user_name])

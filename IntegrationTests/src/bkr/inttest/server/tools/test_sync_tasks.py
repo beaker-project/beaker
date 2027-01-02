@@ -4,6 +4,7 @@
 import os
 import subprocess
 import sys
+import sysconfig
 from importlib.resources import files
 
 from bkr.common.helpers import ensure_str
@@ -12,7 +13,7 @@ from bkr.server.database import session
 from bkr.server.model import Task
 from bkr.server.tools.sync_tasks import TaskLibrarySync
 
-_beaker_sync_tasks = str(files("bkr.server.tools").joinpath("sync_tasks.py"))
+_beaker_sync_tasks = os.path.join(sysconfig.get_path("scripts"), "beaker-sync-tasks")
 _sync_tasks_dir = str(files("bkr.inttest.server").joinpath("task-rpms"))
 _http_server = str(files("bkr.inttest").joinpath("http_server.py"))
 _current_dir = os.path.dirname(__file__)
@@ -36,7 +37,7 @@ class TestTaskLibrarySync(DatabaseTestCase):
     def run_as_script(self, remote=None, debug=True, force=True):
         if not remote:
             remote = get_server_base()
-        script_invocation = [sys.executable, _beaker_sync_tasks, "--remote", remote]
+        script_invocation = [_beaker_sync_tasks, "--remote", remote]
         if debug:
             script_invocation.append("--debug")
         if force:
