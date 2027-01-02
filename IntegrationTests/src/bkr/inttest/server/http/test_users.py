@@ -34,6 +34,151 @@ class UserHTTPTest(DatabaseTestCase):
         response.raise_for_status()
         self.assertEqual(response.json()["user_name"], user.user_name)
 
+    def test_get_user_of_somebody_else_hides_private_fields(self):
+        with session.begin():
+            user = data_setup.create_user(display_name="Bilbo Baggins")
+            data_setup.create_user(user_name="nosyneighbour", password="password")
+        s = requests.Session()
+        requests_login(s, user="nosyneighbour", password="password")
+        response = s.get(
+            get_server_base() + "users/%s" % user.user_name, headers={"Accept": "application/json"}
+        )
+        response.raise_for_status()
+        self.assertEqual(
+            response.json(),
+            {
+                "id": user.user_id,
+                "user_name": user.user_name,
+                "display_name": "Bilbo Baggins",
+                "email_address": user.email_address,
+                "disabled": False,
+                "removed": None,
+                "can_edit": False,
+                "can_change_password": False,
+                "can_edit_keystone_trust": False,
+                "job_count": 0,
+                "reservation_count": 0,
+                "loan_count": 0,
+                "owned_system_count": 0,
+                "owned_pool_count": 0,
+                "group_membership_count": 0,
+            },
+        )
+
+    def test_get_own_user_has_private_fields(self):
+        with session.begin():
+            delegate = data_setup.create_user()
+            user = data_setup.create_user(password="password")
+            user.submission_delegates[:] = [delegate]
+            user.sshpubkeys.append(SSHPubKey("ssh-rsa", "abc", "me@example.com"))
+        s = requests.Session()
+        requests_login(s, user=user.user_name, password="password")
+        response = s.get(get_server_base() + "users/+self", headers={"Accept": "application/json"})
+        response.raise_for_status()
+        body = response.json()
+        self.assertEqual(
+            body["ssh_public_keys"],
+            [
+                {
+                    "id": user.sshpubkeys[0].id,
+                    "keytype": "ssh-rsa",
+                    "pubkey": "abc",
+                    "ident": "me@example.com",
+                }
+            ],
+        )
+        self.assertEqual(
+            [entry["user_name"] for entry in body["submission_delegates"]], [delegate.user_name]
+        )
+        self.assertIsNone(body["root_password"])
+        self.assertIsNone(body["root_password_changed"])
+        self.assertIsNone(body["root_password_expiry"])
+        self.assertIsNone(body["openstack_trust_id"])
+        self.assertIs(body["notify_job_completion"], True)
+
+    def test_anonymous_cannot_get_users(self):
+        for path in ("users/", "users/admin", "users/+self"):
+            response = requests.get(
+                get_server_base() + path, headers={"Accept": "application/json"}
+            )
+            self.assertEqual(response.status_code, 401, path)
+
+    def test_list_users(self):
+        with session.begin():
+            prefix = data_setup.unique_name("listeduser%s")
+            for suffix in ("b", "a", "c"):
+                data_setup.create_user(user_name=prefix + suffix)
+            User.by_user_name(prefix + "c").disabled = True
+        s = requests.Session()
+        requests_login(s)
+
+        def list_names(**params):
+            response = s.get(
+                get_server_base() + "users/",
+                params=params,
+                headers={"Accept": "application/json"},
+            )
+            response.raise_for_status()
+            return [entry["user_name"] for entry in response.json()["entries"]]
+
+        names = [prefix + suffix for suffix in "abc"]
+        q = "user_name:%s*" % prefix
+        self.assertEqual(list_names(q=q), names)
+        self.assertEqual(list_names(q=q, sort_by="user_name", order="desc"), names[::-1])
+        self.assertEqual(list_names(q=q, page_size=1, page=2), names[1:2])
+        self.assertEqual(list_names(q=q + " disabled:true"), names[2:])
+
+    def test_regular_user_cannot_change_other_users(self):
+        with session.begin():
+            user = data_setup.create_user(password="password")
+            other_user = data_setup.create_user()
+            other_user.sshpubkeys.append(SSHPubKey("ssh-rsa", "abc", "me@example.com"))
+        key_id = other_user.sshpubkeys[0].id
+        s = requests.Session()
+        requests_login(s, user=user.user_name, password="password")
+        url = get_server_base() + "users/%s" % other_user.user_name
+        new_user = {"user_name": "x", "display_name": "x", "email_address": "x@example.com"}
+        for response in (
+            post_json(get_server_base() + "users/", session=s, data=new_user),
+            patch_json(url, session=s, data={"display_name": "x"}),
+            patch_json(url, session=s, data={"password": "x"}),
+            s.post(url + "/ssh-public-keys/", headers={"Content-Type": "text/plain"}, data="a b c"),
+            s.delete(url + "/ssh-public-keys/%s" % key_id),
+            post_json(
+                url + "/submission-delegates/", session=s, data={"user_name": user.user_name}
+            ),
+            s.delete(url + "/submission-delegates/", params={"user_name": user.user_name}),
+            s.delete(url + "/keystone-trust"),
+        ):
+            self.assertEqual(response.status_code, 403, response.request.url)
+
+    def test_cannot_remove_own_account(self):
+        s = requests.Session()
+        requests_login(s)
+        response = patch_json(
+            get_server_base() + "users/%s" % data_setup.ADMIN_USER,
+            session=s,
+            data={"removed": "now"},
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.json()["detail"], "You cannot remove yourself")
+
+    def test_cannot_delete_missing_key_or_delegate(self):
+        with session.begin():
+            user = data_setup.create_user()
+            other_user = data_setup.create_user()
+        s = requests.Session()
+        requests_login(s)
+        url = get_server_base() + "users/%s" % user.user_name
+        response = s.delete(url + "/ssh-public-keys/0")
+        self.assertEqual(response.status_code, 404)
+        response = s.delete(
+            url + "/submission-delegates/", params={"user_name": other_user.user_name}
+        )
+        self.assertEqual(response.status_code, 409)
+        response = s.delete(url + "/submission-delegates/", params={"user_name": "nobodyatall"})
+        self.assertEqual(response.status_code, 404)
+
     def test_get_self(self):
         with session.begin():
             user = data_setup.create_user(password="password")
@@ -759,7 +904,11 @@ class UserHTTPTest(DatabaseTestCase):
         response = put_json(
             get_server_base() + "users/%s/keystone-trust" % user.user_name,
             session=s,
-            data={"openstack_username": "dummyuser"},
+            data={
+                "openstack_username": "dummyuser",
+                "openstack_password": "dummypassword",
+                "openstack_project_name": "dummyproject",
+            },
         )
         self.assertEqual(response.status_code, 400)
         self.assertIn("OpenStack Integration is not enabled", response.text)
