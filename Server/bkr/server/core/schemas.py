@@ -24,7 +24,7 @@ def _parse_time(value: object) -> datetime:
         if parsed.tzinfo is None:
             raise ValueError("missing timezone")
         return parsed.astimezone(isodate.UTC).replace(tzinfo=None, microsecond=0)
-    except (AttributeError, TypeError, ValueError, OverflowError, isodate.ISO8601Error):
+    except AttributeError, TypeError, ValueError, OverflowError, isodate.ISO8601Error:
         raise ValueError(
             "must be an RFC 3339 time with a timezone, for example 2026-01-31T12:00:00Z"
         )

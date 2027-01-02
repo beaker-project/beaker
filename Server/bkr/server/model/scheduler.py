@@ -324,7 +324,7 @@ class Log(DeclarativeMappedObject):
 
     type: ClassVar[str]
     if TYPE_CHECKING:
-        parent: Mapped["Recipe | RecipeTask | RecipeTaskResult"]
+        parent: Mapped[Recipe | RecipeTask | RecipeTaskResult]
 
     @property
     def href(self):
@@ -498,7 +498,7 @@ class TaskBase(DeclarativeMappedObject):
         id: Mapped[int]
         status: Mapped[TaskStatus]
         result: Mapped[TaskResult]
-        tasks: Mapped[list["RecipeTask"]]
+        tasks: Mapped[list[RecipeTask]]
 
     @classmethod
     def by_id(cls, id, lockmode=False):
@@ -687,10 +687,10 @@ class Job(AggregateRoot, TaskBase, ActivityMixin):
         *,
         owner: User,
         retention_tag: RetentionTag,
-        recipesets: "Sequence[RecipeSet]",
+        recipesets: Sequence[RecipeSet],
         submitter: User | None = None,
         whiteboard: str | None = None,
-        product: "Product | None" = None,
+        product: Product | None = None,
         group: Group | None = None,
         cc: Sequence[EmailAddress] = (),
         extra_xml: str | None = None,
@@ -712,14 +712,14 @@ class Job(AggregateRoot, TaskBase, ActivityMixin):
         self.is_dirty = False
 
     @staticmethod
-    def _require_matching_product(retention_tag: RetentionTag, product: "Product | None") -> None:
+    def _require_matching_product(retention_tag: RetentionTag, product: Product | None) -> None:
         if retention_tag.requires_product() and product is None:
             raise InvalidError("Retention tag %s requires a product" % retention_tag)
         if product is not None and not retention_tag.requires_product():
             raise InvalidError("Retention tag %s does not support a product" % retention_tag)
 
     def set_retention(
-        self, retention_tag: RetentionTag, product: "Product | None", user: User, service: str
+        self, retention_tag: RetentionTag, product: Product | None, user: User, service: str
     ) -> None:
         """Change the retention tag and the product together."""
         self._require_matching_product(retention_tag, product)
@@ -1374,7 +1374,7 @@ class RecipeSet(TaskBase, ActivityMixin):
 
     def __init__(
         self,
-        recipes: "Sequence[Recipe]",
+        recipes: Sequence[Recipe],
         priority: TaskPriority | None = None,
         lab_controller: LabController | None = None,
     ) -> None:
@@ -1390,7 +1390,7 @@ class RecipeSet(TaskBase, ActivityMixin):
         self.priority = priority or TaskPriority.default_priority()
         self.lab_controller = lab_controller
 
-    def _add_recipe(self, recipe: "Recipe") -> None:
+    def _add_recipe(self, recipe: Recipe) -> None:
         if not recipe.tasks:
             raise InvalidError("No Tasks! You can not have a recipe with no tasks!")
         self.recipes.append(recipe)
@@ -1855,12 +1855,12 @@ class Recipe(TaskBase, ActivityMixin):
         whiteboard: str | None = None,
         role: str | None = None,
         kickstart: str | None = None,
-        ks_appends: "Sequence[RecipeKSAppend]" = (),
+        ks_appends: Sequence[RecipeKSAppend] = (),
         autopick_random: bool = False,
         panic: str | None = None,
         reservation_request: RecipeReservationRequest | None = None,
         custom_packages: Sequence[TaskPackage] = (),
-        repos: "Sequence[RecipeRepo]" = (),
+        repos: Sequence[RecipeRepo] = (),
     ) -> None:
         super().__init__()
         self.distro_tree = distro_tree
@@ -1886,7 +1886,7 @@ class Recipe(TaskBase, ActivityMixin):
     def for_distro_tree(
         cls,
         distro_tree: DistroTree,
-        tasks: "Sequence[RecipeTask]",
+        tasks: Sequence[RecipeTask],
         whiteboard: str | None = None,
         panic: str | None = None,
         install_options: InstallOptionsText = InstallOptionsText(),
@@ -1904,7 +1904,7 @@ class Recipe(TaskBase, ActivityMixin):
             recipe.add_task(task)
         return recipe
 
-    def add_task(self, task: "RecipeTask") -> None:
+    def add_task(self, task: RecipeTask) -> None:
         """Run the task after the other tasks."""
         self.tasks.append(task)
         self.ttasks += 1
@@ -3365,7 +3365,7 @@ class RecipeTask(TaskBase):
 
     @classmethod
     def from_task(
-        cls, task: Task, params: "Sequence[RecipeTaskParam]" = (), role: str | None = None
+        cls, task: Task, params: Sequence[RecipeTaskParam] = (), role: str | None = None
     ) -> Self:
         """Return a new RecipeTask for a task from the task library."""
         return cls(name=task.name, task=task, params=list(params), role=role)
@@ -3376,7 +3376,7 @@ class RecipeTask(TaskBase):
         url: str,
         subdir: str | None = None,
         name: str | None = None,
-        params: "Sequence[RecipeTaskParam]" = (),
+        params: Sequence[RecipeTaskParam] = (),
         role: str | None = None,
     ) -> Self:
         """

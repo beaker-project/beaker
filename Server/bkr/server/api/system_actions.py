@@ -1206,7 +1206,7 @@ def get_system_note(fqdn, id):
     system = _get_system_by_FQDN(fqdn)
     try:
         note = Note.by_id(id)
-    except (NoResultFound, ValueError):
+    except NoResultFound, ValueError:
         raise NotFound404("Note %s does not exist" % id)
     if note not in system.notes:
         raise NotFound404("Note %s does not exist on %s" % (id, system))
@@ -1236,7 +1236,7 @@ def update_system_note(fqdn, id):
         raise UnsupportedMediaType415
     try:
         note = Note.by_id(id)
-    except (NoResultFound, ValueError):
+    except NoResultFound, ValueError:
         raise NotFound404("Note %s does not exist" % id)
     if note not in system.notes:
         raise NotFound404("Note %s does not exist on %s" % (id, system))
@@ -1376,7 +1376,7 @@ def get_system_executed_tasks(fqdn):
 def ipxe_script(uuid):
     try:
         resource = VirtResource.by_instance_id(uuid)
-    except (NoResultFound, ValueError):
+    except NoResultFound, ValueError:
         raise NotFound404("Instance is not known to Beaker")
     recipe = resource.recipe
     if recipe.installation.kernel_options is None:

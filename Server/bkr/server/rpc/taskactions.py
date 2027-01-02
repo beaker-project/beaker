@@ -121,7 +121,7 @@ class TaskActions:
         if task_type.upper() in self.stoppable_task_types:
             try:
                 task = self.stoppable_task_types[task_type.upper()].by_id(int(task_id))
-            except (InvalidRequestError, ValueError):
+            except InvalidRequestError, ValueError:
                 raise BX("Invalid %s %s" % (task_type, task_id))
         else:
             raise BX("Task type %s is not stoppable" % (task_type))

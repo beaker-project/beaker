@@ -46,7 +46,7 @@ def get_kerberos_user_name(krb_request):
         raise KerberosLoginError("Kerberos login is not configured on this server")
     try:
         token = base64.b64decode(krb_request)
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         raise KerberosLoginError("Kerberos request is not valid base64")
     if not token:
         raise KerberosLoginError("Kerberos request is empty")

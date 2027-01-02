@@ -41,7 +41,7 @@ def main_loop(logarchiver, conf=None):
         except SSLError:
             pass  # will try again..
 
-        except (ShutdownException, KeyboardInterrupt):
+        except ShutdownException, KeyboardInterrupt:
             # ignore keyboard interrupts and sigterm
             signal.signal(signal.SIGINT, signal.SIG_IGN)
             signal.signal(signal.SIGTERM, signal.SIG_IGN)

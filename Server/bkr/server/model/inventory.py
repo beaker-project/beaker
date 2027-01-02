@@ -255,7 +255,7 @@ class Command(DeclarativeMappedObject):
 
 class Reservation(DeclarativeMappedObject):
     if TYPE_CHECKING:
-        recipe: Mapped["Recipe | None"]
+        recipe: Mapped[Recipe | None]
 
     __tablename__ = "reservation"
     __table_args__ = {"mysql_engine": "InnoDB"}
@@ -327,7 +327,7 @@ system_arch_map = Table(
 
 class System(DeclarativeMappedObject, ActivityMixin):
     if TYPE_CHECKING:
-        dyn_recipes: DynamicMapped["Recipe"]
+        dyn_recipes: DynamicMapped[Recipe]
 
     __tablename__ = "system"
     __table_args__ = {"mysql_engine": "InnoDB"}
@@ -585,7 +585,7 @@ class System(DeclarativeMappedObject, ActivityMixin):
         host_requires.appendChild(xmland)
         return host_requires
 
-    def add_hardware_scan(self, job: "Job") -> None:
+    def add_hardware_scan(self, job: Job) -> None:
         """Record that the job scans the hardware of this system."""
         self.hardware_scan_recipes.extend(job.all_recipes)
 
