@@ -707,6 +707,16 @@ class UserHTTPTest(DatabaseTestCase):
         )
         self.assertEqual(response.status_code, 400)
         self.assertEqual(response.json()["detail"], "SSH public key identity is too long")
+        response = self.post_ssh_public_key(user, "ssh-rsa %s me@example.com" % ("x" * 16385))
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.json()["detail"], "SSH public key is too long")
+
+    def test_add_ssh_public_key_with_the_maximum_length(self):
+        with session.begin():
+            user = data_setup.create_user()
+        response = self.post_ssh_public_key(user, "ssh-rsa %s me@example.com" % ("x" * 16384))
+        response.raise_for_status()
+        self.assertEqual(len(response.json()["pubkey"]), 16384)
 
     def test_delete_ssh_public_key(self):
         with session.begin():

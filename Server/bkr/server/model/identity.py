@@ -1007,6 +1007,7 @@ class Permission(DeclarativeMappedObject):
 
 class SSHPubKey(DeclarativeMappedObject):
     MAX_LENGTH = 255
+    MAX_PUBKEY_LENGTH = 16 * 1024
 
     __tablename__ = "sshpubkey"
     __table_args__ = {"mysql_engine": "InnoDB"}
