@@ -1,11 +1,9 @@
 # Copyright Contributors to the Beaker project.
 # SPDX-License-Identifier: GPL-2.0-or-later
 
-import os
-import subprocess
 import unittest
 
-from bkr.server.tools import ipxe_image, log_delete
+from bkr.server.tools import log_delete
 
 
 class LogDelete(unittest.TestCase):
@@ -26,23 +24,3 @@ class LogDelete(unittest.TestCase):
             "http://server/c/",
         ]
         self.assertEqual(list(log_delete.remove_descendants(input)), expected)
-
-
-def list_msdos_filesystem(image_filename):
-    mdir = subprocess.Popen(
-        ["mdir", "-i", image_filename, "-/", "-b", "::"],
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-        universal_newlines=True,
-    )
-    out, err = mdir.communicate()
-    if mdir.returncode != 0:
-        raise RuntimeError("mdir failed: %s" % err)
-    return out.splitlines()
-
-
-class IpxeImageTest(unittest.TestCase):
-    @unittest.skipUnless(os.path.exists("/usr/share/ipxe/ipxe.lkrn"), "ipxe.lkrn is missing")
-    def test_image_generation(self):
-        f = ipxe_image.generate_image()
-        self.assertCountEqual(list_msdos_filesystem(f.name), ["::/syslinux.cfg", "::/ipxe.lkrn"])

@@ -97,7 +97,7 @@ See :ref:`kickstart-metadata`.
 Other new features and enhancements
 -----------------------------------
 
-When Beaker's experimental :ref:`OpenStack integration <openstack>` integration 
+When Beaker's experimental OpenStack integration integration 
 is enabled, the :program:`beaker-watchdog` daemon now captures and stores the 
 serial console log for recipes running on dynamic VMs. (Contributed by Matt Jia 
 in :issue:`950903`.)

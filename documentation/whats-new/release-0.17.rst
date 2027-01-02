@@ -80,7 +80,7 @@ bottleneck; and OpenStack credentials must be stored in Beaker's database.
 Therefore it is currently not recommended to use this feature in production 
 Beaker instances.
 
-Refer to :ref:`openstack` for information about how to configure this feature 
+Refer to Integration with OpenStack for information about how to configure this feature 
 in your Beaker instance.
 
 (Contributed by Dan Callaghan in :issue:`1040239`.)

@@ -14,7 +14,6 @@ from bkr.common import __version__
     [
         "beakerd",
         "init",
-        "ipxe_image",
         "log_delete",
         "product_update",
         "refresh_ldap",

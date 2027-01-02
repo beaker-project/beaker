@@ -26,7 +26,7 @@ eliminates chances of causing a scheduling bottleneck.
 When an OpenStack instance is launched, it is assigned with a floating ip address
 and can be reached over SSH.
 
-Refer to :ref:`openstack` for information about how to configure this feature 
+Refer to Integration with OpenStack for information about how to configure this feature 
 in your Beaker instance.
 
 Here is a list of issues resolved and enhancements made for OpenStack integration:
@@ -40,7 +40,7 @@ Here is a list of issues resolved and enhancements made for OpenStack integratio
 * :issue:`1360117`: migrate the keystone API from v2.0 to v3
 * :issue:`1361936`: no watchdog for recipe provisioned by OpenStack after reboot
 * :issue:`1389562`: The :program:`beaker-create-ipxe-image` now saves the image
-  on disk when passing :option:`beaker-create-ipxe-image --no-upload`
+  on disk when passing ``beaker-create-ipxe-image --no-upload``
 * :issue:`1361961`: Show the progress of creating an OpenStack instance with the kernal
   options in the recipe page
 * :issue:`1364288`: Display the openstack instance link on the recipe page
