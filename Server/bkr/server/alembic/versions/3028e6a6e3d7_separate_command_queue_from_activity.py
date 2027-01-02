@@ -182,10 +182,7 @@ def downgrade():
     # For all the older rows which existed before the upgrade, we can use
     # a straightforward INSERT INTO activity, to essentially just restore the
     # rows we DELETE'd in the upgrade.
-    if first_conflicting_id:
-        where = "WHERE id < %s" % first_conflicting_id
-    else:
-        where = ""
+    where = "WHERE id < %s" % first_conflicting_id if first_conflicting_id else ""
     op.execute(
         """
         INSERT INTO activity (id, user_id, created, type, field_name, service,

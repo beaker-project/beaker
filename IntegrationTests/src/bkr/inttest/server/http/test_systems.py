@@ -90,7 +90,7 @@ initrd http://mydistro.dummylab.test/os/pxeboot/initrd
 boot
 """
             % recipe.installation.rendered_kickstart.link,
-        )  # noqa: E501
+        )
 
     def test_recipe_provision_with_custom_distro_and_incompatible_url(self):
         with session.begin():
@@ -134,7 +134,7 @@ initrd http://example.com/ipxe-test/F20/x86_64/os/pxeboot/initrd
 boot
 """
             % recipe.installation.rendered_kickstart.link,
-        )  # noqa: E501
+        )
 
 
 class SystemHTTPTest(DatabaseTestCase):

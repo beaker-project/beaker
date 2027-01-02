@@ -257,7 +257,7 @@ def test_create_recipeset_leaves_out_missing_tasks_if_allowed(
     tasks = [TaskRequest(name="/missing"), *recipe_request.tasks]
     request = RecipeSetRequest(recipes=[recipe_request.model_copy(update={"tasks": tasks})])
 
-    with pytest.raises(InvalidError, match="Invalid task.*: /missing"):
+    with pytest.raises(InvalidError, match=r"Invalid task.*: /missing"):
         create_recipeset(Mock(), request)
     recipeset = create_recipeset(Mock(), request, ignore_missing_tasks=True)
 

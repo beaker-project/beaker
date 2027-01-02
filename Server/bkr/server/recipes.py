@@ -299,10 +299,7 @@ def extend_watchdog_by_taskspec(taskspec):
     except BeakerException as exc:
         raise NotFound404(str(exc))
 
-    if isinstance(obj, Recipe):
-        recipe = obj
-    else:
-        recipe = obj.recipe
+    recipe = obj if isinstance(obj, Recipe) else obj.recipe
     data = read_json_request(request)
     return _extend_watchdog(recipe.id, data)
 

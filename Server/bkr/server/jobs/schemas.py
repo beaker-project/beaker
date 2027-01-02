@@ -10,9 +10,9 @@ from bkr.server.model import RecipeReservationCondition, TaskPriority
 
 
 class UpdateJobRequest(RequestModel):
-    whiteboard: str | None | MISSING = Field(default=MISSING, max_length=4096)
+    whiteboard: str | MISSING | None = Field(default=MISSING, max_length=4096)
     retention_tag: str | MISSING = MISSING
-    product: str | None | MISSING = MISSING
+    product: str | MISSING | None = MISSING
     cc: list[str] | str | MISSING = MISSING
 
 
@@ -55,7 +55,7 @@ class UpdateReservationRequest(RequestModel):
     """The reservation of an existing recipe, a field which is not sent is not changed."""
 
     reserve: bool
-    duration: int | None | MISSING = MISSING
+    duration: int | MISSING | None = MISSING
     when: Annotated[RecipeReservationCondition, Field(strict=False)] | MISSING = MISSING
 
 

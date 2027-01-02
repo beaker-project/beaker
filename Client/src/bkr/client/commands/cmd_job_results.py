@@ -130,7 +130,7 @@ class Job_Results(BeakerCommand):
                 )
                 print(str_xml.decode("utf-8"))
             elif format == "junit-xml":
-                type, colon, id = task.partition(":")
+                type, _colon, id = task.partition(":")
                 if type != "J":
                     self.parser.error("JUnit XML format is only available for jobs")
                 response = requests_session.get("jobs/%s.junit.xml" % id)

@@ -136,13 +136,12 @@ def main():
         log_level = logging.INFO
     log_to_stream(sys.stderr, level=log_level)
 
-    if opts.preserve_install_options:
-        if any([opts.kopts, opts.kopts_post, opts.ks_meta]):
-            logging.critical(
-                "--preserve-install-options can not be used with any of: "
-                "--kopt, --kopts-post, or --ks-meta"
-            )
-            sys.exit(4)
+    if opts.preserve_install_options and any([opts.kopts, opts.kopts_post, opts.ks_meta]):
+        logging.critical(
+            "--preserve-install-options can not be used with any of: "
+            "--kopt, --kopts-post, or --ks-meta"
+        )
+        sys.exit(4)
 
     if not urls:
         logging.critical("No location(s) specified!")

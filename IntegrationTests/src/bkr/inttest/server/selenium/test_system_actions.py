@@ -1,6 +1,8 @@
 # Copyright Contributors to the Beaker project.
 # SPDX-License-Identifier: GPL-2.0-or-later
 
+import contextlib
+
 from selenium.common.exceptions import NoSuchElementException
 from selenium.webdriver.common.by import By
 
@@ -35,10 +37,9 @@ class SystemAction(WebDriverTestCase):
 
     def setUp(self):
         b = self.browser = self.get_browser()
-        try:
+        # Already logged in
+        with contextlib.suppress(NoSuchElementException):
             login(b, user=self.problem_reporter.user_name, password="password")
-        except NoSuchElementException:
-            pass  # Already logged in
 
     def test_anonymous_cant_contact_owner(self):
         b = self.browser

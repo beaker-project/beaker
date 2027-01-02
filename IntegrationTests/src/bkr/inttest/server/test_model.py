@@ -1666,11 +1666,11 @@ class TestRecipe:
         job = data_setup.create_completed_job(distro_tree=distro_tree, server_log=True)
         all_logs = job.recipesets[0].recipes[0].all_logs()
         assert (
-            "http://dummy-archive-server/beaker/recipe_path/dummy.txt"
-            == next(all_logs).absolute_url
+            next(all_logs).absolute_url
+            == "http://dummy-archive-server/beaker/recipe_path/dummy.txt"
         )
-        assert "http://dummy-archive-server/beaker/tasks/dummy.txt" == next(all_logs).absolute_url
-        assert "http://dummy-archive-server/beaker/result.txt" == next(all_logs).absolute_url
+        assert next(all_logs).absolute_url == "http://dummy-archive-server/beaker/tasks/dummy.txt"
+        assert next(all_logs).absolute_url == "http://dummy-archive-server/beaker/result.txt"
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=915319
     def test_logs_appear_in_results_xml(self, distro_tree):

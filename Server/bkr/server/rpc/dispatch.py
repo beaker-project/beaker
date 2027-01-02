@@ -36,10 +36,7 @@ def rpc2():
     params, method = loads(request.get_data(), use_datetime=True)
     if method is None:
         raise BadRequest400("Not an XML-RPC method call")
-    if method.startswith("auth."):
-        description = method
-    else:
-        description = "%s %s" % (method, str(params)[:50])
+    description = method if method.startswith("auth.") else "%s %s" % (method, str(params)[:50])
     log.debug("Handling %s", description)
     start = utcnow()
     try:

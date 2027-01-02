@@ -89,9 +89,7 @@ class Task_Details(BeakerCommand):
 
         self.set_hub(**kwargs)
         for task in args:
-            if xml:
-                print("%s\n%s" % (task, self.hub.tasks.to_xml(task, prettyxml, valid)))
-            elif prettyxml:
+            if xml or prettyxml:
                 print("%s\n%s" % (task, self.hub.tasks.to_xml(task, prettyxml, valid)))
             else:
                 print("%s %s" % (task, self.hub.tasks.to_dict(task, valid)))

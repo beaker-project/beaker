@@ -206,7 +206,7 @@ def _run_on_text(command, text, options=()):
     with tempfile.NamedTemporaryFile(prefix="beaker-assets-") as f:
         f.write(text.encode("utf8"))
         f.flush()
-        return _run([command, f.name] + list(options))[0]
+        return _run([command, f.name, *list(options)])[0]
 
 
 def compile_less(path):

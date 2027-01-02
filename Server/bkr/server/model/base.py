@@ -101,14 +101,11 @@ class DeclarativeMappedObject(DeclarativeBase):
             default = prop.columns[0].default
             if default is None:
                 continue
-            if default.is_callable:
-                # We only use nullary default callables, which don't accept an
-                # ExecutionContext instance, but SQLAlchemy wraps them all to
-                # accept (and ignore) an ExecutionContext for consistency. We
-                # can just pass None.
-                default_value = default.arg(None)
-            else:
-                default_value = default.arg
+            # We only use nullary default callables, which don't accept an
+            # ExecutionContext instance, but SQLAlchemy wraps them all to
+            # accept (and ignore) an ExecutionContext for consistency. We
+            # can just pass None.
+            default_value = default.arg(None) if default.is_callable else default.arg
             setattr(self, prop.key, default_value)
         for k, v in kwargs.items():
             setattr(self, k, v)

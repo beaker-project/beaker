@@ -22,7 +22,7 @@ def _parse(s):  # based on Cobbler's string_to_hash
         if not name:
             continue
 
-        if name in result.keys():
+        if name in result:
             if isinstance(result[name], list):
                 result[name].append(value)
             else:
@@ -34,10 +34,7 @@ def _parse(s):  # based on Cobbler's string_to_hash
 
 def _unparse(d, quote=True):
     # items are sorted for predictable ordering of the output
-    if quote:
-        quoted_value = lambda value: shlex.quote(str(value))
-    else:
-        quoted_value = str
+    quoted_value = (lambda value: shlex.quote(str(value))) if quote else str
     items = []
     for key, value in sorted(d.items()):
         if value is None:

@@ -83,10 +83,7 @@ class TestInfo:
     def output_bool_field(self, file, fileFieldName, dictFieldName):
         value = self.__dict__[dictFieldName]
         if value is not None:
-            if value:
-                strValue = "yes"
-            else:
-                strValue = "no"
+            strValue = "yes" if value else "no"
             file.write("%s: %s\n" % (fileFieldName, strValue))
 
     def output(self, file):
@@ -121,10 +118,9 @@ class TestInfo:
     def generate_siteconfig_lines(self):
         result = ""
         for arg, description in self.siteconfig:
-            if self.test_name:
-                if arg.startswith(self.test_name):
-                    # Strip off common prefix:
-                    arg = arg[len(self.test_name) + 1 :]
+            if self.test_name and arg.startswith(self.test_name):
+                # Strip off common prefix:
+                arg = arg[len(self.test_name) + 1 :]
             result += "SiteConfig(%s): %s\n" % (arg, description)
         return result
 
@@ -287,12 +283,10 @@ class Parser:
 
         self.info.__dict__[dictFieldName] = value
 
-        if validator:
-            if not validator.is_valid(value):
-                self.handle_error(
-                    '"%s" is not a valid %s field (%s)'
-                    % (value, fileFieldName, validator.message())
-                )
+        if validator and not validator.is_valid(value):
+            self.handle_error(
+                '"%s" is not a valid %s field (%s)' % (value, fileFieldName, validator.message())
+            )
 
     def __bool_field(self, fileFieldName, dictFieldName, raw_value):
         validator = BoolValidator()

@@ -593,7 +593,7 @@ class WorkflowSimpleTest(ClientTestCase):
             self.assertEqual(job.recipesets[0].recipes[1].tasks[1].role, "SERVERS")
 
     def submit_job_and_check_arches(self, workflow_options, expected_arches):
-        out = run_client(["bkr", "workflow-simple", "--task", self.task.name] + workflow_options)
+        out = run_client(["bkr", "workflow-simple", "--task", self.task.name, *workflow_options])
         self.assertTrue(out.startswith("Submitted:"), out)
         job_id = find_job_id(out)
         with session.begin():

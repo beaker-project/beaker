@@ -67,6 +67,4 @@ class SchedulerProxy:
     @property
     def is_add_distro_cmd(self):
         # Kick off jobs automatically
-        if os.path.exists(self.add_distro_cmd):
-            return True
-        return False
+        return os.path.exists(self.add_distro_cmd)

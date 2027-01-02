@@ -331,7 +331,7 @@ def create_keystone_trust(
                     "project_id": trustor_auth_ref.project_id,
                 }
             }
-            resp, data = trustor.post("/OS-TRUST/trusts", body=body, management=False)
+            _resp, data = trustor.post("/OS-TRUST/trusts", body=body, management=False)
             return data["trust"]["id"]
         trust = trustor.trusts.create(
             trustor_user=trustor_auth_ref.user_id,

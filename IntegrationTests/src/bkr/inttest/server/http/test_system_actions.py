@@ -49,7 +49,7 @@ class SystemActionsHTTPTest(DatabaseTestCase):
         finally:
             captured_mails = mail_capture_thread.stop_capturing()
         self.assertEqual(len(captured_mails), 1)
-        sender, rcpts, raw_msg = captured_mails[0]
+        _sender, rcpts, raw_msg = captured_mails[0]
         return rcpts, raw_msg
 
     def check_mail(self, rcpts, raw_msg, notification, payload, subject):

@@ -77,10 +77,7 @@ def are_you_sure_prompt(prompt=None):
     sys.stderr.write(prompt)
     user_input = sys.stdin.readline().strip()
 
-    if user_input == "YES":
-        return True
-
-    return False
+    return user_input == "YES"
 
 
 class Plugin:

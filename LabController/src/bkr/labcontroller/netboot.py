@@ -217,10 +217,7 @@ def configure_aarch64(fqdn, kernel_options, basedir):
     os.makedirs(efi_conf_dir, mode=0o755, exist_ok=True)
 
     devicetree, kernel_options = extract_arg("devicetree=", kernel_options)
-    if devicetree:
-        devicetree = "devicetree %s" % devicetree
-    else:
-        devicetree = ""
+    devicetree = "devicetree %s" % devicetree if devicetree else ""
 
     grub_cfg_file = os.path.join(efi_conf_dir, grub2_conf)
     logger.debug("Writing aarch64 config for %s as %s", fqdn, grub_cfg_file)
@@ -435,7 +432,7 @@ def configure_efigrub(fqdn, kernel_options, basedir):
     # also supply the main initrd here which we have fetched from the distro.
     initrd, kernel_options = extract_arg("initrd=", kernel_options)
     if initrd:
-        initrd = " ".join(["/images/%s/initrd" % fqdn] + initrd.split(","))
+        initrd = " ".join(["/images/%s/initrd" % fqdn, *initrd.split(",")])
     else:
         initrd = "/images/%s/initrd" % fqdn
     config = """default 0

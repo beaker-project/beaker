@@ -49,7 +49,7 @@ def send_mail(sender, to, subject, body, bulk=True, cc=None, headers=None):
     try:
         smtp = smtplib.SMTP(host, int(port) if port else 0)
         try:
-            smtp.sendmail(sender, [to] + cc, message.as_string())
+            smtp.sendmail(sender, [to, *cc], message.as_string())
         finally:
             smtp.quit()
     except Exception:
@@ -161,7 +161,7 @@ def system_loan_request(system, message, requester, requestee_email):
 
     arch_headers = [("X-Arch", arch) for arch in system.arch]
     headers.extend(arch_headers)
-    cc = [requester.email_address] + system.cc
+    cc = [requester.email_address, *system.cc]
     send_mail(
         sender,
         requestee_email,
@@ -174,10 +174,7 @@ def system_loan_request(system, message, requester, requestee_email):
 
 
 def system_problem_report(system, description, recipe=None, reporter=None):
-    if reporter is not None:
-        sender = _sender_details(reporter)
-    else:
-        sender = config.get("beaker_email")
+    sender = _sender_details(reporter) if reporter is not None else config.get("beaker_email")
     if not sender:
         log.warning("beaker_email not defined in app.cfg; unable to send mail")
         return

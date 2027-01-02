@@ -198,10 +198,7 @@ def _update_system(system, data=None):
             if new_power_type is None:
                 raise BadRequest400("Power type %s does not exist" % data["power_type"])
             if new_power_type != system.power.power_type or power_added:
-                if not system.power.power_type:
-                    old_power_type = ""
-                else:
-                    old_power_type = system.power.power_type.name
+                old_power_type = "" if not system.power.power_type else system.power.power_type.name
                 record_activity("power_type", old_power_type, new_power_type.name)
                 system.power.power_type = new_power_type
                 changed = True
@@ -277,10 +274,7 @@ def _update_system(system, data=None):
                 system.kernel_type = new_kernel_type
                 changed = True
         if "hypervisor" in data:
-            if data["hypervisor"]:
-                new_hypervisor = Hypervisor.by_name(data["hypervisor"])
-            else:
-                new_hypervisor = None
+            new_hypervisor = Hypervisor.by_name(data["hypervisor"]) if data["hypervisor"] else None
             if new_hypervisor != system.hypervisor:
                 record_activity("Hypervisor", system.hypervisor, new_hypervisor)
                 system.hypervisor = new_hypervisor
@@ -1143,13 +1137,12 @@ def system_command(fqdn):
         raise Forbidden403("You do not have permission to control this system")
     # We accept JSON or form-encoded for convenience
     if request.json:
-        if "only_if_current_user_matches" in request.json:
-            if (
-                request.json["only_if_current_user_matches"]
-                and system.user is not None
-                and system.user != identity.current.user
-            ):
-                raise Forbidden403("You are not the current user of the system")
+        if "only_if_current_user_matches" in request.json and (
+            request.json["only_if_current_user_matches"]
+            and system.user is not None
+            and system.user != identity.current.user
+        ):
+            raise Forbidden403("You are not the current user of the system")
         if "action" not in request.json:
             raise BadRequest400("Missing action key")
         action = request.json["action"]

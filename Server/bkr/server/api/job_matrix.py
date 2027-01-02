@@ -31,7 +31,7 @@ def _count_results(job_ids, waived):
         return []
     columns = (RecipeTask.name, Arch.arch, Arch.id, Recipe.whiteboard, RecipeTask.result)
     query = (
-        session.query(*(columns + (func.count(RecipeTask.id),)))
+        session.query(*columns, func.count(RecipeTask.id))
         .select_from(RecipeTask)
         .join(RecipeTask.recipe)
         .join(Recipe.recipeset)
@@ -64,7 +64,7 @@ def list_job_whiteboards(q=None):
     """Return the whiteboards of the newest jobs, optionally only those containing q."""
     query = (
         session.query(Job.whiteboard)
-        .filter(not_(Job.is_deleted), Job.whiteboard != None)  # noqa: E711
+        .filter(not_(Job.is_deleted), Job.whiteboard != None)
         .group_by(Job.whiteboard)
         .order_by(func.max(Job.id).desc())
     )

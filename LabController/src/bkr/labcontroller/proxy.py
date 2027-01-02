@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 
 import base64
+import contextlib
 import errno
 import json
 import logging
@@ -189,7 +190,7 @@ class ConsoleLogHelper:
         self.proxy = proxy
         self.logfile_name = logfile_name if logfile_name is not None else "console.log"
         self.strip_ansi = re.compile(b"(\033\\[[0-9;\\?]*[ABCDHfsnuJKmhr])")
-        ascii_control_chars = [bytes([c]) for c in list(range(32)) + [127]]
+        ascii_control_chars = [bytes([c]) for c in [*range(32), 127]]
         keep_chars = [b"\t", b"\n"]
         strip_control_chars = [c for c in ascii_control_chars if c not in keep_chars]
         self.strip_cntrl = re.compile(b"[%s]" % re.escape(b"".join(strip_control_chars)))
@@ -487,11 +488,9 @@ class LogArchiver(ProxyHelper):
             for mylog in trlogs:
                 mysrc = "%s/%s/%s" % (mylog["basepath"], mylog["path"], mylog["filename"])
                 self.rm(mysrc)
-                try:
+                # It's ok if it fails, dir may not be empty yet
+                with contextlib.suppress(OSError):
                     self.removedirs("%s/%s" % (mylog["basepath"], mylog["path"]))
-                except OSError:
-                    # It's ok if it fails, dir may not be empty yet
-                    pass
         finally:
             # get rid of our tmpdir.
             shutil.rmtree(tmpdir)
@@ -510,10 +509,10 @@ class LogArchiver(ProxyHelper):
 
     def rsync(self, src, dst):
         """Run system rsync command to move files"""
-        args = ["rsync"] + shlex.split(self.conf.get("RSYNC_FLAGS", "")) + [src, dst]
+        args = ["rsync", *shlex.split(self.conf.get("RSYNC_FLAGS", "")), src, dst]
         logger.debug("Invoking rsync as %r", args)
         p = subprocess.Popen(args, stderr=subprocess.PIPE)
-        out, err = p.communicate()
+        _out, err = p.communicate()
         if p.returncode != 0:
             logger.error(
                 "Failed to rsync recipe logs from %s to %s\nExit status: %s\n%s",

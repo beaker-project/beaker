@@ -1,6 +1,7 @@
 # Copyright Contributors to the Beaker project.
 # SPDX-License-Identifier: GPL-2.0-or-later
 
+import contextlib
 import os
 import sys
 import urllib.error
@@ -54,9 +55,7 @@ def check_nfs(tree):
             "Cannot access NFS server %s "
             "or autofs not running (%s does not exist)" % (nfs_server, server_path)
         )
-    if not os.path.exists(tree_path):
-        return False
-    return True
+    return os.path.exists(tree_path)
 
 
 def check_url(url):
@@ -179,7 +178,7 @@ def main():
         help='Remove all distros for a given architecture. When set to "all", '
         "steps thru each available arch to reduce memory usage.",
     )
-    options, args = parser.parse_args()
+    options, _args = parser.parse_args()
     startmsg = str("INFO: expire_distros running with --lab-controller=" + options.lab_controller)
     for i in range(1, len(sys.argv)):
         startmsg += " " + sys.argv[i]
@@ -210,7 +209,7 @@ def main():
             arch_list = [options.arch]
         for arch in arch_list:
             filter["arch"] = arch
-            try:
+            with contextlib.suppress(KeyboardInterrupt):
                 check_all_trees(
                     options.ignore_errors,
                     options.dry_run,
@@ -218,10 +217,8 @@ def main():
                     options.remove_all,
                     filter,
                 )
-            except KeyboardInterrupt:
-                pass
     else:
-        try:
+        with contextlib.suppress(KeyboardInterrupt):
             check_all_trees(
                 options.ignore_errors,
                 options.dry_run,
@@ -229,8 +226,6 @@ def main():
                 options.remove_all,
                 filter,
             )
-        except KeyboardInterrupt:
-            pass
 
 
 if __name__ == "__main__":

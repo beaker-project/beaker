@@ -46,7 +46,7 @@ class BrokenSystemNotificationTest(DatabaseTestCase):
             bkr.server.mail.broken_system_notify(system, reason="It's a tarp!")
         captured_mails = mail_capture_thread.stop_capturing()
         self.assertEqual(len(captured_mails), 1)
-        sender, rcpts, raw_msg = captured_mails[0]
+        _sender, rcpts, raw_msg = captured_mails[0]
         self.assertEqual(rcpts, ["ackbar@calamari.gov"])
         msg = email.message_from_string(raw_msg)
         self.assertEqual(msg["To"], "ackbar@calamari.gov")
@@ -124,7 +124,7 @@ class SystemReservationNotificationTest(DatabaseTestCase):
             bkr.server.mail.reservesys_notify(job.recipesets[0].recipes[0])
         captured_mails = mail_capture_thread.stop_capturing()
         self.assertEqual(len(captured_mails), 1)
-        sender, rcpts, raw_msg = captured_mails[0]
+        _sender, rcpts, raw_msg = captured_mails[0]
         self.assertEqual(rcpts, [owner.email_address])
         msg = email.message_from_string(raw_msg)
         self.assertEqual(msg["To"], owner.email_address)
@@ -189,7 +189,7 @@ class SystemReservationNotificationTest(DatabaseTestCase):
             bkr.server.mail.reservesys_notify(recipe)
         captured_mails = mail_capture_thread.stop_capturing()
         self.assertEqual(len(captured_mails), 1)
-        sender, rcpts, raw_msg = captured_mails[0]
+        _sender, rcpts, raw_msg = captured_mails[0]
         self.assertEqual(rcpts, [owner.email_address])
         msg = email.message_from_string(raw_msg)
         self.assertEqual(msg["To"], owner.email_address)
@@ -278,7 +278,7 @@ class JobCompletionNotificationTest(DatabaseTestCase):
 
         captured_mails = mail_capture_thread.stop_capturing()
         self.assertEqual(len(captured_mails), 1)
-        sender, rcpts, raw_msg = captured_mails[0]
+        _sender, _rcpts, raw_msg = captured_mails[0]
         msg = email.message_from_string(raw_msg)
         self.assertTrue("[Beaker Job Completion] [Completed/Pass]" in msg["Subject"])
 
@@ -292,7 +292,7 @@ class JobCompletionNotificationTest(DatabaseTestCase):
 
         captured_mails = mail_capture_thread.stop_capturing()
         self.assertEqual(len(captured_mails), 1)
-        sender, rcpts, raw_msg = captured_mails[0]
+        _sender, rcpts, raw_msg = captured_mails[0]
         msg = email.message_from_string(raw_msg)
         self.assertEqual([job_owner.email_address], rcpts)
         self.assertEqual(job_owner.email_address, msg["To"])
@@ -308,7 +308,7 @@ class JobCompletionNotificationTest(DatabaseTestCase):
 
         captured_mails = mail_capture_thread.stop_capturing()
         self.assertEqual(len(captured_mails), 1)
-        sender, rcpts, raw_msg = captured_mails[0]
+        _sender, rcpts, raw_msg = captured_mails[0]
         msg = email.message_from_string(raw_msg)
         self.assertEqual([job_owner.email_address, "dan@example.com", "ray@example.com"], rcpts)
         self.assertEqual(job_owner.email_address, msg["To"])
@@ -324,7 +324,7 @@ class JobCompletionNotificationTest(DatabaseTestCase):
 
         captured_mails = mail_capture_thread.stop_capturing()
         self.assertEqual(len(captured_mails), 1)
-        sender, rcpts, raw_msg = captured_mails[0]
+        _sender, _rcpts, raw_msg = captured_mails[0]
         msg = email.message_from_string(raw_msg)
         job_link = "<%sjobs/%d>" % (get_server_base(), job.id)
         first_line = ensure_str(msg.get_payload(decode=True)).splitlines()[0]
@@ -343,7 +343,7 @@ class JobCompletionNotificationTest(DatabaseTestCase):
 
         captured_mails = mail_capture_thread.stop_capturing()
         self.assertEqual(len(captured_mails), 1)
-        sender, rcpts, raw_msg = captured_mails[0]
+        _sender, _rcpts, raw_msg = captured_mails[0]
         msg = email.message_from_string(raw_msg)
         recipe_link = "<%srecipes/%d" % (get_server_base(), recipe.id)
         recipe_line = ensure_str(msg.get_payload(decode=True)).splitlines()[2]
@@ -360,7 +360,7 @@ class JobCompletionNotificationTest(DatabaseTestCase):
 
         captured_mails = mail_capture_thread.stop_capturing()
         self.assertEqual(len(captured_mails), 1)
-        sender, rcpts, raw_msg = captured_mails[0]
+        _sender, _rcpts, raw_msg = captured_mails[0]
         msg = email.message_from_string(raw_msg)
         # Subject header might be split across multiple lines
         subject = re.sub(r"\s+", " ", msg["Subject"])
@@ -373,7 +373,7 @@ class JobCompletionNotificationTest(DatabaseTestCase):
             data_setup.mark_job_complete(job, result=TaskResult.fail)
         captured_mails = mail_capture_thread.stop_capturing()
         self.assertEqual(len(captured_mails), 1)
-        sender, rcpts, raw_msg = captured_mails[0]
+        _sender, _rcpts, raw_msg = captured_mails[0]
         msg = email.message_from_string(raw_msg)
         self.assertNotIn("Distro(", ensure_str(msg.get_payload(decode=True)))
 
@@ -397,7 +397,7 @@ class JobCompletionNotificationTest(DatabaseTestCase):
             data_setup.mark_job_complete(job)
         captured_mails = mail_capture_thread.stop_capturing()
         self.assertEqual(len(captured_mails), 1)
-        sender, rcpts, raw_msg = captured_mails[0]
+        _sender, _rcpts, raw_msg = captured_mails[0]
         msg = email.message_from_string(raw_msg)
         self.assertEqual(msg["Auto-Submitted"], "auto-generated")
         self.assertEqual(msg["Precedence"], "bulk")
@@ -556,7 +556,7 @@ Start time               Delayed Job
             bkr.server.mail.send_usage_reminder(self.user, data)
         captured_mails = mail_capture_thread.stop_capturing()
         self.assertEqual(len(captured_mails), 1)
-        sender, rcpts, raw_msg = captured_mails[0]
+        _sender, rcpts, raw_msg = captured_mails[0]
         self.assertEqual(rcpts, [self.user.email_address])
         msg = email.message_from_string(raw_msg)
         self.assertEqual(msg["To"], self.user.email_address)

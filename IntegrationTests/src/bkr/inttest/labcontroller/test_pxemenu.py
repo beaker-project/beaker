@@ -398,7 +398,7 @@ boot || goto RedHatEnterpriseLinux9.0
 
 """
             % (distro_tree.id, distro_tree.id),
-        )  # noqa: W291
+        )
 
         # Menu 3 of 3
         menu = open(os.path.join(self.tftp_dir, "pxelinux.cfg", "beaker_menu")).read()
@@ -430,7 +430,7 @@ menu end
 
 menu end
 """,
-        )  # noqa: W291
+        )
 
     def test_aarch64_menu_and_latest_distros(self):
         with session.begin():

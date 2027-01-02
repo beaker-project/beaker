@@ -23,7 +23,7 @@ def main():
     usage = "usage: %prog FQDN"
     description = "Clears the Beaker TFTP netboot files for the given FQDN"
     parser = OptionParser(usage=usage, description=description)
-    (opts, args) = parser.parse_args()
+    (_opts, args) = parser.parse_args()
     if len(args) != 1:
         sys.stderr.write("Must specify exactly 1 FQDN to be cleared\n")
         sys.exit(1)

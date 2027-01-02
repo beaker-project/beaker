@@ -64,7 +64,7 @@ class JobArguments:
         tag_name are processed, None will be returned
         """
 
-        for key in self.arguments.keys():
+        for key in self.arguments:
             if (
                 self.arguments[key]["processed"] is False
                 and self.arguments[key]["tagname"] == tag_name
@@ -136,7 +136,7 @@ class JobArguments:
         Dumps the registered arguments which are set to stdout
         """
         print("   Job arguments:")
-        for key in self.arguments.keys():
+        for key in self.arguments:
             if self.arguments[key]["value"] is not None:
                 print("     - %s: %s" % (key, self.arguments[key]["value"]))
 
@@ -473,11 +473,10 @@ class JobConfig:
                             # without a name attribute
                             self.xsltfile = get_node_text(n)
                             break
-                        if self.xslt_name is not None and n.attrib.get("name") is not None:
+                        if self.xslt_name is not None and n.get("name") == self.xslt_name:
                             # If looking for a named XSLT template
-                            if n.get("name") == self.xslt_name:
-                                self.xsltfile = get_node_text(n)
-                                break
+                            self.xsltfile = get_node_text(n)
+                            break
                 else:
                     self.xsltfile = get_node_text(self.xslt_nodes[0])
             else:

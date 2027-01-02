@@ -36,6 +36,7 @@ line-length = 100
 extend-exclude = ["Server/assets"]
 
 [tool.ruff.lint]
+allowed-confusables = ["–"]
 preview = true
 explicit-preview-rules = true
 select = [
@@ -68,11 +69,8 @@ select = [
     "PLW0128", # https://docs.astral.sh/ruff/rules/redeclared-assigned-name/
     "RET",     # https://docs.astral.sh/ruff/rules/#flake8-return-ret
     "RSE",     # https://docs.astral.sh/ruff/rules/#flake8-raise-rse
-    "RUF019",  # https://docs.astral.sh/ruff/rules/unnecessary-key-check/
-    "RUF021",  # https://docs.astral.sh/ruff/rules/unclear-boolean-precedence/
-    "RUF022",  # https://docs.astral.sh/ruff/rules/unsorted-dunder-all/
-    "SIM905",  # https://docs.astral.sh/ruff/rules/split-static-string/
-    "SIM910",  # https://docs.astral.sh/ruff/rules/dict-get-with-none-default/
+    "RUF",     # https://docs.astral.sh/ruff/rules/#ruff-specific-rules-ruf
+    "SIM",     # https://docs.astral.sh/ruff/rules/#flake8-simplify-sim
     "TID",     # https://docs.astral.sh/ruff/rules/#flake8-tidy-imports-tid
     "UP",      # https://docs.astral.sh/ruff/rules/#pyupgrade-up
     "W",       # https://docs.astral.sh/ruff/rules/#pycodestyle-e-w
@@ -81,6 +79,8 @@ select = [
 ignore = [
     "F403",    # https://docs.astral.sh/ruff/rules/star-import/
     "F405",    # https://docs.astral.sh/ruff/rules/possibly-undefined-name-with-star-import/
+    "RUF012",  # https://docs.astral.sh/ruff/rules/mutable-class-default/
+    "SIM115",  # https://docs.astral.sh/ruff/rules/open-file-without-context-manager/
     "UP031",   # https://docs.astral.sh/ruff/rules/printf-string-formatting/
 ]
 unfixable = [
@@ -94,6 +94,12 @@ unfixable = [
 "Server/bkr/server/wsgi.py" = ["F401"]
 "Server/bkr/server/model/__init__.py" = ["F401"]
 "Server/bkr/server/tools/log_delete.py" = ["F401"]
+
+[tool.ruff.lint.flake8-bugbear]
+extend-immutable-calls = [
+    "bkr.server.installopts.InstallOptionsText",
+    "bkr.server.model.ReservationDuration",
+]
 
 [tool.ruff.lint.flake8-copyright]
 min-file-size = 1

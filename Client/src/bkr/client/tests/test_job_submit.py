@@ -68,9 +68,13 @@ class JobSubmitCombineTest(unittest.TestCase):
         cmd = Job_Submit(parser=None)
         stdout = StringIO()
         stderr = StringIO()
-        with patch.object(cmd, "set_hub"), patch("sys.stdout", stdout), patch("sys.stderr", stderr):
-            with self.assertRaises(SystemExit) as cm:
-                cmd.run(*paths, combine=True, xml=True, dryrun=True)
+        with (
+            patch.object(cmd, "set_hub"),
+            patch("sys.stdout", stdout),
+            patch("sys.stderr", stderr),
+            self.assertRaises(SystemExit) as cm,
+        ):
+            cmd.run(*paths, combine=True, xml=True, dryrun=True)
         self.assertFalse(cm.exception.code, stderr.getvalue())
         self.assertEqual(stderr.getvalue(), "")
         return xml.dom.minidom.parseString(stdout.getvalue()).documentElement

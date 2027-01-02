@@ -534,13 +534,13 @@ def comment(text, width=70, comment="#", top=True, bottom=True, padding=3):
     # top hrule & padding
     if width and top:
         result += hr(width) + "\n"
-    result += int(math.floor(padding / 3)) * (comment + "\n")
+    result += math.floor(padding / 3) * (comment + "\n")
 
     # prepend lines with the comment char and padding
     result += re.compile("^(?!#)", re.MULTILINE).sub(comment + padding * " ", text)
 
     # bottom padding & hrule
-    result += int(math.floor(padding / 3)) * ("\n" + comment)
+    result += math.floor(padding / 3) * ("\n" + comment)
     if width and bottom:
         result += "\n" + hr(width)
 
@@ -631,7 +631,7 @@ def addToGit(path):
 
     try:
         process = subprocess.Popen(
-            GitCommand + [path],
+            [*GitCommand, path],
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
         )
@@ -2115,10 +2115,7 @@ class Bugs(MultipleChoice):
         """Fetch details of the first bug from Bugzilla"""
         if self.options.bugzilla and self.data:
             # use CVE prefix when searching for CVE's in bugzilla
-            if RegExpCVE.match(self.data[0]):
-                bugid = "CVE-" + self.data[0]
-            else:
-                bugid = self.data[0]
+            bugid = "CVE-" + self.data[0] if RegExpCVE.match(self.data[0]) else self.data[0]
             # contact bugzilla and try to fetch the details
             try:
                 print("Fetching details for", self.showItem(self.data[0]))
@@ -2232,7 +2229,7 @@ class Name(Inquisitor):
 
     def normalize(self):
         """Add auto-dashify function for name editing"""
-        if not self.data == "?":
+        if self.data != "?":
             # when editing the test name --- dashify, but allow
             # using underscore if the user really wants it
             self.data = dashifyText(self.data, allowExtraChars="_")
@@ -3181,12 +3178,11 @@ class Test(SingleChoice):
                 self.skeleton = Skeleton(self.options, suggest=self.type.suggestSkeleton())
             return True
         if self.testname.bugs.matchName(self.data):
-            if not checkOnly and self.testname.bugs.edit():
+            if not checkOnly and self.testname.bugs.edit() and self.testname.bugs.fetchBugDetails():
                 # if bugs changed, suggest new name & desc & reproducers
-                if self.testname.bugs.fetchBugDetails():
-                    self.testname.edit(self.testname.bugs.suggestTestName())
-                    self.desc.edit(self.testname.bugs.suggestDescription())
-                    self.testname.bugs.reproducers.edit()
+                self.testname.edit(self.testname.bugs.suggestTestName())
+                self.desc.edit(self.testname.bugs.suggestDescription())
+                self.testname.bugs.reproducers.edit()
             return True
         # write preferences
         if re.match("w", self.data, re.IGNORECASE):

@@ -39,6 +39,6 @@ def reserve_workflow_page():
             ],
             "distro": [distro["name"] for distro in distros],
             "distro_tree_id": [(tree["id"], tree["name"]) for tree in distro_trees],
-            "lab": [lc.fqdn for lc in LabController.query.filter(LabController.removed == None)],  # noqa: E711
+            "lab": [lc.fqdn for lc in LabController.query.filter(LabController.removed == None)],
         },
     )

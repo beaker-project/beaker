@@ -38,7 +38,7 @@ KDC_CONF = """
 
 
 def find(program):
-    for directory in os.environ.get("PATH", "").split(":") + ["/usr/sbin"]:
+    for directory in [*os.environ.get("PATH", "").split(":"), "/usr/sbin"]:
         path = os.path.join(directory, program)
         if os.access(path, os.X_OK):
             return path

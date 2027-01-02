@@ -55,9 +55,7 @@ def _is_newer_distro(osmajor):
     )
     if distro in rhel_like and version > 8:
         return True
-    if distro == "Fedora" and version > 33:
-        return True
-    return False
+    return distro == "Fedora" and version > 33
 
 
 def _get_repo_prefix(osmajor):
