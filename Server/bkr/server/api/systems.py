@@ -235,7 +235,7 @@ def get_editable_system(fqdn):
 def _get_distro_tree(id):
     try:
         return DistroTree.by_id(int(id))
-    except (NoResultFound, ValueError):
+    except NoResultFound, ValueError:
         raise BadRequest400("Distro tree %s does not exist" % id)
 
 

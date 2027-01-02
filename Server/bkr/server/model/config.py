@@ -32,13 +32,13 @@ class ConfigItem(AggregateRoot, DeclarativeMappedObject):
     numeric: Mapped[bool | None] = mapped_column(Boolean, default=False)
     readonly: Mapped[bool | None] = mapped_column(Boolean, default=False)
 
-    int_values: Mapped[list["ConfigValueInt"]] = relationship(
+    int_values: Mapped[list[ConfigValueInt]] = relationship(
         back_populates="config_item",
         cascade="all, delete-orphan",
         passive_deletes=True,
         order_by="ConfigValueInt.id",
     )
-    string_values: Mapped[list["ConfigValueString"]] = relationship(
+    string_values: Mapped[list[ConfigValueString]] = relationship(
         back_populates="config_item",
         cascade="all, delete-orphan",
         passive_deletes=True,
@@ -52,14 +52,14 @@ class ConfigItem(AggregateRoot, DeclarativeMappedObject):
         )
 
     @property
-    def value_class(self) -> "type[ConfigValueInt] | type[ConfigValueString]":
+    def value_class(self) -> type[ConfigValueInt] | type[ConfigValueString]:
         if self.numeric:
             return ConfigValueInt
         return ConfigValueString
 
     def set_value(
-        self, value: int | str | None, user: "User", valid_from: datetime | None = None
-    ) -> "ConfigValueInt | ConfigValueString":
+        self, value: int | str | None, user: User, valid_from: datetime | None = None
+    ) -> ConfigValueInt | ConfigValueString:
         """Set the value from now on, or from the given time, and return it."""
         self._require_writable()
         self._require_valid(value)
@@ -106,7 +106,7 @@ class ConfigItem(AggregateRoot, DeclarativeMappedObject):
             )
 
     @property
-    def _values(self) -> "Sequence[ConfigValueInt | ConfigValueString]":
+    def _values(self) -> Sequence[ConfigValueInt | ConfigValueString]:
         return self.int_values if self.numeric else self.string_values
 
     def current_value(self, default: int | str | None = None) -> int | str | None:
@@ -115,7 +115,7 @@ class ConfigItem(AggregateRoot, DeclarativeMappedObject):
         past = [value for value in self._values if value.valid_from <= now]
         return max(reversed(past), key=attrgetter("valid_from")).value if past else default
 
-    def next_value(self) -> "ConfigValueInt | ConfigValueString | None":
+    def next_value(self) -> ConfigValueInt | ConfigValueString | None:
         """Return the first value which is not in effect yet, or None."""
         now = utcnow()
         future = [value for value in self._values if value.valid_from > now]

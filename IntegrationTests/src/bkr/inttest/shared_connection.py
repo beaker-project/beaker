@@ -26,14 +26,14 @@ _one_request = threading.Lock()
 class SavepointConnection:
     """Driver connection whose transactions are savepoints in the transaction of the test"""
 
-    def __init__(self, connection: "Connection") -> None:
+    def __init__(self, connection: Connection) -> None:
         self._connection = connection
         self._savepoint: str | None = None
 
     def __getattr__(self, name: str) -> object:
         return getattr(self._connection, name)
 
-    def cursor(self, *args: type["Cursor"]) -> "Cursor":
+    def cursor(self, *args: type[Cursor]) -> Cursor:
         if self._savepoint is None:
             self._savepoint = f"test_{next(_names)}"
             self._connection.query(f"SAVEPOINT {self._savepoint}")
@@ -74,8 +74,8 @@ def rolled_back_database() -> Generator[None]:
             driver_connection.rollback()
 
 
-def _one_request_at_a_time(application: "WSGIApplication") -> "WSGIApplication":
-    def run(environ: "WSGIEnvironment", start_response: "StartResponse") -> Iterable[bytes]:
+def _one_request_at_a_time(application: WSGIApplication) -> WSGIApplication:
+    def run(environ: WSGIEnvironment, start_response: StartResponse) -> Iterable[bytes]:
         with _one_request:
             body, status, headers = run_wsgi_app(application, environ, buffered=True)
             start_response(status, list(headers))

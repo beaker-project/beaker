@@ -292,7 +292,7 @@ class Recipes:
 
         try:
             recipe = Recipe.by_id(int(recipe_id))
-        except (InvalidRequestError, NoResultFound, ValueError):
+        except InvalidRequestError, NoResultFound, ValueError:
             raise BX("Invalid recipe ID %s" % recipe_id)
         if isinstance(recipe.resource, SystemResource):
             recipe.resource.system.action_power("reboot", service="XMLRPC", delay=30)

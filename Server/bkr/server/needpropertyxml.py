@@ -109,7 +109,7 @@ class ElementWrapper:
         "<=": "__le__",
     }
 
-    subclassDict: dict[str, type["ElementWrapper"]] | None = {}
+    subclassDict: dict[str, type[ElementWrapper]] | None = {}
 
     def get_subclass(self, element):
         # As a kindness to the user we treat unrecognised elements like <and/>,

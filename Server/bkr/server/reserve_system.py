@@ -26,7 +26,7 @@ def reserve_system_page():
     if distro_tree_id:
         try:
             distro_tree = DistroTree.by_id(int(distro_tree_id))
-        except (NoResultFound, ValueError):
+        except NoResultFound, ValueError:
             response = redirect(absolute_url("/reserveworkflow/"))
             response.set_cookie("tg_flash", "Invalid distro tree id %s" % distro_tree_id)
             return response

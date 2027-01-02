@@ -464,11 +464,11 @@ class OSVersion(AggregateRoot, DeclarativeMappedObject):
     def __repr__(self):
         return "%s.%s" % (self.osmajor, self.osminor)
 
-    def set_arches(self, arches: "Iterable[Arch]") -> None:
+    def set_arches(self, arches: Iterable[Arch]) -> None:
         """Replace the arches."""
         self.arches = list(arches)
 
-    def add_arches(self, arches: "Iterable[Arch]") -> None:
+    def add_arches(self, arches: Iterable[Arch]) -> None:
         """Add the arches which it does not have yet."""
         for arch in arches:
             if arch not in self.arches:
@@ -548,13 +548,13 @@ class Distro(AggregateRoot, DeclarativeMappedObject, ActivityMixin):
 
     tags = association_proxy("_tags", "tag", creator=lambda tag: DistroTag.lazy_create(tag=tag))
 
-    def add_imported_tags(self, tags: "Iterable[DistroTag]") -> None:
+    def add_imported_tags(self, tags: Iterable[DistroTag]) -> None:
         """Add the tags of an imported distro which it does not have yet."""
         for tag in tags:
             if tag not in self._tags:
                 self._tags.append(tag)
 
-    def add_tag(self, tag: "DistroTag", user: "User", service: str) -> bool:
+    def add_tag(self, tag: DistroTag, user: User, service: str) -> bool:
         """Add the tag, and return False if the distro already has it."""
         if tag in self._tags:
             return False
@@ -562,7 +562,7 @@ class Distro(AggregateRoot, DeclarativeMappedObject, ActivityMixin):
         self.record_activity(user=user, service=service, action="Added", field="Tag", new=tag.tag)
         return True
 
-    def remove_tag(self, tag: str, user: "User", service: str) -> None:
+    def remove_tag(self, tag: str, user: User, service: str) -> None:
         """Remove the tag with the given name."""
         if tag not in self.tags:
             raise NotFoundError("Distro %s has no tag %s" % (self.name, tag))

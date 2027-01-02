@@ -205,7 +205,7 @@ class Jobs:
                     service.delete_job(session, job.id, user=identity.current.user)
                 except ForbiddenError:
                     raise BeakerException("You don't have permission to delete job %s" % j_id)
-                except (InvalidError, ConflictError):
+                except InvalidError, ConflictError:
                     continue
                 deleted_jobs.append(job)
         else:

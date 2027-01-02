@@ -35,7 +35,7 @@ def _read_release(url: str) -> str:
     discinfo = productmd.discinfo.DiscInfo()
     try:
         discinfo.loads(content)
-    except (IndexError, TypeError, ValueError):
+    except IndexError, TypeError, ValueError:
         return ""
     return str(discinfo.description)
 

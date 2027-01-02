@@ -906,7 +906,7 @@ def schedule():
                 break
             event.set()
             event.clear()
-    except (SystemExit, KeyboardInterrupt):
+    except SystemExit, KeyboardInterrupt:
         log.info("shutting down")
         running = False
         event.set()
