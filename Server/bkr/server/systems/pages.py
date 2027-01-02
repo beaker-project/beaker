@@ -4,10 +4,6 @@
 from flask import redirect, render_template, request
 
 from bkr.server import identity
-from bkr.server.api.system_excluded_families import list_excluded_families
-from bkr.server.api.system_install_options import list_install_options
-from bkr.server.api.system_key_values import list_key_values
-from bkr.server.api.system_lab_info import describe_lab_info
 from bkr.server.app import app
 from bkr.server.bexceptions import DatabaseLookupError
 from bkr.server.core.validation import pages
@@ -15,7 +11,13 @@ from bkr.server.database import session
 from bkr.server.model import DistroTag, OSMajor, System
 from bkr.server.os_majors.repository import OSMajorRepository
 from bkr.server.systems import queries
-from bkr.server.systems.api import to_reservation_list_response
+from bkr.server.systems.api import (
+    to_excluded_families_response,
+    to_install_options_response,
+    to_key_values_response,
+    to_lab_info_response,
+    to_reservation_list_response,
+)
 from bkr.server.systems.schemas import ReservationListQuery
 from bkr.server.util import absolute_url, url
 
@@ -48,11 +50,11 @@ def _render_page(system):
         title=system.fqdn,
         readonly=not user or not system.can_edit(user),
         value=system,
-        key_values=list_key_values(system),
+        key_values=to_key_values_response(system).model_dump(mode="json"),
         # Lab Info is deprecated, only show it if the system has existing data
-        lab_info=describe_lab_info(system) if system.labinfo else None,
-        excluded_families=list_excluded_families(system),
-        install_options=list_install_options(system),
+        lab_info=to_lab_info_response(system).model_dump(mode="json") if system.labinfo else None,
+        excluded_families=to_excluded_families_response(system).model_dump(mode="json"),
+        install_options=to_install_options_response(system).model_dump(mode="json"),
         families=[
             {
                 "osmajor": osmajor.osmajor,

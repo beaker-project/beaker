@@ -1,20 +1,63 @@
 # Copyright Contributors to the Beaker project.
 # SPDX-License-Identifier: GPL-2.0-or-later
 
+from collections.abc import Callable
 from datetime import UTC
+from decimal import Decimal
 
+from bkr.common.helpers import utcnow
 from bkr.server import identity
+from bkr.server.api.systems import get_editable_system, get_system_by_fqdn
 from bkr.server.app import app
 from bkr.server.core.schemas import Page
 from bkr.server.core.validation import ApiResponse, api
 from bkr.server.database import session
+from bkr.server.flask_util import BadRequest400, NotFound404, auth_required
+from bkr.server.key_types.repository import KeyRepository
+from bkr.server.model import (
+    Arch,
+    ExcludeOSMajor,
+    ExcludeOSVersion,
+    Key,
+    Key_Value_Int,
+    Key_Value_String,
+    LabInfo,
+    OSMajor,
+    OSVersion,
+    Provision,
+    ProvisionFamily,
+    ProvisionFamilyUpdate,
+    System,
+)
+from bkr.server.os_majors.repository import OSMajorRepository
+from bkr.server.os_versions.repository import OSVersionRepository
 from bkr.server.systems import queries
 from bkr.server.systems.queries import ReservationItem
 from bkr.server.systems.schemas import (
+    AddKeyValueRequest,
+    ExcludedFamiliesResponse,
+    ExcludedFamilyResponse,
+    KeyValueResponse,
+    KeyValuesResponse,
+    LabInfoResponse,
+    ReplaceExcludedFamiliesRequest,
     ReservationListQuery,
     ReservationListResponse,
     ReservationResponse,
+    SaveSystemInstallOptionsRequest,
+    SystemInstallOptionsEntryResponse,
+    SystemInstallOptionsResponse,
+    UpdateLabInfoRequest,
 )
+
+_INSTALL_OPTIONS = ("ks_meta", "kernel_options", "kernel_options_post")
+_COSTS = ("orig_cost", "curr_cost")
+_MAX_INT = 2**31 - 1
+_MAX_TEXT_BYTES = 65535
+
+type _Options = Provision | ProvisionFamily | ProvisionFamilyUpdate
+type _Level = tuple[Arch, OSMajor | None, OSVersion | None]
+type _FamilyKey = tuple[str, str, str | None]
 
 
 def _to_reservation_response(item: ReservationItem) -> ReservationResponse:
@@ -44,3 +87,465 @@ def to_reservation_list_response(
 def get_reservations(query: ReservationListQuery) -> ReservationListResponse:
     page = queries.list_open_reservations(session, query, identity.current.user)
     return to_reservation_list_response(page, query)
+
+
+def _get_family_key(exclusion: ExcludeOSMajor | ExcludeOSVersion) -> _FamilyKey:
+    if isinstance(exclusion, ExcludeOSMajor):
+        return exclusion.arch.arch, exclusion.osmajor.osmajor, None
+    osversion = exclusion.osversion
+    return exclusion.arch.arch, osversion.osmajor.osmajor, osversion.osminor or ""
+
+
+def _find_exclusions(system: System) -> list[ExcludeOSMajor | ExcludeOSVersion]:
+    return [
+        exclusion
+        for exclusion in system.excluded_osmajor + system.excluded_osversion
+        if exclusion.arch in system.arch
+    ]
+
+
+def to_excluded_families_response(system: System) -> ExcludedFamiliesResponse:
+    """Return the OS families and versions which the system is excluded from."""
+    keys = {_get_family_key(exclusion) for exclusion in _find_exclusions(system)}
+    return ExcludedFamiliesResponse(
+        entries=[
+            ExcludedFamilyResponse(arch=arch, osmajor=osmajor, osminor=osminor)
+            for arch, osmajor, osminor in sorted(
+                keys, key=lambda key: (key[0], key[1], key[2] is not None, key[2] or "")
+            )
+        ]
+    )
+
+
+def _find_excludable(
+    key: _FamilyKey,
+    arches: dict[str, Arch],
+    osmajors: dict[str, OSMajor],
+    osversions: dict[tuple[str, str], OSVersion],
+) -> OSMajor | OSVersion:
+    arch, osmajor, osminor = key
+    if arch not in arches:
+        raise BadRequest400("The system does not have arch %s" % arch)
+    if osmajor not in osmajors:
+        raise BadRequest400("No such OS major %s" % osmajor)
+    if osminor is None:
+        return osmajors[osmajor]
+    if (osmajor, osminor) not in osversions:
+        raise BadRequest400("No such OS version %s.%s" % (osmajor, osminor))
+    return osversions[osmajor, osminor]
+
+
+def _record_family_change(system: System, action: str, key: _FamilyKey) -> None:
+    arch, osmajor, osminor = key
+    family = osmajor if osminor is None else "%s.%s" % (osmajor, osminor)
+    description = "%s/%s" % (family, arch)
+    system.record_activity(
+        user=identity.current.user,
+        service="HTTP",
+        action=action,
+        field="Excluded_families",
+        old=description if action == "Removed" else "",
+        new=description if action == "Added" else "",
+    )
+
+
+@app.route("/systems/<fqdn>/excluded-families", methods=["GET"])
+@api.validate(resp=ApiResponse(HTTP_200=ExcludedFamiliesResponse, errors=(404,)))
+def get_system_excluded_families(fqdn: str) -> ExcludedFamiliesResponse:
+    return to_excluded_families_response(get_system_by_fqdn(fqdn))
+
+
+@app.route("/systems/<fqdn>/excluded-families", methods=["PUT"])
+@auth_required
+@api.validate(resp=ApiResponse(HTTP_200=ExcludedFamiliesResponse, errors=(401, 403, 404, 415)))
+def update_system_excluded_families(
+    fqdn: str, json: ReplaceExcludedFamiliesRequest
+) -> ExcludedFamiliesResponse:
+    """Replace the whole list of excluded families."""
+    system = get_editable_system(fqdn)
+    wanted = {(entry.arch, entry.osmajor, entry.osminor) for entry in json.entries}
+    current = {}
+    for exclusion in _find_exclusions(system):
+        current.setdefault(_get_family_key(exclusion), []).append(exclusion)
+
+    arches = {arch.arch: arch for arch in system.arch}
+    osmajors = {osmajor.osmajor or "": osmajor for osmajor in OSMajor.query}
+    osversions = {
+        (osversion.osmajor.osmajor, osversion.osminor or ""): osversion
+        for osversion in OSVersionRepository(session).list_all()
+    }
+    added = [
+        (key, _find_excludable(key, arches, osmajors, osversions))
+        for key in wanted
+        if key not in current
+    ]
+    for key, excludable in added:
+        arch = arches[key[0]]
+        if isinstance(excludable, OSMajor):
+            system.excluded_osmajor.append(ExcludeOSMajor(arch=arch, osmajor=excludable))
+        else:
+            system.excluded_osversion.append(ExcludeOSVersion(arch=arch, osversion=excludable))
+        _record_family_change(system, "Added", key)
+    for key, exclusions in current.items():
+        if key in wanted:
+            continue
+        for exclusion in exclusions:
+            if isinstance(exclusion, ExcludeOSMajor):
+                system.excluded_osmajor.remove(exclusion)
+            else:
+                system.excluded_osversion.remove(exclusion)
+        _record_family_change(system, "Removed", key)
+    return to_excluded_families_response(system)
+
+
+def _to_install_options_entry(
+    options: _Options,
+    arch: Arch,
+    osmajor: OSMajor | None = None,
+    osversion: OSVersion | None = None,
+) -> SystemInstallOptionsEntryResponse:
+    return SystemInstallOptionsEntryResponse(
+        arch=arch.arch or "",
+        osmajor=osmajor.osmajor if osmajor else None,
+        osminor=osversion.osminor if osversion else None,
+        ks_meta=options.ks_meta or "",
+        kernel_options=options.kernel_options or "",
+        kernel_options_post=options.kernel_options_post or "",
+    )
+
+
+def _osminor_sort_key(osversion: OSVersion) -> tuple[int, int, str]:
+    osminor = osversion.osminor or ""
+    return (0, int(osminor), "") if osminor.isdigit() else (1, 0, osminor)
+
+
+def to_install_options_response(system: System) -> SystemInstallOptionsResponse:
+    """Return the install options of the system, each arch followed by its families."""
+    entries = []
+    for arch in sorted(system.provisions, key=lambda arch: arch.arch):
+        provision = system.provisions[arch]
+        entries.append(_to_install_options_entry(provision, arch))
+        for osmajor in OSMajor.ordered_by_osmajor(provision.provision_families):
+            family = provision.provision_families[osmajor]
+            entries.append(_to_install_options_entry(family, arch, osmajor))
+            for osversion in sorted(family.provision_family_updates, key=_osminor_sort_key):
+                update = family.provision_family_updates[osversion]
+                entries.append(_to_install_options_entry(update, arch, osmajor, osversion))
+    return SystemInstallOptionsResponse(entries=entries)
+
+
+def _find_level(system: System, arch: str, osmajor: str | None, osminor: str | None) -> _Level:
+    arches = {a.arch: a for a in list(system.arch) + list(system.provisions)}
+    if arch not in arches:
+        raise NotFound404("System %s does not have arch %s" % (system.fqdn, arch))
+    if osmajor is None:
+        return arches[arch], None, None
+    major = OSMajorRepository(session).get_by_name(osmajor)
+    if major is None:
+        raise NotFound404("OS major %s does not exist" % osmajor)
+    if osminor is None:
+        return arches[arch], major, None
+    version = OSVersion.query.filter_by(osmajor=major, osminor=osminor).first()
+    if version is None:
+        raise NotFound404("OS version %s.%s does not exist" % (osmajor, osminor))
+    return arches[arch], major, version
+
+
+def _find_options(system: System, level: _Level) -> _Options | None:
+    arch, osmajor, osversion = level
+    options = system.provisions.get(arch)
+    if options is not None and osmajor is not None:
+        options = options.provision_families.get(osmajor)
+    if options is not None and osversion is not None:
+        options = options.provision_family_updates.get(osversion)
+    return options
+
+
+def _record_option_changes(
+    system: System,
+    action: str,
+    level: _Level,
+    old: dict[str, str | None],
+    new: dict[str, str | None],
+) -> None:
+    arch, osmajor, osversion = level
+    target = "%s" % arch if osmajor is None else "%s/%s" % (arch, osversion or osmajor)
+    for name in _INSTALL_OPTIONS:
+        system.record_activity(
+            user=identity.current.user,
+            service="HTTP",
+            action=action,
+            field="InstallOption:%s:%s" % (name, target),
+            old=old[name],
+            new=new[name],
+        )
+    system.date_modified = utcnow()
+
+
+def _get_or_create[Name, Value](
+    collection: dict[Name, Value], key: Name, create: Callable[[], Value]
+) -> Value:
+    if key not in collection:
+        collection[key] = create()
+    return collection[key]
+
+
+@app.route("/systems/<fqdn>/install-options/", methods=["GET"])
+@api.validate(resp=ApiResponse(HTTP_200=SystemInstallOptionsResponse, errors=(404,)))
+def get_system_install_options(fqdn: str) -> SystemInstallOptionsResponse:
+    return to_install_options_response(get_system_by_fqdn(fqdn))
+
+
+def _save_install_options(
+    fqdn: str,
+    json: SaveSystemInstallOptionsRequest,
+    arch_name: str,
+    osmajor_name: str | None = None,
+    osminor: str | None = None,
+) -> SystemInstallOptionsEntryResponse:
+    system = get_editable_system(fqdn)
+    level = arch, osmajor, osversion = _find_level(system, arch_name, osmajor_name, osminor)
+    exists = _find_options(system, level) is not None
+    options = provision = _get_or_create(system.provisions, arch, lambda: Provision(arch=arch))
+    if osmajor is not None:
+        options = family = _get_or_create(
+            provision.provision_families, osmajor, lambda: ProvisionFamily(osmajor=osmajor)
+        )
+        if osversion is not None:
+            options = _get_or_create(
+                family.provision_family_updates,
+                osversion,
+                lambda: ProvisionFamilyUpdate(osversion=osversion),
+            )
+    old = {name: getattr(options, name) for name in _INSTALL_OPTIONS}
+    new = {name: value or "" for name, value in json.model_dump().items()}
+    for name in _INSTALL_OPTIONS:
+        setattr(options, name, new[name])
+    _record_option_changes(system, "Changed" if exists else "Added", level, old, new)
+    return _to_install_options_entry(options, *level)
+
+
+def _delete_install_options(
+    fqdn: str, arch_name: str, osmajor_name: str | None = None, osminor: str | None = None
+) -> None:
+    system = get_editable_system(fqdn)
+    level = arch, osmajor, osversion = _find_level(system, arch_name, osmajor_name, osminor)
+    options = _find_options(system, level)
+    if options is None:
+        raise NotFound404("System %s has no such install options" % system.fqdn)
+    _record_option_changes(
+        system,
+        "Removed",
+        level,
+        old={name: getattr(options, name) for name in _INSTALL_OPTIONS},
+        new=dict.fromkeys(_INSTALL_OPTIONS),
+    )
+    if osmajor is None:
+        del system.provisions[arch]
+    elif osversion is None:
+        del system.provisions[arch].provision_families[osmajor]
+    else:
+        family = system.provisions[arch].provision_families[osmajor]
+        del family.provision_family_updates[osversion]
+
+
+@app.route("/systems/<fqdn>/install-options/<arch>", methods=["PUT"])
+@auth_required
+@api.validate(
+    resp=ApiResponse(HTTP_200=SystemInstallOptionsEntryResponse, errors=(401, 403, 404, 415))
+)
+def update_system_install_options(
+    fqdn: str, arch: str, json: SaveSystemInstallOptionsRequest
+) -> SystemInstallOptionsEntryResponse:
+    return _save_install_options(fqdn, json, arch)
+
+
+@app.route("/systems/<fqdn>/install-options/<arch>/<osmajor>", methods=["PUT"])
+@auth_required
+@api.validate(
+    resp=ApiResponse(HTTP_200=SystemInstallOptionsEntryResponse, errors=(401, 403, 404, 415))
+)
+def update_system_install_options_major(
+    fqdn: str, arch: str, osmajor: str, json: SaveSystemInstallOptionsRequest
+) -> SystemInstallOptionsEntryResponse:
+    return _save_install_options(fqdn, json, arch, osmajor)
+
+
+@app.route("/systems/<fqdn>/install-options/<arch>/<osmajor>/<osminor>", methods=["PUT"])
+@auth_required
+@api.validate(
+    resp=ApiResponse(HTTP_200=SystemInstallOptionsEntryResponse, errors=(401, 403, 404, 415))
+)
+def update_system_install_options_minor(
+    fqdn: str, arch: str, osmajor: str, osminor: str, json: SaveSystemInstallOptionsRequest
+) -> SystemInstallOptionsEntryResponse:
+    return _save_install_options(fqdn, json, arch, osmajor, osminor)
+
+
+@app.route("/systems/<fqdn>/install-options/<arch>", methods=["DELETE"])
+@auth_required
+@api.validate(resp=ApiResponse("HTTP_204", errors=(401, 403, 404)))
+def delete_system_install_options(fqdn: str, arch: str):
+    """Delete the options of an arch, and of all families under it."""
+    _delete_install_options(fqdn, arch)
+    return "", 204
+
+
+@app.route("/systems/<fqdn>/install-options/<arch>/<osmajor>", methods=["DELETE"])
+@auth_required
+@api.validate(resp=ApiResponse("HTTP_204", errors=(401, 403, 404)))
+def delete_system_install_options_major(fqdn: str, arch: str, osmajor: str):
+    """Delete the options of a family, and of all versions under it."""
+    _delete_install_options(fqdn, arch, osmajor)
+    return "", 204
+
+
+@app.route("/systems/<fqdn>/install-options/<arch>/<osmajor>/<osminor>", methods=["DELETE"])
+@auth_required
+@api.validate(resp=ApiResponse("HTTP_204", errors=(401, 403, 404)))
+def delete_system_install_options_minor(fqdn: str, arch: str, osmajor: str, osminor: str):
+    """Delete the options of an OS version."""
+    _delete_install_options(fqdn, arch, osmajor, osminor)
+    return "", 204
+
+
+def _get_key_value_id(key_value: Key_Value_Int | Key_Value_String) -> str:
+    return "%s-%s" % (key_value.key_type, key_value.id)
+
+
+def _to_key_value_response(key_value: Key_Value_Int | Key_Value_String) -> KeyValueResponse:
+    return KeyValueResponse(
+        id=_get_key_value_id(key_value),
+        key_name=key_value.key.key_name,
+        key_value=key_value.key_value,
+    )
+
+
+def to_key_values_response(system: System) -> KeyValuesResponse:
+    """Return the key values of the system, sorted by key and value."""
+    key_values = []
+    for values in (system.key_values_int, system.key_values_string):
+        key_values.extend(sorted(values, key=lambda value: value.key_value))
+    key_values.sort(key=lambda value: value.key.key_name)
+    return KeyValuesResponse(entries=[_to_key_value_response(value) for value in key_values])
+
+
+def _create_key_value(key: Key, value: str | int) -> Key_Value_Int | Key_Value_String:
+    if not key.numeric:
+        if not isinstance(value, str) or not value:
+            raise BadRequest400("Value of key %s must be a non-empty string" % key.key_name)
+        if len(value.encode("utf8")) > _MAX_TEXT_BYTES:
+            raise BadRequest400("Value of key %s is too long" % key.key_name)
+        return Key_Value_String(key, value)
+    try:
+        number = int(value)
+    except ValueError:
+        raise BadRequest400("Value of key %s must be an integer" % key.key_name)
+    if abs(number) > _MAX_INT:
+        raise BadRequest400("Value of key %s is out of range" % key.key_name)
+    return Key_Value_Int(key, number)
+
+
+def _record_key_value_change(system: System, action: str, old: str = "", new: str = "") -> None:
+    system.record_activity(
+        user=identity.current.user,
+        service="HTTP",
+        action=action,
+        field="Key/Value",
+        old=old,
+        new=new,
+    )
+    system.date_modified = utcnow()
+
+
+@app.route("/systems/<fqdn>/key-values/", methods=["GET"])
+@api.validate(resp=ApiResponse(HTTP_200=KeyValuesResponse, errors=(404,)))
+def get_system_key_values(fqdn: str) -> KeyValuesResponse:
+    return to_key_values_response(get_system_by_fqdn(fqdn))
+
+
+@app.route("/systems/<fqdn>/key-values/", methods=["POST"])
+@auth_required
+@api.validate(resp=ApiResponse(HTTP_201=KeyValueResponse, errors=(401, 403, 404, 415)))
+def add_system_key_value(fqdn: str, json: AddKeyValueRequest):
+    system = get_editable_system(fqdn)
+    key = KeyRepository(session).get_by_name(json.key_name)
+    if key is None:
+        raise BadRequest400("Invalid key %s" % json.key_name)
+    key_value = _create_key_value(key, json.key_value)
+    if key.numeric:
+        system.key_values_int.append(key_value)
+    else:
+        system.key_values_string.append(key_value)
+    _record_key_value_change(system, "Added", new="%s/%s" % (key.key_name, key_value.key_value))
+    session.flush()
+    return _to_key_value_response(key_value), 201
+
+
+@app.route("/systems/<fqdn>/key-values/<id>", methods=["DELETE"])
+@auth_required
+@api.validate(resp=ApiResponse("HTTP_204", errors=(401, 403, 404)))
+def delete_system_key_value(fqdn: str, id: str):
+    system = get_editable_system(fqdn)
+    for key_values in (system.key_values_int, system.key_values_string):
+        for key_value in key_values:
+            if _get_key_value_id(key_value) == id:
+                _record_key_value_change(
+                    system, "Removed", old="%s/%s" % (key_value.key.key_name, key_value.key_value)
+                )
+                key_values.remove(key_value)
+                return "", 204
+    raise NotFound404("Key value %s does not exist on %s" % (id, system.fqdn))
+
+
+def _to_float(cost: Decimal | None) -> float | None:
+    return None if cost is None else float(cost)
+
+
+def _to_int(measure: float | None) -> int | None:
+    return None if measure is None else int(measure)
+
+
+def to_lab_info_response(system: System) -> LabInfoResponse:
+    """Return the lab info of the system, where unknown values are None."""
+    lab_info = system.labinfo or LabInfo()
+    return LabInfoResponse(
+        orig_cost=_to_float(lab_info.orig_cost),
+        curr_cost=_to_float(lab_info.curr_cost),
+        dimensions=lab_info.dimensions,
+        weight=_to_int(lab_info.weight),
+        wattage=_to_int(lab_info.wattage),
+        cooling=_to_int(lab_info.cooling),
+    )
+
+
+@app.route("/systems/<fqdn>/lab-info", methods=["GET"])
+@api.validate(resp=ApiResponse(HTTP_200=LabInfoResponse, errors=(404,)))
+def get_system_lab_info(fqdn: str) -> LabInfoResponse:
+    return to_lab_info_response(get_system_by_fqdn(fqdn))
+
+
+@app.route("/systems/<fqdn>/lab-info", methods=["PATCH"])
+@auth_required
+@api.validate(resp=ApiResponse(HTTP_200=LabInfoResponse, errors=(401, 403, 404, 415)))
+def update_system_lab_info(fqdn: str, json: UpdateLabInfoRequest) -> LabInfoResponse:
+    system = get_editable_system(fqdn)
+    for field, new in json.model_dump().items():
+        if field in _COSTS and new is not None:
+            new = Decimal(new).quantize(Decimal("0.01"))
+        old = getattr(system.labinfo, field) if system.labinfo else None
+        if new == old:
+            continue
+        if not system.labinfo:
+            system.labinfo = LabInfo()
+        setattr(system.labinfo, field, new)
+        system.record_activity(
+            user=identity.current.user,
+            service="HTTP",
+            action="Changed",
+            field=field,
+            old=str(old) if old is not None else None,
+            new=str(new) if new is not None else None,
+        )
+        system.date_modified = utcnow()
+    return to_lab_info_response(system)

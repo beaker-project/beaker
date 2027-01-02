@@ -134,3 +134,8 @@ class SystemLabInfoHTTPTest(DatabaseTestCase):
     def test_rejects_a_body_which_is_not_json(self):
         self.login()
         self.assertEqual(415, self.s.patch(self.url, data={"weight": 1}).status_code)
+
+    def test_rejects_unknown_fields(self):
+        self.login()
+        self.assertEqual(400, self.update(weight=1, color="red").status_code)
+        self.assertEqual(7, self.s.get(self.url).json()["weight"])
