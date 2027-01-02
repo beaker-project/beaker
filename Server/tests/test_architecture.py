@@ -46,14 +46,9 @@ SERVICES = sorted(
 ENDPOINTS_WITHOUT_RESPONSES = {
     "jobs/api.py": [
         "submit_job",
-        "get_job_definition",
-        "get_recipeset_definition",
         "get_recipeset",
         "update_recipeset",
         "update_recipeset_by_taskspec",
-        "update_recipeset_status",
-        "get_recipeset_comments",
-        "post_recipeset_comment",
     ],
     "pools/api.py": ["update_system_pool_post", "save_access_policy_post"],
     "systems/api.py": [

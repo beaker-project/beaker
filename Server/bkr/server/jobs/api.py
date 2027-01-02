@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 
 import logging
+from datetime import UTC
 from importlib.resources import files
 
 from flask import Response, jsonify, request
@@ -13,6 +14,7 @@ from bkr.server import identity
 from bkr.server.app import app
 from bkr.server.bexceptions import BeakerException, DatabaseLookupError
 from bkr.server.core.errors import DomainError
+from bkr.server.core.users import to_user_response
 from bkr.server.core.validation import ApiResponse, api
 from bkr.server.database import session
 from bkr.server.flask_util import (
@@ -27,10 +29,14 @@ from bkr.server.flask_util import (
 )
 from bkr.server.jobs import service
 from bkr.server.jobs.schemas import (
+    AddCommentRequest,
+    CommentResponse,
+    CommentsResponse,
     SubmitInventoryJobRequest,
     SubmitInventoryJobResponse,
     UpdateJobRequest,
     UpdateJobResponse,
+    UpdateRecipeSetStatusRequest,
 )
 from bkr.server.jobs.xml import parse_job_xml
 from bkr.server.model import (
@@ -39,7 +45,6 @@ from bkr.server.model import (
     RecipeSetComment,
     TaskBase,
     TaskPriority,
-    TaskStatus,
 )
 from bkr.server.util import absolute_url, parse_untrusted_xml
 
@@ -131,14 +136,14 @@ def _get_inventory_response(job: Job) -> SubmitInventoryJobResponse:
     )
 
 
-def _get_recipeset(id):
+def _get_recipeset(id: int) -> RecipeSet:
     recipeset = session.get(RecipeSet, id)
     if recipeset is None:
         raise NotFound404("Recipe set %s not found" % id)
     return recipeset
 
 
-def _definition_response(obj):
+def _definition_response(obj: Job | RecipeSet) -> Response:
     xml = etree.tostring(
         obj.to_xml(clone=True, include_enclosing_job=True), pretty_print=True, encoding="utf8"
     )
@@ -146,7 +151,8 @@ def _definition_response(obj):
 
 
 @app.route("/jobs/<int:id>/definition", methods=["GET"])
-def get_job_definition(id):
+@api.validate(resp=ApiResponse("HTTP_200", errors=(404,), media_type="application/xml"))
+def get_job_definition(id: int) -> Response:
     """Return the job XML without results, ready to be submitted as a new job."""
     job = session.get(Job, id)
     if job is None:
@@ -155,7 +161,8 @@ def get_job_definition(id):
 
 
 @app.route("/recipesets/<int:id>/definition", methods=["GET"])
-def get_recipeset_definition(id):
+@api.validate(resp=ApiResponse("HTTP_200", errors=(404,), media_type="application/xml"))
+def get_recipeset_definition(id: int) -> Response:
     """Return job XML with only this recipe set, ready to be submitted as a new job."""
     return _definition_response(_get_recipeset(id))
 
@@ -263,9 +270,10 @@ def update_recipeset_by_taskspec(taskspec):
 
 @app.route("/recipesets/<int:id>/status", methods=["POST"])
 @auth_required
-def update_recipeset_status(id):
+@api.validate(resp=ApiResponse("HTTP_204", errors=(401, 403, 404, 409, 415)))
+def update_recipeset_status(id: int, json: UpdateRecipeSetStatusRequest) -> tuple[str, int]:
     """
-    Updates the status of a recipe set. The request must be :mimetype:`application/json`.
+    Updates the status of a recipe set.
 
     Currently the only allowed value for status is 'Cancelled', which has the
     effect of cancelling all recipes in the recipe set that have not finished yet.
@@ -277,38 +285,43 @@ def update_recipeset_status(id):
     recipeset = _get_recipeset(id)
     if not recipeset.can_cancel(identity.current.user):
         raise Forbidden403("Cannot update recipe set status")
-    data = read_json_request(request)
-    if "status" not in data:
-        raise BadRequest400("Missing status")
-    status = TaskStatus.from_string(data["status"])
-    msg = data.get("msg", None) or None
-    if status != TaskStatus.cancelled:
-        raise BadRequest400('Status must be "Cancelled"')
     with convert_internal_errors():
         recipeset.record_activity(
             user=identity.current.user, service="HTTP", field="Status", action="Cancelled"
         )
-        recipeset.cancel(msg=msg)
+        recipeset.cancel(msg=json.msg or None)
     return "", 204
 
 
+def _to_comment_response(comment: RecipeSetComment) -> CommentResponse:
+    return CommentResponse(
+        id=comment.id,
+        user=to_user_response(comment.user),
+        comment=comment.comment,
+        created=comment.created.replace(tzinfo=UTC),
+    )
+
+
 @app.route("/recipesets/<int:id>/comments/", methods=["GET"])
-def get_recipeset_comments(id):
+@api.validate(resp=ApiResponse(HTTP_200=CommentsResponse, errors=(404,)))
+def get_recipeset_comments(id: int) -> CommentsResponse:
     """
     Returns a JSON collection of comments made on a recipe set.
 
     :param id: ID of the recipe set.
     """
     recipeset = _get_recipeset(id)
-    with convert_internal_errors():
-        return jsonify({"entries": recipeset.comments})
+    return CommentsResponse(
+        entries=[_to_comment_response(comment) for comment in recipeset.comments]
+    )
 
 
 @app.route("/recipesets/<int:id>/comments/", methods=["POST"])
 @auth_required
-def post_recipeset_comment(id):
+@api.validate(resp=ApiResponse(HTTP_200=CommentResponse, errors=(401, 403, 404, 415)))
+def post_recipeset_comment(id: int, json: AddCommentRequest) -> CommentResponse:
     """
-    Adds a new comment to a recipe set. The request must be :mimetype:`application/json`.
+    Adds a new comment to a recipe set.
 
     :param id: ID of the recipe set.
     :jsonparam string comment: Comment text.
@@ -316,11 +329,9 @@ def post_recipeset_comment(id):
     recipeset = _get_recipeset(id)
     if not recipeset.can_comment(identity.current.user):
         raise Forbidden403("Cannot post recipe set comment")
-    data = read_json_request(request)
-    if "comment" not in data:
-        raise BadRequest400('Missing "comment" key')
     with convert_internal_errors():
-        comment = RecipeSetComment(user=identity.current.user, comment=data["comment"])
+        comment = RecipeSetComment(user=identity.current.user, comment=json.comment)
         recipeset.comments.append(comment)
-    session.flush()  # to populate the id
-    return jsonify(comment.__json__())
+    session.flush()
+    session.refresh(comment)
+    return _to_comment_response(comment)
