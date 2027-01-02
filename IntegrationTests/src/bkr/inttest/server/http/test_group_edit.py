@@ -38,6 +38,122 @@ class GroupHTTPTest(DatabaseTestCase):
         self.assertEqual(json["group_name"], self.group.group_name)
         self.assertEqual(json["display_name"], self.group.display_name)
 
+    def get_group_json(self, group, session=requests):
+        response = session.get(
+            get_server_base() + "groups/%s" % group.group_name,
+            headers={"Accept": "application/json"},
+        )
+        response.raise_for_status()
+        return response.json()
+
+    def test_get_group_returns_all_fields(self):
+        user = {
+            "user_name": self.user.user_name,
+            "display_name": self.user.display_name,
+            "email_address": self.user.email_address,
+            "disabled": False,
+            "removed": None,
+        }
+        expected = {
+            "id": self.group.id,
+            "group_name": self.group.group_name,
+            "display_name": self.group.display_name,
+            "description": self.group.description,
+            "membership_type": "normal",
+            "ldap": False,
+            "created": str(self.group.created),
+            "owners": [user],
+            "members": [user],
+            "excluded_users": [],
+            "permissions": [],
+            "can_edit": False,
+            "can_edit_ldap": False,
+            "can_modify_membership": False,
+            "can_modify_ownership": False,
+            "can_add_permission": False,
+            "can_view_rootpassword": False,
+            "can_delete": False,
+        }
+        self.assertEqual(self.get_group_json(self.group), expected)
+
+        s = requests.Session()
+        requests_login(s, user=self.user.user_name, password="password")
+        expected.update(
+            root_password=self.group.root_password,
+            can_edit=True,
+            can_modify_membership=True,
+            can_modify_ownership=True,
+            can_view_rootpassword=True,
+            can_delete=True,
+        )
+        self.assertEqual(self.get_group_json(self.group, s), expected)
+
+    def test_get_inverted_group_returns_excluded_users(self):
+        with session.begin():
+            user = data_setup.create_user()
+            self.inverted_group.exclude_user(user)
+        json = self.get_group_json(self.inverted_group)
+        self.assertEqual(json["membership_type"], "inverted")
+        self.assertEqual(json["members"], [])
+        self.assertEqual([entry["user_name"] for entry in json["excluded_users"]], [user.user_name])
+
+    def get_groups(self, **params):
+        return requests.get(
+            get_server_base() + "groups/", params=params, headers={"Accept": "application/json"}
+        )
+
+    def test_lists_groups_by_member_and_owner(self):
+        for field in ["member", "owner"]:
+            response = self.get_groups(
+                q="%s.user_name:%s" % (field, self.user.user_name), sort_by="id", page_size=500
+            )
+            response.raise_for_status()
+            names = [entry["group_name"] for entry in response.json()["entries"]]
+            self.assertIn(self.group.group_name, names)
+
+    def test_list_always_returns_page_and_page_size(self):
+        response = self.get_groups(q="group_name:%s" % self.group.group_name)
+        response.raise_for_status()
+        json = response.json()
+        self.assertEqual((json["count"], json["page"], json["page_size"]), (1, 1, 500))
+
+    def test_rejects_invalid_list_parameters(self):
+        for params in [{"sort_by": "color"}, {"order": "up"}, {"page": 0}, {"sortby": "id"}]:
+            response = self.get_groups(**params)
+            self.assertEqual(400, response.status_code, params)
+            self.assertIn(next(iter(params)), response.text)
+
+    def test_rejects_invalid_bodies(self):
+        s = requests.Session()
+        requests_login(s, user=self.user.user_name, password="password")
+        group_url = get_server_base() + "groups/%s" % self.group.group_name
+        for send, url, data, field in [
+            (post_json, get_server_base() + "groups/", {"display_name": "x"}, "group_name"),
+            (post_json, get_server_base() + "groups/", {"group_name": "x"}, "display_name"),
+            (patch_json, group_url, {"color": "red"}, "color"),
+            (patch_json, group_url, {"membership_type": "secret"}, "membership_type"),
+            (patch_json, group_url, {"display_name": 5}, "display_name"),
+            (post_json, group_url + "/members/", {"is_owner": True}, "user_name"),
+            (post_json, group_url + "/owners/", {"user": "x"}, "user_name"),
+            (post_json, group_url + "/excluded-users/", {"user": "x"}, "user_name"),
+        ]:
+            response = send(url, session=s, data=data)
+            self.assertEqual(400, response.status_code, data)
+            self.assertIn(field, [error["field"] for error in response.json()["errors"]])
+
+    def test_delete_without_name_is_rejected(self):
+        s = requests.Session()
+        requests_login(s, user=self.user.user_name, password="password")
+        for path, field in [
+            ("members", "user_name"),
+            ("owners", "user_name"),
+            ("excluded-users", "user_name"),
+            ("permissions", "permission_name"),
+        ]:
+            response = s.delete(get_server_base() + "groups/%s/%s/" % (self.group.group_name, path))
+            self.assertEqual(400, response.status_code, path)
+            self.assertEqual([field], [error["field"] for error in response.json()["errors"]])
+
     def test_create_new_group(self):
         s = requests.Session()
         requests_login(s, user=self.user, password="password")
@@ -503,7 +619,7 @@ class GroupHTTPTest(DatabaseTestCase):
         response = post_json(
             get_server_base() + "groups/%s/members/" % self.group.group_name,
             session=s,
-            data={"user": user.user_name},
+            data={"user_name": user.user_name},
         )
         self.assertEqual(response.status_code, 403)
         self.assertIn("Cannot edit membership", response.text)

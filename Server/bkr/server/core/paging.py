@@ -5,7 +5,7 @@ from collections.abc import Callable, Collection, Mapping, Sequence
 
 from pydantic import MISSING
 from sqlalchemy import ColumnElement, Row, Select
-from sqlalchemy.orm import InstrumentedAttribute
+from sqlalchemy.orm import InstrumentedAttribute, QueryableAttribute
 from sqlalchemy.sql import func, select
 
 from bkr.server.core.schemas import ListQuery, Page
@@ -15,7 +15,7 @@ from bkr.server.search_utility import lucene_to_sqlalchemy
 MAX_PAGE_SIZE = 500
 
 type SortableColumn = InstrumentedAttribute | ColumnElement
-type RelatedColumn = tuple[InstrumentedAttribute, InstrumentedAttribute]
+type RelatedColumn = tuple[QueryableAttribute, InstrumentedAttribute]
 
 
 def paginate[Columns: tuple, Entry](

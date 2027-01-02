@@ -657,45 +657,6 @@ class Group(AggregateRoot, DeclarativeMappedObject, ActivityMixin):
             data["ldap"] = False
         return data
 
-    def to_json(self):
-        """
-        Get a full list of JSON representation data.
-        """
-        data = self.__json__()
-        data.update(
-            {
-                "created": self.created,
-                "owners": list(self.owners()),
-                "permissions": [permission.permission_name for permission in self.permissions],
-            }
-        )
-        if self.membership_type == GroupMembershipType.inverted:
-            data["members"] = []
-            data["excluded_users"] = [euga.user for euga in self.excluded_user_group_assocs]
-        else:
-            data["members"] = [uga.user for uga in self.user_group_assocs]
-            data["excluded_users"] = []
-        if identity.current.user:
-            user = identity.current.user
-            data["can_edit"] = self.can_edit(user)
-            if self.can_edit(user) or user in self.users:
-                data["root_password"] = self.root_password
-            data["can_edit_ldap"] = self.can_edit_ldap(user)
-            data["can_modify_membership"] = self.can_modify_membership(user)
-            data["can_modify_ownership"] = self.can_modify_ownership(user)
-            data["can_add_permission"] = self.can_add_permission(user)
-            data["can_view_rootpassword"] = user in self.users or self.can_edit(user)
-            data["can_delete"] = self.can_edit(user) and not self.is_protected_group()
-        else:
-            data["can_edit"] = False
-            data["can_edit_ldap"] = False
-            data["can_modify_membership"] = False
-            data["can_modify_ownership"] = False
-            data["can_add_permission"] = False
-            data["can_view_rootpassword"] = False
-            data["can_delete"] = False
-        return data
-
     @classmethod
     def list_by_name(cls, name, find_anywhere=False):
         """
@@ -1050,7 +1011,7 @@ class Permission(DeclarativeMappedObject):
     __tablename__ = "permission"
     __table_args__ = {"mysql_engine": "InnoDB"}
     permission_id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    permission_name: Mapped[str | None] = mapped_column(Unicode(16), unique=True)
+    permission_name: Mapped[str] = mapped_column(Unicode(16), unique=True, nullable=True)
     description: Mapped[str | None] = mapped_column(Unicode(255))
     groups = relationship(Group, back_populates="permissions", secondary=group_permission_table)
 

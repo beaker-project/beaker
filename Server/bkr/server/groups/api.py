@@ -3,27 +3,44 @@
 
 import logging
 
-from flask import jsonify, request
-from sqlalchemy.orm import joinedload
+from pydantic import MISSING
 from sqlalchemy.orm.exc import NoResultFound
 
 from bkr.server import config, identity, mail
 from bkr.server.activities.repository import ActivityRepository
 from bkr.server.app import app
+from bkr.server.core.schemas import Page
+from bkr.server.core.validation import ApiResponse, api
 from bkr.server.database import session
 from bkr.server.flask_util import (
     BadRequest400,
     Conflict409,
     Forbidden403,
-    MethodNotAllowed405,
     NotFound404,
     admin_auth_required,
     auth_required,
     convert_internal_errors,
-    json_collection,
-    read_json_request,
 )
 from bkr.server.groups.repository import GroupRepository
+from bkr.server.groups.schemas import (
+    AddGroupMemberRequest,
+    AddGroupPermissionRequest,
+    CreateGroupRequest,
+    GroupListQuery,
+    GroupListResponse,
+    GroupPermissionQuery,
+    GroupResponse,
+    GroupSummaryResponse,
+    GroupTypeaheadEntry,
+    GroupTypeaheadQuery,
+    GroupTypeaheadResponse,
+    GroupUserQuery,
+    GroupUserRequest,
+    GroupUserResponse,
+    PermissionTypeaheadEntry,
+    PermissionTypeaheadResponse,
+    UpdateGroupRequest,
+)
 from bkr.server.model import (
     Activity,
     Group,
@@ -31,42 +48,69 @@ from bkr.server.model import (
     Permission,
     SystemPool,
     User,
-    UserGroup,
 )
 from bkr.server.util import absolute_url
 
 log = logging.getLogger(__name__)
 
 
-def list_groups():
-    """Return the JSON collection of groups."""
-    query = Group.query.order_by(Group.group_name)
-    # Eager load all group members as an optimisation to avoid N database roundtrips
-    query = query.options(joinedload(Group.user_group_assocs).joinedload(UserGroup.user))
-    json_result = json_collection(
-        query,
-        columns={
-            "id": Group.id,
-            "group_name": Group.group_name,
-            "display_name": Group.display_name,
-            "created": Group.created,
-            "member.user_name": (Group.dyn_users, User.user_name),
-            "member.display_name": (Group.dyn_users, User.display_name),
-            "member.email_address": (Group.dyn_users, User.email_address),
-            "owner.user_name": (Group.dyn_owners, User.user_name),
-            "owner.display_name": (Group.dyn_owners, User.display_name),
-            "owner.email_address": (Group.dyn_owners, User.email_address),
-        },
+def _to_user_response(user: User) -> GroupUserResponse:
+    return GroupUserResponse(
+        user_name=user.user_name,
+        display_name=user.display_name,
+        email_address=user.email_address,
+        disabled=user.disabled,
+        removed=str(user.removed) if user.removed else None,
     )
-    # Need to call .to_json() on the groups because the default __json__
-    # representation is the minimal cut-down one, we want the complete
-    # representation here (including members and owners etc).
-    json_result["entries"] = [g.to_json() for g in json_result["entries"]]
-    return json_result
+
+
+def _to_summary_response(group: Group) -> GroupSummaryResponse:
+    return GroupSummaryResponse(
+        id=group.group_id,
+        group_name=group.group_name,
+        display_name=group.display_name,
+        description=group.description,
+        membership_type=group.membership_type.value,
+        ldap=group.membership_type == GroupMembershipType.ldap,
+    )
+
+
+def to_response(group: Group, user: User | None) -> GroupResponse:
+    """Return the group as a response body, with the permissions of the user."""
+    inverted = group.membership_type == GroupMembershipType.inverted
+    members = [] if inverted else [assoc.user for assoc in group.user_group_assocs]
+    excluded = [assoc.user for assoc in group.excluded_user_group_assocs] if inverted else []
+    can_edit = user is not None and group.can_edit(user)
+    can_view_password = can_edit or (user is not None and user in group.users)
+    return GroupResponse(
+        **_to_summary_response(group).model_dump(),
+        created=str(group.created) if group.created else None,
+        owners=[_to_user_response(owner) for owner in group.owners()],
+        members=[_to_user_response(member) for member in members],
+        excluded_users=[_to_user_response(member) for member in excluded],
+        permissions=[permission.permission_name for permission in group.permissions],
+        root_password=group.root_password if can_view_password else MISSING,
+        can_edit=can_edit,
+        can_edit_ldap=user is not None and group.can_edit_ldap(user),
+        can_modify_membership=user is not None and group.can_modify_membership(user),
+        can_modify_ownership=user is not None and group.can_modify_ownership(user),
+        can_add_permission=user is not None and group.can_add_permission(user),
+        can_view_rootpassword=can_view_password,
+        can_delete=can_edit and not group.is_protected_group(),
+    )
+
+
+def to_list_response(
+    page: Page[Group], query: GroupListQuery, user: User | None
+) -> GroupListResponse:
+    """Return the page as a response body."""
+    entries = [to_response(group, user) for group in page.entries]
+    return GroupListResponse.from_page(entries, page, query)
 
 
 @app.route("/groups/", methods=["GET"])
-def get_groups():
+@api.validate(resp=ApiResponse(HTTP_200=GroupListResponse))
+def get_groups(query: GroupListQuery) -> GroupListResponse:
     """
     Returns a pageable JSON collection of Beaker groups.
 
@@ -81,12 +125,14 @@ def get_groups():
     ``created``
         Timestamp at which the group was created.
     """
-    return jsonify(list_groups())
+    page = GroupRepository(session).list(query)
+    return to_list_response(page, query, identity.current.user)
 
 
 @app.route("/groups/", methods=["POST"])
 @auth_required
-def create_group():
+@api.validate(resp=ApiResponse(HTTP_201=GroupSummaryResponse, errors=(401, 409, 415)))
+def create_group(json: CreateGroupRequest):
     """
     Creates a new user group in Beaker. The request must be
     :mimetype:`application/json`.
@@ -109,42 +155,32 @@ def create_group():
     :status 201: The group was successfully created.
     """
     user = identity.current.user
-    data = read_json_request(request)
-    if "group_name" not in data:
-        raise BadRequest400("Missing group_name key")
-    if "display_name" not in data:
-        raise BadRequest400("Missing display_name key")
     # for backwards compatibility
-    if data.pop("ldap", False):
-        data["membership_type"] = "ldap"
-    if data.get("membership_type") == "ldap":
+    membership_type = GroupMembershipType("ldap" if json.ldap else json.membership_type)
+    if membership_type == GroupMembershipType.ldap:
         if not config.get("identity.ldap.enabled", False):
             raise BadRequest400("LDAP is not enabled")
-        if not identity.current.user.is_admin():
+        if not user.is_admin():
             raise BadRequest400("Only admins can create LDAP groups")
     try:
-        Group.by_name(data["group_name"])
+        Group.by_name(json.group_name)
     except NoResultFound:
         pass
     else:
-        raise Conflict409("Group already exists: %s" % data["group_name"])
+        raise Conflict409("Group already exists: %s" % json.group_name)
     with convert_internal_errors():
-        group = Group.lazy_create(group_name=data["group_name"])
-        group.display_name = data["display_name"]
-        group.description = data.get("description")
-        group.root_password = data.get("root_password")
+        group = Group.lazy_create(group_name=json.group_name)
+        group.display_name = json.display_name
+        group.description = json.description
+        group.root_password = json.root_password
         GroupRepository(session).add(group)
         group.record_activity(user=user, service="HTTP", field="Group", action="Created")
-        if data.get("membership_type"):
-            group.membership_type = GroupMembershipType.from_string(data["membership_type"])
+        group.membership_type = membership_type
         if group.membership_type == GroupMembershipType.ldap:
             group.refresh_ldap_members()
         else:  # LDAP groups don't have any owners
             group.add_member(user, is_owner=True, agent=identity.current.user)
-    response = jsonify(group.__json__())
-    response.status_code = 201
-    response.headers.add("Location", absolute_url(group.href))
-    return response
+    return _to_summary_response(group), 201, {"Location": absolute_url(group.href)}
 
 
 def get_group_by_name(group_name, lockmode=False):
@@ -156,19 +192,21 @@ def get_group_by_name(group_name, lockmode=False):
 
 
 @app.route("/groups/<group_name>", methods=["GET"])
-def get_group(group_name):
+@api.validate(resp=ApiResponse(HTTP_200=GroupResponse, errors=(404,)))
+def get_group(group_name: str):
     """
     Provides detailed information about a group in JSON format.
 
     :param group_name: Group's name.
     """
     group = get_group_by_name(group_name)
-    return jsonify(group.to_json())
+    return to_response(group, identity.current.user)
 
 
 @app.route("/groups/<group_name>", methods=["PATCH"])
 @auth_required
-def update_group(group_name):
+@api.validate(resp=ApiResponse(HTTP_200=GroupResponse, errors=(401, 403, 404, 409, 415)))
+def update_group(group_name: str, json: UpdateGroupRequest):
     """
     Updates attributes of an existing group. The request body must be a JSON
     object containing one or more of the following keys.
@@ -187,47 +225,35 @@ def update_group(group_name):
     group = get_group_by_name(group_name)
     if not group.can_edit(identity.current.user):
         raise Forbidden403("Cannot edit group")
-    data = read_json_request(request)
     with convert_internal_errors():
         user = identity.current.user
-        renamed = False
-        if "group_name" in data:
-            new_name = data["group_name"]
-            if new_name != group.group_name:
-                if Group.query.filter(Group.group_name == new_name).count():
-                    raise Conflict409("Group %s already exists" % new_name)
-                group.set_name(user, "HTTP", new_name)
-                renamed = True
-        if "display_name" in data:
-            new_display_name = data["display_name"]
-            if new_display_name != group.display_name:
-                group.set_display_name(user, "HTTP", new_display_name)
-        if "description" in data:
-            new_description = data["description"]
-            if new_description != group.description:
-                group.set_description(user, "HTTP", new_description)
-        if "root_password" in data:
-            new_root_password = data["root_password"]
-            if new_root_password != group.root_password:
-                group.set_root_password(user, "HTTP", new_root_password)
+        headers = {}
+        if json.group_name is not MISSING and json.group_name != group.group_name:
+            if Group.query.filter(Group.group_name == json.group_name).count():
+                raise Conflict409("Group %s already exists" % json.group_name)
+            group.set_name(user, "HTTP", json.group_name)
+            headers["Location"] = absolute_url(group.href)
+        if json.display_name is not MISSING and json.display_name != group.display_name:
+            group.set_display_name(user, "HTTP", json.display_name)
+        if json.description is not MISSING and json.description != group.description:
+            group.set_description(user, "HTTP", json.description)
+        if json.root_password is not MISSING and json.root_password != group.root_password:
+            group.set_root_password(user, "HTTP", json.root_password)
         # for backwards compatibility
-        if data.pop("ldap", False):
-            data["membership_type"] = "ldap"
-        if "membership_type" in data:
-            new_type = GroupMembershipType.from_string(data["membership_type"])
+        membership_type = "ldap" if json.ldap else json.membership_type
+        if membership_type is not MISSING:
+            new_type = GroupMembershipType(membership_type)
             if new_type == GroupMembershipType.ldap and not group.can_edit_ldap(user):
                 raise BadRequest400("Cannot edit LDAP group %s" % group)
             if new_type != group.membership_type:
                 group.set_membership_type(new_type)
-    response = jsonify(group.to_json())
-    if renamed:
-        response.headers.add("Location", absolute_url(group.href))
-    return response
+    return to_response(group, user), 200, headers
 
 
 @app.route("/groups/<group_name>", methods=["DELETE"])
 @auth_required
-def delete_group(group_name):
+@api.validate(resp=ApiResponse("HTTP_204", errors=(401, 403, 404)))
+def delete_group(group_name: str):
     """
     Deletes a group.
 
@@ -265,7 +291,8 @@ def _get_user_by_username(user_name):
 
 @app.route("/groups/<group_name>/members/", methods=["POST"])
 @auth_required
-def add_group_membership(group_name):
+@api.validate(resp=ApiResponse("HTTP_204", errors=(401, 403, 404, 409, 415)))
+def add_group_membership(group_name: str, json: AddGroupMemberRequest):
     """
     Add a user to a group.
 
@@ -276,18 +303,14 @@ def add_group_membership(group_name):
 
     """
     u = identity.current.user
-    data = read_json_request(request)
     group = get_group_by_name(group_name, lockmode="update")
     if not group.can_modify_membership(identity.current.user):
         raise Forbidden403("Cannot edit membership of group %s" % group_name)
-    if "user_name" not in data:
-        raise BadRequest400("User not specified")
-    user = _get_user_by_username(data["user_name"])
+    user = _get_user_by_username(json.user_name)
     if user.removed:
         raise BadRequest400("Cannot add deleted user %s to group" % user.user_name)
-    is_owner = data.get("is_owner", False)
     if user not in group.users:
-        group.add_member(user, is_owner=is_owner, agent=identity.current.user)
+        group.add_member(user, is_owner=json.is_owner, agent=identity.current.user)
         mail.group_membership_notify(user, group, agent=u, action="Added")
     else:
         raise Conflict409("User %s is already a member of group %s" % (user.user_name, group_name))
@@ -296,7 +319,8 @@ def add_group_membership(group_name):
 
 @app.route("/groups/<group_name>/members/", methods=["DELETE"])
 @auth_required
-def remove_group_membership(group_name):
+@api.validate(resp=ApiResponse("HTTP_204", errors=(401, 403, 404, 409)))
+def remove_group_membership(group_name: str, query: GroupUserQuery):
     """
     Remove a user from a group. If the user has the group ownership, it will be
     revoked.
@@ -309,9 +333,7 @@ def remove_group_membership(group_name):
     group = get_group_by_name(group_name, lockmode="update")
     if not group.can_modify_membership(identity.current.user):
         raise Forbidden403("Cannot edit membership of group %s" % group_name)
-    if "user_name" not in request.args:
-        raise MethodNotAllowed405
-    user = _get_user_by_username(request.args["user_name"])
+    user = _get_user_by_username(query.user_name)
     if not group.can_remove_member(u, user.id):
         raise Forbidden403("Cannot remove user %s from group %s" % (user, group_name))
     if user in group.users:
@@ -324,7 +346,8 @@ def remove_group_membership(group_name):
 
 @app.route("/groups/<group_name>/excluded-users/", methods=["POST"])
 @auth_required
-def exclude_user(group_name):
+@api.validate(resp=ApiResponse("HTTP_204", errors=(401, 403, 404, 409, 415)))
+def exclude_user(group_name: str, json: GroupUserRequest):
     """
     Exclude a user from an inverted group. Then the user will not have the group
     membership.
@@ -334,15 +357,12 @@ def exclude_user(group_name):
 
     """
     u = identity.current.user
-    data = read_json_request(request)
     group = get_group_by_name(group_name, lockmode="update")
     if not group.can_modify_membership(identity.current.user):
         raise Forbidden403("Cannot edit membership of group %s" % group_name)
     if group.membership_type == GroupMembershipType.normal:
         raise NotFound404("Normal group %s do not have excluded users" % group_name)
-    if "user_name" not in data:
-        raise BadRequest400("User not specified")
-    user = _get_user_by_username(data["user_name"])
+    user = _get_user_by_username(json.user_name)
     if user in group.users:
         if not group.can_exclude_member(u, user.id):
             raise Forbidden403("Cannot exclude user %s from group %s" % (user, group_name))
@@ -357,7 +377,8 @@ def exclude_user(group_name):
 
 @app.route("/groups/<group_name>/excluded-users/", methods=["DELETE"])
 @auth_required
-def readd_user(group_name):
+@api.validate(resp=ApiResponse("HTTP_204", errors=(401, 403, 404, 409)))
+def readd_user(group_name: str, query: GroupUserQuery):
     """
     Re-add a user who has been excluded from the group.
 
@@ -368,9 +389,7 @@ def readd_user(group_name):
     group = get_group_by_name(group_name, lockmode="update")
     if not group.can_modify_membership(identity.current.user):
         raise Forbidden403("Cannot edit membership of group %s" % group_name)
-    if "user_name" not in request.args:
-        raise MethodNotAllowed405
-    user = _get_user_by_username(request.args["user_name"])
+    user = _get_user_by_username(query.user_name)
     if user not in group.users:
         with convert_internal_errors():
             group.readd_user(user, agent=identity.current.user)
@@ -381,7 +400,8 @@ def readd_user(group_name):
 
 @app.route("/groups/<group_name>/owners/", methods=["POST"])
 @auth_required
-def grant_ownership(group_name):
+@api.validate(resp=ApiResponse("HTTP_204", errors=(401, 403, 404, 409, 415)))
+def grant_ownership(group_name: str, json: GroupUserRequest):
     """
     Grant group ownership to a user. The user can either be the group member or
     not. If the user is not the group member, it will be added first.
@@ -390,14 +410,10 @@ def grant_ownership(group_name):
     :jsonparam string user_name: User's username.
 
     """
-    data = read_json_request(request)
     group = get_group_by_name(group_name, lockmode="update")
     if not group.can_modify_ownership(identity.current.user):
         raise Forbidden403("Cannot edit ownership of group %s" % group_name)
-    if "user_name" not in data:
-        raise BadRequest400("User not specified")
-    user_name = data["user_name"]
-    user = _get_user_by_username(user_name)
+    user = _get_user_by_username(json.user_name)
     if not group.has_owner(user):
         group.grant_ownership(user, agent=identity.current.user)
     else:
@@ -407,7 +423,8 @@ def grant_ownership(group_name):
 
 @app.route("/groups/<group_name>/owners/", methods=["DELETE"])
 @auth_required
-def revoke_ownership(group_name):
+@api.validate(resp=ApiResponse("HTTP_204", errors=(401, 403, 404, 409)))
+def revoke_ownership(group_name: str, query: GroupUserQuery):
     """
 
     Revoke group ownership from an existing group user.
@@ -420,9 +437,7 @@ def revoke_ownership(group_name):
     group = get_group_by_name(group_name, lockmode="update")
     if not group.can_modify_ownership(identity.current.user):
         raise Forbidden403("Cannot edit ownership of group %s" % group_name)
-    if "user_name" not in request.args:
-        raise MethodNotAllowed405
-    user = _get_user_by_username(request.args["user_name"])
+    user = _get_user_by_username(query.user_name)
     if user not in group.users:
         raise BadRequest400("User is not a member of group %s" % group_name)
     if group.has_owner(user):
@@ -444,7 +459,8 @@ def _get_permission_by_name(permission_name):
 
 @app.route("/groups/<group_name>/permissions/", methods=["POST"])
 @admin_auth_required
-def add_permission(group_name):
+@api.validate(resp=ApiResponse("HTTP_204", errors=(401, 403, 404, 415)))
+def add_permission(group_name: str, json: AddGroupPermissionRequest):
     """
     Add a permission to a group.
 
@@ -453,11 +469,8 @@ def add_permission(group_name):
 
     """
     u = identity.current.user
-    data = read_json_request(request)
     group = get_group_by_name(group_name, lockmode="update")
-    if "permission_name" not in data:
-        raise BadRequest400("Permission name not specified")
-    permission = _get_permission_by_name(data["permission_name"])
+    permission = _get_permission_by_name(json.permission_name)
     if permission not in group.permissions:
         group.permissions.append(permission)
         group.record_activity(
@@ -473,7 +486,8 @@ def add_permission(group_name):
 
 @app.route("/groups/<group_name>/permissions/", methods=["DELETE"])
 @auth_required
-def remove_permission(group_name):
+@api.validate(resp=ApiResponse("HTTP_204", errors=(401, 403, 404, 409)))
+def remove_permission(group_name: str, query: GroupPermissionQuery):
     """
     Remove a permission from a group.
 
@@ -485,10 +499,7 @@ def remove_permission(group_name):
     group = get_group_by_name(group_name, lockmode="update")
     if not group.can_edit(u):
         raise Forbidden403("Cannot edit group %s" % group_name)
-    if "permission_name" not in request.args:
-        raise MethodNotAllowed405
-    permission_name = request.args["permission_name"]
-    permission = _get_permission_by_name(permission_name)
+    permission = _get_permission_by_name(query.permission_name)
     if permission in group.permissions:
         group.permissions.remove(permission)
         group.record_activity(
@@ -500,35 +511,43 @@ def remove_permission(group_name):
             new=None,
         )
     else:
-        raise Conflict409("Group %s does not have permission %s" % (group_name, permission_name))
+        raise Conflict409(
+            "Group %s does not have permission %s" % (group_name, query.permission_name)
+        )
     return "", 204
 
 
 @app.route("/groups/+typeahead")
-def groups_typeahead():
-    if "q" in request.args:
-        groups = Group.list_by_name(request.args["q"], find_anywhere=False)
+@api.validate(resp=ApiResponse(HTTP_200=GroupTypeaheadResponse))
+def groups_typeahead(query: GroupTypeaheadQuery):
+    if query.q is not MISSING:
+        groups = Group.list_by_name(query.q, find_anywhere=False)
     else:
         groups = Group.query
-    data = [
-        {
-            "group_name": group.group_name,
-            "display_name": group.display_name,
-            "tokens": [group.group_name],
-        }
-        for group in groups.with_entities(Group.group_name, Group.display_name)
-    ]
-    return jsonify(data=data)
+    return GroupTypeaheadResponse(
+        data=[
+            GroupTypeaheadEntry(
+                group_name=group.group_name,
+                display_name=group.display_name,
+                tokens=[group.group_name],
+            )
+            for group in groups.with_entities(Group.group_name, Group.display_name)
+        ]
+    )
 
 
 @app.route("/permissions/+typeahead")
-def permissions_typeahead():
-    if "q" in request.args:
-        permissions = Permission.by_name(request.args["q"], anywhere=True)
+@api.validate(resp=ApiResponse(HTTP_200=PermissionTypeaheadResponse))
+def permissions_typeahead(query: GroupTypeaheadQuery):
+    if query.q is not MISSING:
+        permissions = Permission.by_name(query.q, anywhere=True)
     else:
         permissions = Permission.query.all()
-    data = [
-        {"permission_name": permission.permission_name, "tokens": [permission.permission_name]}
-        for permission in permissions
-    ]
-    return jsonify(data=data)
+    return PermissionTypeaheadResponse(
+        data=[
+            PermissionTypeaheadEntry(
+                permission_name=permission.permission_name, tokens=[permission.permission_name]
+            )
+            for permission in permissions
+        ]
+    )

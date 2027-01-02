@@ -6,20 +6,27 @@ from flask import render_template, request
 
 from bkr.server import identity
 from bkr.server.app import app
+from bkr.server.core.validation import pages
+from bkr.server.database import session
 from bkr.server.flask_util import NotFound404, auth_required, convert_internal_errors, html_page
-from bkr.server.groups.api import get_group_by_name, list_groups
+from bkr.server.groups.api import get_group_by_name, to_list_response, to_response
+from bkr.server.groups.repository import GroupRepository
+from bkr.server.groups.schemas import GroupListQuery
 from bkr.server.model import Group
 from bkr.server.util import absolute_url
 
 
 @html_page(app, "get_groups")
-def groups_page():
+@pages.validate()
+def groups_page(query: GroupListQuery):
     """Return the page with the list of groups."""
-    json_result = list_groups()
-    if identity.current.user:
+    user = identity.current.user
+    query = query.with_default_page_size(20)
+    page = GroupRepository(session).list(query)
+    if user:
         grid_add_view_type = "GroupCreateModal"
         grid_add_view_options = {
-            "can_create_ldap": Group.can_create_ldap(identity.current.user),
+            "can_create_ldap": Group.can_create_ldap(user),
         }
     else:
         grid_add_view_type = "null"
@@ -28,7 +35,7 @@ def groups_page():
         "backgrid.html",
         title="Groups",
         grid_collection_type="Groups",
-        grid_collection_data=json_result,
+        grid_collection_data=to_list_response(page, query, user).model_dump(mode="json"),
         grid_collection_url=request.path,
         grid_view_type="GroupsView",
         grid_add_label="Create",
@@ -45,6 +52,7 @@ def group_page(group_name):
         "group.html",
         title=group.group_name,
         group=group,
+        group_data=to_response(group, identity.current.user).model_dump(mode="json"),
     )
 
 
