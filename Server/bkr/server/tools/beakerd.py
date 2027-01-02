@@ -886,7 +886,7 @@ def schedule():
         metrics_thread.daemon = True
         metrics_thread.start()
 
-    beakerd_threads = set(["main_recipes"])
+    beakerd_threads = {"main_recipes"}
 
     log.debug("starting main recipes thread")
     main_recipes_thread = threading.Thread(target=main_recipes_loop, name="main_recipes")
@@ -896,7 +896,7 @@ def schedule():
     try:
         while True:
             time.sleep(20)
-            running_threads = set([t.name for t in threading.enumerate()])
+            running_threads = {t.name for t in threading.enumerate()}
             if not running_threads.issuperset(beakerd_threads):
                 log.critical("a thread has died, shutting down")
                 rc = 1

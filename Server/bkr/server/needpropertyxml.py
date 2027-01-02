@@ -1138,6 +1138,7 @@ class XmlDiskSize(ElementWrapper):
         units = self.get_xml_attr("units", str, "bytes")
         if value:
             return value * bytes_multiplier(units)
+        return None
 
     def filter_disk(self):
         op = self.op_table[self.get_xml_attr("op", str, "==")]
@@ -1210,6 +1211,7 @@ class XmlDiskSpace(ElementWrapper):
         units = self.get_xml_attr("units", str, "bytes")
         if value:
             return value * bytes_multiplier(units)
+        return None
 
     def filter(self, joins):
         op = self.op_table[self.get_xml_attr("op", str, "==")]

@@ -24,13 +24,13 @@ Options
 
 .. option:: --inventory
 
-   Include the /distribution/inventory task in the generated job, in order to 
+   Include the /distribution/inventory task in the generated job, in order to
    update the system's details in Beaker.
 
-Common workflow options are described in the :ref:`Workflow options 
+Common workflow options are described in the :ref:`Workflow options
 <workflow-options>` section of :manpage:`bkr(1)`.
 
-Common :program:`bkr` options are described in the :ref:`Options 
+Common :program:`bkr` options are described in the :ref:`Options
 <common-options>` section of :manpage:`bkr(1)`.
 
 Exit status
@@ -41,7 +41,7 @@ Non-zero on error, otherwise zero.
 Examples
 --------
 
-Test a particular system on RHEL5 and RHEL6, including running the inventory 
+Test a particular system on RHEL5 and RHEL6, including running the inventory
 task::
 
     bkr machine-test --machine=system1.example.invalid --inventory \\
@@ -122,7 +122,7 @@ class Machine_Test(BeakerWorkflow):
         if family:
             if not kwargs["arches"]:
                 self.parser.error("If family is specified you must specify arches as well")
-            families = dict((family, [arch for arch in kwargs["arches"]]) for family in family)
+            families = {family: list(kwargs["arches"]) for family in family}
         else:
             families = self.get_system_os_major_arches(*args, **kwargs)
 

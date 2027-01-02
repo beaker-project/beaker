@@ -389,17 +389,17 @@ class MigrationTest(DatabaseTestCase):
                     self.migration_metadata.tables[table_name].columns[column_name],
                 )
             expected_indexes = self.find_expected_indexes_for_table(metadata.tables[table_name])
-            actual_indexes = dict(
-                (str(index.name), [col.name for col in index.columns])
+            actual_indexes = {
+                str(index.name): [col.name for col in index.columns]
                 for index in self.migration_metadata.tables[table_name].indexes
-            )
+            }
             if table_name == "command_queue":
                 # may be left over from 22
-                actual_indexes = dict(
-                    (name, cols)
+                actual_indexes = {
+                    name: cols
                     for name, cols in actual_indexes.items()
                     if cols != ["distro_tree_id"]
-                )
+                }
             if table_name == "virt_resource":
                 if "ix_virt_resource_mac_address" in actual_indexes:
                     # may be left over from 0.16
@@ -548,8 +548,8 @@ class MigrationTest(DatabaseTestCase):
             self.assertIsNone(
                 actual.server_default, "%r should not have a database default" % actual
             )
-        actual_fk_targets = set(fk.target_fullname for fk in actual.foreign_keys)
-        expected_fk_targets = set(fk.target_fullname for fk in expected.foreign_keys)
+        actual_fk_targets = {fk.target_fullname for fk in actual.foreign_keys}
+        expected_fk_targets = {fk.target_fullname for fk in expected.foreign_keys}
         self.assertCountEqual(
             actual_fk_targets, expected_fk_targets, "%r has incorrect FK targets" % actual
         )

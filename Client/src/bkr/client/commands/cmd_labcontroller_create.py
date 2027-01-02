@@ -21,7 +21,7 @@ Synopsis
 Description
 -----------
 
-Creates a new Lab controller. 
+Creates a new Lab controller.
 
 Options
 -------

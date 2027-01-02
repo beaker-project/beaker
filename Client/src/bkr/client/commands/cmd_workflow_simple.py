@@ -17,16 +17,16 @@ Synopsis
 Description
 -----------
 
-Generates a Beaker job using the (not-so-simple) options available for all 
+Generates a Beaker job using the (not-so-simple) options available for all
 workflows.
 
 Options
 -------
 
-Common workflow options are described in the :ref:`Workflow options 
+Common workflow options are described in the :ref:`Workflow options
 <workflow-options>` section of :manpage:`bkr(1)`.
 
-Common :program:`bkr` options are described in the :ref:`Options 
+Common :program:`bkr` options are described in the :ref:`Options
 <common-options>` section of :manpage:`bkr(1)`.
 
 Exit status

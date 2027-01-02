@@ -154,7 +154,7 @@ class CSV:
 
     @classmethod
     def query(cls):
-        raise NotImplementedError()
+        raise NotImplementedError
 
     @classmethod
     def _to_csv(cls, file):
@@ -167,7 +167,7 @@ class CSV:
         for item in cls.query():
             for data in cls.to_datastruct(item):
                 data["csv_type"] = cls.csv_type
-                writer.writerow(dict((k, ensure_str(str(v))) for k, v in data.items()))
+                writer.writerow({k: ensure_str(str(v)) for k, v in data.items()})
 
     @classmethod
     def from_csv(cls, system, /, data, log):
@@ -208,7 +208,7 @@ class CSV:
                     setattr(csv_object, key, newdata)
 
     def to_datastruct(self):
-        datastruct = dict()
+        datastruct = {}
         for csv_key in self.csv_keys:
             val = getattr(self, csv_key, None)
             if val is None:
@@ -418,7 +418,7 @@ class CSV_System(CSV):
         self.status = system.status
         self.type = system.type
         self.vendor = system.vendor
-        self.cc = ",".join([cc for cc in system.cc])
+        self.cc = ",".join(system.cc)
 
 
 class CSV_System_id(CSV_System):
@@ -531,7 +531,7 @@ class CSV_LabInfo(CSV):
 
     @classmethod
     def _from_csv(cls, system, data, csv_type, log):
-        new_data = dict()
+        new_data = {}
         for c_type in cls.csv_keys:
             if c_type in data:
                 new_data[c_type] = data[c_type]
@@ -799,15 +799,15 @@ class CSV_Install(CSV):
         self.arch = install.arch
 
     def to_datastruct(self):
-        datastruct = dict(
-            fqdn=self.fqdn,
-            arch=self.arch,
-            family="",
-            update="",
-            ks_meta=self.install.ks_meta or "",
-            kernel_options=self.install.kernel_options or "",
-            kernel_options_post=self.install.kernel_options_post or "",
-        )
+        datastruct = {
+            "fqdn": self.fqdn,
+            "arch": self.arch,
+            "family": "",
+            "update": "",
+            "ks_meta": self.install.ks_meta or "",
+            "kernel_options": self.install.kernel_options or "",
+            "kernel_options_post": self.install.kernel_options_post or "",
+        }
         yield datastruct
         if self.install.provision_families:
             for family in self.install.provision_families.keys():
@@ -1011,14 +1011,14 @@ class CSV_SystemPool(CSV):
 
 
 system_types = ["system", "labinfo", "exclude", "install", "keyvalue", "system_pool", "power"]
-csv_types = dict(
-    system=CSV_System,
-    system_id=CSV_System_id,
-    labinfo=CSV_LabInfo,
-    exclude=CSV_Exclude,
-    install=CSV_Install,
-    keyvalue=CSV_KeyValue,
-    system_pool=CSV_SystemPool,
-    user_group=CSV_GroupUser,
-    power=CSV_Power,
-)
+csv_types = {
+    "system": CSV_System,
+    "system_id": CSV_System_id,
+    "labinfo": CSV_LabInfo,
+    "exclude": CSV_Exclude,
+    "install": CSV_Install,
+    "keyvalue": CSV_KeyValue,
+    "system_pool": CSV_SystemPool,
+    "user_group": CSV_GroupUser,
+    "power": CSV_Power,
+}

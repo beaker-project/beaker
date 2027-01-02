@@ -170,8 +170,7 @@ class Jobs:
 
         jobs = jobs.with_entities(Job.id)
 
-        return_value = ["J:%s" % j[0] for j in jobs]
-        return return_value
+        return ["J:%s" % j[0] for j in jobs]
 
     @expose
     @identity.require(identity.not_anonymous())
@@ -262,5 +261,5 @@ class Jobs:
             raise BX("You don't have permission to stop job %s" % job_id)
         if stop_type not in job.stop_types:
             raise BX("Invalid stop_type: %s, must be one of %s" % (stop_type, job.stop_types))
-        kwargs = dict(msg=msg)
+        kwargs = {"msg": msg}
         return getattr(job, stop_type)(**kwargs)

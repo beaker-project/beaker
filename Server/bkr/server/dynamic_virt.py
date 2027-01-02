@@ -322,15 +322,15 @@ def create_keystone_trust(
             # RHEL6 keystoneclient incorrectly uses the admin URL for all
             # requests, which is inaccessible to normal clients.
             # So we have to make a raw HTTP request.
-            body = dict(
-                trust=dict(
-                    trustor_user_id=trustor_auth_ref.user_id,
-                    trustee_user_id=trustee_auth_ref.user_id,
-                    roles=[dict(name=name) for name in trustor_auth_ref.role_names],
-                    impersonation=True,
-                    project_id=trustor_auth_ref.project_id,
-                )
-            )
+            body = {
+                "trust": {
+                    "trustor_user_id": trustor_auth_ref.user_id,
+                    "trustee_user_id": trustee_auth_ref.user_id,
+                    "roles": [{"name": name} for name in trustor_auth_ref.role_names],
+                    "impersonation": True,
+                    "project_id": trustor_auth_ref.project_id,
+                }
+            }
             resp, data = trustor.post("/OS-TRUST/trusts", body=body, management=False)
             return data["trust"]["id"]
         trust = trustor.trusts.create(

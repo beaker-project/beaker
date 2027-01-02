@@ -28,7 +28,7 @@ class TaskSchemaTest(SchemaTestBase):
 
     def test_minimal_task(self):
         self.assert_valid("""
-            <task name='/distribution/example' 
+            <task name='/distribution/example'
                   creation_date='2010-05-0517:39:14'
                   destructive='0'
                   nda='0'
@@ -44,7 +44,7 @@ class TaskSchemaTest(SchemaTestBase):
 
     def test_maximal_task(self):
         self.assert_valid("""
-            <task name='/distribution/example' 
+            <task name='/distribution/example'
                   creation_date='2010-05-05 17:39:14'
                   destructive='0'
                   nda='0'

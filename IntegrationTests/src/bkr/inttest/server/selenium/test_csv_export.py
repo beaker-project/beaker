@@ -32,7 +32,7 @@ class CSVExportTest(WebDriverTestCase):
         # show us a download dialog which WebDriver can't handle. So we just
         # fetch it directly instead, re-using the browser's session cookies.
         url = get_server_base() + ("csv/action_export?csv_type=%s" % csv_type)
-        cookies = dict((cookie["name"], cookie["value"]) for cookie in b.get_cookies())
+        cookies = {cookie["name"]: cookie["value"] for cookie in b.get_cookies()}
         request = requests.get(url, cookies=cookies, stream=True)
         request.raise_for_status()
         return [ensure_str(line) for line in request.iter_lines()]

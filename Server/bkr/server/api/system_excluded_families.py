@@ -32,7 +32,7 @@ def list_excluded_families(system):
 
     An entry covers the whole family if its osminor is None.
     """
-    keys = set(_entry_key(exclusion) for exclusion in _find_exclusions(system))
+    keys = {_entry_key(exclusion) for exclusion in _find_exclusions(system)}
     return {
         "entries": [
             {"arch": arch, "osmajor": osmajor, "osminor": osminor}
@@ -99,7 +99,7 @@ def update_system_excluded_families(fqdn):
     entries = read_json_request(request).get("entries")
     if not isinstance(entries, list):
         raise BadRequest400("entries must be a list")
-    wanted = set(_parse_entry(entry) for entry in entries)
+    wanted = {_parse_entry(entry) for entry in entries}
     current = {}
     for exclusion in _find_exclusions(system):
         current.setdefault(_entry_key(exclusion), []).append(exclusion)

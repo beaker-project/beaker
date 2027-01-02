@@ -83,7 +83,7 @@ def fetch_packages(repo_url):
         urllib.parse.urljoin(repo_url, "repodata/repomd.xml"), timeout=60
     )
     if response.status_code != 200:
-        raise HarnessRepoNotFoundError()
+        raise HarnessRepoNotFoundError
 
     with tempfile.TemporaryDirectory() as directory:
         repodata = Path(directory, "repodata")

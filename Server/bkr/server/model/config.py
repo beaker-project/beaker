@@ -48,7 +48,7 @@ class ConfigItem(AggregateRoot, DeclarativeMappedObject):
     @classmethod
     def lazy_create(cls, name, description, numeric):
         return super().lazy_create(
-            name=name, _extra_attrs=dict(description=description, numeric=numeric)
+            name=name, _extra_attrs={"description": description, "numeric": numeric}
         )
 
     @property
@@ -113,7 +113,7 @@ class ConfigItem(AggregateRoot, DeclarativeMappedObject):
         """Return the value which is in effect now, or the default if it was never set."""
         now = utcnow()
         past = [value for value in self._values if value.valid_from <= now]
-        return sorted(past, key=attrgetter("valid_from"))[-1].value if past else default
+        return max(reversed(past), key=attrgetter("valid_from")).value if past else default
 
     def next_value(self) -> "ConfigValueInt | ConfigValueString | None":
         """Return the first value which is not in effect yet, or None."""

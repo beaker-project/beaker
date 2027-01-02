@@ -167,11 +167,11 @@ class RecipeTasks:
             raise BX("Invalid watchdog status: %s" % status)
 
         return [
-            dict(
-                recipe_id=w.recipe.id,
-                system=w.recipe.resource.fqdn,
-                is_virt_recipe=(w.recipe.resource.type == ResourceType.virt),
-            )
+            {
+                "recipe_id": w.recipe.id,
+                "system": w.recipe.resource.fqdn,
+                "is_virt_recipe": (w.recipe.resource.type == ResourceType.virt),
+            }
             for w in watchdogs
         ]
 
@@ -224,7 +224,7 @@ class RecipeTasks:
             raise BX("You don't have permission to stop task %s" % task_id)
         if stop_type not in task.stop_types:
             raise BX("Invalid stop_type: %s, must be one of %s" % (stop_type, task.stop_types))
-        kwargs = dict(msg=msg)
+        kwargs = {"msg": msg}
         return getattr(task, stop_type)(**kwargs)
 
     @expose
@@ -264,7 +264,7 @@ class RecipeTasks:
                 "Invalid result_type: %s, must be one of %s" % (result_type, task.result_types)
             )
         self._check_result_limit(task)
-        kwargs = dict(path=path, score=score, summary=summary)
+        kwargs = {"path": path, "score": score, "summary": summary}
         return getattr(task, result_type)(**kwargs)
 
     @expose

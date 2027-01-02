@@ -270,6 +270,7 @@ class PyConfigParser(dict):
                 return self._get_tuple()
 
         self._assert_token(("FOO",))
+        return None
 
     def _get_from_import(self):
         """

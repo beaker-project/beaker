@@ -205,13 +205,11 @@ class CookieTransport(xmlrpclib.Transport):
 
             proxy = location
 
-        proxy_settings = {
+        return {
             "proxy": proxy,
             "proxy_user": proxy_user,
             "proxy_password": proxy_password,
         }
-
-        return proxy_settings
 
     def make_connection(self, host):
 
@@ -354,8 +352,7 @@ def retry_request_decorator(transport_class):
 
             for i in list(range(self.retry_count + 1)):
                 try:
-                    result = transport_class.request(self, *args, **kwargs)
-                    return result
+                    return transport_class.request(self, *args, **kwargs)
                 except KeyboardInterrupt:
                     raise
                 except (TimeoutError, OSError, socket.herror, socket.gaierror) as ex:
@@ -375,6 +372,7 @@ def retry_request_decorator(transport_class):
                         exc_info=True,
                     )
                     time.sleep(self.retry_timeout)
+            return None
 
     RetryTransportClass.__name__ = transport_class.__name__
     RetryTransportClass.__doc__ = transport_class.__name__

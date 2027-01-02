@@ -33,9 +33,9 @@ class DistroTrees:
         Old URL will be replaced if new URL uses the same scheme
         """
         unrecognized_scheme = ""
-        new_urls_by_scheme = dict(
-            (urllib.parse.urlparse(url, scheme=unrecognized_scheme).scheme, url) for url in urls
-        )
+        new_urls_by_scheme = {
+            urllib.parse.urlparse(url, scheme=unrecognized_scheme).scheme: url for url in urls
+        }
 
         if unrecognized_scheme in new_urls_by_scheme:
             raise ValueError("URL %s is not absolute" % new_urls_by_scheme[unrecognized_scheme])

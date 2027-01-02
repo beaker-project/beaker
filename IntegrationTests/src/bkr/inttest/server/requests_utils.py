@@ -37,5 +37,6 @@ def login(session, user=None, password=None):
         password = data_setup.ADMIN_PASSWORD
     user_name = getattr(user, "user_name", user)
     session.post(
-        get_server_base() + "auth/login_password", json=dict(username=user_name, password=password)
+        get_server_base() + "auth/login_password",
+        json={"username": user_name, "password": password},
     ).raise_for_status()

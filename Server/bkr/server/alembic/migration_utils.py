@@ -53,6 +53,7 @@ def find_index(table, columns):
     for info in sa.inspect(op.get_bind()).get_indexes(table):
         if info["column_names"] == columns:
             return info["name"]
+    return None
 
 
 def drop_index(table, columns):

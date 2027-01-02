@@ -223,7 +223,7 @@ class SystemsController:
             if system.kernel_type and system.kernel_type.uboot
             else ImageType.initrd
         )
-        kernel_type = system.kernel_type if system.kernel_type else KernelType.by_name("default")
+        kernel_type = system.kernel_type or KernelType.by_name("default")
         installation.kernel_path = distro_tree.image_by_type(by_kernel, kernel_type).path
         installation.initrd_path = distro_tree.image_by_type(by_initrd, kernel_type).path
         installation.kernel_options = options.kernel_options_str

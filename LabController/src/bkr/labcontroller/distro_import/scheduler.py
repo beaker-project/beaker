@@ -55,7 +55,7 @@ class SchedulerProxy:
 
     def _make_add_distro_cmd(self, name=None, tags=(), osversion=None, arches=(), variants=()):
         # addDistro.sh "rel-eng" RHEL-10.3 RedHatEnterpriseLinux10.3 x86_64,aarch64 "BaseOS"
-        cmd = '%s "%s" "%s" "%s" "%s" "%s"' % (
+        return '%s "%s" "%s" "%s" "%s" "%s"' % (
             self.add_distro_cmd,
             ",".join(tags),
             name,
@@ -63,7 +63,6 @@ class SchedulerProxy:
             ",".join(arches),
             ",".join(variants),
         )
-        return cmd
 
     @property
     def is_add_distro_cmd(self):

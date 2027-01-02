@@ -88,7 +88,7 @@ def main():
             opts.producturl,
             stream=True,
             timeout=60,
-            headers=dict(Accept="application/%s" % opts.producturl_header),
+            headers={"Accept": "application/%s" % opts.producturl_header},
         )
         response.raise_for_status()
         mimetype, _ = parse_options_header(response.headers["Content-Type"])

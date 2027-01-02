@@ -36,30 +36,30 @@ from bkr.server.rpc.labcontroller import LabControllers
 
 
 class AddDistroTreeXmlRpcTest(XmlRpcTestCase):
-    distro_data: ImportedTree = dict(
-        name="RHEL-6-U1",
-        arches=["i386", "x86_64"],
-        arch="x86_64",
-        osmajor="RedHatEnterpriseLinux6",
-        osminor="1",
-        variant="Workstation",
-        tree_build_time=1305067998.6483951,
-        urls=[
+    distro_data: ImportedTree = {
+        "name": "RHEL-6-U1",
+        "arches": ["i386", "x86_64"],
+        "arch": "x86_64",
+        "osmajor": "RedHatEnterpriseLinux6",
+        "osminor": "1",
+        "variant": "Workstation",
+        "tree_build_time": 1305067998.6483951,
+        "urls": [
             "nfs://example.invalid:/RHEL-6-Workstation/U1/x86_64/os/",
             "http://example.invalid/RHEL-6-Workstation/U1/x86_64/os/",
         ],
-        repos=[
-            dict(repoid="Workstation", type="os", path=""),
-            dict(repoid="ScalableFileSystem", type="addon", path="ScalableFileSystem/"),
-            dict(repoid="optional", type="addon", path="../../optional/x86_64/os/"),
-            dict(repoid="debuginfo", type="debug", path="../debug/"),
+        "repos": [
+            {"repoid": "Workstation", "type": "os", "path": ""},
+            {"repoid": "ScalableFileSystem", "type": "addon", "path": "ScalableFileSystem/"},
+            {"repoid": "optional", "type": "addon", "path": "../../optional/x86_64/os/"},
+            {"repoid": "debuginfo", "type": "debug", "path": "../debug/"},
         ],
-        images=[
-            dict(type="kernel", path="images/pxeboot/vmlinuz"),
-            dict(type="initrd", path="images/pxeboot/initrd.img"),
+        "images": [
+            {"type": "kernel", "path": "images/pxeboot/vmlinuz"},
+            {"type": "initrd", "path": "images/pxeboot/initrd.img"},
         ],
-        tags=["RELEASED"],
-    )
+        "tags": ["RELEASED"],
+    }
 
     def setUp(self):
         with session.begin():

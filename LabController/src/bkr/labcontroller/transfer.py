@@ -19,7 +19,7 @@ logger = logging.getLogger(__name__)
 
 
 def daemon_shutdown(*args, **kwargs):
-    raise ShutdownException()
+    raise ShutdownException
 
 
 def main_loop(logarchiver, conf=None):

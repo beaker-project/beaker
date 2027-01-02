@@ -513,8 +513,8 @@ class PushXmlRpcTest(XmlRpcTestCase):
             for change in changes:
                 self.assertEqual(change.service, "XMLRPC")
                 self.assertEqual(change.action, "Changed")
-            changed_fields = set(change.field_name for change in changes)
-            self.assertEqual(changed_fields, set(["checksum", "vendor", "model", "memory"]))
+            changed_fields = {change.field_name for change in changes}
+            self.assertEqual(changed_fields, {"checksum", "vendor", "model", "memory"})
 
     def test_system_activity_shows_changes_for_arches(self):
         with session.begin():
@@ -659,10 +659,13 @@ class PushXmlRpcTest(XmlRpcTestCase):
 
         # We test with multiple identical disks, because that is very common in
         # real systems and it tickles some corner cases on the server side.
-        testdict = dict(
-            model="foo", phys_sector_size=4096, sector_size=4096, size=str(500107837440)
-        )
-        self.server.push(system.fqdn, dict(Disk=dict(Disks=[testdict, testdict])))
+        testdict = {
+            "model": "foo",
+            "phys_sector_size": 4096,
+            "sector_size": 4096,
+            "size": str(500107837440),
+        }
+        self.server.push(system.fqdn, {"Disk": {"Disks": [testdict, testdict]}})
         with session.begin():
             session.refresh(system)
             self.assertEqual(len(system.disks), 2)
@@ -677,7 +680,7 @@ class PushXmlRpcTest(XmlRpcTestCase):
 
         # make sure we can update a system with existing disks
         testdict["model"] = "newer"
-        self.server.push(system.fqdn, dict(Disk=dict(Disks=[testdict, testdict])))
+        self.server.push(system.fqdn, {"Disk": {"Disks": [testdict, testdict]}})
         with session.begin():
             session.refresh(system)
             self.assertEqual(len(system.disks), 2)

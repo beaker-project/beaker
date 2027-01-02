@@ -483,36 +483,36 @@ class Task(AggregateRoot, DeclarativeMappedObject):
 
     def to_dict(self):
         """return a dict of this object"""
-        return dict(
-            id=self.id,
-            name=self.name,
-            rpm=self.rpm,
-            path=self.path,
-            description=self.description,
-            repo="None",  # for compatibility only
-            max_time=self.avg_time,
-            destructive=self.destructive,
-            nda=self.nda,
-            creation_date="%s" % self.creation_date,
-            update_date="%s" % self.update_date,
-            owner=self.owner,
-            uploader=self.uploader and self.uploader.user_name,
-            uploading_user=self.uploader and self.uploader.__json__(),
-            version=self.version,
-            license=self.license,
-            priority=self.priority,
-            valid=self.valid or False,
-            types=["%s" % type.type for type in self.types],
-            excluded_osmajor=["%s" % osmajor for osmajor in self.excluded_osmajors],
-            exclusive_osmajor=["%s" % osmajor for osmajor in self.exclusive_osmajors],
-            excluded_arch=["%s" % arch for arch in self.excluded_arches],
-            exclusive_arch=["%s" % arch for arch in self.exclusive_arches],
-            runfor=["%s" % package for package in self.runfor],
-            required=["%s" % package for package in self.required],
-            bugzillas=["%s" % bug.bugzilla_id for bug in self.bugzillas],
-            expected_time=self.expected_time(),
-            needs=["%s" % need.property for need in self.needs],
-        )
+        return {
+            "id": self.id,
+            "name": self.name,
+            "rpm": self.rpm,
+            "path": self.path,
+            "description": self.description,
+            "repo": "None",  # for compatibility only
+            "max_time": self.avg_time,
+            "destructive": self.destructive,
+            "nda": self.nda,
+            "creation_date": "%s" % self.creation_date,
+            "update_date": "%s" % self.update_date,
+            "owner": self.owner,
+            "uploader": self.uploader and self.uploader.user_name,
+            "uploading_user": self.uploader and self.uploader.__json__(),
+            "version": self.version,
+            "license": self.license,
+            "priority": self.priority,
+            "valid": self.valid or False,
+            "types": ["%s" % type.type for type in self.types],
+            "excluded_osmajor": ["%s" % osmajor for osmajor in self.excluded_osmajors],
+            "exclusive_osmajor": ["%s" % osmajor for osmajor in self.exclusive_osmajors],
+            "excluded_arch": ["%s" % arch for arch in self.excluded_arches],
+            "exclusive_arch": ["%s" % arch for arch in self.exclusive_arches],
+            "runfor": ["%s" % package for package in self.runfor],
+            "required": ["%s" % package for package in self.required],
+            "bugzillas": ["%s" % bug.bugzilla_id for bug in self.bugzillas],
+            "expected_time": self.expected_time(),
+            "needs": ["%s" % need.property for need in self.needs],
+        }
 
     def to_xml(self, pretty=False):
         task = lxml.etree.Element(

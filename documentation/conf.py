@@ -148,6 +148,7 @@ def strip_decorator_args(app, what, name, obj, options, signature, return_annota
         ]
         fixed_signature = "(%s)" % ", ".join(fixed_args)
         return (fixed_signature, return_annotation)
+    return None
 
 
 def find_client_subcommands():

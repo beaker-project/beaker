@@ -64,7 +64,7 @@ class SettingsHTTPTest(DatabaseTestCase):
         login(self.s)
         response = self.s.get(self.url, params={"page_size": 500})
         response.raise_for_status()
-        entries = dict((entry["name"], entry) for entry in response.json()["entries"])
+        entries = {entry["name"]: entry for entry in response.json()["entries"]}
         self.assertIn("root_password", entries)
         self.assertEqual("old", entries[self.name]["current_value"])
 

@@ -78,6 +78,7 @@ class TreeInfo(Importer):
             nfs_isos_url_components[2] = normalized_isos_path
             nfs_isos_url_components[0] = "nfs+iso"
             return urllib.parse.urlunparse(nfs_isos_url_components)
+        return None
 
     def process(self, urls, options, repos=None, tags=None, isos_path=None):
         """

@@ -36,7 +36,7 @@ class SnippetExtension(jinja2.ext.Extension):
     See http://jinja.pocoo.org/docs/extensions/
     """
 
-    tags = set(["snippet"])
+    tags = {"snippet"}
 
     def parse(self, parser):
         lineno = next(parser.stream).lineno

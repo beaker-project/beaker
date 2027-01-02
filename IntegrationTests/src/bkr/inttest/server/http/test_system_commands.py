@@ -34,14 +34,14 @@ class SystemCommandsHTTPTest(DatabaseTestCase):
         response = post_json(
             get_server_base() + "systems/%s/commands/" % system.fqdn,
             session=s,
-            data=dict(action=action),
+            data={"action": action},
         )
         self.assertGreaterEqual(response.status_code, 400)
         self.assertIn(error_message, response.text)
 
     def test_cannot_power_when_not_logged_in(self):
         response = post_json(
-            get_server_base() + "systems/%s/commands/" % self.system.fqdn, data=dict(action="on")
+            get_server_base() + "systems/%s/commands/" % self.system.fqdn, data={"action": "on"}
         )
         self.assertEqual(response.status_code, 401)
         self.assertEqual(response.json()["detail"], "Authenticated user required")

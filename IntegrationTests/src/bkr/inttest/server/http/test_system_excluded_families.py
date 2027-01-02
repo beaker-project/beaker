@@ -42,10 +42,10 @@ class SystemExcludedFamiliesHTTPTest(DatabaseTestCase):
     def get_activity(self):
         with session.begin():
             session.refresh(self.system)
-            return set(
+            return {
                 (entry.service, entry.action, entry.field_name, entry.old_value, entry.new_value)
                 for entry in self.system.activity
-            )
+            }
 
     def test_lists_families_and_versions(self):
         self.assertEqual([FAMILY, VERSION], self.get())

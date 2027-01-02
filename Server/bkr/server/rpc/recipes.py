@@ -38,11 +38,11 @@ class Recipes:
 
     tasks = RecipeTasks()
 
-    log_types = dict(
-        R=LogRecipe,
-        T=LogRecipeTask,
-        E=LogRecipeTaskResult,
-    )
+    log_types = {
+        "R": LogRecipe,
+        "T": LogRecipeTask,
+        "E": LogRecipeTaskResult,
+    }
 
     @expose
     @identity.require(identity.not_anonymous())
@@ -191,7 +191,7 @@ class Recipes:
             raise BX("You don't have permission to stop recipe %s" % recipe_id)
         if stop_type not in recipe.stop_types:
             raise BX("Invalid stop_type: %s, must be one of %s" % (stop_type, recipe.stop_types))
-        kwargs = dict(msg=msg)
+        kwargs = {"msg": msg}
         return getattr(recipe, stop_type)(**kwargs)
 
     @expose

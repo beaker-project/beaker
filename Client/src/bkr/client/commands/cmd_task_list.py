@@ -154,7 +154,7 @@ class Task_List(BeakerCommand):
         )
 
     def run(self, *args, **kwargs):
-        filter = dict()
+        filter = {}
         filter["types"] = kwargs.pop("type", None)
         filter["packages"] = kwargs.pop("package", None)
         filter["distro_name"] = kwargs.pop("distro", None)

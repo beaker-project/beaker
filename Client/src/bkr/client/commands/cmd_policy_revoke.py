@@ -37,31 +37,31 @@ Options
 
 .. option:: --permission <permission>
 
-   Revoke <permission>. This option must be specified at least once. For 
-   a description of the available permissions, see 
+   Revoke <permission>. This option must be specified at least once. For
+   a description of the available permissions, see
    :ref:`system-access-policies`.
 
 .. option:: --user <username>
 
-   Revoke permissions for <username>. This option may be specified multiple 
+   Revoke permissions for <username>. This option may be specified multiple
    times, and may be used in combination with :option:`--group`.
 
 .. option:: --group <groupname>
 
-   Revoke permissions for <groupname>. This option may be specified multiple 
+   Revoke permissions for <groupname>. This option may be specified multiple
    times, and may be used in combination with :option:`--user`.
 
 .. option:: --everybody
 
-   Revoke permissions which were granted to all Beaker users. This option is 
+   Revoke permissions which were granted to all Beaker users. This option is
    mutually exclusive with :option:`--user` and :option:`--group`.
 
-   Note that this option only revokes an access policy rule which applies to 
-   all Beaker users (for example, created using ``bkr policy-grant 
-   --everybody``). It *does not* revoke permissions which have been granted to 
+   Note that this option only revokes an access policy rule which applies to
+   all Beaker users (for example, created using ``bkr policy-grant
+   --everybody``). It *does not* revoke permissions which have been granted to
    a specific user or group.
 
-Common :program:`bkr` options are described in the :ref:`Options 
+Common :program:`bkr` options are described in the :ref:`Options
 <common-options>` section of :manpage:`bkr(1)`.
 
 Exit status

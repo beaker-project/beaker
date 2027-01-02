@@ -21,7 +21,7 @@ class SystemStatusTest(DatabaseTestCase):
         :param system: System to to check
         :param required_status: Status to assert
         """
-        states = set([c.status for c in system.command_queue])
+        states = {c.status for c in system.command_queue}
         self.assertEqual(1, len(states), "Commands in more than one state")
         self.assertIn(required_status, states)
 

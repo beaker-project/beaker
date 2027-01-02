@@ -20,12 +20,12 @@ class JobMatrixHTTPTest(DatabaseTestCase):
         self.s.headers["Accept"] = "application/json"
 
     def create_job(self, result, **kwargs):
-        options = dict(
-            whiteboard=self.whiteboard,
-            recipe_whiteboard="first",
-            distro_tree=self.i386,
-            task_name="/matrix/task",
-        )
+        options = {
+            "whiteboard": self.whiteboard,
+            "recipe_whiteboard": "first",
+            "distro_tree": self.i386,
+            "task_name": "/matrix/task",
+        }
         options.update(kwargs)
         return data_setup.create_completed_job(result=result, **options)
 

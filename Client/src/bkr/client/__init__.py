@@ -142,7 +142,13 @@ class BeakerCommand(Command):
 
         return BeakerClientRequestsSession()
 
-    t_id_types = dict(T="RecipeTask", TR="RecipeTaskResult", R="Recipe", RS="RecipeSet", J="Job")
+    t_id_types = {
+        "T": "RecipeTask",
+        "TR": "RecipeTaskResult",
+        "R": "Recipe",
+        "RS": "RecipeSet",
+        "J": "Job",
+    }
 
     def check_taskspec_args(self, args, permitted_types=None):
         # The server is the one that actually parses these, but we can check
@@ -536,8 +542,8 @@ class BeakerWorkflow(BeakerCommand):
             self.set_hub(**kwargs)
 
         if distro:
-            return self.hub.distros.get_arch(dict(distro=distro, variant=variant))
-        return self.hub.distros.get_arch(dict(osmajor=family, tags=tags, variant=variant))
+            return self.hub.distros.get_arch({"distro": distro, "variant": variant})
+        return self.hub.distros.get_arch({"osmajor": family, "tags": tags, "variant": variant})
 
     getArches = get_arches
 
@@ -617,17 +623,17 @@ class BeakerWorkflow(BeakerCommand):
             self.set_hub(**kwargs)
 
         # We only want valid tasks
-        filter = dict(valid=1)
+        filter = {"valid": 1}
 
         # Pre Filter based on osmajor
         filter["osmajor"] = self.getFamily(*args, **kwargs)
 
         tasks = []
-        valid_tasks = dict()
+        valid_tasks = {}
         task_names = list(kwargs["task"])
         task_names.extend(self.getTaskNamesFromFile(kwargs))
         if task_names:
-            for task in self.hub.tasks.filter(dict(names=task_names, osmajor=filter["osmajor"])):
+            for task in self.hub.tasks.filter({"names": task_names, "osmajor": filter["osmajor"]}):
                 valid_tasks[task["name"]] = task
             for name in task_names:
                 task = valid_tasks.get(name)
@@ -649,7 +655,7 @@ class BeakerWorkflow(BeakerCommand):
         if types or packages:
             ntasks = self.hub.tasks.filter(filter)
 
-            multihost_tasks = self.hub.tasks.filter(dict(types=["Multihost"]))
+            multihost_tasks = self.hub.tasks.filter({"types": ["Multihost"]})
 
             if self.multi_host:
                 for t in ntasks[:]:
@@ -719,7 +725,7 @@ class BeakerWorkflow(BeakerCommand):
             if add_install_task:
                 install_task_name = self.getInstallTaskName(**kwargs)
                 # Don't add it if it's already explicitly requested
-                if dict(name=install_task_name, arches=[]) not in requestedTasks:
+                if {"name": install_task_name, "arches": []} not in requestedTasks:
                     recipe.addTask(install_task_name)
             if install:
                 paramnode = self.doc.createElement("param")
@@ -1039,7 +1045,7 @@ enabled=1
 gpgcheck=0
 skip_if_unavailable=1
 EOF
-""" % dict(i=i, repoloc=repoloc)
+""" % {"i": i, "repoloc": repoloc}
 
         post_repo_config = "\n%post" + post_repo_config + "%end\n"
         ks_append = self.doc.createElement("ks_append")

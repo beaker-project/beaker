@@ -68,12 +68,8 @@ def failed_recipes(job):
             msg = "%s\tRecipeSetID: %s\n" % (msg, recipeset.id)
             for recipe in recipeset.recipes:
                 if recipe.is_failed():
-                    distro_name = (
-                        recipe.installation.distro_name
-                        if recipe.installation.distro_name
-                        else recipe.distro_tree.distro.name
-                        if recipe.distro_tree
-                        else "Unknown"
+                    distro_name = recipe.installation.distro_name or (
+                        recipe.distro_tree.distro.name if recipe.distro_tree else "Unknown"
                     )
                     arch = (
                         recipe.installation.arch.arch

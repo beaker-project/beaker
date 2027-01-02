@@ -203,7 +203,7 @@ class CurrentIdentity:
         :rtype: User or None
         """
         if not flask.has_app_context():
-            raise RequestRequiredException()
+            raise RequestRequiredException
         return getattr(flask.g, "_beaker_validated_user", None)
 
     @property
@@ -225,7 +225,7 @@ class CurrentIdentity:
     @property
     def proxied_by_user(self):
         if not flask.has_app_context():
-            raise RequestRequiredException()
+            raise RequestRequiredException
         return getattr(flask.g, "_beaker_proxied_by_user", None)
 
 
@@ -273,7 +273,7 @@ class HasPermissionPredicate(IdentityPredicate):
 
     def check(self):
         if current.user is None:
-            raise IdentityFailure()
+            raise IdentityFailure
         if not current.user.has_permission(self.permission_name):
             raise IdentityFailure("Permission denied: %s" % self.permission_name)
 

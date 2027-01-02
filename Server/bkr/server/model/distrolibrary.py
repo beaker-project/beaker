@@ -549,7 +549,7 @@ class Distro(AggregateRoot, DeclarativeMappedObject, ActivityMixin):
     @classmethod
     def lazy_create(cls, name, osversion):
         cls._validate_name(name)
-        return super().lazy_create(name=name, _extra_attrs=dict(osversion_id=osversion.id))
+        return super().lazy_create(name=name, _extra_attrs={"osversion_id": osversion.id})
 
     def __str__(self):
         return self.name
@@ -723,11 +723,11 @@ class DistroTree(DeclarativeMappedObject, ActivityMixin):
         """
         if isinstance(scheme, str):
             scheme = [scheme]
-        urls = dict(
-            (urllib.parse.urlparse(lca.url).scheme, lca.url)
+        urls = {
+            urllib.parse.urlparse(lca.url).scheme: lca.url
             for lca in self.lab_controller_assocs
             if lca.lab_controller.fqdn == lab_controller.fqdn
-        )
+        }
         if scheme is not None:
             for s in scheme:
                 if s in urls:
@@ -748,11 +748,13 @@ class DistroTree(DeclarativeMappedObject, ActivityMixin):
         for repo in self.repos:
             if repo.repo_id == repoid:
                 return repo
+        return None
 
     def image_by_type(self, image_type, kernel_type):
         for image in self.images:
             if image.image_type == image_type and image.kernel_type == kernel_type:
                 return image
+        return None
 
     def install_options(self):
         return InstallOptions.from_strings(
@@ -789,7 +791,7 @@ class DistroTreeRepo(DeclarativeMappedObject):
         return super().lazy_create(
             distro_tree_id=distro_tree.id,
             repo_id=repo_id,
-            _extra_attrs=dict(repo_type=repo_type, path=path),
+            _extra_attrs={"repo_type": repo_type, "path": path},
         )
 
 
@@ -822,7 +824,7 @@ class DistroTreeImage(DeclarativeMappedObject):
             distro_tree_id=distro_tree.id,
             image_type=image_type,
             kernel_type_id=kernel_type.id,
-            _extra_attrs=dict(path=path),
+            _extra_attrs={"path": path},
         )
 
 

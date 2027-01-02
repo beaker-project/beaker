@@ -189,8 +189,7 @@ class ListValidator(Validator):
 
 class DashListValidator(ListValidator):
     def is_valid(self, value):
-        if value.startswith("-"):
-            value = value[1:]
+        value = value.removeprefix("-")
         return ListValidator.is_valid(self, value)
 
     def message(self):

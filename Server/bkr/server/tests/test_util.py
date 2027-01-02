@@ -86,7 +86,8 @@ class IndexedSearchesTest(unittest.TestCase):
 class RpmVersionKeyTest(unittest.TestCase):
     def test_orders_versions(self):
         versions = ["1.0~rc1", "1.0", "1.0^git1", "1.0a", "1.0.1", "1.2", "1.10", "2"]
-        self.assertEqual(sorted(reversed(versions), key=rpm_version_key), versions)
+        unsorted = versions[::-1]
+        self.assertEqual(sorted(unsorted, key=rpm_version_key), versions)
 
     def test_ignores_separators_and_leading_zeros(self):
         self.assertEqual(rpm_version_key("1.05"), rpm_version_key("1_5"))

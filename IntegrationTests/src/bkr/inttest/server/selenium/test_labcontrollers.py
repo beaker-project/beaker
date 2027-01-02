@@ -274,12 +274,12 @@ class LabControllerViewTest(WebDriverTestCase):
         )
 
     def test_updates_labcontroller(self):
-        new_values = dict(
-            fqdn=data_setup.unique_name("lc.foo.%s.com"),
-            user_name=data_setup.unique_name("user1%s"),
-            password="asdf",
-            email_address="new_user_test@beaker-project.org",
-        )
+        new_values = {
+            "fqdn": data_setup.unique_name("lc.foo.%s.com"),
+            "user_name": data_setup.unique_name("user1%s"),
+            "password": "asdf",
+            "email_address": "new_user_test@beaker-project.org",
+        }
         b = self.browser
         b.get(get_server_base() + "labcontrollers/")
         b.find_element(

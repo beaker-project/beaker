@@ -825,7 +825,7 @@ class SystemViewTestWD(WebDriverTestCase):
         # find all major rel checkboxes
         checkboxes = b.find_elements(By.CLASS_NAME, "majorCheckbox")
         # assert all clicks are correct
-        assert all([i.is_selected() for i in checkboxes])
+        assert all(i.is_selected() for i in checkboxes)
 
     def test_exclude_filter(self):
         # Creates more distro trees to apply the filter on
@@ -1097,7 +1097,7 @@ class SystemViewTestWD(WebDriverTestCase):
         tab.find_element(By.XPATH, './/li[contains(text(), "roy.baty@pkd.com")]')
         with session.begin():
             session.refresh(self.system)
-            self.assertEqual(set(self.system.cc), set(["roy.baty@pkd.com", "deckard@police.gov"]))
+            self.assertEqual(set(self.system.cc), {"roy.baty@pkd.com", "deckard@police.gov"})
             self.assertEqual(self.system.activity[0].field_name, "Cc")
             self.assertEqual(self.system.activity[0].service, "HTTP")
             self.assertEqual(self.system.activity[0].action, "Added")

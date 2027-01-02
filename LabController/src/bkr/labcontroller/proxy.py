@@ -155,6 +155,7 @@ class ProxyHelper:
         if "recipe_id" in request:
             logger.debug("get_recipe recipe_id:%s", request["recipe_id"])
             return self.hub.recipes.to_xml(request["recipe_id"])
+        return None
 
     def get_peer_roles(self, task_id):
         logger.debug("get_peer_roles %s", task_id)
@@ -372,6 +373,7 @@ class PanicDetector:
         if match:
             self.fired = True
             return match.group().decode("utf-8", "replace")
+        return None
 
 
 class InstallFailureDetector:
@@ -423,6 +425,7 @@ class InstallFailureDetector:
             if match:
                 self.fired = True
                 return match.group().decode("utf-8", "replace")
+        return None
 
 
 class LogArchiver(ProxyHelper):
@@ -562,7 +565,7 @@ class Monitor(ProxyHelper):
             panic_message,
         )
         job = lxml.etree.fromstring(
-            ensure_binary(self.get_my_recipe(dict(recipe_id=watchdog["recipe_id"])))
+            ensure_binary(self.get_my_recipe({"recipe_id": watchdog["recipe_id"]}))
         )
         recipe = find_recipe(job, "recipeSet/guestrecipe")
         if recipe.find("watchdog[@panic='ignore']") is not None:
@@ -591,7 +594,7 @@ class Monitor(ProxyHelper):
             failure_message,
         )
         job = lxml.etree.fromstring(
-            ensure_binary(self.get_my_recipe(dict(recipe_id=watchdog["recipe_id"])))
+            ensure_binary(self.get_my_recipe({"recipe_id": watchdog["recipe_id"]}))
         )
         recipe = find_recipe(job, "recipeSet/guestrecipe")
         # For now we are re-using the same panic="" attribute which is used to
@@ -779,7 +782,7 @@ class ProxyHTTP:
 
     def get_recipe(self, req, recipe_id):
         if req.accept_mimetypes.provided and "application/xml" not in req.accept_mimetypes:
-            raise NotAcceptable()
+            raise NotAcceptable
         return Response(self.hub.recipes.to_xml(recipe_id), content_type="application/xml")
 
     _result_types = {  # maps from public API names to internal Beaker names
@@ -893,7 +896,7 @@ class ProxyHTTP:
 
     def _put_log(self, log_file, req):
         if req.content_length is None:
-            raise LengthRequired()
+            raise LengthRequired
         content_range = parse_content_range_header(req.headers.get("Content-Range"))
         if content_range:
             # a few sanity checks
@@ -927,7 +930,7 @@ class ProxyHTTP:
             f = log_file.open_ro()
         except OSError as e:
             if e.errno == errno.ENOENT:
-                raise NotFound()
+                raise NotFound
             raise
         return Response(
             status=200,
@@ -942,6 +945,7 @@ class ProxyHTTP:
             return self._get_log(log_file, req)
         if req.method == "PUT":
             return self._put_log(log_file, req)
+        return None
 
     def do_task_log(self, req, recipe_id, task_id, path):
         log_file = self.log_storage.task(task_id, path)
@@ -949,6 +953,7 @@ class ProxyHTTP:
             return self._get_log(log_file, req)
         if req.method == "PUT":
             return self._put_log(log_file, req)
+        return None
 
     def do_result_log(self, req, recipe_id, task_id, result_id, path):
         log_file = self.log_storage.result(result_id, path)
@@ -956,6 +961,7 @@ class ProxyHTTP:
             return self._get_log(log_file, req)
         if req.method == "PUT":
             return self._put_log(log_file, req)
+        return None
 
     # XXX use real templates here, make the Atom feed valid
 
@@ -983,11 +989,12 @@ class ProxyHTTP:
         else:
             response_type = req.accept_mimetypes.best_match(["text/html", "application/atom+xml"])
             if not response_type:
-                raise NotAcceptable()
+                raise NotAcceptable
         if response_type == "text/html":
             return self._html_log_index(logs)
         if response_type == "application/atom+xml":
             return self._atom_log_index(logs)
+        return None
 
     def list_recipe_logs(self, req, recipe_id):
         try:
@@ -995,7 +1002,7 @@ class ProxyHTTP:
         except xmlrpc.client.Fault as fault:
             # XXX need to find a less fragile way to do this
             if "is not a valid Recipe id" in fault.faultString:
-                raise NotFound()
+                raise NotFound
             raise
         # The server includes all sub-elements' logs, filter them out
         logs = [log for log in logs if log["tid"].startswith("R:")]
@@ -1007,7 +1014,7 @@ class ProxyHTTP:
         except xmlrpc.client.Fault as fault:
             # XXX need to find a less fragile way to do this
             if "is not a valid RecipeTask id" in fault.faultString:
-                raise NotFound()
+                raise NotFound
             raise
         # The server includes all sub-elements' logs, filter them out
         logs = [log for log in logs if log["tid"].startswith("T:")]
@@ -1019,7 +1026,7 @@ class ProxyHTTP:
         except xmlrpc.client.Fault as fault:
             # XXX need to find a less fragile way to do this
             if "is not a valid RecipeTaskResult id" in fault.faultString:
-                raise NotFound()
+                raise NotFound
             raise
         return self._log_index(req, logs)
 

@@ -18,35 +18,35 @@ from alembic import op
 
 def upgrade():
     op.execute("""
-        ALTER TABLE openstack_region 
+        ALTER TABLE openstack_region
         CHANGE ipxe_image_id ipxe_image_id_old varchar(2048),
         ADD COLUMN ipxe_image_id binary(16)
         """)
     op.execute("""
-        UPDATE openstack_region 
+        UPDATE openstack_region
         SET ipxe_image_id=UNHEX(REPLACE(ipxe_image_id_old, '-', ''))
     """)
     op.execute("""
-        ALTER TABLE openstack_region 
+        ALTER TABLE openstack_region
         DROP ipxe_image_id_old
     """)
 
 
 def downgrade():
     op.execute("""
-        ALTER TABLE openstack_region 
+        ALTER TABLE openstack_region
         CHANGE ipxe_image_id ipxe_image_id_old binary(16),
         ADD COLUMN ipxe_image_id varchar(2048)
     """)
     op.execute("""
-        UPDATE openstack_region 
-        SET ipxe_image_id=LOWER(CONCAT(SUBSTR(HEX(ipxe_image_id_old), 1, 8), '-', 
-        SUBSTR(HEX(ipxe_image_id_old), 9, 4), '-', 
-        SUBSTR(HEX(ipxe_image_id_old), 13, 4), '-', 
-        SUBSTR(HEX(ipxe_image_id_old), 17, 4), '-', 
+        UPDATE openstack_region
+        SET ipxe_image_id=LOWER(CONCAT(SUBSTR(HEX(ipxe_image_id_old), 1, 8), '-',
+        SUBSTR(HEX(ipxe_image_id_old), 9, 4), '-',
+        SUBSTR(HEX(ipxe_image_id_old), 13, 4), '-',
+        SUBSTR(HEX(ipxe_image_id_old), 17, 4), '-',
         SUBSTR(HEX(ipxe_image_id_old), 21, 12)))
     """)
     op.execute("""
-        ALTER TABLE openstack_region 
+        ALTER TABLE openstack_region
         DROP ipxe_image_id_old
     """)
