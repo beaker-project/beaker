@@ -6,7 +6,7 @@ import urllib.parse
 
 from flask import jsonify, request
 from flask import redirect as flask_redirect
-from sqlalchemy import desc, not_
+from sqlalchemy import not_
 from sqlalchemy.orm import contains_eager
 from sqlalchemy.orm.exc import NoResultFound
 
@@ -1009,7 +1009,7 @@ def get_system_executed_tasks(fqdn):
             .contains_eager(Recipe.distro_tree)
             .options(contains_eager(DistroTree.distro), contains_eager(DistroTree.arch)),
         )
-        .order_by(desc(RecipeTask.id))
+        .order_by(RecipeTask.id.desc())
     )
     json_result = json_collection(
         query,

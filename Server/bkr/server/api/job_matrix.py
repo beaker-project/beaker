@@ -43,20 +43,22 @@ def _count_results(job_ids, waived):
     )
     if waived is not None:
         query = query.filter(RecipeSet.waived == waived)
-    entries = {}
+    results = {}
     ordered = []
     for task, arch, arch_id, whiteboard, result, count in query:
         key = (task, arch_id, whiteboard)
-        if key not in entries:
-            entries[key] = {
-                "task": task,
-                "arch": arch,
-                "arch_id": arch_id,
-                "whiteboard": whiteboard,
-                "results": {},
-            }
-            ordered.append(entries[key])
-        entries[key]["results"][result.value] = count
+        if key not in results:
+            results[key] = {}
+            ordered.append(
+                {
+                    "task": task,
+                    "arch": arch,
+                    "arch_id": arch_id,
+                    "whiteboard": whiteboard,
+                    "results": results[key],
+                }
+            )
+        results[key][result.value] = count
     return ordered
 
 

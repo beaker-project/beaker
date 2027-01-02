@@ -1712,7 +1712,8 @@ class System(DeclarativeMappedObject, ActivityMixin):
         # must join against the distro_tree subquery
         trees_subquery = (
             self.distro_trees()
-            .with_entities(Distro.id.distinct().label("inner_distro_id"))
+            .with_entities(Distro.id.label("inner_distro_id"))
+            .distinct()
             .subquery("inner_distro_trees")
         )
         return query.join(trees_subquery, trees_subquery.c.inner_distro_id == Distro.id)
@@ -1752,7 +1753,7 @@ class System(DeclarativeMappedObject, ActivityMixin):
                             ExcludeOSMajor.system == self,
                             ExcludeOSMajor.arch_id == DistroTree.arch_id,
                         )
-                    ).correlate(DistroTree.__table__)
+                    ).correlate(DistroTree.__table__, OSMajor.__table__)
                 )
             )
             .filter(
@@ -1762,7 +1763,7 @@ class System(DeclarativeMappedObject, ActivityMixin):
                             ExcludeOSVersion.system == self,
                             ExcludeOSVersion.arch_id == DistroTree.arch_id,
                         )
-                    ).correlate(DistroTree.__table__)
+                    ).correlate(DistroTree.__table__, OSVersion.__table__)
                 )
             )
         )

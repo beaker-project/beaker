@@ -558,7 +558,7 @@ def provision_virt_recipes(*args):
             )
             .order_by(RecipeSet.priority.desc(), Recipe.id.asc())
         )
-        recipe_ids = [recipe_id for (recipe_id,) in recipes.with_entities(Recipe.id.distinct())]
+        recipe_ids = [recipe_id for (recipe_id,) in recipes.with_entities(Recipe.id).distinct()]
     if recipe_ids:
         log.debug(
             "Provisioning dynamic virt guests for recipes [%s ... %s] (%d total)",
