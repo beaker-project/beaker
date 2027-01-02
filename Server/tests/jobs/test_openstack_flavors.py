@@ -50,6 +50,7 @@ def test_requirement_which_every_instance_meets_keeps_the_flavor(requirement):
     [
         '<system><serial value="123"/></system>',
         '<labcontroller op="!=" value="lab.example.com"/>',
+        '<labcontroller op="like" value="%example%"/>',
         '<hypervisor op="!=" value="KVM"/>',
         '<hypervisor value=""/>',
         '<system_type value="Prototype"/>',
