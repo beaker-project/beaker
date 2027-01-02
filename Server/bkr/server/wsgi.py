@@ -89,6 +89,8 @@ import bkr.server.distro_trees.api
 import bkr.server.distro_trees.pages
 import bkr.server.distros.api
 import bkr.server.distros.pages
+import bkr.server.executed_tasks.api
+import bkr.server.executed_tasks.pages
 import bkr.server.groups.api
 import bkr.server.groups.pages
 import bkr.server.job_matrix

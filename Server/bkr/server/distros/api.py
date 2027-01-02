@@ -8,7 +8,6 @@ from datetime import UTC
 from flask.typing import ResponseReturnValue
 
 from bkr.server import identity
-from bkr.server.api.executed_tasks import list_executed_tasks
 from bkr.server.app import app
 from bkr.server.core.schemas import Page
 from bkr.server.core.validation import ApiResponse, api
@@ -24,7 +23,6 @@ from bkr.server.distros.schemas import (
     TreeOfDistroResponse,
 )
 from bkr.server.flask_util import Forbidden403, auth_required
-from bkr.server.model import DistroTree
 
 
 def _to_response(item: DistroItem) -> DistroResponse:
@@ -110,9 +108,3 @@ def add_distro_tag(distro_id: int, json: AddDistroTagRequest):
 def remove_distro_tag(distro_id: int, tag: str):
     service.remove_tag(session, distro_id, tag, user=identity.current.user)
     return "", 204
-
-
-@app.route("/distros/<int:distro_id>/executed-tasks/", methods=["GET"])
-def get_distro_executed_tasks(distro_id: int):
-    queries.get_distro(session, distro_id)
-    return list_executed_tasks(DistroTree.distro_id == distro_id)

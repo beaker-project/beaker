@@ -8,18 +8,13 @@ import shutil
 from flask import jsonify, request
 
 from bkr.common.bexceptions import BX
-from bkr.server.api.executed_tasks import list_executed_tasks
 from bkr.server.app import app
-from bkr.server.database import session
-from bkr.server.executed_tasks import render_executed_tasks_page
 from bkr.server.flask_util import (
     BadRequest400,
     Conflict409,
     auth_required,
-    request_wants_json,
 )
-from bkr.server.model import RecipeTask, Task
-from bkr.server.tasks import service
+from bkr.server.model import Task
 from bkr.server.testinfo import ParserError, ParserWarning
 from bkr.server.util import absolute_url
 
@@ -49,16 +44,3 @@ def upload_task():
     response.status_code = 201
     response.headers.add("Location", absolute_url("/tasks/%s" % task.id))
     return response
-
-
-@app.route("/tasks/<int:task_id>/executed-tasks/", methods=["GET"])
-def get_task_executed_tasks(task_id):
-    task = service.get(session, task_id)
-    return jsonify(list_executed_tasks(RecipeTask.task == task))
-
-
-@app.route("/tasks/executed/", methods=["GET"], strict_slashes=False)
-def get_executed_tasks():
-    if request_wants_json():
-        return jsonify(list_executed_tasks())
-    return render_executed_tasks_page()
