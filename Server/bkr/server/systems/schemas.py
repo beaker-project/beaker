@@ -5,7 +5,13 @@ from typing import Annotated, Literal
 
 from pydantic import MISSING, AwareDatetime, Field
 
-from bkr.server.core.schemas import ListQuery, ListResponse, RequestModel, ResponseModel
+from bkr.server.core.schemas import (
+    ListQuery,
+    ListResponse,
+    RequestModel,
+    ResponseModel,
+    UserResponse,
+)
 
 InstallOption = Annotated[str, Field(max_length=1024)]
 Cost = Annotated[float, Field(gt=-(10**14), lt=10**14, allow_inf_nan=False)]
@@ -101,3 +107,25 @@ class LabInfoResponse(ResponseModel):
     weight: int | None
     wattage: int | None
     cooling: int | None
+
+
+class NotifyCcResponse(ResponseModel):
+    notify_cc: list[str]
+
+
+class AddSystemNoteRequest(RequestModel):
+    text: str
+
+
+class UpdateSystemNoteRequest(RequestModel):
+    """A note can only be marked as deleted."""
+
+    deleted: Literal["now"]
+
+
+class SystemNoteResponse(ResponseModel):
+    id: int
+    user: UserResponse | None
+    created: AwareDatetime
+    deleted: AwareDatetime | None
+    text: str

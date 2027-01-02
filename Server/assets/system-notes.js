@@ -20,7 +20,9 @@ window.SystemNotesView = Backbone.View.extend({
         this.render();
     },
     render: function () {
-        var display_notes = this.model.get('notes').sortBy('created');
+        var display_notes = this.model.get('notes').sortBy(function (note) {
+            return moment.utc(note.get('created')).valueOf();
+        });
         display_notes.reverse();
         var deleted_notes = [];
         if (!this.showing_deleted) {

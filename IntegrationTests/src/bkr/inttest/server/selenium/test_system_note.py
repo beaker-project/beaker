@@ -1,6 +1,7 @@
 # Copyright Contributors to the Beaker project.
 # SPDX-License-Identifier: GPL-2.0-or-later
 
+from datetime import datetime
 
 from selenium.webdriver.common.by import By
 
@@ -80,6 +81,20 @@ class SystemNoteTests(WebDriverTestCase):
             By.XPATH,
             'div[@class="system-note"]/div[@class="system-note-text"]/p[text()="%s"]' % note_text,
         )
+
+    def test_deleted_notes_stay_in_order(self):
+        with session.begin():
+            for hour, text in ((9, "older"), (10, "newer")):
+                note = Note(text=text, user=self.owner)
+                note.created = datetime(2026, 1, 1, hour)
+                self.system.notes.append(note)
+        login(self.browser)
+        pane = self.go_to_notes_tab()
+        self.delete_note("older")
+        pane.find_element(By.XPATH, './/button[text()="Show"]').click()
+        pane.find_element(By.XPATH, './/div[@class="system-note-text"]/p[text()="older"]')
+        notes = pane.find_elements(By.CLASS_NAME, "system-note-text")
+        self.assertEqual(["newer", "older"], [note.text for note in notes])
 
     def test_notes_are_hidden_by_default(self):
         note_text = "something-deleted"
