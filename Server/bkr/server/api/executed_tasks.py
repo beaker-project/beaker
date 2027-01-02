@@ -28,7 +28,6 @@ def serialize_openstack_instance(resource):
     return {
         "id": str(resource.instance_id),
         "floating_ip": str(resource.floating_ip),
-        "url": resource.href,
     }
 
 

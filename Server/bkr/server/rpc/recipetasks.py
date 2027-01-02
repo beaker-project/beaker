@@ -16,7 +16,6 @@ from bkr.server.model import (
     Recipe,
     RecipeTask,
     RecipeTaskResult,
-    ResourceType,
     session,
 )
 from bkr.server.rpc import expose, register
@@ -170,7 +169,6 @@ class RecipeTasks:
             {
                 "recipe_id": w.recipe.id,
                 "system": w.recipe.resource.fqdn,
-                "is_virt_recipe": (w.recipe.resource.type == ResourceType.virt),
             }
             for w in watchdogs
         ]

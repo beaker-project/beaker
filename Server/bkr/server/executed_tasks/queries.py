@@ -57,7 +57,6 @@ class Log:
 class OpenStackInstance:
     id: str
     floating_ip: str
-    url: str | None
 
 
 @dataclass(frozen=True)
@@ -94,9 +93,7 @@ def _to_executed_task(task: RecipeTask) -> ExecutedTask:
     resource = recipe.resource
     instance = None
     if isinstance(resource, VirtResource):
-        instance = OpenStackInstance(
-            str(resource.instance_id), str(resource.floating_ip), resource.href
-        )
+        instance = OpenStackInstance(str(resource.instance_id), str(resource.floating_ip))
     return ExecutedTask(
         id=task.id,
         t_id=task.t_id,

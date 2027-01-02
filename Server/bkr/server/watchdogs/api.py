@@ -20,7 +20,7 @@ def _to_instance_response(resource: RecipeResource | None) -> OpenStackInstanceR
     if not isinstance(resource, VirtResource):
         return None
     return OpenStackInstanceResponse(
-        id=str(resource.instance_id), floating_ip=str(resource.floating_ip), url=resource.href
+        id=str(resource.instance_id), floating_ip=str(resource.floating_ip)
     )
 
 

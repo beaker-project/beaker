@@ -3,7 +3,6 @@
 
 import email
 import re
-import uuid
 from datetime import timedelta
 
 import bkr.server.mail
@@ -163,71 +162,6 @@ class SystemReservationNotificationTest(DatabaseTestCase):
         }
         actual_mail_body = ensure_str(msg.get_payload(decode=True))
         self.assertEqual(actual_mail_body, expected_mail_body)
-
-    def test_reserved_openstack_instance(self):
-        with session.begin():
-            owner = data_setup.create_user(email_address="jackdonaghy@kabletown.com")
-            distro_tree = data_setup.create_distro_tree(
-                distro_name="MicrowaveOS-20141016.1", variant="ThreeHeats", arch="x86_64"
-            )
-            job = data_setup.create_job(
-                owner=owner,
-                distro_tree=distro_tree,
-                whiteboard="Operation Righteous Cowboy Lightning",
-                recipe_whiteboard="Everything Sunny All the Time Always",
-            )
-            recipe = job.recipesets[0].recipes[0]
-            data_setup.mark_recipe_running(
-                recipe,
-                virt=True,
-                instance_id=uuid.UUID("00000000-1111-2222-3333-444444444444"),
-                fqdn="bitenuker.ge.invalid",
-            )
-
-        mail_capture_thread.start_capturing()
-        with session.begin():
-            bkr.server.mail.reservesys_notify(recipe)
-        captured_mails = mail_capture_thread.stop_capturing()
-        self.assertEqual(len(captured_mails), 1)
-        _sender, rcpts, raw_msg = captured_mails[0]
-        self.assertEqual(rcpts, [owner.email_address])
-        msg = email.message_from_string(raw_msg)
-        self.assertEqual(msg["To"], owner.email_address)
-        self.assertEqual(msg["Subject"], "[Beaker System Reserved] bitenuker.ge.invalid")
-        self.assertEqual(msg["X-Beaker-Notification"], "system-reservation")
-
-        expected_mail_body = """\
-**  **  **  **  **  **  **  **  **  **  **  **  **  **  **  **  **  **
-                 This System is reserved by jackdonaghy@kabletown.com
-
- To return this system early, you can click on 'Release System' against this recipe
- from the Web UI. Ensure you have your logs off the system before returning to
- Beaker.
-  %(base)srecipes/%(recipeid)s
-
- For system details, see:
-  http://openstack.example.invalid/dashboard/project/instances/00000000-1111-2222-3333-444444444444/
-
- For the default root password, see:
-  %(base)sprefs
-
-      Beaker Test information:
-                         HOSTNAME=bitenuker.ge.invalid
-                            JOBID=%(jobid)s
-                         RECIPEID=%(recipeid)s
-                           DISTRO=MicrowaveOS-20141016.1 ThreeHeats x86_64
-                     ARCHITECTURE=x86_64
-
-      Job Whiteboard: Operation Righteous Cowboy Lightning
-
-      Recipe Whiteboard: Everything Sunny All the Time Always
-**  **  **  **  **  **  **  **  **  **  **  **  **  **  **  **  **  **""" % {
-            "base": get_server_base(),
-            "recipeid": recipe.id,
-            "jobid": job.id,
-        }
-        actual_mail_body = ensure_str(msg.get_payload(decode=True))
-        self.assertMultiLineEqual(actual_mail_body, expected_mail_body)
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1136748
     def test_system_reserved_notification_off(self):

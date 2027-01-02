@@ -434,27 +434,12 @@ window.VirtResource = Backbone.Model.extend({
         return data;
     },
     resource_summary_fragment: function () {
-        var result = _.template('OpenStack instance <%= link %>',
-                                {link: this.render_link_by_state(this.get('instance_id'),
-                                                                 this.get('href'),
-                                                                 this.os_instance_present())});
+        var result = 'OpenStack instance ' + _.escape(this.get('instance_id'));
         if (!_.isEmpty(this.get('fqdn'))) {
-            result = _.template('<span class="fqdn"></span><br /> (<%= os_instance %>)',
-                                {os_instance: result}
-                               );
+            result = '<span class="fqdn"></span><br /> (' + result + ')';
         }
         return result;
     },
-    render_link_by_state: function(content, href, show_link) {
-        if (show_link) {
-            var link = _.template('<a href="<%= href %>"><%= content %></a>');
-            return link({content: content, href: href});
-        }
-        return content;
-    },
-    os_instance_present: function() {
-        return _.isEmpty(this.get('instance_deleted'));
-    }
 });
 
 window.GuestResource = Backbone.Model.extend({

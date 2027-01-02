@@ -39,14 +39,6 @@ class AddSubmissionDelegateRequest(RequestModel):
     user_name: str
 
 
-class CreateKeystoneTrustRequest(RequestModel):
-    openstack_username: str
-    openstack_password: str
-    openstack_project_name: str
-    openstack_user_domain_name: str | None = None
-    openstack_project_domain_name: str | None = None
-
-
 class SubmissionDelegateQuery(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -70,7 +62,6 @@ class UserDetailsResponse(UserResponse):
     id: int
     can_edit: bool
     can_change_password: bool
-    can_edit_keystone_trust: bool
     root_password: str | MISSING | None = MISSING
     root_password_changed: AwareDatetime | MISSING | None = MISSING
     root_password_expiry: AwareDatetime | MISSING | None = MISSING
@@ -81,7 +72,6 @@ class UserDetailsResponse(UserResponse):
     notify_system_loan: bool | MISSING = MISSING
     notify_group_membership: bool | MISSING = MISSING
     notify_reservesys: bool | MISSING = MISSING
-    openstack_trust_id: str | MISSING | None = MISSING
     job_count: int
     reservation_count: int
     loan_count: int
@@ -93,10 +83,6 @@ class UserDetailsResponse(UserResponse):
 class CurrentUserResponse(UserDetailsResponse):
     is_admin: bool | MISSING = MISSING
     proxied_by_user: UserDetailsResponse | MISSING = MISSING
-
-
-class KeystoneTrustResponse(ResponseModel):
-    openstack_trust_id: str
 
 
 class UserTypeaheadEntry(ResponseModel):
