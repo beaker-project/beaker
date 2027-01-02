@@ -45,7 +45,6 @@ class LabController(DeclarativeMappedObject, ActivityMixin):
         Integer, ForeignKey("tg_user.user_id"), nullable=False, unique=True
     )
     user = relationship(User, back_populates="lab_controller")
-    write_activity = relationship(LabControllerActivity, lazy="noload", overlaps="activity,object")
     activity = relationship(
         LabControllerActivity,
         back_populates="object",
