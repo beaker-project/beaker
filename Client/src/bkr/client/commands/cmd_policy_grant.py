@@ -37,26 +37,26 @@ Options
 
 .. option:: --permission <permission>
 
-   Grant <permission>. This option must be specified at least once. For 
-   a description of the available permissions, see 
+   Grant <permission>. This option must be specified at least once. For
+   a description of the available permissions, see
    :ref:`system-access-policies`.
 
 .. option:: --user <username>
 
-   Grant permissions to <username>. This option may be specified multiple times, 
+   Grant permissions to <username>. This option may be specified multiple times,
    and may be used in combination with :option:`--group`.
 
 .. option:: --group <groupname>
 
-   Grant permissions to <groupname>. This option may be specified multiple times, 
+   Grant permissions to <groupname>. This option may be specified multiple times,
    and may be used in combination with :option:`--user`.
 
 .. option:: --everybody
 
-   Grant permissions to all Beaker users. This option is mutually exclusive 
+   Grant permissions to all Beaker users. This option is mutually exclusive
    with :option:`--user` and :option:`--group`.
 
-Common :program:`bkr` options are described in the :ref:`Options 
+Common :program:`bkr` options are described in the :ref:`Options
 <common-options>` section of :manpage:`bkr(1)`.
 
 Exit status
@@ -164,18 +164,28 @@ class Policy_Grant(BeakerCommand):
             for user in users:
                 res = requests_session.post(
                     rules_url,
-                    json=dict(permission=permission, user=user, group=None, everybody=False),
+                    json={
+                        "permission": permission,
+                        "user": user,
+                        "group": None,
+                        "everybody": False,
+                    },
                 )
                 res.raise_for_status()
             for group in groups:
                 res = requests_session.post(
                     rules_url,
-                    json=dict(permission=permission, group=group, user=None, everybody=False),
+                    json={
+                        "permission": permission,
+                        "group": group,
+                        "user": None,
+                        "everybody": False,
+                    },
                 )
                 res.raise_for_status()
             if everybody:
                 res = requests_session.post(
                     rules_url,
-                    json=dict(permission=permission, user=None, group=None, everybody=True),
+                    json={"permission": permission, "user": None, "group": None, "everybody": True},
                 )
                 res.raise_for_status()

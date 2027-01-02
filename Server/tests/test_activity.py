@@ -16,6 +16,8 @@ def test_record_activity_logs_every_field(caplog):
     group.record_activity(service="TEST", field="Name", action="Changed", old="a", new="b")
 
     assert caplog.messages == [
-        "Tentative GroupActivity: object_id=None, service='TEST', field='Name', "
-        "action='Changed', old='a', new='b', user=None"
+        (
+            "Tentative GroupActivity: object_id=None, service='TEST', field='Name', "
+            "action='Changed', old='a', new='b', user=None"
+        )
     ]

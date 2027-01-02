@@ -28,8 +28,7 @@ def _get_primary_url(urls):
     for url in urls:
         method = url.split(":", 1)[0]
         if method in _primary_methods:
-            primary = url
-            return primary
+            return url
     return None
 
 

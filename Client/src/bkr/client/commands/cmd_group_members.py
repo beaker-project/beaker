@@ -81,7 +81,7 @@ class Group_Members(BeakerCommand):
         members = []
 
         for u in res.json()["members"]:
-            user = dict()
+            user = {}
             user["username"] = u["user_name"]
             user["email"] = u["email_address"]
             user["owner"] = u in res.json()["owners"]

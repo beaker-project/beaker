@@ -129,21 +129,21 @@ class Distro_Trees_Verify(BeakerCommand):
 
     def run(self, *args, **kwargs):
         onlybroken = kwargs.pop("broken", False)
-        filter = dict(
-            limit=kwargs.pop("limit", None),
-            name=kwargs.pop("name", None),
-            treepath=kwargs.pop("treepath", None),
-            family=kwargs.pop("family", None),
-            arch=kwargs.pop("arch", None),
-            tags=kwargs.pop("tag", []),
-        )
+        filter = {
+            "limit": kwargs.pop("limit", None),
+            "name": kwargs.pop("name", None),
+            "treepath": kwargs.pop("treepath", None),
+            "family": kwargs.pop("family", None),
+            "arch": kwargs.pop("arch", None),
+            "tags": kwargs.pop("tag", []),
+        }
 
         self.set_hub(**kwargs)
         lab_controllers = set(self.hub.lab_controllers())
         trees = self.hub.distrotrees.filter(filter)
         if trees:
             for tree in trees:
-                available_lcs = set(lc for lc, url in tree["available"])
+                available_lcs = {lc for lc, url in tree["available"]}
                 broken = lab_controllers.difference(available_lcs)
                 if not onlybroken or broken:
                     print(

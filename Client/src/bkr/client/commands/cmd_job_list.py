@@ -228,21 +228,21 @@ class Job_List(BeakerCommand):
         if mine or my_groups:
             self.hub._login()
         jobs = self.hub.jobs.filter(
-            dict(
-                tags=tags,
-                daysComplete=complete_days,
-                family=family,
-                product=product,
-                owner=owner,
-                group=group,
-                my_groups=my_groups,
-                whiteboard=whiteboard,
-                mine=mine,
-                minid=minid,
-                maxid=maxid,
-                limit=limit,
-                is_finished=is_finished,
-            )
+            {
+                "tags": tags,
+                "daysComplete": complete_days,
+                "family": family,
+                "product": product,
+                "owner": owner,
+                "group": group,
+                "my_groups": my_groups,
+                "whiteboard": whiteboard,
+                "mine": mine,
+                "minid": minid,
+                "maxid": maxid,
+                "limit": limit,
+                "is_finished": is_finished,
+            }
         )
 
         if format == "list":

@@ -28,5 +28,5 @@ class RecipeSets:
             raise BX("You don't have permission to stop recipeset %s" % recipeset_id)
         if stop_type not in recipeset.stop_types:
             raise BX("Invalid stop_type: %s, must be one of %s" % (stop_type, recipeset.stop_types))
-        kwargs = dict(msg=msg)
+        kwargs = {"msg": msg}
         return getattr(recipeset, stop_type)(**kwargs)

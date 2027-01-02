@@ -45,9 +45,9 @@ def _executed_tasks_search_form_terms():
 
 
 def render_executed_tasks_page():
-    filters = dict(
-        (name, ",".join(str(value) for value in ids)) for name, ids in get_id_filters().items()
-    )
+    filters = {
+        name: ",".join(str(value) for value in ids) for name, ids in get_id_filters().items()
+    }
     terms = _executed_tasks_search_form_terms()
     if terms:
         return redirect_to_search(terms, **filters)

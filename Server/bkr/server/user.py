@@ -231,7 +231,7 @@ def old_get_group():
         user = User.by_id(request.args["id"])
         if user is not None:
             return flask_redirect(absolute_url(user.href))
-    raise NotFound404()
+    raise NotFound404
 
 
 @app.route("/users/+self", methods=["GET"])

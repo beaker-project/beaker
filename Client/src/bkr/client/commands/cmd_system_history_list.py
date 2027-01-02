@@ -115,7 +115,7 @@ class System_History_List(BeakerCommand):
         history = self.get_history(fqdn, since or utcnow() - timedelta(days=1))
         print(
             json.dumps(
-                {i: entry for i, entry in enumerate(history)},
+                dict(enumerate(history)),
                 sort_keys=True,
                 indent=4 if pretty else None,
             )

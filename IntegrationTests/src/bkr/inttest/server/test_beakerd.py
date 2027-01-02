@@ -1455,13 +1455,13 @@ class TestBeakerd(DatabaseTestCase):
 	</recipeSet>
 </job>
                  """
-            % dict(
-                labcontroller=lab_controller.fqdn,
-                family=distro_tree.distro.osversion.osmajor,
-                variant=distro_tree.variant,
-                name=distro_tree.distro.name,
-                arch=distro_tree.arch,
-            )
+            % {
+                "labcontroller": lab_controller.fqdn,
+                "family": distro_tree.distro.osversion.osmajor,
+                "variant": distro_tree.variant,
+                "name": distro_tree.distro.name,
+                "arch": distro_tree.arch,
+            }
         )
 
         with session.begin():
@@ -2048,7 +2048,7 @@ class TestProvisionVirtRecipes(DatabaseTestCase):
             # there are, the scheduler will prefer to use those instead of
             # OpenStack.
             System.query.filter(System.status == SystemStatus.automated).update(
-                dict(status=SystemStatus.removed), synchronize_session=False
+                {"status": SystemStatus.removed}, synchronize_session=False
             )
 
     def tearDown(self):
@@ -2228,7 +2228,7 @@ class TestBeakerdMetrics(DatabaseTestCase):
             "by_lab.checkmetrics_invalid_com",
         ]
         lc = data_setup.create_labcontroller(fqdn="checkmetrics.invalid.com")
-        expected = dict(("%s.%s" % (g, c), 0) for g in gauges for c in categories)
+        expected = {"%s.%s" % (g, c): 0 for g in gauges for c in categories}
         for arch in ["i386", "x86_64", "ppc", "ppc64"]:
             data_setup.create_system(lab_controller=lc, arch=arch)
             data_setup.create_system(lab_controller=lc, arch=arch, status=SystemStatus.removed)
@@ -2282,7 +2282,7 @@ class TestBeakerdMetrics(DatabaseTestCase):
             "by_arch.ppc",
             "by_arch.ppc64",
         ]
-        expected = dict(("%s.%s" % (g, c), 0) for g in gauges for c in categories)
+        expected = {"%s.%s" % (g, c): 0 for g in gauges for c in categories}
         lc = data_setup.create_labcontroller()
         recipes = []
         for arch in ["i386", "x86_64", "ppc", "ppc64"]:

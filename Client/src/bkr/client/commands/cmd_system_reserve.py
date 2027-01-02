@@ -17,15 +17,15 @@ Description
 
 Reserves a Beaker system.
 
-The system must have its status set to ``Manual`` and be free for use by the 
-current user. To reserve a system using the Beaker scheduler, submit a job 
-using the Beaker web UI or a workflow command (such as :program:`bkr 
+The system must have its status set to ``Manual`` and be free for use by the
+current user. To reserve a system using the Beaker scheduler, submit a job
+using the Beaker web UI or a workflow command (such as :program:`bkr
 workflow-simple`) instead.
 
 Options
 -------
 
-Common :program:`bkr` options are described in the :ref:`Options 
+Common :program:`bkr` options are described in the :ref:`Options
 <common-options>` section of :manpage:`bkr(1)`.
 
 Exit status
@@ -36,7 +36,7 @@ Non-zero on error, otherwise zero.
 Examples
 --------
 
-Reserve a particular system, provision it, do some work on it, and then release 
+Reserve a particular system, provision it, do some work on it, and then release
 it::
 
     bkr system-reserve system1.example.invalid

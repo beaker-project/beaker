@@ -69,8 +69,8 @@ class NakedTree(Importer):
 
         # Add install images
         self.tree["images"] = []
-        self.tree["images"].append(dict(type="kernel", path=options.kernel))
-        self.tree["images"].append(dict(type="initrd", path=options.initrd))
+        self.tree["images"].append({"type": "kernel", "path": options.kernel})
+        self.tree["images"].append({"type": "initrd", "path": options.initrd})
 
         if options.json:
             print(json.dumps(self.tree))

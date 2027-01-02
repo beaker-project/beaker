@@ -132,13 +132,13 @@ class Distros_List(BeakerCommand):
         )
 
     def run(self, *args, **kwargs):
-        filter = dict(
-            limit=kwargs.pop("limit", None),
-            name=kwargs.pop("name", None),
-            family=kwargs.pop("family", None),
-            tags=kwargs.pop("tag", []),
-            distroid=kwargs.pop("distro_id", None),
-        )
+        filter = {
+            "limit": kwargs.pop("limit", None),
+            "name": kwargs.pop("name", None),
+            "family": kwargs.pop("family", None),
+            "tags": kwargs.pop("tag", []),
+            "distroid": kwargs.pop("distro_id", None),
+        }
         format = kwargs["format"]
 
         self.set_hub(**kwargs)

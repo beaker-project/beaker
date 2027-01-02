@@ -55,11 +55,11 @@ def _get_pools(session: AnySession, system_ids: Sequence[int]) -> dict[int, list
     return pools
 
 
-def _get_recipe_ids(session: AnySession, reservation_ids: Sequence[int]) -> dict[int, int]:
+def _get_recipe_ids(session: AnySession, reservation_ids: Sequence[int]) -> dict[int | None, int]:
     statement = select(SystemResource.reservation_id, SystemResource.recipe_id).where(
         SystemResource.reservation_id.in_(reservation_ids)
     )
-    return {reservation_id: recipe_id for reservation_id, recipe_id in session.execute(statement)}
+    return dict(session.execute(statement).tuples().all())
 
 
 def _to_reservation_items(

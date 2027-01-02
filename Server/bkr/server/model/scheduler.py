@@ -403,15 +403,15 @@ class Log(DeclarativeMappedObject):
     @property
     def dict(self):
         """Return a dict describing this log"""
-        return dict(
-            server=self.server,
-            path=self.path,
-            filename=self.filename,
-            tid="%s:%s" % (self.type, self.id),
-            filepath=self.parent.filepath,
-            basepath=self.basepath,
-            url=absolute_url(self.href),
-        )
+        return {
+            "server": self.server,
+            "path": self.path,
+            "filename": self.filename,
+            "tid": "%s:%s" % (self.type, self.id),
+            "filepath": self.parent.filepath,
+            "basepath": self.basepath,
+            "url": absolute_url(self.href),
+        }
 
     def to_xml(self):
         return E.log(href=absolute_url(self.href), name=self.combined_path)
@@ -485,7 +485,13 @@ class LogRecipeTaskResult(Log):
 class TaskBase(DeclarativeMappedObject):
     __abstract__ = True
 
-    t_id_types = dict(T="RecipeTask", TR="RecipeTaskResult", R="Recipe", RS="RecipeSet", J="Job")
+    t_id_types = {
+        "T": "RecipeTask",
+        "TR": "RecipeTaskResult",
+        "R": "Recipe",
+        "RS": "RecipeSet",
+        "J": "Job",
+    }
 
     # Defined on subclasses
     if TYPE_CHECKING:
@@ -600,7 +606,7 @@ class TaskBase(DeclarativeMappedObject):
     def is_suspiciously_aborted(self):
         """Return True if the recipe abort was suspicious. Suspicious meaning
         that all tasks in a recipe are aborted."""
-        return all([task.status == TaskStatus.aborted for task in self.tasks])
+        return all(task.status == TaskStatus.aborted for task in self.tasks)
 
     @is_suspiciously_aborted.inplace.expression
     @classmethod
@@ -615,6 +621,7 @@ class TaskBase(DeclarativeMappedObject):
         for t, class_ in self.t_id_types.items():
             if self.__class__.__name__ == class_:
                 return "%s:%s" % (t, self.id)
+        return None
 
 
 class Job(AggregateRoot, TaskBase, ActivityMixin):
@@ -893,7 +900,7 @@ class Job(AggregateRoot, TaskBase, ActivityMixin):
     def has_family(cls, family, query=None, **kw):
         if query is None:
             query = cls.query
-        query = (
+        return (
             query.join(cls.recipesets)
             .join(RecipeSet.recipes)
             .join(Recipe.distro_tree)
@@ -903,7 +910,6 @@ class Job(AggregateRoot, TaskBase, ActivityMixin):
             .filter(OSMajor.osmajor == family)
             .reset_joinpoint()
         )
-        return query
 
     @classmethod
     def by_tag(cls, tag, query=None):
@@ -1137,19 +1143,19 @@ class Job(AggregateRoot, TaskBase, ActivityMixin):
         """
         Method for exporting job status for TaskWatcher
         """
-        return dict(
-            id="J:%s" % self.id,
-            worker=None,
-            state_label="%s" % self.status,
-            state=self.status.value,
-            method="%s" % self.whiteboard,
-            result="%s" % self.result,
-            is_finished=self.is_finished(),
-            is_failed=self.is_failed(),
-            owner=f"{self.owner}",
-            submitter=f"{self.submitter}",
-            group=f"{self.group}",
-        )
+        return {
+            "id": "J:%s" % self.id,
+            "worker": None,
+            "state_label": "%s" % self.status,
+            "state": self.status.value,
+            "method": "%s" % self.whiteboard,
+            "result": "%s" % self.result,
+            "is_finished": self.is_finished(),
+            "is_failed": self.is_failed(),
+            "owner": f"{self.owner}",
+            "submitter": f"{self.submitter}",
+            "group": f"{self.group}",
+        }
 
     @property
     def all_recipes(self):
@@ -1554,7 +1560,7 @@ class RecipeSet(TaskBase, ActivityMixin):
         if not user:
             return None
         if user.is_admin() or user.has_permission("change_prio"):
-            return [pri for pri in TaskPriority]
+            return list(TaskPriority)
         default = TaskPriority.default_priority()
         return [
             pri for pri in TaskPriority if TaskPriority.index(pri) < TaskPriority.index(default)
@@ -1568,8 +1574,7 @@ class RecipeSet(TaskBase, ActivityMixin):
 
     @classmethod
     def by_job_id(cls, job_id):
-        queri = RecipeSet.query.outerjoin(RecipeSet.job).filter(Job.id == job_id)
-        return queri
+        return RecipeSet.query.outerjoin(RecipeSet.job).filter(Job.id == job_id)
 
     @classmethod
     def by_recipe_status(cls, status):
@@ -1662,25 +1667,25 @@ class RecipeSet(TaskBase, ActivityMixin):
         """
         Method for exporting RecipeSet status for TaskWatcher
         """
-        return dict(
-            id="RS:%s" % self.id,
-            worker=None,
-            state_label="%s" % self.status,
-            state=self.status.value,
-            method=None,
-            result="%s" % self.result,
-            is_finished=self.is_finished(),
-            is_failed=self.is_failed(),
-            owner=f"{self.owner}",
-            submitter=f"{self.job.submitter}",
-            group=f"{self.job.group}",
-        )
+        return {
+            "id": "RS:%s" % self.id,
+            "worker": None,
+            "state_label": "%s" % self.status,
+            "state": self.status.value,
+            "method": None,
+            "result": "%s" % self.result,
+            "is_finished": self.is_finished(),
+            "is_failed": self.is_failed(),
+            "owner": f"{self.owner}",
+            "submitter": f"{self.job.submitter}",
+            "group": f"{self.job.group}",
+        }
 
     def allowed_priorities(self, user):
         if not user:
             return []
         if user.is_admin() or user.has_permission("change_prio"):
-            return [pri for pri in TaskPriority]
+            return list(TaskPriority)
         if self.can_change_priority(user):
             # Normal users are only allowed to *reduce* the priority,
             # to prevent unfair queue jumping.
@@ -2035,10 +2040,11 @@ class Recipe(TaskBase, ActivityMixin):
                     webpath=False,
                 ),
             )
+        return None
 
     def generated_install_options(self):
         ks_meta = {
-            "customrepos": [dict(repo_id=r.name, path=r.url) for r in self.repos],
+            "customrepos": [{"repo_id": r.name, "path": r.url} for r in self.repos],
             "taskrepo": "%s,%s" % self.task_repo(),
             "partitions": self.partitionsKSMeta,
         }
@@ -2204,6 +2210,7 @@ class Recipe(TaskBase, ActivityMixin):
     def _get_arch(self):
         if self.installation:
             return self.installation.arch
+        return None
 
     arch = property(_get_arch)
 
@@ -2254,9 +2261,9 @@ class Recipe(TaskBase, ActivityMixin):
             type = partition.getAttribute("type") or "part"
             size = partition.getAttribute("size") or "5"
             if fs:
-                partitions.append(dict(name=name, type=type, size=size, fs=fs))
+                partitions.append({"name": name, "type": type, "size": size, "fs": fs})
             else:
-                partitions.append(dict(name=name, type=type, size=size))
+                partitions.append({"name": name, "type": type, "size": size})
         return partitions
 
     def _partitionsKSMeta(self):
@@ -2504,6 +2511,7 @@ class Recipe(TaskBase, ActivityMixin):
                 or result == TaskResult.fail
                 or result == TaskResult.warn
             )
+        return None
 
     def reduced_install_options(self):
         sources = []
@@ -2598,9 +2606,10 @@ class Recipe(TaskBase, ActivityMixin):
 {{ end }}
 {%% snippet 'postinstall_done' %%}
                 """
-                kickstart = kicktemplate % dict(
-                    beforepackages=beforepackages, afterpackages=afterpackages
-                )
+                kickstart = kicktemplate % {
+                    "beforepackages": beforepackages,
+                    "afterpackages": afterpackages,
+                }
             elif self.kickstart:
                 kickstart = self.kickstart
             else:
@@ -2674,19 +2683,19 @@ class Recipe(TaskBase, ActivityMixin):
             worker = {"name": self.resource.fqdn}
         else:
             worker = None
-        return dict(
-            id="R:%s" % self.id,
-            worker=worker,
-            state_label="%s" % self.status,
-            state=self.status.value,
-            method="%s" % self.whiteboard,
-            result="%s" % self.result,
-            is_finished=self.is_finished(),
-            is_failed=self.is_failed(),
-            owner=f"{self.recipeset.job.owner}",
-            submitter=f"{self.recipeset.job.submitter}",
-            group=f"{self.recipeset.job.group}",
-        )
+        return {
+            "id": "R:%s" % self.id,
+            "worker": worker,
+            "state_label": "%s" % self.status,
+            "state": self.status.value,
+            "method": "%s" % self.whiteboard,
+            "result": "%s" % self.result,
+            "is_finished": self.is_finished(),
+            "is_failed": self.is_failed(),
+            "owner": f"{self.recipeset.job.owner}",
+            "submitter": f"{self.recipeset.job.submitter}",
+            "group": f"{self.recipeset.job.group}",
+        }
 
     def extend(self, kill_time):
         """
@@ -3147,7 +3156,7 @@ class MachineRecipe(Recipe):
             .group_by(cls.status)
             .with_entities(cls.status, func.count(cls.id))
         )
-        result = dict((status.name, 0) for status in active_statuses)
+        result = {status.name: 0 for status in active_statuses}
         result.update((status.name, count) for status, count in query)
         return result
 
@@ -3164,7 +3173,7 @@ class MachineRecipe(Recipe):
         )
 
         def init_group_stats():
-            return dict((status.name, 0) for status in active_statuses)
+            return {status.name: 0 for status in active_statuses}
 
         result = defaultdict(init_group_stats)
         for group, status, count in query:
@@ -3203,8 +3212,7 @@ class MachineRecipe(Recipe):
         # If it's a user-supplied distro, assume we can use any lab.
         if self.distro_tree and only_in_lab:
             systems = systems.filter(System.in_lab_with_distro_tree(self.distro_tree))
-        systems = System.scheduler_ordering(self.recipeset.job.owner, query=systems)
-        return systems
+        return System.scheduler_ordering(self.recipeset.job.owner, query=systems)
 
     @classmethod
     def hypothetical_candidate_systems(
@@ -3238,8 +3246,7 @@ class MachineRecipe(Recipe):
             systems = systems.filter(System.in_lab_with_distro_tree(distro_tree))
         if lab_controller:
             systems = systems.filter(System.lab_controller == lab_controller)
-        systems = System.scheduler_ordering(user, query=systems)
-        return systems
+        return System.scheduler_ordering(user, query=systems)
 
     def matching_systems(self):
         """
@@ -3250,9 +3257,9 @@ class MachineRecipe(Recipe):
         """
         # The system must be in a lab where this recipe's distro tree is available.
         if self.distro_tree:
-            eligible_labcontrollers = set(
+            eligible_labcontrollers = {
                 lca.lab_controller for lca in self.distro_tree.lab_controller_assocs
-            )
+            }
         else:
             eligible_labcontrollers = set(LabController.query.filter_by(removed=None).all())
         # This recipe's guest recipes' distro trees must also be in the lab.
@@ -3729,19 +3736,19 @@ class RecipeTask(TaskBase):
             worker = {"name": self.resource.fqdn}
         else:
             worker = None
-        return dict(
-            id="T:%s" % self.id,
-            worker=worker,
-            state_label="%s" % self.status,
-            state=self.status.value,
-            method="%s" % self.name,
-            result="%s" % self.result,
-            is_finished=self.is_finished(),
-            is_failed=self.is_failed(),
-            owner=f"{self.recipe.recipeset.job.owner}",
-            submitter=f"{self.recipe.recipeset.job.submitter}",
-            group=f"{self.recipe.recipeset.job.group}",
-        )
+        return {
+            "id": "T:%s" % self.id,
+            "worker": worker,
+            "state_label": "%s" % self.status,
+            "state": self.status.value,
+            "method": "%s" % self.name,
+            "result": "%s" % self.result,
+            "is_finished": self.is_finished(),
+            "is_failed": self.is_failed(),
+            "owner": f"{self.recipe.recipeset.job.owner}",
+            "submitter": f"{self.recipe.recipeset.job.submitter}",
+            "group": f"{self.recipe.recipeset.job.group}",
+        }
 
     def no_value(self):
         return None
@@ -3970,16 +3977,16 @@ class RecipeTaskResult(TaskBase):
         """
         Method for exporting RecipeTaskResult status for TaskWatcher
         """
-        return dict(
-            id="TR:%s" % self.id,
-            worker=dict(name="%s" % None),
-            state_label="%s" % self.result,
-            state=self.result.value,
-            method="%s" % self.path,
-            result="%s" % self.result,
-            is_finished=True,
-            is_failed=False,
-        )
+        return {
+            "id": "TR:%s" % self.id,
+            "worker": {"name": "%s" % None},
+            "state_label": "%s" % self.result,
+            "state": self.result.value,
+            "method": "%s" % self.path,
+            "result": "%s" % self.result,
+            "is_finished": True,
+            "is_failed": False,
+        }
 
     @property
     def t_id(self):

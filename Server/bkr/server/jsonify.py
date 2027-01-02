@@ -17,7 +17,7 @@ def _default(obj):
     if isinstance(obj, (set, frozenset)):
         return list(obj)
     if hasattr(obj, "_sa_class_manager"):
-        return dict((k, v) for k, v in obj.__dict__.items() if not k.startswith("_sa_"))
+        return {k: v for k, v in obj.__dict__.items() if not k.startswith("_sa_")}
     return DefaultJSONProvider.default(obj)
 
 

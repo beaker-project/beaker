@@ -66,7 +66,7 @@ class SystemKeyValuesHTTPTest(DatabaseTestCase):
         self.assertEqual(
             [("MODULE", "cciss"), ("MODULE", "kvm"), ("NR_DISKS", 100)], self.get_pairs()
         )
-        self.assertEqual(3, len(set(entry["id"] for entry in self.get())))
+        self.assertEqual(3, len({entry["id"] for entry in self.get()}))
 
     def test_adds_a_string(self):
         self.login()

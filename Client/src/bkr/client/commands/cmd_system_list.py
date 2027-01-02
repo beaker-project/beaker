@@ -147,7 +147,7 @@ class System_List(BeakerCommand):
     """
 
     enabled = True
-    search = dict()
+    search = {}
 
     def parser_add_option(self, *args, **kwargs):
         """

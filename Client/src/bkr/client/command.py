@@ -125,7 +125,7 @@ class Command(Plugin):
         """
         Run a command. Arguments contain parsed options.
         """
-        raise NotImplementedError()
+        raise NotImplementedError
 
 
 class PluginContainer:

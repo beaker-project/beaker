@@ -219,8 +219,8 @@ class CSVImportTest(WebDriverTestCase):
         )
         with session.begin():
             system = System.query.filter(System.fqdn == fqdn).one()
-            self.assertEqual(system.labinfo.orig_cost, Decimal("10000"))
-            self.assertEqual(system.labinfo.curr_cost, Decimal("10000"))
+            self.assertEqual(system.labinfo.orig_cost, Decimal(10000))
+            self.assertEqual(system.labinfo.curr_cost, Decimal(10000))
             self.assertEqual(system.labinfo.dimensions, "3000")
             self.assertEqual(system.labinfo.weight, 4000.0)
             self.assertEqual(system.labinfo.wattage, 5001.0)

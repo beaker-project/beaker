@@ -163,16 +163,16 @@ class ActivityMixin:
             object=self,
         )
         session.add(entry)
-        log_details = dict(
-            kind=self.activity_type.__name__,
-            user=user,
-            service=service,
-            action=action,
-            field=field,
-            old=old,
-            new=new,
-            object_id=self.id,
-        )
+        log_details = {
+            "kind": self.activity_type.__name__,
+            "user": user,
+            "service": service,
+            "action": action,
+            "field": field,
+            "old": old,
+            "new": new,
+            "object_id": self.id,
+        }
         log.debug(self._log_fmt, log_details)
         return entry
 
@@ -199,14 +199,14 @@ class ActivityMixin:
                 object_id=object_id,
             )
             session.add(entry)
-            log_details = dict(
-                kind=cls.activity_type.__name__,
-                user=user,
-                service=service,
-                action=action,
-                field=field,
-                old=old,
-                new=new,
-                object_id=object_id,
-            )
+            log_details = {
+                "kind": cls.activity_type.__name__,
+                "user": user,
+                "service": service,
+                "action": action,
+                "field": field,
+                "old": old,
+                "new": new,
+                "object_id": object_id,
+            }
             log.debug(cls._log_fmt, log_details)

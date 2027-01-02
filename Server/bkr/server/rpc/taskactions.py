@@ -34,7 +34,7 @@ class TaskActions:
     exposed = True
     unstoppable_task_types = [Recipe, RecipeTaskResult]
 
-    task_types = dict(J=Job, RS=RecipeSet, R=Recipe, T=RecipeTask, TR=RecipeTaskResult)
+    task_types = {"J": Job, "RS": RecipeSet, "R": Recipe, "T": RecipeTask, "TR": RecipeTaskResult}
 
     stoppable_task_types = dict(task_types)
     for _rep, _obj in list(task_types.items()):
@@ -129,7 +129,7 @@ class TaskActions:
             raise BX("Invalid stop_type: %s, must be one of %s" % (stop_type, task.stop_types))
         if not task.can_stop(identity.current.user):
             raise BX("You don't have permission to %s %s" % (stop_type, taskid))
-        kwargs = dict(msg=msg)
+        kwargs = {"msg": msg}
         task.record_activity(
             user=identity.current.user,
             service="XMLRPC",

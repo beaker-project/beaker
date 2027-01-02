@@ -177,18 +177,18 @@ class Distro_Trees_List(BeakerCommand):
         )
 
     def run(self, *args, **kwargs):
-        filter = dict(
-            limit=kwargs.pop("limit", None),
-            name=kwargs.pop("name", None),
-            treepath=kwargs.pop("treepath", None),
-            labcontroller=kwargs.pop("labcontroller", None),
-            family=kwargs.pop("family", None),
-            arch=kwargs.pop("arch", None),
-            tags=kwargs.pop("tag", []),
-            distro_id=kwargs.pop("distro_id", None),
-            distro_tree_id=kwargs.pop("distro_tree_id", None),
-            xml=kwargs.pop("xml_filter", None),
-        )
+        filter = {
+            "limit": kwargs.pop("limit", None),
+            "name": kwargs.pop("name", None),
+            "treepath": kwargs.pop("treepath", None),
+            "labcontroller": kwargs.pop("labcontroller", None),
+            "family": kwargs.pop("family", None),
+            "arch": kwargs.pop("arch", None),
+            "tags": kwargs.pop("tag", []),
+            "distro_id": kwargs.pop("distro_id", None),
+            "distro_tree_id": kwargs.pop("distro_tree_id", None),
+            "xml": kwargs.pop("xml_filter", None),
+        }
         format = kwargs["format"]
 
         self.set_hub(**kwargs)

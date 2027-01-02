@@ -176,5 +176,4 @@ class RenderedKickstart(DeclarativeMappedObject):
         if self.url:
             return self.url
         assert self.id is not None, "not flushed?"
-        url = absolute_url("/kickstart/%s" % self.id, scheme="http", labdomain=True)
-        return url
+        return absolute_url("/kickstart/%s" % self.id, scheme="http", labdomain=True)

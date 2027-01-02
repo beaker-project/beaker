@@ -47,8 +47,7 @@ def check_nfs(tree):
     # so we need to strip a trailing colon from the hostname portion.
     nfs_server = nfs_server.rstrip(":")
     server_path = os.path.join("/net", nfs_server)
-    if nfs_path.startswith("/"):
-        nfs_path = nfs_path[1:]
+    nfs_path = nfs_path.removeprefix("/")
     tree_path = os.path.join(server_path, nfs_path)
     if not os.path.exists(server_path):
         raise NFSServerInaccessible(

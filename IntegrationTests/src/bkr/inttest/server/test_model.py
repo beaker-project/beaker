@@ -163,13 +163,13 @@ class TestSystem:
         # noverifyssl comes from server-test.cfg
         # serial comes from the osmajor
         # vnc should be removed
-        assert opts.kernel_options == dict(
-            console="ttyS0",
-            ksdevice="eth1",
-            noverifyssl=None,
-            serial=None,
-            netbootloader="pxelinux.0",
-        )
+        assert opts.kernel_options == {
+            "console": "ttyS0",
+            "ksdevice": "eth1",
+            "noverifyssl": None,
+            "serial": None,
+            "netbootloader": "pxelinux.0",
+        }
 
     def test_mark_broken_updates_history(self, lab_controller):
         system = data_setup.create_system(
@@ -1389,7 +1389,7 @@ class TestOSMajor:
         session.add(OSMajorInstallOptions(osmajor=o, arch=None, ks_meta="one=two"))
         session.add(OSMajorInstallOptions(osmajor=o, arch=ia64, kernel_options="serial"))
         session.flush()
-        assert set(o.install_options_by_arch.keys()) == set([None, ia64]), o.install_options_by_arch
+        assert set(o.install_options_by_arch.keys()) == {None, ia64}, o.install_options_by_arch
         assert o.install_options_by_arch[None].ks_meta == "one=two"
         assert o.install_options_by_arch[ia64].kernel_options == "serial"
 
@@ -1649,15 +1649,15 @@ class TestRecipe:
         xml = lxml.etree.tostring(job.recipesets[0].recipes[0].to_xml(clone=True), encoding=str)
         reservation_string = (
             '<task name="/distribution/check-install" role="STANDALONE"/>'
-            + '<task name="/distribution/check-install" role="STANDALONE"/>'
-            + '<reservesys duration="86400" when="always"/>'
+            '<task name="/distribution/check-install" role="STANDALONE"/>'
+            '<reservesys duration="86400" when="always"/>'
         )
         assert reservation_string in xml
         xml = lxml.etree.tostring(job.recipesets[0].recipes[1].to_xml(clone=True), encoding=str)
         reservation_string = (
             '<task name="/distribution/check-install" role="STANDALONE"/>'
-            + '<task name="/distribution/check-install" role="STANDALONE"/>'
-            + '<reservesys duration="3600" when="always"/>'
+            '<task name="/distribution/check-install" role="STANDALONE"/>'
+            '<reservesys duration="3600" when="always"/>'
         )
         assert reservation_string in xml
 
@@ -1856,7 +1856,7 @@ class TestMachineRecipe:
             "reserved": 0,
         }
 
-        expected_stats = dict((arch, default_stats.copy()) for arch in expected_arches)
+        expected_stats = {arch: default_stats.copy() for arch in expected_arches}
         whiteboard = "test_get_queue_stats_by_arch"
 
         def _get_queue_stats():
@@ -2178,16 +2178,16 @@ class TestDevice:
     # https://bugzilla.redhat.com/show_bug.cgi?id=816553
     def test_lazy_create_does_not_cause_duplicates(self):
         device_class = DeviceClass.lazy_create(device_class="NETWORK")
-        params = dict(
-            device_class_id=device_class.id,
-            vendor_id="8086",
-            device_id="1111",
-            subsys_vendor_id="8086",
-            subsys_device_id="1111",
-            bus="pci",
-            driver="e1000",
-            description="lol",
-        )
+        params = {
+            "device_class_id": device_class.id,
+            "vendor_id": "8086",
+            "device_id": "1111",
+            "subsys_vendor_id": "8086",
+            "subsys_device_id": "1111",
+            "bus": "pci",
+            "driver": "e1000",
+            "description": "lol",
+        }
         first = Device.lazy_create(**params)
         second = Device.lazy_create(**params)
         assert first is second

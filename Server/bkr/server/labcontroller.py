@@ -353,10 +353,10 @@ def _create_labcontroller_helper(data):
 def save_labcontroller():
     data = request.form
     return _create_labcontroller_helper(
-        dict(
-            user_name=data["lusername"],
-            email_address=data["email"],
-            password=data["lpassword"],
-            fqdn=data["fqdn"],
-        )
+        {
+            "user_name": data["lusername"],
+            "email_address": data["email"],
+            "password": data["lpassword"],
+            "fqdn": data["fqdn"],
+        }
     )

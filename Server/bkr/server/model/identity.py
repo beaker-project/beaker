@@ -535,6 +535,7 @@ class User(DeclarativeMappedObject, ActivityMixin):
         pw = _current_setting("root_password")
         if pw:
             return crypt_password(str(pw))
+        return None
 
     root_password = property(_get_root_password, _set_root_password)
 
@@ -671,7 +672,7 @@ class Group(AggregateRoot, DeclarativeMappedObject, ActivityMixin):
         data.update(
             {
                 "created": self.created,
-                "owners": [user for user in self.owners()],
+                "owners": list(self.owners()),
                 "permissions": [permission.permission_name for permission in self.permissions],
             }
         )

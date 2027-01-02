@@ -156,9 +156,11 @@ class SystemReservationNotificationTest(DatabaseTestCase):
       Job Whiteboard: Chain Reaction of Mental Anguish
 
       Recipe Whiteboard: Christmas Attack Zone
-**  **  **  **  **  **  **  **  **  **  **  **  **  **  **  **  **  **""" % dict(
-            base=get_server_base(), recipeid=recipe.id, jobid=job.id
-        )
+**  **  **  **  **  **  **  **  **  **  **  **  **  **  **  **  **  **""" % {
+            "base": get_server_base(),
+            "recipeid": recipe.id,
+            "jobid": job.id,
+        }
         actual_mail_body = ensure_str(msg.get_payload(decode=True))
         self.assertEqual(actual_mail_body, expected_mail_body)
 
@@ -219,9 +221,11 @@ class SystemReservationNotificationTest(DatabaseTestCase):
       Job Whiteboard: Operation Righteous Cowboy Lightning
 
       Recipe Whiteboard: Everything Sunny All the Time Always
-**  **  **  **  **  **  **  **  **  **  **  **  **  **  **  **  **  **""" % dict(
-            base=get_server_base(), recipeid=recipe.id, jobid=job.id
-        )
+**  **  **  **  **  **  **  **  **  **  **  **  **  **  **  **  **  **""" % {
+            "base": get_server_base(),
+            "recipeid": recipe.id,
+            "jobid": job.id,
+        }
         actual_mail_body = ensure_str(msg.get_payload(decode=True))
         self.assertMultiLineEqual(actual_mail_body, expected_mail_body)
 
@@ -457,7 +461,7 @@ class UsageReminderTest(DatabaseTestCase):
         recipe = data_setup.create_recipe_reservation(
             self.user, "/distribution/reservesys", (self.reservation_expiry - 1) * 3600
         )
-        email_content = """
+        return """
 Your reservations of the following systems in %s are going to expire within %s hours.
 If you wish to ensure you retain the contents of these systems, please extend your reservation.
 
@@ -469,7 +473,6 @@ Expiry Date              FQDN
             recipe.watchdog.kill_time.strftime("%Y-%m-%d %H:%M:%S"),
             recipe.resource.fqdn,
         )
-        return email_content
 
     def _create_open_reservation(self):
         system = data_setup.create_system()
@@ -483,7 +486,7 @@ Expiry Date              FQDN
         job = data_setup.create_job_for_recipes([recipe])
         data_setup.mark_job_queued(job)
         job.recipesets[0].queue_time = utcnow() - timedelta(hours=self.waiting_recipe_age)
-        email_content = """
+        return """
 The following systems have been allocated to you in %s for more than %s days and have other
 recipes queued for longer than %s hours. Please return them if you are no longer using them.
 
@@ -497,7 +500,6 @@ Duration                 Waiting                  FQDN
             "1 recipe",
             system.fqdn,
         )
-        return email_content
 
     def _create_delayed_job(self):
         recipe = data_setup.create_recipe()
@@ -505,7 +507,7 @@ Duration                 Waiting                  FQDN
         job.owner = self.user
         data_setup.mark_job_queued(job)
         job.recipesets[0].queue_time = utcnow() - timedelta(days=self.delayed_job_age)
-        email_content = """
+        return """
 The following jobs you submitted to %s have been queued for more than %s days. Please cancel
 them if they are no longer relevant, or perhaps arrange a loan of an appropriate system or systems
 
@@ -517,7 +519,6 @@ Start time               Delayed Job
             job.recipesets[0].queue_time.strftime("%Y-%m-%d %H:%M:%S"),
             absolute_url("/jobs/%s") % job.id,
         )
-        return email_content
 
     def test_send_usage_reminder(self):
         with session.begin():

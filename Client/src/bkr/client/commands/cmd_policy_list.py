@@ -163,7 +163,7 @@ class Policy_List(BeakerCommand):
                 everybody_humanreadble = "Yes" if rule["everybody"] else "No"
                 table.add_row(
                     [
-                        col if col else "X"
+                        col or "X"
                         for col in [
                             rule["permission"],
                             rule["user"],

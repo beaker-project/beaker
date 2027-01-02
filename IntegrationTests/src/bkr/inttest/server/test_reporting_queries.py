@@ -169,7 +169,7 @@ class ReportingQueryTest(DatabaseTestCase):
 
         # Get existing state to later compare against
         rows = self.execute_reporting_query("install-failure-count-by-resource")
-        all_rows = [row for row in rows]
+        all_rows = list(rows)
         guest_rows = [row for row in all_rows if row.fqdn == "All Guest"]
         virt_rows = [row for row in all_rows if row.fqdn == "All OpenStack"]
         existing_failed_guests = guest_rows[0].failed_recipes
@@ -187,7 +187,7 @@ class ReportingQueryTest(DatabaseTestCase):
 
         # Test we don't count runinng recipes
         rows = self.execute_reporting_query("install-failure-count-by-resource")
-        all_rows = [row for row in rows]
+        all_rows = list(rows)
         system_rows = [row for row in all_rows if row.fqdn == system_recipe.resource.fqdn]
 
         self.assertEqual(len(virt_rows), 1, virt_rows)
@@ -204,7 +204,7 @@ class ReportingQueryTest(DatabaseTestCase):
         job.update_status()
         session.flush()
         rows = self.execute_reporting_query("install-failure-count-by-resource")
-        all_rows = [row for row in rows]
+        all_rows = list(rows)
         guest_rows = [row for row in all_rows if row.fqdn == "All Guest"]
         virt_rows = [row for row in all_rows if row.fqdn == "All OpenStack"]
         system_rows = [row for row in all_rows if row.fqdn == system_recipe.resource.fqdn]
@@ -305,7 +305,7 @@ class ReportingQueryTest(DatabaseTestCase):
             finish=datetime.datetime(2002, 5, 3, 22, 30, 0),
         )
         session.flush()
-        rows = [row for row in self.execute_reporting_query("machine-utilization")]
+        rows = list(self.execute_reporting_query("machine-utilization"))
         self.assertEqual(len(rows), 2, rows)
         self.assertIn((system1.fqdn, Decimal("0.0333")), rows)
         self.assertIn((system2.fqdn, Decimal("1.0000")), rows)
@@ -401,12 +401,12 @@ class ReportingQueryTest(DatabaseTestCase):
             data_setup.create_system(arch="i386").cpu = Cpu(cores=41)
         data_setup.create_system(arch="i386", memory=None)  # un-inventoried
         session.flush()
-        system_counts = dict(
-            ((arch, cpu_cores), count)
+        system_counts = {
+            (arch, cpu_cores): count
             for arch, cpu_cores, count in self.execute_reporting_query(
                 "system-count-by-arch-cpu-cores"
             )
-        )
+        }
         self.assertTrue(system_counts[("i386", None)] >= 1, system_counts)
         self.assertTrue(system_counts[("i386", 39)] >= 3, system_counts)
         self.assertTrue(system_counts[("i386", 41)] >= 3, system_counts)
@@ -422,10 +422,7 @@ class ReportingQueryTest(DatabaseTestCase):
         data_setup.create_system(status=SystemStatus.removed).vendor = common_vendor
         data_setup.create_system().vendor = None  # un-inventoried
         session.flush()
-        system_counts = dict(
-            (vendor, count)
-            for vendor, count in self.execute_reporting_query("system-count-by-vendor")
-        )
+        system_counts = dict(self.execute_reporting_query("system-count-by-vendor").tuples().all())
         self.assertTrue(system_counts[None] >= 1, system_counts[None])
         self.assertEqual(system_counts[rare_vendor], 2)
         self.assertEqual(system_counts[common_vendor], 20)
@@ -439,12 +436,12 @@ class ReportingQueryTest(DatabaseTestCase):
             data_setup.create_system(arch="i386", memory=41 * 1024)
         data_setup.create_system(arch="i386", memory=None)  # un-inventoried
         session.flush()
-        system_counts = dict(
-            ((arch, memory_gb), count)
+        system_counts = {
+            (arch, memory_gb): count
             for arch, memory_gb, count in self.execute_reporting_query(
                 "system-count-by-arch-memory-gb"
             )
-        )
+        }
         self.assertTrue(system_counts[("i386", None)] >= 1, system_counts)
         self.assertTrue(system_counts[("i386", 39)] >= 3, system_counts)
         self.assertTrue(system_counts[("i386", 41)] >= 3, system_counts)

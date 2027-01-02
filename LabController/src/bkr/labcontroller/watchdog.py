@@ -90,9 +90,7 @@ class Watchdog(ProxyHelper):
 
         logger.info("External Watchdog Expired for recipe %s on system %s", recipe_id, system)
         if self.conf.get("WATCHDOG_SCRIPT"):
-            job = lxml.etree.fromstring(
-                ensure_binary(self.get_my_recipe(dict(recipe_id=recipe_id)))
-            )
+            job = lxml.etree.fromstring(ensure_binary(self.get_my_recipe({"recipe_id": recipe_id})))
             recipe = find_recipe(job, "recipeSet/recipe/guestrecipe")
             for task in recipe.iterfind("task"):
                 if task.get("status") == "Running":
@@ -161,7 +159,7 @@ class Watchdog(ProxyHelper):
             if watchdog["recipe_id"] not in self.monitor_greenlets:
                 self.spawn_monitor(watchdog)
         # Kill any running monitors that are gone from the list.
-        active_recipes = set(w["recipe_id"] for w in active_watchdogs)
+        active_recipes = {w["recipe_id"] for w in active_watchdogs}
         for recipe_id, greenlet in list(self.monitor_greenlets.items()):
             if recipe_id not in active_recipes:
                 logger.info("Stopping monitor for recipe %s", recipe_id)

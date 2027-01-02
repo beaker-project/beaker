@@ -257,8 +257,10 @@ def test_defaults(render: Render, distro: tuple[str, str]) -> None:
         ),
         (
             "remote_post=http://example.com/script",
-            "fetch remote_script http://example.com/script "
-            "&& chmod +x remote_script && ./remote_script",
+            (
+                "fetch remote_script http://example.com/script "
+                "&& chmod +x remote_script && ./remote_script"
+            ),
         ),
         ("harness=my-harness", "dnf -y install my-harness"),
         ("harness=one harness=two", "dnf -y install one two"),
@@ -520,10 +522,14 @@ def test_static_networks(render: Render) -> None:
     networks = "00:11:22:33:44:55,192.168.99.1/24;66:77:88:99:aa:bb,192.168.100.1/24"
     lines = render(RHEL10, f"static_networks='{networks}'").splitlines()
     assert [line for line in lines if "--bootproto=static" in line] == [
-        "network --bootproto=static --device=00:11:22:33:44:55 "
-        "--ip=192.168.99.1 --netmask=255.255.255.0",
-        "network --bootproto=static --device=66:77:88:99:aa:bb "
-        "--ip=192.168.100.1 --netmask=255.255.255.0",
+        (
+            "network --bootproto=static --device=00:11:22:33:44:55 "
+            "--ip=192.168.99.1 --netmask=255.255.255.0"
+        ),
+        (
+            "network --bootproto=static --device=66:77:88:99:aa:bb "
+            "--ip=192.168.100.1 --netmask=255.255.255.0"
+        ),
     ]
 
 

@@ -101,7 +101,7 @@ class SystemRenameHTTPTest(DatabaseTestCase):
         s = requests.Session()
         requests_login(s)
         response = patch_json(
-            get_server_base() + "systems/%s/" % self.system.fqdn, session=s, data=dict(fqdn=fqdn)
+            get_server_base() + "systems/%s/" % self.system.fqdn, session=s, data={"fqdn": fqdn}
         )
         self.assertEqual(response.status_code, 400)
         self.assertEqual(response.json()["detail"], "Invalid FQDN for system: %s" % fqdn)
@@ -186,11 +186,11 @@ class SystemNotifyCcHTTPTest(DatabaseTestCase):
         self.change_cc("PUT", "roy.baty@pkd.com")
         self.assertEqual(
             set(self.change_cc("PUT", "deckard@police.gov")),
-            set(["roy.baty@pkd.com", "deckard@police.gov"]),
+            {"roy.baty@pkd.com", "deckard@police.gov"},
         )
         with session.begin():
             session.expire_all()
-            self.assertEqual(set(self.system.cc), set(["roy.baty@pkd.com", "deckard@police.gov"]))
+            self.assertEqual(set(self.system.cc), {"roy.baty@pkd.com", "deckard@police.gov"})
             self.check_activity(self.system.activity[0], "Added", None, "deckard@police.gov")
             self.check_activity(self.system.activity[1], "Added", None, "roy.baty@pkd.com")
 

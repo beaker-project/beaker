@@ -730,7 +730,7 @@ class SystemHTTPTest(DatabaseTestCase):
             self.assertEqual(self.system.power.power_user, "asdf")
             self.assertEqual(self.system.power.power_passwd, "meh")
             self.assertEqual(self.system.release_action, ReleaseAction.leave_on)
-            changes = dict((a.field_name, (a.old_value, a.new_value)) for a in self.system.activity)
+            changes = {a.field_name: (a.old_value, a.new_value) for a in self.system.activity}
             self.assertEqual(
                 changes,
                 {
@@ -771,7 +771,7 @@ class SystemHTTPTest(DatabaseTestCase):
         with session.begin():
             session.expire_all()
             self.assertEqual(len(self.system.activity), 6)
-            changes = dict((a.field_name, a.new_value) for a in self.system.activity)
+            changes = {a.field_name: a.new_value for a in self.system.activity}
             self.assertEqual(
                 changes,
                 {

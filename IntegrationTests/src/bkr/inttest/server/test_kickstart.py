@@ -355,7 +355,7 @@ selinux --enforcing
 firewall --service=ssh
 bootloader --location=mbr
 
-%packages 
+%packages
 mysillypackage
 %end
                         ]]></kickstart>

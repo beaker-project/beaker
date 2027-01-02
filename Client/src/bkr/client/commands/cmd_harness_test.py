@@ -120,7 +120,7 @@ class Harness_Test(BeakerWorkflow):
                 allow_empty_recipe=True,
                 **kwargs,
             )
-            recipe.whiteboard = " ".join([family, variant, arch])
+            recipe.whiteboard = f"{family} {variant} {arch}"
             recipeset = BeakerRecipeSet(**kwargs)
             recipeset.add_recipe(recipe)
             job.add_recipe_set(recipeset)

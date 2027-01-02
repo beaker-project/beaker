@@ -27,7 +27,7 @@ class SystemReturnHTTPTest(DatabaseTestCase):
         response = put_json(
             get_server_base() + "systems/%s/reservations/+current" % system.fqdn,
             session=s,
-            data=dict(finish_time="now"),
+            data={"finish_time": "now"},
         )
         self.assertEqual(response.status_code, 400)
         self.assertEqual(
@@ -53,7 +53,7 @@ class SystemReturnHTTPTest(DatabaseTestCase):
         response = put_json(
             get_server_base() + "systems/%s/reservations/+current" % system.fqdn,
             session=s,
-            data=dict(finish_time="now"),
+            data={"finish_time": "now"},
         )
         self.assertEqual(response.status_code, 403)
         self.assertIn("Cannot return system", response.text)
@@ -74,7 +74,7 @@ class SystemReturnHTTPTest(DatabaseTestCase):
         response = put_json(
             get_server_base() + "systems/%s/reservations/+current" % system.fqdn,
             session=s,
-            data=dict(finish_time="now"),
+            data={"finish_time": "now"},
         )
         response.raise_for_status()
         with session.begin():

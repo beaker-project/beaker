@@ -180,16 +180,14 @@ def _update_system(system, data=None):
                 system.arch[:] = new_arches
                 changed = True
         # If we're given any power-related keys, need to ensure system.power exists
-        if not system.power and set(
-            [
-                "power_type",
-                "power_address",
-                "power_user",
-                "power_password",
-                "power_id",
-                "power_quiescent_period",
-            ]
-        ).intersection(data.keys()):
+        if not system.power and {
+            "power_type",
+            "power_address",
+            "power_user",
+            "power_password",
+            "power_id",
+            "power_quiescent_period",
+        }.intersection(data.keys()):
             system.power = Power()
             # If this is the first time power settings have been added, we will
             # record them all in activity (even if they match the pre-filled
@@ -1041,7 +1039,7 @@ def provision_system(fqdn):
             if system.kernel_type and system.kernel_type.uboot
             else ImageType.initrd
         )
-        kernel_type = system.kernel_type if system.kernel_type else KernelType.by_name("default")
+        kernel_type = system.kernel_type or KernelType.by_name("default")
         installation.kernel_path = distro_tree.image_by_type(by_kernel, kernel_type).path
         installation.initrd_path = distro_tree.image_by_type(by_initrd, kernel_type).path
         installation.kernel_options = install_options.kernel_options_str

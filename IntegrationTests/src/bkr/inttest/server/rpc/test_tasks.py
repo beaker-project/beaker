@@ -19,7 +19,7 @@ class TasksXmlRpcTest(XmlRpcTestCase):
         with session.begin():
             included = data_setup.create_task()
             excluded = data_setup.create_task(exclude_osmajors=["MagentaGloveLinux4"])
-        result = self.server.tasks.filter(dict(osmajor="MagentaGloveLinux4"))
+        result = self.server.tasks.filter({"osmajor": "MagentaGloveLinux4"})
         task_names = [task["name"] for task in result]
         self.assertIn(included.name, task_names)
         self.assertNotIn(excluded.name, task_names)
@@ -29,7 +29,7 @@ class TasksXmlRpcTest(XmlRpcTestCase):
             distro = data_setup.create_distro(osmajor="MagentaGloveLinux5")
             included = data_setup.create_task()
             excluded = data_setup.create_task(exclude_osmajors=["MagentaGloveLinux5"])
-        result = self.server.tasks.filter(dict(distro_name=distro.name))
+        result = self.server.tasks.filter({"distro_name": distro.name})
         task_names = [task["name"] for task in result]
         self.assertIn(included.name, task_names)
         self.assertNotIn(excluded.name, task_names)
@@ -37,7 +37,7 @@ class TasksXmlRpcTest(XmlRpcTestCase):
     def test_exclusive_arches(self):
         with session.begin():
             task = data_setup.create_task(runfor=["httpd"], exclusive_arches=["s390", "s390x"])
-        result = self.server.tasks.filter(dict(packages=["httpd"]))
+        result = self.server.tasks.filter({"packages": ["httpd"]})
         self.assertEqual(result[0]["name"], task.name)
         # Note that the 'arches' key is actually the *excluded* arches.
         self.assertEqual(

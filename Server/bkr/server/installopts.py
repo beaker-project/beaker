@@ -26,7 +26,7 @@ def _parse(s):  # based on Cobbler's string_to_hash
             if isinstance(result[name], list):
                 result[name].append(value)
             else:
-                result[name] = list([result[name], value])
+                result[name] = [result[name], value]
         else:
             result[name] = value
     return result
@@ -87,11 +87,11 @@ class InstallOptions:
         return cls(_parse(ks_meta), _parse(kernel_options), _parse(kernel_options_post))
 
     def as_strings(self):
-        return dict(
-            ks_meta=_unparse(self.ks_meta),
-            kernel_options=_unparse(self.kernel_options, quote=False),
-            kernel_options_post=_unparse(self.kernel_options_post, quote=False),
-        )
+        return {
+            "ks_meta": _unparse(self.ks_meta),
+            "kernel_options": _unparse(self.kernel_options, quote=False),
+            "kernel_options_post": _unparse(self.kernel_options_post, quote=False),
+        }
 
     @property
     def kernel_options_str(self):

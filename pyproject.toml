@@ -39,11 +39,13 @@ extend-exclude = ["Server/assets"]
 preview = true
 explicit-preview-rules = true
 select = [
+    "ASYNC",   # https://docs.astral.sh/ruff/rules/#flake8-async-async
     "B006",    # https://docs.astral.sh/ruff/rules/mutable-parameter-default/
     "B011",    # https://docs.astral.sh/ruff/rules/assert-false/
     "B020",    # https://docs.astral.sh/ruff/rules/loop-variable-overrides-iterator/
     "B026",    # https://docs.astral.sh/ruff/rules/star-arg-after-keyword/
     "B034",    # https://docs.astral.sh/ruff/rules/re-sub-positional-arguments/
+    "C4",      # https://docs.astral.sh/ruff/rules/#flake8-comprehensions-c4
     "CPY001",  # https://docs.astral.sh/ruff/rules/missing-copyright-notice/
     "DTZ003",  # https://docs.astral.sh/ruff/rules/call-datetime-utcnow/
     "DTZ004",  # https://docs.astral.sh/ruff/rules/call-datetime-utcfromtimestamp/
@@ -52,26 +54,29 @@ select = [
     "E722",    # https://docs.astral.sh/ruff/rules/bare-except/
     "E9",      # https://docs.astral.sh/ruff/rules/#pycodestyle-e-w
     "F",       # https://docs.astral.sh/ruff/rules/#pyflakes-f
+    "FLY",     # https://docs.astral.sh/ruff/rules/#flynt-fly
+    "FURB",    # https://docs.astral.sh/ruff/rules/#refurb-furb
     "G010",    # https://docs.astral.sh/ruff/rules/logging-warn/
     "I",       # https://docs.astral.sh/ruff/rules/#isort-i
+    "ISC",     # https://docs.astral.sh/ruff/rules/#flake8-implicit-str-concat-isc
+    "PGH",     # https://docs.astral.sh/ruff/rules/#pygrep-hooks-pgh
     "PIE",     # https://docs.astral.sh/ruff/rules/#flake8-pie-pie
     "PLE",     # https://docs.astral.sh/ruff/rules/#pylint-pl
     "PLR1711", # https://docs.astral.sh/ruff/rules/useless-return/
     "PLR5501", # https://docs.astral.sh/ruff/rules/collapsible-else-if/
     "PLW0108", # https://docs.astral.sh/ruff/rules/unnecessary-lambda/
     "PLW0128", # https://docs.astral.sh/ruff/rules/redeclared-assigned-name/
-    "RET502",  # https://docs.astral.sh/ruff/rules/implicit-return-value/
-    "RET505",  # https://docs.astral.sh/ruff/rules/unnecessary-else-after-return/
-    "RET506",  # https://docs.astral.sh/ruff/rules/unnecessary-else-after-raise/
-    "RET507",  # https://docs.astral.sh/ruff/rules/unnecessary-else-after-continue/
-    "RET508",  # https://docs.astral.sh/ruff/rules/unnecessary-else-after-break/
+    "RET",     # https://docs.astral.sh/ruff/rules/#flake8-return-ret
+    "RSE",     # https://docs.astral.sh/ruff/rules/#flake8-raise-rse
     "RUF019",  # https://docs.astral.sh/ruff/rules/unnecessary-key-check/
     "RUF021",  # https://docs.astral.sh/ruff/rules/unclear-boolean-precedence/
     "RUF022",  # https://docs.astral.sh/ruff/rules/unsorted-dunder-all/
     "SIM905",  # https://docs.astral.sh/ruff/rules/split-static-string/
     "SIM910",  # https://docs.astral.sh/ruff/rules/dict-get-with-none-default/
+    "TID",     # https://docs.astral.sh/ruff/rules/#flake8-tidy-imports-tid
     "UP",      # https://docs.astral.sh/ruff/rules/#pyupgrade-up
-    "W605",    # https://docs.astral.sh/ruff/rules/invalid-escape-sequence/
+    "W",       # https://docs.astral.sh/ruff/rules/#pycodestyle-e-w
+    "YTT",     # https://docs.astral.sh/ruff/rules/#flake8-2020-ytt
 ]
 ignore = [
     "F403",    # https://docs.astral.sh/ruff/rules/star-import/
@@ -89,6 +94,7 @@ unfixable = [
 ]
 
 [tool.ruff.lint.per-file-ignores]
+"IntegrationTests/src/bkr/inttest/labcontroller/test_pxemenu.py" = ["W291"]
 "Server/bkr/server/wsgi.py" = ["F401"]
 "Server/bkr/server/model/__init__.py" = ["F401"]
 "Server/bkr/server/tools/log_delete.py" = ["F401"]

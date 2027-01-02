@@ -353,12 +353,12 @@ RegExpCVE = re.compile(r"^\d{4}-\d{4,}$")
 RegExpCVELong = re.compile(r"^CVE-\d{4}-\d{4}$")
 RegExpCVEPrefix = re.compile(r"^CVE-")
 RegExpEmail = re.compile(r"^[a-z._-]+@[a-z.-]+$")
-RegExpYes = re.compile(r"Everything OK|y|ye|jo|ju|ja|ano|da", re.I)
-RegExpReproducer = re.compile(r"repr|test|expl|poc|demo", re.I)
+RegExpYes = re.compile(r"Everything OK|y|ye|jo|ju|ja|ano|da", re.IGNORECASE)
+RegExpReproducer = re.compile(r"repr|test|expl|poc|demo", re.IGNORECASE)
 RegExpScript = re.compile(r"\.(sh|py|pl)$")
-RegExpMetadata = re.compile(r"(\$\(METADATA\):\s+Makefile.*)$", re.S)
-RegExpTest = re.compile(r"TEST=(\S+)", re.S)
-RegExpVersion = re.compile(r"TESTVERSION=([\d.]+)", re.S)
+RegExpMetadata = re.compile(r"(\$\(METADATA\):\s+Makefile.*)$", re.DOTALL)
+RegExpTest = re.compile(r"TEST=(\S+)", re.DOTALL)
+RegExpVersion = re.compile(r"TESTVERSION=([\d.]+)", re.DOTALL)
 
 Namespaces = [
     "distribution",
@@ -494,8 +494,7 @@ def shortenText(text, max=50):
     # cut the text
     text = text[0 : max + 1]
     # remove last non complete word
-    text = re.sub(" [^ ]*$", "", text)
-    return text
+    return re.sub(" [^ ]*$", "", text)
 
 
 def shellEscaped(text):
@@ -538,7 +537,7 @@ def comment(text, width=70, comment="#", top=True, bottom=True, padding=3):
     result += int(math.floor(padding / 3)) * (comment + "\n")
 
     # prepend lines with the comment char and padding
-    result += re.compile("^(?!#)", re.M).sub(comment + padding * " ", text)
+    result += re.compile("^(?!#)", re.MULTILINE).sub(comment + padding * " ", text)
 
     # bottom padding & hrule
     result += int(math.floor(padding / 3)) * ("\n" + comment)
@@ -546,8 +545,7 @@ def comment(text, width=70, comment="#", top=True, bottom=True, padding=3):
         result += "\n" + hr(width)
 
     # remove any trailing spaces
-    result = re.compile(r"\s+$", re.M).sub("", result)
-    return result
+    return re.compile(r"\s+$", re.MULTILINE).sub("", result)
 
 
 def dashifyText(text, allowExtraChars=""):
@@ -558,8 +556,7 @@ def dashifyText(text, allowExtraChars=""):
     text = re.sub("^[^a-zA-Z0-9]*", "", text)
     text = re.sub("[^a-zA-Z0-9]*$", "", text)
     # replace all special chars with dashes
-    text = re.sub("[^a-zA-Z0-9%s]+" % allowExtraChars, "-", text)
-    return text
+    return re.sub("[^a-zA-Z0-9%s]+" % allowExtraChars, "-", text)
 
 
 def createNode(node, text):
@@ -626,8 +623,7 @@ def parentDir():
         return "kernel"
     # remove the -tests suffix if present
     # (useful if writing tests in the package/package-tests directory)
-    dir = re.sub("-tests$", "", dir)
-    return dir
+    return re.sub("-tests$", "", dir)
 
 
 def addToGit(path):
@@ -1456,7 +1452,7 @@ class Inquisitor:
         """Return true if the text matches inquisitor's name"""
         # remove any special characters from the search string
         text = re.sub(r"[^\w\s]", "", text)
-        return re.search(text, self.name, re.I)
+        return re.search(text, self.name, re.IGNORECASE)
 
     def describe(self):
         if self.description is not None:
@@ -1546,7 +1542,7 @@ class SingleChoice(Inquisitor):
         if self.data == "?":
             return
         for item in self.list:
-            if re.search(re.escape(self.data), item, re.I):
+            if re.search(re.escape(self.data), item, re.IGNORECASE):
                 self.pref = item
                 return
 
@@ -1577,8 +1573,8 @@ class YesNo(SingleChoice):
         """Recognize yes/no abbreviations"""
         if not self.data:
             return
-        self.data = re.sub("^y.*$", "Yes", self.data, flags=re.I)
-        self.data = re.sub("^n.*$", "No", self.data, flags=re.I)
+        self.data = re.sub("^y.*$", "Yes", self.data, flags=re.IGNORECASE)
+        self.data = re.sub("^n.*$", "No", self.data, flags=re.IGNORECASE)
 
     def formatMakefileLine(self, name=None, value=None):
         """Format testinfo line for Makefile inclusion"""
@@ -1698,7 +1694,7 @@ class MultipleChoice(SingleChoice):
         result = []
         try:
             for item in self.list:
-                if re.search(re.escape(self.data[0]), item, re.I):
+                if re.search(re.escape(self.data[0]), item, re.IGNORECASE):
                     result.append(item)
         except Exception:
             pass
@@ -2014,7 +2010,7 @@ class Type(Inquisitor):
         )
         self.describe()
         for item in self.list:
-            if re.search(re.escape(self.data), item, re.I):
+            if re.search(re.escape(self.data), item, re.IGNORECASE):
                 self.pref = item
                 return
 
@@ -2024,6 +2020,7 @@ class Type(Inquisitor):
             return "multihost"
         if self.data == "Library":
             return "library"
+        return None
 
     def valid(self):
         if (
@@ -2056,7 +2053,7 @@ class Path(Inquisitor):
     def normalize(self):
         """Replace none keyword with real empty path"""
         Inquisitor.normalize(self)
-        if self.data and re.match("none", self.data, re.I):
+        if self.data and re.match("none", self.data, re.IGNORECASE):
             self.data = None
 
     def value(self):
@@ -2112,6 +2109,7 @@ class Bugs(MultipleChoice):
         """Return first bug/CVE if there is some"""
         if self.data:
             return self.showItem(self.data[0])
+        return None
 
     def fetchBugDetails(self):
         """Fetch details of the first bug from Bugzilla"""
@@ -2151,11 +2149,13 @@ class Bugs(MultipleChoice):
                 if self.bug:
                     self.reproducers.find(self.bug)
                     return True
+        return None
 
     def getSummary(self):
         """Return short summary fetched from bugzilla"""
         if self.bug:
             return re.sub(r"CVE-\d{4}-\d{4}\s*", "", removeEmbargo(self.bug.summary))
+        return None
 
     def getComponent(self):
         """Return bug component fetched from bugzilla"""
@@ -2167,6 +2167,7 @@ class Bugs(MultipleChoice):
             # Ignore generic CVE component "vulnerability"
             if component != "vulnerability":
                 return component
+        return None
 
     def getLink(self):
         """Return URL of the first bug"""
@@ -2174,6 +2175,7 @@ class Bugs(MultipleChoice):
             if RegExpCVE.match(self.data[0]):
                 return "%sCVE-%s" % (BugzillaUrl, self.data[0])
             return BugzillaUrl + self.data[0]
+        return None
 
     def suggestType(self):
         """Guess test type according to first bug/CVE"""
@@ -2182,6 +2184,7 @@ class Bugs(MultipleChoice):
                 return "Regression"
             if RegExpCVE.match(self.data[0]):
                 return "Security"
+        return None
 
     def suggestConfidential(self):
         """If the first bug is a CVE, suggest as confidential"""
@@ -2200,6 +2203,7 @@ class Bugs(MultipleChoice):
                 self.getFirstBug(),
                 shortenText(re.sub(":", "", self.getSummary()), max=MaxLengthSuggestedDesc),
             )
+        return None
 
     def formatBugDetails(self):
         """Put details fetched from Bugzilla into nice format for PURPOSE file"""
@@ -2311,6 +2315,7 @@ class Reproducers(MultipleChoice):
                     )
                 print("%s (%s)" % (filename, attachment["description"]))
                 sleep(1)
+        return None
 
     def download(self, path):
         """Download selected reproducers"""
@@ -2358,6 +2363,7 @@ class Reproducers(MultipleChoice):
                     sys.exit(5)
                 else:
                     print("downloaded" + addedToGit)
+        return None
 
 
 class RunFor(MultipleChoice):
@@ -2916,8 +2922,7 @@ class Skeleton(SingleChoice):
         if not skeleton:
             return None
         try:
-            rhtsrequires = skeleton.getAttribute("rhtsrequires")
-            return rhtsrequires
+            return skeleton.getAttribute("rhtsrequires")
         except Exception:
             print("getRhtsRequires exception")
 
@@ -3081,7 +3086,7 @@ class Test(SingleChoice):
             self.format()
 
     def valid(self):
-        return self.data is not None and self.data not in ["?"] and self.edit(checkOnly=True)
+        return self.data is not None and self.data != "?" and self.edit(checkOnly=True)
 
     def format(self, data=None):
         """Format all test fields into nice table"""
@@ -3128,11 +3133,11 @@ class Test(SingleChoice):
         If checkOnly is on then checks only for valid field name"""
 
         # quit
-        if re.match("q|exit", self.data, re.I):
+        if re.match("q|exit", self.data, re.IGNORECASE):
             print("Ok, quitting for now. See you later ;-)")
             sys.exit(0)
         # no (seems the user is beginner -> turn on verbosity)
-        elif re.match("no?$", self.data, re.I):
+        elif re.match("no?$", self.data, re.IGNORECASE):
             self.options.opt.verbose = True
             return True
         # yes
@@ -3184,7 +3189,7 @@ class Test(SingleChoice):
                     self.testname.bugs.reproducers.edit()
             return True
         # write preferences
-        if re.match("w", self.data, re.I):
+        if re.match("w", self.data, re.IGNORECASE):
             if not checkOnly:
                 self.savePreferences(force=True)
             return True
@@ -3287,7 +3292,7 @@ class Test(SingleChoice):
                 sys.stdout.write("overwrite? [y/n] ")
                 sys.stdout.flush()
                 answer = sys.stdin.readline().strip()
-                if not re.match("y", answer, re.I):
+                if not re.match("y", answer, re.IGNORECASE):
                     print("Ok skipping. Next time use -f if you want to overwrite files.")
                     return
 

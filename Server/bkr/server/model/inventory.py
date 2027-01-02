@@ -158,7 +158,7 @@ class Command(DeclarativeMappedObject):
             .group_by(cls.status)
             .with_entities(cls.status, func.count(cls.id))
         )
-        result = dict((status.name, 0) for status in active_statuses)
+        result = {status.name: 0 for status in active_statuses}
         result.update((status.name, count) for status, count in query)
         return result
 
@@ -176,7 +176,7 @@ class Command(DeclarativeMappedObject):
         )
 
         def init_group_stats():
-            return dict((status.name, 0) for status in active_statuses)
+            return {status.name: 0 for status in active_statuses}
 
         result = defaultdict(init_group_stats)
         for group, status, count in query:
@@ -569,10 +569,10 @@ class System(DeclarativeMappedObject, ActivityMixin):
 
     def to_xml(self, clone=False):
         """Return xml describing this system"""
-        fields = dict(
-            hostname="fqdn",
-            system_type="type",
-        )
+        fields = {
+            "hostname": "fqdn",
+            "system_type": "type",
+        }
 
         host_requires = xmldoc.createElement("hostRequires")
         xmland = xmldoc.createElement("and")
@@ -593,10 +593,7 @@ class System(DeclarativeMappedObject, ActivityMixin):
         in_progress_states = [s for s in TaskStatus if not s.finished]
         from . import Recipe
 
-        current_scan = self.hardware_scan_recipes.filter(
-            Recipe.status.in_(in_progress_states)
-        ).first()
-        return current_scan
+        return self.hardware_scan_recipes.filter(Recipe.status.in_(in_progress_states)).first()
 
     def __json__(self):
         # Delayed import to avoid circular dependency
@@ -1368,20 +1365,20 @@ class System(DeclarativeMappedObject, ActivityMixin):
             )
             self.loan_comment = comment
 
-        return loaning_to if loaning_to else ""
+        return loaning_to or ""
 
     ALLOWED_ATTRS = ["vendor", "model", "memory"]  #: attributes which the inventory scripts may set
     PRESERVED_ATTRS = ["vendor", "model"]  #: attributes which should only be set when empty
 
     def get_update_method(self, obj_str):
-        methods = dict(
-            Cpu=self.updateCpu,
-            Arch=self.updateArch,
-            Devices=self.updateDevices,
-            Numa=self.updateNuma,
-            Hypervisor=self.updateHypervisor,
-            Disk=self.updateDisk,
-        )
+        methods = {
+            "Cpu": self.updateCpu,
+            "Arch": self.updateArch,
+            "Devices": self.updateDevices,
+            "Numa": self.updateNuma,
+            "Hypervisor": self.updateHypervisor,
+            "Disk": self.updateDisk,
+        }
         return methods[obj_str]
 
     def update_legacy(self, inventory):
@@ -1701,23 +1698,21 @@ class System(DeclarativeMappedObject, ActivityMixin):
         """
         List excluded osmajor for system by arch
         """
-        excluded = (
+        return (
             ExcludeOSMajor.query.join(ExcludeOSMajor.system)
             .join(ExcludeOSMajor.arch)
             .filter(and_(System.id == self.id, Arch.id == arch.id))
         )
-        return excluded
 
     def excluded_osversion_byarch(self, arch):
         """
         List excluded osversion for system by arch
         """
-        excluded = (
+        return (
             ExcludeOSVersion.query.join(ExcludeOSVersion.system)
             .join(ExcludeOSVersion.arch)
             .filter(and_(System.id == self.id, Arch.id == arch.id))
         )
-        return excluded
 
     def distros(self, query=None):
         """
@@ -1733,8 +1728,7 @@ class System(DeclarativeMappedObject, ActivityMixin):
             .with_entities(Distro.id.distinct().label("inner_distro_id"))
             .subquery("inner_distro_trees")
         )
-        query = query.join(trees_subquery, trees_subquery.c.inner_distro_id == Distro.id)
-        return query
+        return query.join(trees_subquery, trees_subquery.c.inner_distro_id == Distro.id)
 
     def distro_trees(self, only_in_lab=True, query=None, osmajor_name=None):
         """
@@ -1762,7 +1756,7 @@ class System(DeclarativeMappedObject, ActivityMixin):
             )
         else:
             query = query.filter(DistroTree.lab_controller_assocs.any())
-        query = (
+        return (
             query.filter(DistroTree.arch_id.in_([a.id for a in self.arch]))
             .filter(
                 not_(
@@ -1785,7 +1779,6 @@ class System(DeclarativeMappedObject, ActivityMixin):
                 )
             )
         )
-        return query
 
     def distro_tree_for_inventory(self):
         # if none of the "preferred" distro trees were found
@@ -1868,9 +1861,7 @@ class System(DeclarativeMappedObject, ActivityMixin):
                         if self.kernel_type and self.kernel_type.uboot
                         else ImageType.initrd
                     )
-                    kernel_type = (
-                        self.kernel_type if self.kernel_type else KernelType.by_name("default")
-                    )
+                    kernel_type = self.kernel_type or KernelType.by_name("default")
                     installation.kernel_path = self.reprovision_distro_tree.image_by_type(
                         by_kernel, kernel_type
                     ).path
@@ -2279,7 +2270,7 @@ def mark_systems_pending_when_distro_tree_added_to_lab(
             .where(system_recipe_map.c.system_id == System.id)
             .exists(),
         )
-    ).update(dict(scheduler_status=SystemSchedulerStatus.pending), synchronize_session=False)
+    ).update({"scheduler_status": SystemSchedulerStatus.pending}, synchronize_session=False)
 
 
 system_pool_map = Table(
@@ -2540,6 +2531,7 @@ class SystemAccessPolicy(DeclarativeMappedObject):
             return "Custom access policy"
         if self.system_pool:
             return "Pool policy: %s" % self.system_pool.name
+        return super().__str__()
 
     @classmethod
     def empty_json(cls):
@@ -2670,6 +2662,7 @@ class SystemAccessPolicyRule(DeclarativeMappedObject):
             return "User:%s:%s" % (self.user.user_name, self.permission)
         if self.everybody:
             return "Everybody::%s" % self.permission
+        return None
 
     def record_creation(self, service="WEBUI"):
         if self.policy.system_pool:
@@ -2996,12 +2989,12 @@ class Disk(DeclarativeMappedObject):
         )
 
     def __json__(self):
-        return dict(
-            model=self.model,
-            size=self.size,
-            sector_size=self.sector_size,
-            phys_sector_size=self.phys_sector_size,
-        )
+        return {
+            "model": self.model,
+            "size": self.size,
+            "sector_size": self.sector_size,
+            "phys_sector_size": self.phys_sector_size,
+        }
 
 
 class PowerType(AggregateRoot, DeclarativeMappedObject):

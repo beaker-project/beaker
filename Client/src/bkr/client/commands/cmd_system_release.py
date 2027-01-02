@@ -23,7 +23,7 @@ system-reserve` or the Beaker web UI or the <reservesys/> in the job XML).
 Options
 -------
 
-Common :program:`bkr` options are described in the :ref:`Options 
+Common :program:`bkr` options are described in the :ref:`Options
 <common-options>` section of :manpage:`bkr(1)`.
 
 Exit status
@@ -34,7 +34,7 @@ Non-zero on error, otherwise zero.
 Examples
 --------
 
-Reserve a particular system, provision it, do some work on it, and then release 
+Reserve a particular system, provision it, do some work on it, and then release
 it::
 
     bkr system-reserve system1.example.invalid

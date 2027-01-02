@@ -195,7 +195,12 @@ class TaskResultTest(LabControllerTestCase):
         )
         response = requests.post(
             results_url,
-            data=dict(result="Pass", path="/random/junk", score="123", message="The thing worked"),
+            data={
+                "result": "Pass",
+                "path": "/random/junk",
+                "score": "123",
+                "message": "The thing worked",
+            },
         )
         self.assertEqual(response.status_code, 201)
         self.assertTrue(
@@ -212,7 +217,12 @@ class TaskResultTest(LabControllerTestCase):
         )
         response = requests.post(
             results_url,
-            data=dict(result="Fail", path="/random/junk", score="456", message="The thing failed"),
+            data={
+                "result": "Fail",
+                "path": "/random/junk",
+                "score": "456",
+                "message": "The thing failed",
+            },
         )
         self.assertEqual(response.status_code, 201)
         self.assertTrue(
@@ -229,7 +239,12 @@ class TaskResultTest(LabControllerTestCase):
         )
         response = requests.post(
             results_url,
-            data=dict(result="Warn", path="/random/junk", score="-1", message="The thing broke"),
+            data={
+                "result": "Warn",
+                "path": "/random/junk",
+                "score": "-1",
+                "message": "The thing broke",
+            },
         )
         self.assertEqual(response.status_code, 201)
         self.assertTrue(
@@ -246,7 +261,7 @@ class TaskResultTest(LabControllerTestCase):
         )
         response = requests.post(
             results_url,
-            data=dict(result="None", path="/random/junk", message="See elsewhere for results"),
+            data={"result": "None", "path": "/random/junk", "message": "See elsewhere for results"},
         )
         self.assertEqual(response.status_code, 201)
         self.assertTrue(
@@ -264,7 +279,7 @@ class TaskResultTest(LabControllerTestCase):
             self.recipe.tasks[0].id,
         )
         response = requests.post(
-            results_url, data=dict(result="Skip", path="/", message="Did not run")
+            results_url, data={"result": "Skip", "path": "/", "message": "Did not run"}
         )
         self.assertEqual(response.status_code, 201)
         self.assertTrue(
@@ -279,7 +294,7 @@ class TaskResultTest(LabControllerTestCase):
             self.recipe.id,
             self.recipe.tasks[0].id,
         )
-        response = requests.post(results_url, data=dict(asdf="lol"), allow_redirects=False)
+        response = requests.post(results_url, data={"asdf": "lol"}, allow_redirects=False)
         self.assertEqual(response.status_code, 400)
 
     def test_POST_unknown_result(self):
@@ -288,7 +303,7 @@ class TaskResultTest(LabControllerTestCase):
             self.recipe.id,
             self.recipe.tasks[0].id,
         )
-        response = requests.post(results_url, data=dict(result="Eggplant"), allow_redirects=False)
+        response = requests.post(results_url, data={"result": "Eggplant"}, allow_redirects=False)
         self.assertEqual(response.status_code, 400)
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=962254
@@ -300,7 +315,7 @@ class TaskResultTest(LabControllerTestCase):
             self.recipe.id,
             self.recipe.tasks[0].id,
         )
-        response = requests.post(results_url, data=dict(result="Pass"), allow_redirects=False)
+        response = requests.post(results_url, data={"result": "Pass"}, allow_redirects=False)
         self.assertEqual(response.status_code, 409)
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1293007
@@ -332,7 +347,7 @@ class TaskResultTest(LabControllerTestCase):
             self.recipe.id,
             self.recipe.tasks[0].id,
         )
-        response = requests.post(results_url, data=dict(result="Pass"))
+        response = requests.post(results_url, data={"result": "Pass"})
         self.assertEqual(response.status_code, 403)
         self.assertIn("Too many results in recipe", response.text)
         # Warning result should have been recorded, but only once
@@ -402,13 +417,13 @@ class TaskStatusTest(LabControllerTestCase):
             self.recipe.id,
             self.recipe.tasks[0].id,
         )
-        response = requests.post(status_url, data=dict(status="Running"))
+        response = requests.post(status_url, data={"status": "Running"})
         self.assertEqual(response.status_code, 204)
         with session.begin():
             session.expire_all()
             task = self.recipe.tasks[0]
             self.assertEqual(task.status, TaskStatus.running)
-        response = requests.post(status_url, data=dict(status="Completed"))
+        response = requests.post(status_url, data={"status": "Completed"})
         self.assertEqual(response.status_code, 204)
         with session.begin():
             session.expire_all()
@@ -424,15 +439,15 @@ class TaskStatusTest(LabControllerTestCase):
             self.recipe.id,
             self.recipe.tasks[0].id,
         )
-        response = requests.post(status_url, data=dict(status="Running"))
+        response = requests.post(status_url, data={"status": "Running"})
         self.assertEqual(response.status_code, 204)
-        response = requests.post(status_url, data=dict(status="Completed"))
+        response = requests.post(status_url, data={"status": "Completed"})
         self.assertEqual(response.status_code, 204)
         with session.begin():
             session.expire_all()
             task = self.recipe.tasks[0]
             self.assertEqual(task.status, TaskStatus.completed)
-        response = requests.post(status_url, data=dict(status="Completed"))
+        response = requests.post(status_url, data={"status": "Completed"})
         self.assertEqual(response.status_code, 409)
         self.assertIn("Cannot change status for finished task", response.text)
         with session.begin():
@@ -447,7 +462,7 @@ class TaskStatusTest(LabControllerTestCase):
             self.recipe.tasks[0].id,
         )
         response = requests.post(
-            status_url, data=dict(status="Aborted", message="fooed the bar up")
+            status_url, data={"status": "Aborted", "message": "fooed the bar up"}
         )
         self.assertEqual(response.status_code, 204)
         with session.begin():
@@ -462,7 +477,7 @@ class TaskStatusTest(LabControllerTestCase):
             self.recipe.id,
             self.recipe.tasks[0].id,
         )
-        response = requests.post(status_url, data=dict(asdf="lol"))
+        response = requests.post(status_url, data={"asdf": "lol"})
         self.assertEqual(response.status_code, 400)
 
     def test_POST_invalid_transition(self):
@@ -471,9 +486,9 @@ class TaskStatusTest(LabControllerTestCase):
             self.recipe.id,
             self.recipe.tasks[0].id,
         )
-        response = requests.post(status_url, data=dict(status="Completed"))
+        response = requests.post(status_url, data={"status": "Completed"})
         self.assertEqual(response.status_code, 204)
-        response = requests.post(status_url, data=dict(status="Running"))
+        response = requests.post(status_url, data={"status": "Running"})
         self.assertEqual(response.status_code, 409)
 
 
@@ -499,14 +514,14 @@ class UpdateTaskTest(LabControllerTestCase):
             self.recipe.id,
             self.recipe.tasks[1].id,
         )
-        response = requests.patch(task_url, data=dict(status="Running"))
+        response = requests.patch(task_url, data={"status": "Running"})
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["status"], "Running")
         with session.begin():
             task = self.recipe.tasks[1]
             session.refresh(task)
             self.assertEqual(task.status, TaskStatus.running)
-        response = requests.patch(task_url, data=dict(status="Completed"))
+        response = requests.patch(task_url, data={"status": "Completed"})
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["status"], "Completed")
         with session.begin():
@@ -524,7 +539,9 @@ class UpdateTaskTest(LabControllerTestCase):
         )
         name = "/external/example"
         version = "3.14-1"
-        response = requests.patch(task_url, data=dict(status="Running", name=name, version=version))
+        response = requests.patch(
+            task_url, data={"status": "Running", "name": name, "version": version}
+        )
         self.assertEqual(response.status_code, 200)
         json = response.json()
         self.assertEqual(json["status"], "Running")
@@ -536,7 +553,7 @@ class UpdateTaskTest(LabControllerTestCase):
             self.assertEqual(task.status, TaskStatus.running)
             self.assertEqual(task.name, name)
             self.assertEqual(task.version, version)
-        response = requests.patch(task_url, data=dict(status="Completed"))
+        response = requests.patch(task_url, data={"status": "Completed"})
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["status"], "Completed")
         with session.begin():
@@ -550,7 +567,9 @@ class UpdateTaskTest(LabControllerTestCase):
             self.recipe.id,
             self.recipe.tasks[0].id,
         )
-        response = requests.patch(task_url, data=dict(status="Aborted", message="fooed the bar up"))
+        response = requests.patch(
+            task_url, data={"status": "Aborted", "message": "fooed the bar up"}
+        )
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["status"], "Aborted")
         with session.begin():
@@ -565,9 +584,9 @@ class UpdateTaskTest(LabControllerTestCase):
             self.recipe.id,
             self.recipe.tasks[0].id,
         )
-        response = requests.patch(task_url, data=dict(status="Completed"))
+        response = requests.patch(task_url, data={"status": "Completed"})
         self.assertEqual(response.status_code, 200)
-        response = requests.patch(task_url, data=dict(status="Running"))
+        response = requests.patch(task_url, data={"status": "Running"})
         self.assertEqual(response.status_code, 409)
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1072133
@@ -579,7 +598,7 @@ class UpdateTaskTest(LabControllerTestCase):
             self.recipe.id,
             self.recipe.tasks[1].id,
         )
-        response = requests.patch(task_url, data=dict(status="Running"))
+        response = requests.patch(task_url, data={"status": "Running"})
         response.raise_for_status()
         with session.begin():
             self.assertEqual(self.recipe.tasks[1].task.avg_time, 1200)
@@ -612,7 +631,7 @@ class RecipeStatusTest(LabControllerTestCase):
     def test_POST_recipe_abort(self):
         status_url = "%srecipes/%s/status" % (self.get_proxy_url(), self.recipe.id)
         response = requests.post(
-            status_url, data=dict(status="Aborted", message="fooed the bar up")
+            status_url, data={"status": "Aborted", "message": "fooed the bar up"}
         )
         self.assertEqual(response.status_code, 204)
         with session.begin():
@@ -651,7 +670,7 @@ class WatchdogTest(LabControllerTestCase):
 
     def test_POST_watchdog(self):
         watchdog_url = "%srecipes/%s/watchdog" % (self.get_proxy_url(), self.recipe.id)
-        response = requests.post(watchdog_url, data=dict(seconds=600))
+        response = requests.post(watchdog_url, data={"seconds": 600})
         self.assertEqual(response.status_code, 204)
         with session.begin():
             session.expire_all()
@@ -865,14 +884,14 @@ class PowerTest(LabControllerTestCase):
 
     def test_put_power(self):
         power_url = "%spower/%s/" % (self.get_proxy_url(), self.target_system.fqdn)
-        response = requests.put(power_url, data=dict(action="reboot"))
+        response = requests.put(power_url, data={"action": "reboot"})
         self.assertEqual(response.status_code, 204)
         with session.begin():
             session.expire_all()
             self.assertEqual(self.target_system.command_queue[0].action, "on")
             self.assertEqual(self.target_system.command_queue[1].action, "off")
 
-        response = requests.put(power_url, data=dict(action="on"))
+        response = requests.put(power_url, data={"action": "on"})
         self.assertEqual(response.status_code, 204)
         with session.begin():
             session.expire_all()
@@ -882,12 +901,12 @@ class PowerTest(LabControllerTestCase):
 
     def test_put_power_error(self):
         power_url = "%spower/%s/" % (self.get_proxy_url(), self.target_system.fqdn)
-        response = requests.put(power_url, data=dict(action="nonexistentcase"))
+        response = requests.put(power_url, data={"action": "nonexistentcase"})
         self.assertEqual(response.status_code, 400)
 
     def test_put_power_json(self):
         power_url = "%spower/%s/" % (self.get_proxy_url(), self.target_system.fqdn)
-        response = requests.put(power_url, json=dict(action="off"))
+        response = requests.put(power_url, json={"action": "off"})
         self.assertEqual(response.status_code, 204, response.text)
         with session.begin():
             session.expire_all()
@@ -895,7 +914,7 @@ class PowerTest(LabControllerTestCase):
 
     def test_put_power_missing_action(self):
         power_url = "%spower/%s/" % (self.get_proxy_url(), self.target_system.fqdn)
-        response = requests.put(power_url, data=dict(status="off"))
+        response = requests.put(power_url, data={"status": "off"})
         self.assertEqual(response.status_code, 400, response.text)
 
     def test_put_power_unsupported(self):

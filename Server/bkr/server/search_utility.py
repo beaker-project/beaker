@@ -17,14 +17,14 @@ def _lucene_coerce_for_column(column, term):
             return True
         if term.lower() == "false":
             return False
-        raise ValueError()
+        raise ValueError
     if isinstance(column.type, sqlalchemy.types.Integer):
         return int(term)
     if isinstance(column.type, sqlalchemy.types.Numeric):
         try:
             return decimal.Decimal(term)
         except decimal.InvalidOperation:
-            raise ValueError()
+            raise ValueError
     elif isinstance(column.type, sqlalchemy.types.DateTime):
         return datetime.datetime.strptime(term, "%Y-%m-%d")
     else:  # treat everything else as a string

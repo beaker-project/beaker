@@ -500,9 +500,9 @@ class WorkflowSimpleTest(ClientTestCase):
             ]
         )
         expected_snippet = '<repo name="myrepo_%(idx)s" url="%(repoloc)s"/>'
-        first_repo = expected_snippet % dict(idx=0, repoloc=first_url)
+        first_repo = expected_snippet % {"idx": 0, "repoloc": first_url}
         self.assertIn(first_repo, out)
-        second_repo = expected_snippet % dict(idx=1, repoloc=second_url)
+        second_repo = expected_snippet % {"idx": 1, "repoloc": second_url}
         self.assertIn(second_repo, out)
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=867087
@@ -537,9 +537,9 @@ class WorkflowSimpleTest(ClientTestCase):
             skip_if_unavailable=1
             EOF
             """)
-        first_repo = expected_snippet % dict(idx=0, repoloc=first_url)
+        first_repo = expected_snippet % {"idx": 0, "repoloc": first_url}
         self.assertIn(first_repo, out)
-        second_repo = expected_snippet % dict(idx=1, repoloc=second_url)
+        second_repo = expected_snippet % {"idx": 1, "repoloc": second_url}
         self.assertIn(second_repo, out)
         # Also check these *aren't* included as install time repos
         install_repo_url_attribute = 'url="%s"'
@@ -803,7 +803,7 @@ install
             included_task = data_setup.create_task()
 
         taskfile = NamedTemporaryFile(mode="w")
-        taskfile.write("\n".join([ignored_task.name, included_task.name]))
+        taskfile.write(f"{ignored_task.name}\n{included_task.name}")
         taskfile.flush()
 
         out = run_client(
@@ -833,7 +833,7 @@ install
             included_task = data_setup.create_task()
 
         taskfile = NamedTemporaryFile(mode="w")
-        taskfile.write("\n".join([ignored_task.name, included_task.name]))
+        taskfile.write(f"{ignored_task.name}\n{included_task.name}")
         taskfile.flush()
 
         p = start_client(

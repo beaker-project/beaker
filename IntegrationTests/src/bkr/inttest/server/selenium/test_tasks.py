@@ -105,9 +105,7 @@ class TestSubmitTask(WebDriverTestCase):
         self.assertEqual(self.get_task_info_field("Run For"), "beaker")
         self.assertEqual(self.get_task_info_field("Priority"), "Low")
         self.assertEqual(self.get_task_info_field("Destructive"), "false")
-        self.assertEqual(
-            self.get_task_info_field("Requires"), "\n".join(["beaker", "coreutils", "rpm"])
-        )
+        self.assertEqual(self.get_task_info_field("Requires"), "beaker\ncoreutils\nrpm")
 
     def get_task_info_field(self, field_label):
         """Returns the value of a field in the task info table."""

@@ -50,5 +50,5 @@ class DistroTreesFilterXmlRpcTest(XmlRpcTestCase):
             """
             }
         )
-        returned_ids = set(dt["distro_tree_id"] for dt in distro_trees)
-        self.assertEqual(returned_ids, set(dt.id for dt in distro_trees_in))
+        returned_ids = {dt["distro_tree_id"] for dt in distro_trees}
+        self.assertEqual(returned_ids, {dt.id for dt in distro_trees_in})

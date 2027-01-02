@@ -175,7 +175,7 @@ def get_reports_engine():
     if app.config.get("reports_engine.dburi"):
         if not _reports_engine:
             # same logic as in turbogears.database.get_engine
-            engine_args = dict()
+            engine_args = {}
             for k, v in app.config.items():
                 if k.startswith("reports_engine."):
                     engine_args[k[len("reports_engine.") :]] = v

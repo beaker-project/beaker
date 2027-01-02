@@ -18,8 +18,8 @@ def update_status_durations_in_period(tally, status_durations, start, end):
 
 
 def system_utilisation(system, start, end):
-    retval = dict(
-        (k, datetime.timedelta(0))
+    retval = {
+        k: datetime.timedelta(0)
         for k in [
             "recipe",
             "manual",
@@ -28,7 +28,7 @@ def system_utilisation(system, start, end):
             "idle_broken",
             "idle_removed",
         ]
-    )
+    }
     if end <= system.date_added:
         return retval
     start = max(system.date_added, start)
@@ -77,16 +77,8 @@ def system_utilisation_counts(systems):
     Similar to the above except returns counts of systems based on the current
     state, rather than historical data about particular systems.
     """
-    retval = dict(
-        (k, 0)
-        for k in [
-            "recipe",
-            "manual",
-            "idle_automated",
-            "idle_manual",
-            "idle_broken",
-            "idle_removed",
-        ]
+    retval = dict.fromkeys(
+        ["recipe", "manual", "idle_automated", "idle_manual", "idle_broken", "idle_removed"], 0
     )
     query = (
         systems.outerjoin(System.open_reservation)
@@ -103,16 +95,8 @@ def system_utilisation_counts(systems):
 
 def system_utilisation_counts_by_group(grouping, systems):
     retval = defaultdict(
-        lambda: dict(
-            (k, 0)
-            for k in [
-                "recipe",
-                "manual",
-                "idle_automated",
-                "idle_manual",
-                "idle_broken",
-                "idle_removed",
-            ]
+        lambda: dict.fromkeys(
+            ["recipe", "manual", "idle_automated", "idle_manual", "idle_broken", "idle_removed"], 0
         )
     )
     query = (

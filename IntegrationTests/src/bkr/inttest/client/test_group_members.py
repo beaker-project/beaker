@@ -33,10 +33,10 @@ class GroupMembersTest(ClientTestCase):
         out = run_client(["bkr", "group-members", group.group_name])
         out = json.loads(out)
         self.assertTrue(
-            dict(username=user2.user_name, email=user2.email_address, owner=True) in out, out
+            {"username": user2.user_name, "email": user2.email_address, "owner": True} in out, out
         )
         self.assertTrue(
-            dict(username=user1.user_name, email=user1.email_address, owner=False) in out, out
+            {"username": user1.user_name, "email": user1.email_address, "owner": False} in out, out
         )
 
         # non-existent group
