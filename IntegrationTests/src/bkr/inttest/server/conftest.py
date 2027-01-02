@@ -1,3 +1,6 @@
+# Copyright Contributors to the Beaker project.
+# SPDX-License-Identifier: GPL-2.0-or-later
+
 from collections.abc import Iterator
 
 import pytest

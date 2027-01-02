@@ -1,3 +1,6 @@
+# Copyright Contributors to the Beaker project.
+# SPDX-License-Identifier: GPL-2.0-or-later
+
 """
 Test cases for the "quick info" boxes at the top of the system page.
 """

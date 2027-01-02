@@ -1,3 +1,6 @@
+# Copyright Contributors to the Beaker project.
+# SPDX-License-Identifier: GPL-2.0-or-later
+
 from bkr.inttest import data_setup
 from bkr.inttest.client import ClientError, ClientTestCase, run_client
 from bkr.server.model import session
