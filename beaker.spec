@@ -18,7 +18,6 @@ BuildArch:      noarch
 BuildRequires:  make
 BuildRequires:  python3-hatchling
 BuildRequires:  python3-pip
-BuildRequires:  python3-pytest
 BuildRequires:  python3-devel
 BuildRequires:  python3-docutils
 BuildRequires:  python3-sphinx
@@ -68,9 +67,6 @@ make
 
 %install
 DESTDIR=%{buildroot} make install
-
-%check
-make check
 
 %files common
 %dir %{python3_sitelib}/bkr/

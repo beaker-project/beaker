@@ -31,7 +31,7 @@ class ProductUpdateTest(DatabaseTestCase):
 
     def test_errors_out_if_file_not_specified(self):
         try:
-            run_command("product_update.py", "product-update", [])
+            run_command("product-update", [])
             self.fail("should raise")
         except CommandError as e:
             self.assertIn(
@@ -52,7 +52,7 @@ class ProductUpdateTest(DatabaseTestCase):
             </products>
             """)
         xml_file.flush()
-        run_command("product_update.py", "product-update", ["-f", xml_file.name])
+        run_command("product-update", ["-f", xml_file.name])
         with session.begin():
             # check that the products have been inserted into the db
             Product.by_name("cpe:/a:redhat:ceph_storage:2")
@@ -71,7 +71,7 @@ class ProductUpdateTest(DatabaseTestCase):
             </products>
             """)
         xml_file.flush()
-        run_command("product_update.py", "product-update", ["-f", xml_file.name])
+        run_command("product-update", ["-f", xml_file.name])
         with session.begin():
             Product.by_name("cpe:/a:redhat:ceph_storage:69")
 
@@ -85,7 +85,7 @@ class ProductUpdateTest(DatabaseTestCase):
             </products>
             """)
         xml_file.flush()
-        run_command("product_update.py", "product-update", ["-f", xml_file.name])
+        run_command("product-update", ["-f", xml_file.name])
         with session.begin():
             self.assertEqual(Product.query.filter(Product.name == "").count(), 0)
             self.assertEqual(Product.query.filter(Product.name == "None").count(), 0)
@@ -103,7 +103,6 @@ class ProductUpdateTest(DatabaseTestCase):
                 </products>
                 """)
         run_command(
-            "product_update.py",
             "product-update",
             ["--product-url", "http://localhost:19998/product.xml"],
         )
@@ -122,7 +121,6 @@ class ProductUpdateTest(DatabaseTestCase):
                 ]
                 """)
         run_command(
-            "product_update.py",
             "product-update",
             ["--product-url", "http://localhost:19998/product.json"],
         )

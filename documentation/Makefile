@@ -1,6 +1,6 @@
 export PYTHONPATH = ../Common:../Client/src
 
-.PHONY: build install check clean
+.PHONY: build install clean
 
 build:
 	sphinx-build -M man . _build
@@ -12,8 +12,6 @@ install:
 	ln -s bkr-distro-trees-verify.1.gz $(DESTDIR)/usr/share/man/man1/bkr-distros-verify.1.gz
 	ln -s bkr-system-list.1.gz $(DESTDIR)/usr/share/man/man1/bkr-list-systems.1.gz
 	ln -s bkr-labcontroller-list $(DESTDIR)/usr/share/man/man1/bkr-list-labcontrollers.1.gz
-
-check:
 
 clean:
 	rm -rf _build
