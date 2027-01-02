@@ -328,6 +328,8 @@ def add_ssh_public_key(username: str) -> SSHPublicKeyResponse:
             raise ValueError("Duplicate SSH public key")
         if len(elements[0]) > SSHPubKey.MAX_LENGTH:
             raise ValueError("SSH public key type is too long")
+        if len(elements[1]) > SSHPubKey.MAX_PUBKEY_LENGTH:
+            raise ValueError("SSH public key is too long")
         if len(elements[2]) > SSHPubKey.MAX_LENGTH:
             raise ValueError("SSH public key identity is too long")
         key = SSHPubKey(*elements)
