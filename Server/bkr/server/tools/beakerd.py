@@ -179,7 +179,7 @@ def process_new_recipe(recipe_id):
     # based on above queries, condition on systems but add
     # all_systems.
     log.debug("Counting candidate systems for recipe %s", recipe.id)
-    if systems.with_entities(System.id).first():
+    if systems.order_by(None).with_entities(System.id).first():
         log.debug("Computing all candidate systems for recipe %s", recipe.id)
         system_ids = [
             system_id
