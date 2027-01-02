@@ -4,22 +4,25 @@
 import logging
 from importlib.resources import files
 
-from flask import jsonify, request
+from flask import Response, jsonify, request
 from flask.typing import ResponseReturnValue
 from lxml import etree
 
 from bkr.common.bexceptions import BX
 from bkr.server import identity
 from bkr.server.app import app
-from bkr.server.bexceptions import DatabaseLookupError
+from bkr.server.bexceptions import BeakerException, DatabaseLookupError
 from bkr.server.core.errors import DomainError
 from bkr.server.core.validation import ApiResponse, api
 from bkr.server.database import session
 from bkr.server.flask_util import (
     BadRequest400,
+    Forbidden403,
+    NotFound404,
     UnsupportedMediaType415,
     auth_required,
     convert_internal_errors,
+    read_json_request,
     stringbool,
 )
 from bkr.server.jobs import service
@@ -30,7 +33,14 @@ from bkr.server.jobs.schemas import (
     UpdateJobResponse,
 )
 from bkr.server.jobs.xml import parse_job_xml
-from bkr.server.model import Job
+from bkr.server.model import (
+    Job,
+    RecipeSet,
+    RecipeSetComment,
+    TaskBase,
+    TaskPriority,
+    TaskStatus,
+)
 from bkr.server.util import absolute_url, parse_untrusted_xml
 
 log = logging.getLogger(__name__)
@@ -119,3 +129,198 @@ def _get_inventory_response(job: Job) -> SubmitInventoryJobResponse:
     return SubmitInventoryJobResponse(
         job_id=job.t_id, recipe_id=recipe.id, status=str(recipe.status), job_xml=job_xml
     )
+
+
+def _get_recipeset(id):
+    recipeset = session.get(RecipeSet, id)
+    if recipeset is None:
+        raise NotFound404("Recipe set %s not found" % id)
+    return recipeset
+
+
+def _definition_response(obj):
+    xml = etree.tostring(
+        obj.to_xml(clone=True, include_enclosing_job=True), pretty_print=True, encoding="utf8"
+    )
+    return Response(xml, content_type="application/xml")
+
+
+@app.route("/jobs/<int:id>/definition", methods=["GET"])
+def get_job_definition(id):
+    """Return the job XML without results, ready to be submitted as a new job."""
+    job = session.get(Job, id)
+    if job is None:
+        raise NotFound404("Job not found")
+    return _definition_response(job)
+
+
+@app.route("/recipesets/<int:id>/definition", methods=["GET"])
+def get_recipeset_definition(id):
+    """Return job XML with only this recipe set, ready to be submitted as a new job."""
+    return _definition_response(_get_recipeset(id))
+
+
+@app.route("/recipesets/<int:id>", methods=["GET"])
+def get_recipeset(id):
+    """
+    Provides detailed information about a recipe set in JSON format.
+
+    :param id: ID of the recipe set.
+    """
+    recipeset = _get_recipeset(id)
+    return jsonify(recipeset.__json__())
+
+
+def _update_recipeset(recipeset, data=None):
+    if not data:
+        data = {}
+
+    def record_activity(field, old=None, new=None, action="Changed"):
+        recipeset.record_activity(
+            user=identity.current.user, service="HTTP", action=action, field=field, old=old, new=new
+        )
+
+    with convert_internal_errors():
+        if "priority" in data:
+            priority = TaskPriority.from_string(data["priority"])
+            if priority != recipeset.priority:
+                if not recipeset.can_change_priority(identity.current.user):
+                    raise Forbidden403("Cannot change recipe set %s priority" % recipeset.id)
+                allowed = recipeset.allowed_priorities(identity.current.user)
+                if priority not in allowed:
+                    raise Forbidden403(
+                        "Cannot set recipe set %s priority to %s, "
+                        "permitted priorities are: %s"
+                        % (recipeset.id, priority, " ".join(str(pri) for pri in allowed))
+                    )
+                record_activity("Priority", old=recipeset.priority.value, new=priority.value)
+                recipeset.priority = priority
+        if "waived" in data:
+            if not isinstance(data["waived"], bool):
+                raise ValueError("waived key must be true or false")
+            waived = data["waived"]
+            if waived != recipeset.waived:
+                if not recipeset.can_waive(identity.current.user):
+                    raise Forbidden403("Cannot waive recipe set %s" % recipeset.id)
+                record_activity("Waived", old=str(recipeset.waived), new=str(waived))
+                recipeset.waived = waived
+
+
+@app.route("/recipesets/<int:id>", methods=["PATCH"])
+@auth_required
+def update_recipeset(id):
+    """
+    Updates the attributes of a recipe set. The request must be
+    :mimetype:`application/json`.
+
+    :param id: ID of the recipe set.
+    :jsonparam string priority: Priority for the recipe set. Must be one of
+      'Low', 'Medium', 'Normal', 'High', or 'Urgent'. This can only be changed
+      while a recipe set is still queued. Job owners can generally only
+      *decrease* the priority of their recipe set, queue admins can increase
+      it.
+    :jsonparam boolean waived: If true, the recipe set will be waived, regardless
+      of its result.
+    """
+    recipeset = _get_recipeset(id)
+    data = read_json_request(request)
+    _update_recipeset(recipeset, data)
+    return jsonify(recipeset.__json__())
+
+
+@app.route("/recipesets/by-taskspec/<taskspec>", methods=["PATCH"])
+@auth_required
+def update_recipeset_by_taskspec(taskspec):
+    """
+    Updates the attributes of a recipe set identified by a taskspec. The valid type
+    of a taskspec is either J(job) or RS(recipe-set). If a taskspec format is
+    J:<id>, all the recipe sets in this job will be updated. The request must be
+    :mimetype:`application/json`.
+
+    :param taskspec: A taskspec argument that identifies a job or recipe set.
+    :jsonparam string priority: Priority for the recipe set. Must be one of
+      'Low', 'Medium', 'Normal', 'High', or 'Urgent'. This can only be changed
+      while a recipe set is still queued. Job owners can generally only
+      *decrease* the priority of their recipe set, queue admins can increase
+      it.
+    :jsonparam boolean waived: If true, the recipe set will be waived, regardless
+      of its result.
+    """
+    if not taskspec.startswith(("J", "RS")):
+        raise BadRequest400("Taskspec type must be one of [J, RS]")
+    try:
+        obj = TaskBase.get_by_t_id(taskspec)
+    except BeakerException as exc:
+        raise NotFound404(str(exc))
+    data = read_json_request(request)
+    if isinstance(obj, Job):
+        for rs in obj.recipesets:
+            _update_recipeset(rs, data)
+    elif isinstance(obj, RecipeSet):
+        _update_recipeset(obj, data)
+    return jsonify(obj.__json__())
+
+
+@app.route("/recipesets/<int:id>/status", methods=["POST"])
+@auth_required
+def update_recipeset_status(id):
+    """
+    Updates the status of a recipe set. The request must be :mimetype:`application/json`.
+
+    Currently the only allowed value for status is 'Cancelled', which has the
+    effect of cancelling all recipes in the recipe set that have not finished yet.
+
+    :param id: ID of the recipe set.
+    :jsonparam string status: The new status. Must be 'Cancelled'.
+    :jsonparam string msg: A message describing the reason for updating the status.
+    """
+    recipeset = _get_recipeset(id)
+    if not recipeset.can_cancel(identity.current.user):
+        raise Forbidden403("Cannot update recipe set status")
+    data = read_json_request(request)
+    if "status" not in data:
+        raise BadRequest400("Missing status")
+    status = TaskStatus.from_string(data["status"])
+    msg = data.get("msg", None) or None
+    if status != TaskStatus.cancelled:
+        raise BadRequest400('Status must be "Cancelled"')
+    with convert_internal_errors():
+        recipeset.record_activity(
+            user=identity.current.user, service="HTTP", field="Status", action="Cancelled"
+        )
+        recipeset.cancel(msg=msg)
+    return "", 204
+
+
+@app.route("/recipesets/<int:id>/comments/", methods=["GET"])
+def get_recipeset_comments(id):
+    """
+    Returns a JSON collection of comments made on a recipe set.
+
+    :param id: ID of the recipe set.
+    """
+    recipeset = _get_recipeset(id)
+    with convert_internal_errors():
+        return jsonify({"entries": recipeset.comments})
+
+
+@app.route("/recipesets/<int:id>/comments/", methods=["POST"])
+@auth_required
+def post_recipeset_comment(id):
+    """
+    Adds a new comment to a recipe set. The request must be :mimetype:`application/json`.
+
+    :param id: ID of the recipe set.
+    :jsonparam string comment: Comment text.
+    """
+    recipeset = _get_recipeset(id)
+    if not recipeset.can_comment(identity.current.user):
+        raise Forbidden403("Cannot post recipe set comment")
+    data = read_json_request(request)
+    if "comment" not in data:
+        raise BadRequest400('Missing "comment" key')
+    with convert_internal_errors():
+        comment = RecipeSetComment(user=identity.current.user, comment=data["comment"])
+        recipeset.comments.append(comment)
+    session.flush()  # to populate the id
+    return jsonify(comment.__json__())

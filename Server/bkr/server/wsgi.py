@@ -105,7 +105,6 @@ import bkr.server.power_types.api
 import bkr.server.power_types.pages
 import bkr.server.products.api
 import bkr.server.recipes
-import bkr.server.recipesets
 import bkr.server.recipetasks
 import bkr.server.reserve_system
 import bkr.server.reserve_workflow

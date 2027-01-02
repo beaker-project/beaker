@@ -4,23 +4,20 @@
 import logging
 import re
 
-import lxml.etree
-from flask import Response, jsonify, request
+from flask import jsonify, request
 from sqlalchemy import not_, or_
 from sqlalchemy.orm import contains_eager, joinedload
-from sqlalchemy.orm.exc import NoResultFound
 
 from bkr.server import identity
 from bkr.server.api.recipes import serialize_task_counts
 from bkr.server.api.systems import Related
 from bkr.server.app import app
 from bkr.server.flask_util import (
-    NotFound404,
     auth_required,
     json_collection,
     request_wants_json,
 )
-from bkr.server.model import Group, Job, Product, RecipeSet, RetentionTag, User
+from bkr.server.model import Group, Job, Product, RetentionTag, User
 
 log = logging.getLogger(__name__)
 
@@ -126,30 +123,3 @@ def get_my_jobs():
 def get_my_group_jobs():
     group_ids = [group.group_id for group in identity.current.user.groups]
     return _jobs_response("My Group Jobs", Job.group_id.in_(group_ids))
-
-
-def _definition_response(obj):
-    xml = lxml.etree.tostring(
-        obj.to_xml(clone=True, include_enclosing_job=True), pretty_print=True, encoding="utf8"
-    )
-    return Response(xml, content_type="application/xml")
-
-
-@app.route("/jobs/<int:id>/definition", methods=["GET"])
-def get_job_definition(id):
-    """Return the job XML without results, ready to be submitted as a new job."""
-    try:
-        job = Job.by_id(id)
-    except NoResultFound:
-        raise NotFound404("Job not found")
-    return _definition_response(job)
-
-
-@app.route("/recipesets/<int:id>/definition", methods=["GET"])
-def get_recipeset_definition(id):
-    """Return job XML with only this recipe set, ready to be submitted as a new job."""
-    try:
-        recipeset = RecipeSet.by_id(id)
-    except NoResultFound:
-        raise NotFound404("Recipe set not found")
-    return _definition_response(recipeset)
