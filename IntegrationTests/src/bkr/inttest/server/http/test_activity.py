@@ -5,7 +5,7 @@ import requests
 
 from bkr.inttest import DatabaseTestCase, data_setup, get_server_base
 from bkr.server.database import session
-from bkr.server.model import User
+from bkr.server.model import Activity, User
 
 
 class ActivityHTTPTest(DatabaseTestCase):
@@ -133,3 +133,131 @@ class ActivityHTTPTest(DatabaseTestCase):
             present=[act1],
             absent=[act2],
         )
+
+    def get_entries(self, path, **params):
+        response = requests.get(
+            get_server_base() + path, params=params, headers={"Accept": "application/json"}
+        )
+        response.raise_for_status()
+        return response.json()["entries"]
+
+    def test_lists_return_the_changed_object(self):
+        with session.begin():
+            distro_tree = data_setup.create_distro_tree(variant="Server", arch="i386")
+            distro = distro_tree.distro
+            group = data_setup.create_group()
+            lab_controller = data_setup.create_labcontroller()
+            system = data_setup.create_system()
+            user = data_setup.create_user()
+            recipe = data_setup.create_recipe(whiteboard="changed")
+            job = data_setup.create_job_for_recipes([recipe])
+            recipeset = recipe.recipeset
+            objects = [distro, distro_tree, group, lab_controller, system, user]
+            objects += [job, recipeset, recipe]
+            activities = [self.record_activity(obj) for obj in objects]
+            session.flush()
+        distro_json = {"id": distro.id, "name": distro.name}
+        expected = [
+            ("distro", "distro_activity", "distro", distro_json),
+            (
+                "distrotree",
+                "distro_tree_activity",
+                "distro_tree",
+                {
+                    "id": distro_tree.id,
+                    "distro": distro_json,
+                    "variant": "Server",
+                    "arch": "i386",
+                },
+            ),
+            (
+                "group",
+                "group_activity",
+                "group",
+                {
+                    "id": group.group_id,
+                    "group_name": group.group_name,
+                    "display_name": group.display_name,
+                    "description": group.description,
+                    "membership_type": "normal",
+                    "ldap": False,
+                },
+            ),
+            (
+                "labcontroller",
+                "lab_controller_activity",
+                "lab_controller",
+                {"fqdn": lab_controller.fqdn},
+            ),
+            ("system", "system_activity", "system", {"fqdn": system.fqdn}),
+            (
+                None,
+                "user_activity",
+                "object",
+                {
+                    "user_name": user.user_name,
+                    "display_name": user.display_name,
+                    "email_address": user.email_address,
+                    "disabled": False,
+                    "removed": None,
+                },
+            ),
+            (None, "job_activity", "job", {"id": job.id, "t_id": job.t_id}),
+            (
+                None,
+                "recipeset_activity",
+                "recipeset",
+                {
+                    "id": recipeset.id,
+                    "t_id": recipeset.t_id,
+                    "job": {"id": job.id, "t_id": job.t_id},
+                },
+            ),
+            (
+                None,
+                "recipe_activity",
+                "recipe",
+                {
+                    "id": recipe.id,
+                    "t_id": recipe.t_id,
+                    "whiteboard": "changed",
+                    "recipeset": {"id": recipeset.id, "t_id": recipeset.t_id},
+                },
+            ),
+        ]
+        for activity, (path, type_, key, obj) in zip(activities, expected, strict=True):
+            with self.subTest(type=type_):
+                (entry,) = self.get_entries("activity/", q="id:%s" % activity.id, page_size=5)
+                self.assertEqual(entry["type"], type_)
+                self.assertEqual(entry["user"]["user_name"], data_setup.ADMIN_USER)
+                self.assertEqual((entry["old_value"], entry["new_value"]), ("asdf", "omgwtfbbq"))
+                self.assertEqual(entry[key], obj)
+                if path:
+                    path = "activity/" + path
+                    self.assertEqual(
+                        self.get_entries(path, q="id:%s" % activity.id, page_size=5), [entry]
+                    )
+
+    def test_activity_without_an_object_or_user(self):
+        with session.begin():
+            activity = Activity(None, "testdata", "Removed", "Group", "oldgroup")
+            session.add(activity)
+            session.flush()
+        (entry,) = self.get_entries("activity/", q="id:%s" % activity.id, page_size=5)
+        self.assertEqual(entry["type"], "activity")
+        self.assertIsNone(entry["user"])
+        self.assertIsNone(entry["new_value"])
+
+    def test_newest_activity_is_first(self):
+        with session.begin():
+            system = data_setup.create_system()
+            activities = [self.record_activity(system) for _ in range(3)]
+            session.flush()
+        ids = [activity.id for activity in activities]
+        q = "system.fqdn:%s field_name:Nonsense" % system.fqdn
+        entries = self.get_entries("activity/system", q=q, page_size=2)
+        self.assertEqual([entry["id"] for entry in entries], [ids[2], ids[1]])
+        entries = self.get_entries(
+            "activity/system", q=q, sort_by="id", order="asc", page_size=2, page=2
+        )
+        self.assertEqual([entry["id"] for entry in entries], [ids[2]])
