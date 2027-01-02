@@ -47,6 +47,20 @@ class TypeaheadHTTPTest(DatabaseTestCase):
             },
         )
 
+    def test_users(self):
+        with session.begin():
+            user = data_setup.create_user(user_name=data_setup.unique_name("typeahead%suser"))
+            data_setup.create_user()
+        self.check_suggestions(
+            "users",
+            user.user_name,
+            {
+                "user_name": user.user_name,
+                "display_name": user.display_name,
+                "tokens": [user.user_name],
+            },
+        )
+
     def test_permissions(self):
         self.check_suggestions(
             "permissions", "proxy_auth", {"permission_name": "proxy_auth", "tokens": ["proxy_auth"]}
