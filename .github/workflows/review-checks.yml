@@ -58,9 +58,6 @@ jobs:
       fail-fast: false
       matrix:
         test-target: ["bkr.inttest.server", "bkr.inttest.client", "bkr.inttest.labcontroller"]
-    container:
-      image: ghcr.io/beaker-project/beaker/test-py3:latest
-      options: --init
     services:
       database:
         image: mariadb:10-ubi
@@ -69,7 +66,7 @@ jobs:
           MYSQL_PASSWORD: ${{ env.MYSQL_PASSWORD }}
           MYSQL_ROOT_PASSWORD: ${{ env.MYSQL_ROOT_PASSWORD }}
         ports:
-          - 3306
+          - 3306:3306
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -78,15 +75,17 @@ jobs:
       - uses: astral-sh/setup-uv@v10.4.2
         with:
           python-version: "3.15"
-      - name: Install the locked Python packages
-        run: |
-          dnf install -y gcc krb5-devel mariadb-connector-c-devel openldap-devel
-          cd IntegrationTests
-          uv sync --locked
+      - run: sudo apt-get update
+      - run: sudo apt-get install -y libkrb5-dev libldap-dev libmariadb-dev libsasl2-dev
+      - run: sudo apt-get install -y krb5-admin-server krb5-kdc libnss-wrapper lsof slapd uglifyjs
+      - name: Allow slapd to use temporary directories
+        run: sudo apparmor_parser --remove /etc/apparmor.d/usr.sbin.slapd
+      - run: uv sync --locked
+        working-directory: IntegrationTests
       - name: Wait for database
         run: |
           for i in $(seq 1 60); do
-            mysql -uroot -p${{ env.MYSQL_ROOT_PASSWORD }} -h database -e 'SELECT 1' >/dev/null 2>&1 && break
+            mysql -uroot -p${{ env.MYSQL_ROOT_PASSWORD }} -h 127.0.0.1 -e 'SELECT 1' >/dev/null 2>&1 && break
             echo "waiting for database ($i/60)"; sleep 2
           done
       - name: Configure database for testing
@@ -100,8 +99,8 @@ jobs:
           SET GLOBAL character_set_server=utf8;
           EOT
 
-          mysql -uroot -p${{ env.MYSQL_ROOT_PASSWORD }} -h database < init.sql
-          sed -i 's/@localhost/@database/g' IntegrationTests/server-test.cfg
+          mysql -uroot -p${{ env.MYSQL_ROOT_PASSWORD }} -h 127.0.0.1 < init.sql
+          sed -i 's/@localhost/@127.0.0.1/g' IntegrationTests/server-test.cfg
       - name: Update version
         run: |
           current_version=$(grep -oE "__version__ = '[^']+'" Common/bkr/common/__init__.py | cut -d "'" -f 2)
@@ -136,9 +135,6 @@ jobs:
       fail-fast: false
       matrix:
         shard: [0, 1, 2, 3, 4, 5]
-    container:
-      image: ghcr.io/beaker-project/beaker/test-py3:latest
-      options: --init
     services:
       database:
         image: mariadb:10-ubi
@@ -147,7 +143,7 @@ jobs:
           MYSQL_PASSWORD: ${{ env.MYSQL_PASSWORD }}
           MYSQL_ROOT_PASSWORD: ${{ env.MYSQL_ROOT_PASSWORD }}
         ports:
-          - 3306
+          - 3306:3306
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -156,15 +152,17 @@ jobs:
       - uses: astral-sh/setup-uv@v10.4.2
         with:
           python-version: "3.15"
-      - name: Install the locked Python packages
-        run: |
-          dnf install -y gcc krb5-devel mariadb-connector-c-devel openldap-devel
-          cd IntegrationTests
-          uv sync --locked
+      - run: sudo apt-get update
+      - run: sudo apt-get install -y libkrb5-dev libldap-dev libmariadb-dev libsasl2-dev
+      - run: sudo apt-get install -y krb5-admin-server krb5-kdc libnss-wrapper lsof slapd uglifyjs
+      - name: Allow slapd to use temporary directories
+        run: sudo apparmor_parser --remove /etc/apparmor.d/usr.sbin.slapd
+      - run: uv sync --locked
+        working-directory: IntegrationTests
       - name: Wait for database
         run: |
           for i in $(seq 1 60); do
-            mysql -uroot -p${{ env.MYSQL_ROOT_PASSWORD }} -h database -e 'SELECT 1' >/dev/null 2>&1 && break
+            mysql -uroot -p${{ env.MYSQL_ROOT_PASSWORD }} -h 127.0.0.1 -e 'SELECT 1' >/dev/null 2>&1 && break
             echo "waiting for database ($i/60)"; sleep 2
           done
       - name: Configure database for testing
@@ -178,8 +176,8 @@ jobs:
           SET GLOBAL character_set_server=utf8;
           EOT
 
-          mysql -uroot -p${{ env.MYSQL_ROOT_PASSWORD }} -h database < init.sql
-          sed -i 's/@localhost/@database/g' IntegrationTests/server-test.cfg
+          mysql -uroot -p${{ env.MYSQL_ROOT_PASSWORD }} -h 127.0.0.1 < init.sql
+          sed -i 's/@localhost/@127.0.0.1/g' IntegrationTests/server-test.cfg
       - name: Update version
         run: |
           current_version=$(grep -oE "__version__ = '[^']+'" Common/bkr/common/__init__.py | cut -d "'" -f 2)
