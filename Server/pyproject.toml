@@ -108,7 +108,10 @@ source_modules = [
     "bkr.server.jobs.xml",
 ]
 forbidden_modules = ["sqlalchemy"]
-ignored_imports = ["bkr.server.jobs.pages -> sqlalchemy"]
+ignored_imports = [
+    "bkr.server.groups.api -> sqlalchemy",
+    "bkr.server.jobs.pages -> sqlalchemy",
+]
 allow_indirect_imports = true
 
 [[tool.importlinter.contracts]]

@@ -3,12 +3,12 @@
 
 import logging
 
-from flask import jsonify, render_template, request
-from flask import redirect as flask_redirect
+from flask import jsonify, request
 from sqlalchemy.orm import joinedload
 from sqlalchemy.orm.exc import NoResultFound
 
 from bkr.server import config, identity, mail
+from bkr.server.activities.repository import ActivityRepository
 from bkr.server.app import app
 from bkr.server.database import session
 from bkr.server.flask_util import (
@@ -22,8 +22,8 @@ from bkr.server.flask_util import (
     convert_internal_errors,
     json_collection,
     read_json_request,
-    request_wants_json,
 )
+from bkr.server.groups.repository import GroupRepository
 from bkr.server.model import (
     Activity,
     Group,
@@ -38,22 +38,8 @@ from bkr.server.util import absolute_url
 log = logging.getLogger(__name__)
 
 
-@app.route("/groups/", methods=["GET"])
-def get_groups():
-    """
-    Returns a pageable JSON collection of Beaker groups.
-
-    The following fields are supported for filtering and sorting:
-
-    ``id``
-        ID of the group.
-    ``group_name``
-        Symbolic name of the group.
-    ``display_name``
-        Human-friendly display name of the group.
-    ``created``
-        Timestamp at which the group was created.
-    """
+def list_groups():
+    """Return the JSON collection of groups."""
     query = Group.query.order_by(Group.group_name)
     # Eager load all group members as an optimisation to avoid N database roundtrips
     query = query.options(joinedload(Group.user_group_assocs).joinedload(UserGroup.user))
@@ -76,38 +62,26 @@ def get_groups():
     # representation is the minimal cut-down one, we want the complete
     # representation here (including members and owners etc).
     json_result["entries"] = [g.to_json() for g in json_result["entries"]]
-    if request_wants_json():
-        return jsonify(json_result)
-    if identity.current.user:
-        grid_add_view_type = "GroupCreateModal"
-        grid_add_view_options = {
-            "can_create_ldap": Group.can_create_ldap(identity.current.user),
-        }
-    else:
-        grid_add_view_type = "null"
-        grid_add_view_options = {}
-    return render_template(
-        "backgrid.html",
-        title="Groups",
-        grid_collection_type="Groups",
-        grid_collection_data=json_result,
-        grid_collection_url=request.path,
-        grid_view_type="GroupsView",
-        grid_add_label="Create",
-        grid_add_view_type=grid_add_view_type,
-        grid_add_view_options=grid_add_view_options,
-    )
+    return json_result
 
 
-@app.route("/groups/mine", methods=["GET"])
-@auth_required
-def groups_mine():
+@app.route("/groups/", methods=["GET"])
+def get_groups():
     """
-    Redirect for compatibility.
+    Returns a pageable JSON collection of Beaker groups.
+
+    The following fields are supported for filtering and sorting:
+
+    ``id``
+        ID of the group.
+    ``group_name``
+        Symbolic name of the group.
+    ``display_name``
+        Human-friendly display name of the group.
+    ``created``
+        Timestamp at which the group was created.
     """
-    return flask_redirect(
-        absolute_url("/groups/", q="member.user_name:%s" % identity.current.user.user_name)
-    )
+    return jsonify(list_groups())
 
 
 @app.route("/groups/", methods=["POST"])
@@ -159,7 +133,7 @@ def create_group():
         group.display_name = data["display_name"]
         group.description = data.get("description")
         group.root_password = data.get("root_password")
-        session.add(group)
+        GroupRepository(session).add(group)
         group.record_activity(user=user, service="HTTP", field="Group", action="Created")
         if data.get("membership_type"):
             group.membership_type = GroupMembershipType.from_string(data["membership_type"])
@@ -173,7 +147,7 @@ def create_group():
     return response
 
 
-def _get_group_by_name(group_name, lockmode=False):
+def get_group_by_name(group_name, lockmode=False):
     """Get group by name, reporting HTTP 404 if the group is not found"""
     try:
         return Group.by_name(group_name, lockmode)
@@ -188,34 +162,8 @@ def get_group(group_name):
 
     :param group_name: Group's name.
     """
-    group = _get_group_by_name(group_name)
-    if request_wants_json():
-        return jsonify(group.to_json())
-    return render_template(
-        "group.html",
-        title=group.group_name,
-        group=group,
-    )
-
-
-# To support the old urls that look like groups/edit?group_id=13 or
-# groups/edit?group_name=abc
-@app.route("/groups/edit", methods=["GET"])
-def get_group_by_id_or_name():
-    """
-    Created for backwards compatibility. Will redirect to /groups/<group_name>.
-
-    :queryparam group_id: Group's id.
-    :queryparam group_name: Group's name.
-    """
-    if "group_id" in request.args:
-        with convert_internal_errors():
-            group = Group.by_id(request.args["group_id"])
-    elif "group_name" in request.args:
-        group = _get_group_by_name(request.args["group_name"])
-    else:
-        raise NotFound404
-    return flask_redirect(absolute_url(group.href))
+    group = get_group_by_name(group_name)
+    return jsonify(group.to_json())
 
 
 @app.route("/groups/<group_name>", methods=["PATCH"])
@@ -236,7 +184,7 @@ def update_group(group_name):
     :status 200: Group was updated.
     :status 400: Invalid data was given.
     """
-    group = _get_group_by_name(group_name)
+    group = get_group_by_name(group_name)
     if not group.can_edit(identity.current.user):
         raise Forbidden403("Cannot edit group")
     data = read_json_request(request)
@@ -287,7 +235,7 @@ def delete_group(group_name):
     :status 400: Group cannot be deleted because it is a predefined group, or
       because it has associated jobs.
     """
-    group = _get_group_by_name(group_name)
+    group = get_group_by_name(group_name)
     if not group.can_edit(identity.current.user):
         raise Forbidden403("Cannot edit group")
     if group.is_protected_group():
@@ -302,9 +250,9 @@ def delete_group(group_name):
     pools = SystemPool.query.filter_by(owning_group=group)
     for pool in pools:
         pool.change_owner(user=identity.current.user, service="HTTP")
-    session.delete(group)
+    GroupRepository(session).remove(group)
     activity = Activity(identity.current.user, "HTTP", "Removed", "Group", group.display_name)
-    session.add(activity)
+    ActivityRepository(session).add(activity)
     return "", 204
 
 
@@ -329,7 +277,7 @@ def add_group_membership(group_name):
     """
     u = identity.current.user
     data = read_json_request(request)
-    group = _get_group_by_name(group_name, lockmode="update")
+    group = get_group_by_name(group_name, lockmode="update")
     if not group.can_modify_membership(identity.current.user):
         raise Forbidden403("Cannot edit membership of group %s" % group_name)
     if "user_name" not in data:
@@ -358,7 +306,7 @@ def remove_group_membership(group_name):
 
     """
     u = identity.current.user
-    group = _get_group_by_name(group_name, lockmode="update")
+    group = get_group_by_name(group_name, lockmode="update")
     if not group.can_modify_membership(identity.current.user):
         raise Forbidden403("Cannot edit membership of group %s" % group_name)
     if "user_name" not in request.args:
@@ -387,7 +335,7 @@ def exclude_user(group_name):
     """
     u = identity.current.user
     data = read_json_request(request)
-    group = _get_group_by_name(group_name, lockmode="update")
+    group = get_group_by_name(group_name, lockmode="update")
     if not group.can_modify_membership(identity.current.user):
         raise Forbidden403("Cannot edit membership of group %s" % group_name)
     if group.membership_type == GroupMembershipType.normal:
@@ -417,7 +365,7 @@ def readd_user(group_name):
     :queryparam string user_name: User's username.
 
     """
-    group = _get_group_by_name(group_name, lockmode="update")
+    group = get_group_by_name(group_name, lockmode="update")
     if not group.can_modify_membership(identity.current.user):
         raise Forbidden403("Cannot edit membership of group %s" % group_name)
     if "user_name" not in request.args:
@@ -443,7 +391,7 @@ def grant_ownership(group_name):
 
     """
     data = read_json_request(request)
-    group = _get_group_by_name(group_name, lockmode="update")
+    group = get_group_by_name(group_name, lockmode="update")
     if not group.can_modify_ownership(identity.current.user):
         raise Forbidden403("Cannot edit ownership of group %s" % group_name)
     if "user_name" not in data:
@@ -469,7 +417,7 @@ def revoke_ownership(group_name):
 
     """
     u = identity.current.user
-    group = _get_group_by_name(group_name, lockmode="update")
+    group = get_group_by_name(group_name, lockmode="update")
     if not group.can_modify_ownership(identity.current.user):
         raise Forbidden403("Cannot edit ownership of group %s" % group_name)
     if "user_name" not in request.args:
@@ -506,7 +454,7 @@ def add_permission(group_name):
     """
     u = identity.current.user
     data = read_json_request(request)
-    group = _get_group_by_name(group_name, lockmode="update")
+    group = get_group_by_name(group_name, lockmode="update")
     if "permission_name" not in data:
         raise BadRequest400("Permission name not specified")
     permission = _get_permission_by_name(data["permission_name"])
@@ -534,7 +482,7 @@ def remove_permission(group_name):
 
     """
     u = identity.current.user
-    group = _get_group_by_name(group_name, lockmode="update")
+    group = get_group_by_name(group_name, lockmode="update")
     if not group.can_edit(u):
         raise Forbidden403("Cannot edit group %s" % group_name)
     if "permission_name" not in request.args:

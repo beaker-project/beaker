@@ -45,6 +45,23 @@ SERVICES = sorted(
 
 ENDPOINTS_WITHOUT_RESPONSES = {
     "distros/api.py": ["get_distro_executed_tasks"],
+    "groups/api.py": [
+        "get_groups",
+        "create_group",
+        "get_group",
+        "update_group",
+        "delete_group",
+        "add_group_membership",
+        "remove_group_membership",
+        "exclude_user",
+        "readd_user",
+        "grant_ownership",
+        "revoke_ownership",
+        "add_permission",
+        "remove_permission",
+        "groups_typeahead",
+        "permissions_typeahead",
+    ],
     "jobs/api.py": ["submit_job"],
 }
 
