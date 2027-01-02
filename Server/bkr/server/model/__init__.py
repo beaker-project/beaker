@@ -130,7 +130,6 @@ from .types import (
     ImageType,
     IPAddress,
     MACAddress,
-    RecipeVirtStatus,
     ReleaseAction,
     ResourceType,
     SystemPermission,

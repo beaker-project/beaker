@@ -38,7 +38,6 @@ Contents
    panic-detection
    watchdog-script
    theming
-   openstack
    graphite
    reporting-queries
    how-do-i

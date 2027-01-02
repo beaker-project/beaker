@@ -125,11 +125,6 @@ python-platform = "linux"
 [tool.ty.analysis]
 allowed-unresolved-imports = [
     "coverage",
-    "glanceclient.**",
-    "keystoneauth1.**",
-    "keystoneclient.**",
-    "neutronclient.**",
-    "novaclient.**",
     "requests_kerberos",
 ]
 replace-imports-with-any = ["ldap.**", "rpmrepo_metadata.**"]

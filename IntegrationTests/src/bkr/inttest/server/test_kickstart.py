@@ -140,17 +140,12 @@ class KickstartTest(unittest.TestCase):
         session.close()
         template_env.loader = cls.orig_template_loader
 
-    def provision_recipe(self, xml, system=None, virt=False):
-        """
-        Pass either system, or virt=True.
-        """
+    def provision_recipe(self, xml, system=None):
         xmljob = lxml.etree.fromstring(xml)
         job = submit_job(session, parse_job_xml(xmljob), self.user)
         recipe = job.recipesets[0].recipes[0]
         session.flush()
-        data_setup.mark_job_complete(
-            job, system=system, virt=virt, lab_controller=self.lab_controller
-        )
+        data_setup.mark_job_complete(job, system=system, lab_controller=self.lab_controller)
         return recipe
 
     def test_fedora_rawhide_defaults(self):
@@ -650,27 +645,6 @@ install
         ks = guest.installation.rendered_kickstart.kickstart
         self.assertIn("PermitRootLogin yes", ks)
 
-    # https://bugzilla.redhat.com/show_bug.cgi?id=1138533
-    def test_dynamic_virt_kickstarts_use_osmajor_default_install_options(self):
-        recipe = self.provision_recipe(
-            """
-            <job>
-                <whiteboard/>
-                <recipeSet>
-                    <recipe>
-                        <distroRequires>
-                            <distro_name op="=" value="Fedora-45" />
-                        </distroRequires>
-                        <hostRequires/>
-                        <task name="/distribution/check-install" />
-                    </recipe>
-                </recipeSet>
-            </job>""",
-            virt=True,
-        )
-        ks = recipe.installation.rendered_kickstart.kickstart
-        self.assertIn("PermitRootLogin yes", ks)
-
     # https://bugzilla.redhat.com/show_bug.cgi?id=1139951
     def test_guest_kickstarts_use_osmajor_custom_install_options(self):
         osmajor = OSMajor.by_name("Fedora45")
@@ -700,31 +674,6 @@ install
             </job>""")
         guest = recipe.guests[0]
         ks = guest.installation.rendered_kickstart.kickstart
-        self.assertNotIn("PermitRootLogin yes", ks)
-
-    # https://bugzilla.redhat.com/show_bug.cgi?id=1139951
-    def test_dynamic_virt_kickstarts_use_osmajor_custom_install_options(self):
-        osmajor = OSMajor.by_name("Fedora45")
-        osmajor.install_options_by_arch[None] = OSMajorInstallOptions(
-            ks_meta="!disabled_root_access"
-        )
-        recipe = self.provision_recipe(
-            """
-            <job>
-                <whiteboard/>
-                <recipeSet>
-                    <recipe>
-                        <distroRequires>
-                            <distro_name op="=" value="Fedora-45" />
-                        </distroRequires>
-                        <hostRequires/>
-                        <task name="/distribution/check-install" />
-                    </recipe>
-                </recipeSet>
-            </job>""",
-            virt=True,
-        )
-        ks = recipe.installation.rendered_kickstart.kickstart
         self.assertNotIn("PermitRootLogin yes", ks)
 
     def test_kickstart_overflow(self):

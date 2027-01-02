@@ -138,15 +138,6 @@ The ``running`` state indicates that the recipe is either waiting for the
 provisioning to complete, or is actually executing tasks on
 the assigned resource.
 
-The number of recipes in ``scheduled`` and ``running`` may exceed the number
-of systems assigned to a recipe (as indicated by the ``systems_recipe``
-gauge) as recipes may be executing on a dynamically created virtual machine.
-
-To observe the utilization of dynamic virtualization resources, replace
-``.all`` with ``.dynamic_virt_possible``. These metrics show recipes which
-are either still under consideration for creation of a dynamic virtual
-machine, or which have already been assigned one.
-
 Each of the recipe queue gauges is also available broken down by
 the architecture of the distro tree associated with the recipe. For
 example, information on the recipes currently in Beaker that require

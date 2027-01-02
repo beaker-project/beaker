@@ -55,7 +55,6 @@ class LabController(DeclarativeMappedObject, ActivityMixin):
         "LabControllerDistroTree", cascade="all, delete-orphan", back_populates="lab_controller"
     )
     systems = relationship("System", back_populates="lab_controller")
-    openstack_regions = relationship("OpenStackRegion", back_populates="lab_controller")
 
     activity_type = LabControllerActivity
 

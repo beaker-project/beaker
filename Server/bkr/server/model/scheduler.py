@@ -1810,8 +1810,9 @@ class Recipe(TaskBase, ActivityMixin):
     _partitions: Mapped[str | None] = mapped_column(UnicodeText())
     autopick_random: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     log_server: Mapped[str | None] = mapped_column(Unicode(255), index=True)
+    # TODO: unused since Beaker 30, drop the column in a later release
     virt_status: Mapped[RecipeVirtStatus] = mapped_column(
-        RecipeVirtStatus.db_type(), index=True, nullable=False, default=RecipeVirtStatus.possible
+        RecipeVirtStatus.db_type(), index=True, nullable=False, default=RecipeVirtStatus.precluded
     )
     __mapper_args__ = {"polymorphic_on": type, "polymorphic_identity": "recipe"}
     resource = relationship("RecipeResource", uselist=False, back_populates="recipe")
@@ -2282,9 +2283,6 @@ class Recipe(TaskBase, ActivityMixin):
         Create Recipe specific task repo based on the tasks requested.
         """
         snapshot_repo = os.path.join(self.repopath, str(self.id))
-        # The repo may already exist if beakerd.virt_recipes() creates a
-        # repo but the subsequent virt provisioning fails and the recipe
-        # falls back to being queued on a regular system
         os.makedirs(snapshot_repo, 0o755, exist_ok=True)
         Task.make_snapshot_repo(snapshot_repo)
         # Record task versions as they existed at this point in time, since we
@@ -2620,14 +2618,6 @@ class Recipe(TaskBase, ActivityMixin):
                 old="",
                 new=str(self.distro_tree),
             )
-        elif isinstance(self.resource, VirtResource):
-            # Delayed import to avoid circular dependency
-            from bkr.server import dynamic_virt
-
-            manager = dynamic_virt.VirtManager(self.recipeset.job.owner)
-            manager.start_vm(self.resource.instance_id)
-            self.installation.rebooted = utcnow()
-            self.initial_watchdog()
 
     def cleanup(self):
         # Note that this may be called *many* times for a recipe, even when it
@@ -3059,58 +3049,6 @@ class MachineRecipe(Recipe):
             guest.to_xml(clone, include_enclosing_job=False, **kwargs) for guest in self.guests
         ]
         return recipe
-
-    def check_virtualisability(self):
-        """
-        Decide whether this recipe can be run as a virt guest
-        """
-        # The job owner needs to create a Keystone trust
-        if not self.recipeset.job.owner.openstack_trust_id:
-            return RecipeVirtStatus.skipped
-        # OpenStack is i386/x86_64 only
-        if self.installation.arch.arch not in ["i386", "x86_64"]:
-            return RecipeVirtStatus.precluded
-        # Can't run VMs in a VM
-        if self.guests:
-            return RecipeVirtStatus.precluded
-        # Multihost testing won't work (for now!)
-        if len(self.recipeset.recipes) > 1:
-            return RecipeVirtStatus.precluded
-        # The distro needs to support DHCP option 26
-        install_options = self.reduced_install_options()
-        if "has_dhcp_mtu_support" not in install_options.ks_meta:
-            return RecipeVirtStatus.precluded
-        # Check for any host requirements which cannot be virtualised
-        # Delayed import to avoid circular dependency
-        from bkr.server.needpropertyxml import XmlHost
-
-        host_filter = XmlHost.from_string(self.host_requires)
-        if not host_filter.virtualisable():
-            return RecipeVirtStatus.precluded
-        # iPXE understands only FTP and HTTP URLs
-        if not self.installation_tree_is_virt_compatible():
-            return RecipeVirtStatus.precluded
-        # Checks all passed, so dynamic virt should be attempted
-        return RecipeVirtStatus.possible
-
-    def installation_tree_is_virt_compatible(self):
-        """Check if tree_url can be run as a virt guest"""
-        url_compatible = False
-        if self.installation.tree_url:
-            url_compatible = urllib.parse.urlparse(self.installation.tree_url).scheme in [
-                "http",
-                "ftp",
-            ]
-        elif self.distro_tree and not self.recipeset.lab_controller:
-            # No way to determine now
-            url_compatible = True
-        elif self.distro_tree:
-            url_compatible = bool(
-                self.distro_tree.url_in_lab(
-                    self.recipeset.lab_controller, scheme=["http", "ftp"], required=False
-                )
-            )
-        return url_compatible
 
     @classmethod
     def get_queue_stats(cls, recipes=None):
@@ -4151,7 +4089,7 @@ class SystemResource(RecipeResource):
 
 class VirtResource(RecipeResource):
     """
-    For a MachineRecipe which is running on an OpenStack instance.
+    For a MachineRecipe which ran on an OpenStack instance in Beaker 29 or older.
     """
 
     __tablename__ = "virt_resource"
@@ -4159,9 +4097,6 @@ class VirtResource(RecipeResource):
     id: Mapped[int] = mapped_column(
         Integer, ForeignKey("recipe_resource.id", name="virt_resource_id_fk"), primary_key=True
     )
-    # OpenStack treats these ids as opaque strings, but we rely on them being
-    # 128-bit numbers because we use the SMBIOS UUID field in our iPXE hackery.
-    # So we store it as an actual UUID, not an opaque string.
     instance_id: Mapped[uuid.UUID] = mapped_column(UUID, nullable=False)
     network_id: Mapped[uuid.UUID | None] = mapped_column(UUID, nullable=True)
     subnet_id: Mapped[uuid.UUID | None] = mapped_column(UUID, nullable=True)
@@ -4177,53 +4112,6 @@ class VirtResource(RecipeResource):
     lab_controller = relationship(LabController)
     __mapper_args__ = {"polymorphic_identity": ResourceType.virt}
 
-    @classmethod
-    def by_instance_id(cls, instance_id):
-        if isinstance(instance_id, str):
-            instance_id = uuid.UUID(instance_id)
-        return cls.query.filter(cls.instance_id == instance_id).one()
-
-    def __init__(self, instance_id, network_id, subnet_id, router_id, floating_ip, lab_controller):
-        super().__init__()
-        if isinstance(instance_id, str):
-            instance_id = uuid.UUID(instance_id)
-        self.instance_id = instance_id
-        if isinstance(network_id, str):
-            network_id = uuid.UUID(network_id)
-        self.network_id = network_id
-        if isinstance(subnet_id, str):
-            subnet_id = uuid.UUID(subnet_id)
-        self.subnet_id = subnet_id
-        if isinstance(router_id, str):
-            router_id = uuid.UUID(router_id)
-        self.router_id = router_id
-        self.floating_ip = floating_ip
-        self.lab_controller = lab_controller
-
-    @validates("network_id")
-    def validate_network_id(self, key, network_id):
-        if not network_id:
-            raise ValueError("OpenStack instance must have an associated network")
-        return network_id
-
-    @validates("subnet_id")
-    def validate_subnet_id(self, key, subnet_id):
-        if not subnet_id:
-            raise ValueError("OpenStack instance must have an associated subnet")
-        return subnet_id
-
-    @validates("router_id")
-    def validate_router_id(self, key, router_id):
-        if not router_id:
-            raise ValueError("OpenStack instance must have an associated router")
-        return router_id
-
-    @validates("floating_ip")
-    def validate_floating_ip(self, key, floating_ip):
-        if not floating_ip:
-            raise ValueError("OpenStack instance must have an associated floating ip address")
-        return floating_ip
-
     def __repr__(self):
         return "%s(fqdn=%r, instance_id=%r, lab_controller=%r)" % (
             self.__class__.__name__,
@@ -4238,43 +4126,20 @@ class VirtResource(RecipeResource):
         data["floating_ip"] = str(self.floating_ip)
         data["instance_created"] = self.instance_created
         data["instance_deleted"] = self.instance_deleted
-        data["href"] = self.href
         return data
 
-    @property
-    def href(self):
-        """
-        Returns the URL to the Horizon dashboard for this instance.
-        """
-        # don't hyperlink it if the instance is deleted
-        if self.recipe.is_finished():
-            return None
-        return urllib.parse.urljoin(
-            get("openstack.dashboard_url"), "project/instances/%s/" % self.instance_id
-        )
-
-    def install_options(self, arch, osmajor, osminor):
-        yield InstallOptions.from_strings(
-            "hwclock_is_utc", "console=tty0 console=ttyS0,115200n8", ""
-        )
-
     def release(self):
-        # Note that this may be called *many* times for a recipe, even when it
-        # has already been cleaned up, so we have to handle that gracefully
-        # (and cheaply!)
-        if self.instance_deleted:
-            return
-        try:
-            log.debug("Releasing vm %s for recipe %s", self.instance_id, self.recipe.id)
-            # Delayed import to avoid circular dependency
-            from bkr.server import dynamic_virt
-
-            manager = dynamic_virt.VirtManager(self.recipe.recipeset.job.owner)
-            manager.destroy_vm(self)
-            self.instance_deleted = utcnow()
-        except Exception:
-            log.exception("Failed to destroy vm %s, leaked!", self.instance_id)
-            # suppress exception, nothing more we can do now
+        if not self.instance_deleted:
+            log.warning(
+                "Recipe %s left these OpenStack resources behind, delete them by hand: "
+                "instance %s, router %s, network %s, subnet %s, floating IP %s",
+                self.recipe.id,
+                self.instance_id,
+                self.router_id,
+                self.network_id,
+                self.subnet_id,
+                self.floating_ip,
+            )
 
 
 class GuestResource(RecipeResource):
