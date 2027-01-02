@@ -86,7 +86,7 @@ class SystemNoteHTTPTest(DatabaseTestCase):
         response.raise_for_status()
         self.assertEqual(response.json()["id"], note_id)
         assert_datetime_within(
-            datetime.datetime.strptime(response.json()["deleted"], "%Y-%m-%d %H:%M:%S"),
+            datetime.datetime.strptime(response.json()["deleted"], "%Y-%m-%dT%H:%M:%SZ"),
             reference=utcnow(),
             tolerance=datetime.timedelta(seconds=10),
         )
@@ -196,8 +196,7 @@ class SystemNoteHTTPTest(DatabaseTestCase):
         self.assertEqual("**bold** \u2603", note["text"])
         self.assertEqual(self.owner.user_name, note["user"]["user_name"])
         self.assertIsNone(note["deleted"])
-        saved = requests.get(url + str(note["id"])).json()
-        self.assertEqual(dict(note, created=None), dict(saved, created=None))
+        self.assertEqual(note, requests.get(url + str(note["id"])).json())
         with session.begin():
             session.refresh(self.system)
             activity = self.system.activity[0]
@@ -217,7 +216,7 @@ class SystemNoteHTTPTest(DatabaseTestCase):
         note_id = self.add_to_database(self.system)
         url = get_server_base() + "systems/%s/notes/" % self.system.fqdn
         s = self.login()
-        for data in ({"text": None}, {"text": ""}):
+        for data in ({"text": None}, {"text": ""}, {"body": "x"}, {"text": "x", "color": "red"}):
             self.assertEqual(400, post_json(url, session=s, data=data).status_code, data)
         for deleted in ("2026-01-01", None):
             response = patch_json(url + str(note_id), session=s, data={"deleted": deleted})

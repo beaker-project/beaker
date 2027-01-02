@@ -10,9 +10,15 @@ from bkr.server import identity
 from bkr.server.api.systems import get_editable_system, get_system_by_fqdn
 from bkr.server.app import app
 from bkr.server.core.schemas import Page
+from bkr.server.core.users import to_user_response
 from bkr.server.core.validation import ApiResponse, api
 from bkr.server.database import session
-from bkr.server.flask_util import BadRequest400, NotFound404, auth_required
+from bkr.server.flask_util import (
+    BadRequest400,
+    NotFound404,
+    auth_required,
+    convert_internal_errors,
+)
 from bkr.server.key_types.repository import KeyRepository
 from bkr.server.model import (
     Arch,
@@ -22,6 +28,7 @@ from bkr.server.model import (
     Key_Value_Int,
     Key_Value_String,
     LabInfo,
+    Note,
     OSMajor,
     OSVersion,
     Provision,
@@ -35,11 +42,13 @@ from bkr.server.systems import queries
 from bkr.server.systems.queries import ReservationItem
 from bkr.server.systems.schemas import (
     AddKeyValueRequest,
+    AddSystemNoteRequest,
     ExcludedFamiliesResponse,
     ExcludedFamilyResponse,
     KeyValueResponse,
     KeyValuesResponse,
     LabInfoResponse,
+    NotifyCcResponse,
     ReplaceExcludedFamiliesRequest,
     ReservationListQuery,
     ReservationListResponse,
@@ -47,7 +56,9 @@ from bkr.server.systems.schemas import (
     SaveSystemInstallOptionsRequest,
     SystemInstallOptionsEntryResponse,
     SystemInstallOptionsResponse,
+    SystemNoteResponse,
     UpdateLabInfoRequest,
+    UpdateSystemNoteRequest,
 )
 
 _INSTALL_OPTIONS = ("ks_meta", "kernel_options", "kernel_options_post")
@@ -549,3 +560,110 @@ def update_system_lab_info(fqdn: str, json: UpdateLabInfoRequest) -> LabInfoResp
         )
         system.date_modified = utcnow()
     return to_lab_info_response(system)
+
+
+def _record_cc_change(
+    system: System, action: str, old: str | None = None, new: str | None = None
+) -> None:
+    system.record_activity(
+        user=identity.current.user, service="HTTP", action=action, field="Cc", old=old, new=new
+    )
+    system.date_modified = utcnow()
+
+
+@app.route("/systems/<fqdn>/cc/<email>", methods=["PUT"])
+@auth_required
+@api.validate(resp=ApiResponse(HTTP_200=NotifyCcResponse, errors=(401, 403, 404)))
+def add_cc(fqdn: str, email: str) -> NotifyCcResponse:
+    """Add an email address which gets the notifications about the system."""
+    system = get_editable_system(fqdn)
+    if email not in system.cc:
+        system.cc.append(email)
+        _record_cc_change(system, "Added", new=email)
+    return NotifyCcResponse(notify_cc=list(system.cc))
+
+
+@app.route("/systems/<fqdn>/cc/<email>", methods=["DELETE"])
+@auth_required
+@api.validate(resp=ApiResponse(HTTP_200=NotifyCcResponse, errors=(401, 403, 404)))
+def remove_cc(fqdn: str, email: str) -> NotifyCcResponse:
+    """Remove an email address from the notifications about the system."""
+    system = get_editable_system(fqdn)
+    if email in system.cc:
+        system.cc.remove(email)
+        _record_cc_change(system, "Removed", old=email)
+    return NotifyCcResponse(notify_cc=list(system.cc))
+
+
+def _to_note_response(note: Note) -> SystemNoteResponse:
+    return SystemNoteResponse(
+        id=note.id,
+        user=to_user_response(note.user) if note.user else None,
+        created=note.created.replace(tzinfo=UTC),
+        deleted=note.deleted.replace(tzinfo=UTC) if note.deleted else None,
+        text=note.text,
+    )
+
+
+def _get_note(system: System, id: int) -> Note:
+    for note in system.notes:
+        if note.id == id:
+            return note
+    raise NotFound404("Note %s does not exist on %s" % (id, system))
+
+
+@app.route("/systems/<fqdn>/notes/", methods=["POST"])
+@auth_required
+@api.validate(resp=ApiResponse(HTTP_200=SystemNoteResponse, errors=(401, 403, 404, 415)))
+def add_system_note(fqdn: str, json: AddSystemNoteRequest) -> SystemNoteResponse:
+    """
+    Records a new note for a system. System owners can use notes to record
+    important, long-term information about a system in human-readable form.
+    Use this to record any known limitations or unusual configurations which
+    other users may need to be aware of.
+
+    Notes are shown on the system page, rendered as Markdown.
+
+    :param fqdn: The system's fully-qualified domain name.
+    :jsonparam string text: The text of the new note.
+    """
+    system = get_editable_system(fqdn)
+    with convert_internal_errors():
+        note = system.add_note(text=json.text, user=identity.current.user, service="HTTP")
+    session.flush()
+    session.refresh(note)
+    return _to_note_response(note)
+
+
+@app.route("/systems/<fqdn>/notes/<int:id>", methods=["GET"])
+@api.validate(resp=ApiResponse(HTTP_200=SystemNoteResponse, errors=(404,)))
+def get_system_note(fqdn: str, id: int) -> SystemNoteResponse:
+    """
+    Returns details of a note recorded against a system.
+
+    :param fqdn: The system's fully-qualified domain name.
+    :param id: The id of the note.
+    """
+    return _to_note_response(_get_note(get_system_by_fqdn(fqdn), id))
+
+
+@app.route("/systems/<fqdn>/notes/<int:id>", methods=["PATCH"])
+@auth_required
+@api.validate(resp=ApiResponse(HTTP_200=SystemNoteResponse, errors=(401, 403, 404, 415)))
+def update_system_note(fqdn: str, id: int, json: UpdateSystemNoteRequest) -> SystemNoteResponse:
+    """
+    Updates an existing note for a system.
+
+    Currently, the only permitted operation is to mark a note as deleted, by
+    setting the "deleted" key to "now". Deleted notes are hidden by default in
+    the web UI, although users can still view them by requesting them
+    explicitly.
+
+    :param fqdn: The system's fully-qualified domain name.
+    :param id: The id of the note to be updated.
+    :jsonparam string deleted: Timestamp at which the note should be deleted.
+      The only permitted value is "now".
+    """
+    note = _get_note(get_editable_system(fqdn), id)
+    note.deleted = utcnow().replace(microsecond=0)
+    return _to_note_response(note)
