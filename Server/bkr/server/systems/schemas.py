@@ -1,9 +1,9 @@
 # Copyright Contributors to the Beaker project.
 # SPDX-License-Identifier: GPL-2.0-or-later
 
-from typing import Annotated, Literal
+from typing import Annotated, Literal, Self
 
-from pydantic import MISSING, AwareDatetime, Field
+from pydantic import MISSING, AwareDatetime, BaseModel, ConfigDict, Field, model_validator
 
 from bkr.server.core.schemas import (
     ListQuery,
@@ -129,3 +129,19 @@ class SystemNoteResponse(ResponseModel):
     created: AwareDatetime
     deleted: AwareDatetime | None
     text: str
+
+
+class AccessPolicyFilterQuery(BaseModel):
+    """Selects the rules of the current user, of the given users or of the given groups."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    mine: str = ""
+    user: list[str] = []
+    group: list[str] = []
+
+    @model_validator(mode="after")
+    def _check_filters(self) -> Self:
+        if len(self.model_fields_set) > 1:
+            raise ValueError("Set only one of mine, user and group")
+        return self

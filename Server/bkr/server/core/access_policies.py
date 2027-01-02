@@ -1,6 +1,8 @@
 # Copyright Contributors to the Beaker project.
 # SPDX-License-Identifier: GPL-2.0-or-later
 
+from collections.abc import Iterable
+
 from bkr.server.core.schemas import (
     AccessPermissionResponse,
     AccessPolicyResponse,
@@ -21,9 +23,16 @@ def _to_rule_response(rule: SystemAccessPolicyRule) -> AccessPolicyRuleResponse:
 
 def to_access_policy_response(policy: SystemAccessPolicy) -> AccessPolicyResponse:
     """Return the access policy with its rules as a response body."""
+    return to_filtered_access_policy_response(policy, policy.rules)
+
+
+def to_filtered_access_policy_response(
+    policy: SystemAccessPolicy | None, rules: Iterable[SystemAccessPolicyRule]
+) -> AccessPolicyResponse:
+    """Return the access policy with only the given rules as a response body."""
     return AccessPolicyResponse(
-        id=policy.id,
-        rules=[_to_rule_response(rule) for rule in policy.rules],
+        id=policy.id if policy else None,
+        rules=[_to_rule_response(rule) for rule in rules],
         possible_permissions=[
             AccessPermissionResponse(value=permission.value, label=permission.label)
             for permission in SystemPermission

@@ -1,29 +1,46 @@
 # Copyright Contributors to the Beaker project.
 # SPDX-License-Identifier: GPL-2.0-or-later
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from datetime import UTC
 from decimal import Decimal
 
+from pydantic import MISSING
+
 from bkr.common.helpers import utcnow
 from bkr.server import identity
+from bkr.server.api.system_actions import _edit_access_policy_rules
 from bkr.server.api.systems import get_editable_system, get_system_by_fqdn
 from bkr.server.app import app
-from bkr.server.core.schemas import Page
+from bkr.server.core.access_policies import (
+    to_access_policy_response,
+    to_filtered_access_policy_response,
+)
+from bkr.server.core.schemas import (
+    AccessPolicyResponse,
+    AccessPolicyRuleQuery,
+    AddAccessPolicyRuleRequest,
+    Page,
+    SaveAccessPolicyRequest,
+)
 from bkr.server.core.users import to_user_response
 from bkr.server.core.validation import ApiResponse, api
 from bkr.server.database import session
 from bkr.server.flask_util import (
     BadRequest400,
+    Forbidden403,
     NotFound404,
+    Unauthorised401,
     auth_required,
     convert_internal_errors,
 )
+from bkr.server.groups.repository import GroupRepository
 from bkr.server.key_types.repository import KeyRepository
 from bkr.server.model import (
     Arch,
     ExcludeOSMajor,
     ExcludeOSVersion,
+    Group,
     Key,
     Key_Value_Int,
     Key_Value_String,
@@ -35,12 +52,17 @@ from bkr.server.model import (
     ProvisionFamily,
     ProvisionFamilyUpdate,
     System,
+    SystemAccessPolicy,
+    SystemAccessPolicyRule,
+    SystemPermission,
+    User,
 )
 from bkr.server.os_majors.repository import OSMajorRepository
 from bkr.server.os_versions.repository import OSVersionRepository
 from bkr.server.systems import queries
 from bkr.server.systems.queries import ReservationItem
 from bkr.server.systems.schemas import (
+    AccessPolicyFilterQuery,
     AddKeyValueRequest,
     AddSystemNoteRequest,
     ExcludedFamiliesResponse,
@@ -667,3 +689,159 @@ def update_system_note(fqdn: str, id: int, json: UpdateSystemNoteRequest) -> Sys
     note = _get_note(get_editable_system(fqdn), id)
     note.deleted = utcnow().replace(microsecond=0)
     return _to_note_response(note)
+
+
+def _find_rules(
+    policy: SystemAccessPolicy | None, query: AccessPolicyFilterQuery
+) -> Iterable[SystemAccessPolicyRule]:
+    user_names = query.user
+    if query.mine:
+        if not identity.current.user:
+            raise Unauthorised401("The 'mine' access policy filter requires authentication")
+        user_names = [identity.current.user.user_name]
+    if policy is None:
+        return []
+    rules = SystemAccessPolicyRule.query.filter(SystemAccessPolicyRule.policy == policy)
+    if user_names:
+        rules = rules.join(SystemAccessPolicyRule.user).filter(User.user_name.in_(user_names))
+    elif query.group:
+        rules = rules.join(SystemAccessPolicyRule.group).filter(Group.group_name.in_(query.group))
+    return rules
+
+
+def _get_editable_policy(fqdn: str) -> SystemAccessPolicy:
+    system = get_system_by_fqdn(fqdn)
+    if not system.can_edit_policy(identity.current.user):
+        raise Forbidden403("Cannot edit system policy")
+    if not system.custom_access_policy:
+        system.custom_access_policy = SystemAccessPolicy()
+    return system.custom_access_policy
+
+
+@app.route("/systems/<fqdn>/access-policy", methods=["GET"])
+@api.validate(resp=ApiResponse(HTTP_200=AccessPolicyResponse, errors=(401, 404)))
+def get_system_access_policy(fqdn: str, query: AccessPolicyFilterQuery) -> AccessPolicyResponse:
+    """
+    Returns the custom access policy for a system, including all the rules making up
+    the policy.
+
+    :param fqdn: The system's fully-qualified domain name.
+    """
+    policy = get_system_by_fqdn(fqdn).custom_access_policy
+    return to_filtered_access_policy_response(policy, _find_rules(policy, query))
+
+
+@app.route("/systems/<fqdn>/active-access-policy/", methods=["GET"])
+@api.validate(resp=ApiResponse(HTTP_200=AccessPolicyResponse, errors=(401, 404)))
+def get_active_access_policy(fqdn: str, query: AccessPolicyFilterQuery) -> AccessPolicyResponse:
+    """
+    Returns the active access policy for a system, including all the rules making up
+    the policy.
+
+    :param fqdn: The system's fully-qualified domain name.
+
+    """
+    policy = get_system_by_fqdn(fqdn).active_access_policy
+    return to_filtered_access_policy_response(policy, _find_rules(policy, query))
+
+
+@app.route("/systems/<fqdn>/access-policy", methods=["PUT"])
+@auth_required
+@api.validate(resp=ApiResponse(HTTP_200=AccessPolicyResponse, errors=(401, 403, 404, 415)))
+def save_system_access_policy(fqdn: str, json: SaveAccessPolicyRequest) -> AccessPolicyResponse:
+    """
+    Updates the custom access policy for a system.
+
+    :param fqdn: The system's fully-qualified domain name.
+    :jsonparam array rules: List of rules to include in the new policy. This
+      replaces all existing rules in the policy. Each rule is a JSON object
+      with ``user``, ``group``, and ``everybody`` keys.
+    """
+    policy = _get_editable_policy(fqdn)
+    _edit_access_policy_rules(policy.system, policy, [rule.model_dump() for rule in json.rules])
+    session.flush()
+    return to_access_policy_response(policy)
+
+
+# For compat only. Separate function so that it doesn't appear in the docs.
+@app.route("/systems/<fqdn>/access-policy", methods=["POST"])
+def save_system_access_policy_post(fqdn):
+    return save_system_access_policy(fqdn)
+
+
+@app.route("/systems/<fqdn>/access-policy/rules/", methods=["POST"])
+@auth_required
+@api.validate(resp=ApiResponse("HTTP_204", errors=(401, 403, 404, 415)))
+def add_system_access_policy_rule(fqdn: str, json: AddAccessPolicyRuleRequest):
+    """
+    Adds a new rule to the custom access policy for a system. Each rule in the policy
+    grants a permission to a single user, a group of users, or to everybody.
+
+    :param fqdn: The system's fully-qualified domain name.
+    :jsonparam string permission: Name of the permission to grant. See
+      :ref:`system-access-policies`.
+    :jsonparam string user: User name of the user to whom the permission is
+      granted.
+    :jsonparam string group: Name of the group to which the permission is
+      granted.
+    :jsonparam bool everybody: If true, the permission is granted to everybody.
+
+    A rule can only apply to a user, or a group, or everybody, therefore the
+    ``user``, ``group``, and ``everybody`` keys are mutually exclusive. It is
+    invalid for more than one of them to be non-``null``.
+    """
+    policy = _get_editable_policy(fqdn)
+    user = None
+    group = None
+    if json.user:
+        user = User.by_user_name(json.user)
+        if not user:
+            raise BadRequest400("User '%s' does not exist" % json.user)
+        if user.removed:
+            raise BadRequest400("Cannot add deleted user %s to access policy" % user.user_name)
+    if json.group:
+        group = GroupRepository(session).get_by_name(json.group)
+        if group is None:
+            raise BadRequest400("Group '%s' does not exist" % json.group)
+    rule = policy.add_rule(
+        user=user,
+        group=group,
+        everybody=json.everybody,
+        permission=SystemPermission(json.permission),
+    )
+    rule.record_creation(service="HTTP")
+    return "", 204
+
+
+@app.route("/systems/<fqdn>/access-policy/rules/", methods=["DELETE"])
+@auth_required
+@api.validate(resp=ApiResponse("HTTP_204", errors=(401, 403, 404)))
+def delete_system_access_policy_rules(fqdn: str, query: AccessPolicyRuleQuery):
+    """
+    Deletes one or more matching rules from a system's custom access policy.
+
+    :param fqdn: The system's fully-qualified domain name.
+    :queryparam permission: Delete rules which grant the named permission. See
+      :ref:`system-access-policies`.
+    :queryparam user: Delete rules which apply to the user with this username.
+    :queryparam group: Delete rules which apply to this group.
+    :queryparam everybody: Delete rules which apply to everybody. The value of
+      this parameter is ignored.
+    :status 204: Matching rules have been deleted.
+    :status 400: The permission is missing, or the user, group or everybody.
+    """
+    policy = _get_editable_policy(fqdn)
+    rules = SystemAccessPolicyRule.query.filter(
+        SystemAccessPolicyRule.policy == policy,
+        SystemAccessPolicyRule.permission.in_([SystemPermission(p) for p in query.permission]),
+    )
+    if query.user is not MISSING:
+        rules = rules.join(SystemAccessPolicyRule.user).filter(User.user_name.in_(query.user))
+    elif query.group is not MISSING:
+        rules = rules.join(SystemAccessPolicyRule.group).filter(Group.group_name.in_(query.group))
+    else:
+        rules = rules.filter(SystemAccessPolicyRule.everybody)
+    for rule in rules:
+        rule.record_deletion(service="HTTP")
+        policy.rules.remove(rule)
+    return "", 204

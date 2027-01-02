@@ -38,7 +38,7 @@ window.SystemAccessPolicy = Backbone.Model.extend({
     save_access_policy: function (options) {
         var model = this;
         options = options || {};
-        return this.save()
+        return this.save(null, {attrs: this.pick('rules')})
             // We refresh the entire system since permissions are likely to 
             // have changed.
             .then(function () { return model.system.fetch(); })

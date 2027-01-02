@@ -321,15 +321,25 @@ class SystemAccessPolicyHTTPTest(DatabaseTestCase):
         self.assertEqual(204, response.status_code)
         self.assertEqual([("view", None, None, True)], self.get_rules())
 
-    def test_save_returns_the_policy(self):
-        rule = {"permission": "reserve", "user": None, "group": None, "everybody": True}
+    def test_saves_an_empty_policy_for_a_system_without_one(self):
+        with session.begin():
+            self.system.custom_access_policy = None
         s = self.login_as_owner()
-        for method in ("PUT", "POST"):
+        response = s.put(self.get_url(), json={"rules": []})
+        self.assertEqual(200, response.status_code)
+        self.assertIsNotNone(response.json()["id"])
+        self.assertEqual([], response.json()["rules"])
+        self.assertEqual(response.json(), s.get(self.get_url()).json())
+
+    def test_save_returns_the_policy(self):
+        s = self.login_as_owner()
+        for method, permission in (("PUT", "reserve"), ("POST", "loan_self")):
             with self.subTest(method=method):
+                rule = {"permission": permission, "user": None, "group": None, "everybody": True}
                 response = s.request(method, self.get_url(), json={"rules": [rule]})
                 self.assertEqual(200, response.status_code)
                 self.assertEqual(response.json(), s.get(self.get_url()).json())
-                self.assertEqual([("reserve", None, None, True)], self.get_rules(s))
+                self.assertEqual([(permission, None, None, True)], self.get_rules(s))
 
     def test_rejects_unknown_names(self):
         s = self.login_as_owner()
@@ -421,3 +431,33 @@ class SystemAccessPolicyHTTPTest(DatabaseTestCase):
             s.delete(url + "access-policy/rules/", params=params),
         ):
             self.assertEqual(404, response.status_code, response.request.method)
+
+    def test_rejects_invalid_rules(self):
+        s = self.login_as_owner()
+        before = self.get_rules()
+        for rule in (
+            {"everybody": True},
+            {"permission": "fly", "everybody": True},
+            {"permission": "view"},
+            {"permission": "view", "user": "someone", "group": "somegroup"},
+            {"permission": "view", "everybody": True, "color": "red"},
+        ):
+            with self.subTest(rule=rule):
+                response = s.put(self.get_url(), json={"rules": [rule]})
+                self.assertEqual(400, response.status_code)
+                response = s.post(self.get_url("access-policy/rules/"), json=rule)
+                self.assertEqual(400, response.status_code)
+        for params in (
+            {},
+            {"everybody": "1"},
+            {"permission": "view"},
+            {"permission": "fly", "everybody": "1"},
+        ):
+            with self.subTest(params=params):
+                response = s.delete(self.get_url("access-policy/rules/"), params=params)
+                self.assertEqual(400, response.status_code)
+        for path in ("access-policy", "access-policy/rules/"):
+            method = "PUT" if path == "access-policy" else "POST"
+            response = s.request(method, self.get_url(path), data={"rules": "x"})
+            self.assertEqual(415, response.status_code, path)
+        self.assertEqual(before, self.get_rules())
