@@ -759,7 +759,9 @@ class MigrationTest(DatabaseTestCase):
         installopts = (
             self.migration_session.query(OSMajorInstallOptions)
             .join(OSMajorInstallOptions.osmajor)
-            .filter(OSMajor.osmajor == "RedHatEnterpriseLinux6", OSMajorInstallOptions.arch == None)
+            .filter(
+                OSMajor.osmajor == "RedHatEnterpriseLinux6", OSMajorInstallOptions.arch_id.is_(None)
+            )
             .one()
         )
         self.assertEqual(installopts.ks_meta, "testtwo")

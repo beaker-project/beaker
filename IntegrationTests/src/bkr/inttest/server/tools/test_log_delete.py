@@ -37,7 +37,7 @@ def setUpModule():
     with session.begin():
         for job in Job.query.filter(Job.is_expired):
             job.deleted = utcnow()
-        for job in Job.query.filter(and_(Job.is_deleted, Job.purged == None)):
+        for job in Job.query.filter(and_(Job.is_deleted, Job.purged.is_(None))):
             job.purged = utcnow()
 
 

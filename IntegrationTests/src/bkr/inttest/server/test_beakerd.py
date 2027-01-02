@@ -2180,7 +2180,7 @@ class TestBeakerdMetrics(DatabaseTestCase):
             # Other tests might have left behind systems and system commands
             # and running recipes, so we remove or cancel them all so they
             # don't pollute our metrics
-            manually_reserved = System.query.filter(System.open_reservation != None)
+            manually_reserved = System.query.filter(System.open_reservation.has())
             for system in manually_reserved:
                 data_setup.unreserve_manual(system)
             systems = System.query.filter(System.status != SystemStatus.removed)

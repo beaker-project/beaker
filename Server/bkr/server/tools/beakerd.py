@@ -12,7 +12,7 @@ import time
 import daemon
 from daemon import pidfile
 from lockfile import pidlockfile
-from sqlalchemy.sql.expression import and_, not_, or_
+from sqlalchemy.sql.expression import and_, false, not_, or_
 
 from bkr.common import __version__
 from bkr.common.helpers import utcnow
@@ -460,7 +460,7 @@ def schedule_pending_systems():
     with session.begin():
         systems = (
             System.query.join(System.lab_controller)
-            .filter(LabController.disabled == False)
+            .filter(LabController.disabled == false())
             .filter(System.scheduler_status == SystemSchedulerStatus.pending)
         )
         system_ids = [system_id for (system_id,) in systems.with_entities(System.id)]
@@ -491,7 +491,7 @@ def schedule_pending_system(system_id):
     # * RecipeSet id
     # * Recipe id
     recipes = (
-        recipes.order_by(RecipeSet.lab_controller == None)
+        recipes.order_by(RecipeSet.lab_controller_id.is_(None))
         .order_by(RecipeSet.priority.desc())
         .order_by(RecipeSet.id)
         .order_by(Recipe.id)
@@ -547,10 +547,10 @@ def provision_virt_recipes(*args):
             .join(LabControllerDistroTree.lab_controller)
             .filter(Recipe.status == TaskStatus.queued)
             .filter(Recipe.virt_status == RecipeVirtStatus.possible)
-            .filter(LabController.disabled == False)
+            .filter(LabController.disabled == false())
             .filter(
                 or_(
-                    RecipeSet.lab_controller == None,
+                    RecipeSet.lab_controller_id.is_(None),
                     RecipeSet.lab_controller_id == LabController.id,
                 )
             )

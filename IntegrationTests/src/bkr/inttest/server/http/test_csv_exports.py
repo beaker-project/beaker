@@ -66,7 +66,10 @@ class CSVExportsHTTPTest(DatabaseTestCase):
             dict(row, csv_type=values.get("row_type", csv_type), fqdn=ensure_str(self.system.fqdn))
             for row in expected
         ]
-        order = lambda row: sorted(row.items())
+
+        def order(row):
+            return sorted(row.items())
+
         self.assertEqual(
             sorted(expected, key=order), sorted((dict(row) for row in rows), key=order)
         )

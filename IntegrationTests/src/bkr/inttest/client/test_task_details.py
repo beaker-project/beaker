@@ -108,7 +108,7 @@ class TaskDetailsTest(ClientTestCase):
         out = run_client(["bkr", "task-details", "--xml", task.name])
 
         task_elem = lxml.etree.fromstring(re.sub(task.name, "", out, count=1))
-        self.assertTrue(task_elem.get("destructive") == None)
+        self.assertIsNone(task_elem.get("destructive"))
 
     def test_details_without_nda(self):
         with session.begin():
@@ -122,7 +122,7 @@ class TaskDetailsTest(ClientTestCase):
         out = run_client(["bkr", "task-details", "--xml", task.name])
 
         task_elem = lxml.etree.fromstring(re.sub(task.name, "", out, count=1))
-        self.assertTrue(task_elem.get("nda") == None)
+        self.assertIsNone(task_elem.get("nda"))
 
     def test_details_nonexistent_task(self):
         try:

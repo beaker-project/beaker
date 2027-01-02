@@ -11,6 +11,7 @@ import xmlrpc.client
 from optparse import OptionParser
 
 import lxml.etree as ET
+from sqlalchemy import true
 
 from bkr.common import __version__
 from bkr.server import config
@@ -76,7 +77,7 @@ class TaskLibrarySync:
         # if local, directly read the database
         if server == "local":
             with session.begin():
-                tasks = Task.query.filter(Task.valid == True).all()
+                tasks = Task.query.filter(Task.valid == true()).all()
                 return [task.name for task in tasks]
         tasks = self.proxy.tasks.filter({"valid": 1})
         assert isinstance(tasks, list)

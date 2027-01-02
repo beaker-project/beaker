@@ -45,7 +45,7 @@ from sqlalchemy.orm import (
 from sqlalchemy.orm.attributes import NEVER_SET
 from sqlalchemy.orm.collections import attribute_mapped_collection
 from sqlalchemy.orm.exc import NoResultFound
-from sqlalchemy.sql import and_, case, func, not_, or_, select, true, update
+from sqlalchemy.sql import and_, case, false, func, not_, or_, select, true, update
 
 from bkr.common.helpers import ensure_binary, ensure_text, utcnow
 from bkr.server import config, identity, mail, metrics
@@ -445,7 +445,7 @@ class System(DeclarativeMappedObject, ActivityMixin):
         Reservation,
         uselist=False,
         viewonly=True,
-        primaryjoin=and_(id == Reservation.system_id, Reservation.finish_time == None),
+        primaryjoin=and_(id == Reservation.system_id, Reservation.finish_time.is_(None)),
     )
     installations = relationship(
         "Installation", back_populates="system", order_by="[Installation.created.desc()]"
@@ -604,7 +604,7 @@ class System(DeclarativeMappedObject, ActivityMixin):
             "fqdn": self.fqdn,
             "lab_controller_id": None,
             "possible_lab_controllers": LabController.query.filter(
-                LabController.removed == None
+                LabController.removed.is_(None)
             ).all(),
             "possible_osmajors": [],
             "owner": self.owner,
@@ -718,7 +718,7 @@ class System(DeclarativeMappedObject, ActivityMixin):
         else:
             data["current_reservation"] = None
         data["previous_reservation"] = (
-            self.dyn_reservations.filter(Reservation.finish_time != None)
+            self.dyn_reservations.filter(Reservation.finish_time.is_not(None))
             .order_by(Reservation.finish_time.desc())
             .first()
         )
@@ -950,10 +950,10 @@ class System(DeclarativeMappedObject, ActivityMixin):
         return query.outerjoin(System.cpu).order_by(
             case(
                 (System.owner == user, 1),
-                (and_(System.owner != user, System.pools != None), 2),
+                (and_(System.owner != user, System.pools.any()), 2),
                 else_=3,
             ),
-            and_(System.hypervisor == None, Cpu.processors == 1),
+            and_(System.hypervisor_id.is_(None), Cpu.processors == 1),
         )
 
     @classmethod
@@ -1049,13 +1049,14 @@ class System(DeclarativeMappedObject, ActivityMixin):
             and (self.lab_controller is None or not self.lab_controller.disabled)
         )
 
-    @is_free.expression
-    def is_free(cls, user):
+    @is_free.inplace.expression
+    @classmethod
+    def _is_free_expression(cls, user):
         cls._ensure_user_is_authenticated(user)
         return and_(
-            cls.user == None,
-            or_(cls.loaned == None, cls.loaned == user),
-            or_(LabController.disabled == None, LabController.disabled == False),
+            cls.user_id.is_(None),
+            or_(cls.loan_id.is_(None), cls.loaned == user),
+            or_(LabController.disabled.is_(None), LabController.disabled == false()),
         )
 
     @staticmethod
@@ -2047,7 +2048,7 @@ class System(DeclarativeMappedObject, ActivityMixin):
         session.flush()
         updated = session.connection().execute(
             update(System)
-            .where(System.id == self.id, System.user_id == None)
+            .where(System.id == self.id, System.user_id.is_(None))
             .values(user_id=user.user_id)
         )
         if updated.rowcount != 1:
@@ -2083,7 +2084,7 @@ class System(DeclarativeMappedObject, ActivityMixin):
         session.flush()
         updated = session.connection().execute(
             update(Reservation)
-            .where(Reservation.id == reservation.id, Reservation.finish_time == None)
+            .where(Reservation.id == reservation.id, Reservation.finish_time.is_(None))
             .values(finish_time=utcnow())
         )
         if updated.rowcount != 1:
@@ -2631,7 +2632,12 @@ class SystemAccessPolicyRule(DeclarativeMappedObject):
 
     @hybrid_property
     def everybody(self):
-        return (self.user == None) & (self.group == None)
+        return self.user is None and self.group is None
+
+    @everybody.inplace.expression
+    @classmethod
+    def _everybody_expression(cls):
+        return and_(cls.user_id.is_(None), cls.group_id.is_(None))
 
     @property
     def activity_value(self):
@@ -2822,7 +2828,7 @@ class Cpu(DeclarativeMappedObject):
         self.updateFlags(flags)
 
     def updateFlags(self, flags):
-        if flags != None:
+        if flags is not None:
             for cpuflag in flags:
                 new_flag = CpuFlag(flag=cpuflag)
                 self.flags.append(new_flag)

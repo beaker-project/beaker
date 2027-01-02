@@ -99,7 +99,7 @@ class TaskActions:
         :param taskid: see above
         :type taskid: string
         """
-        return [l.dict for l in TaskBase.get_by_t_id(taskid).all_logs()]
+        return [log.dict for log in TaskBase.get_by_t_id(taskid).all_logs()]
 
     @identity.require(identity.not_anonymous())
     @expose

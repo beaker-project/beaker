@@ -50,7 +50,7 @@ from sqlalchemy.orm import (
 )
 from sqlalchemy.orm.attributes import flag_modified
 from sqlalchemy.orm.exc import NoResultFound
-from sqlalchemy.sql import and_, delete, func, literal, not_, or_, select, union
+from sqlalchemy.sql import and_, delete, false, func, literal, not_, or_, select, union
 
 from bkr.common.helpers import utcnow
 from bkr.server import identity, mail, metrics
@@ -889,7 +889,7 @@ class Job(AggregateRoot, TaskBase, ActivityMixin):
             .label("expire_in_days")
         )
         return and_(
-            Job.deleted == None,
+            Job.deleted.is_(None),
             expire_in_days_subquery > 0,
             Job.completed_n_days_ago(expire_in_days_subquery),
         )
@@ -1084,9 +1084,10 @@ class Job(AggregateRoot, TaskBase, ActivityMixin):
     def is_deleted(self):
         return bool(self.deleted)
 
-    @is_deleted.expression
-    def is_deleted(cls):
-        return cls.deleted != None
+    @is_deleted.inplace.expression
+    @classmethod
+    def _is_deleted_expression(cls):
+        return cls.deleted.is_not(None)
 
     def _create_job_elem(self, clone=False):
         job = etree.Element("job")
@@ -3254,11 +3255,11 @@ class MachineRecipe(Recipe):
         return (
             self.dyn_systems.join(System.lab_controller)
             .outerjoin(System.cpu)
-            .filter(System.user == None)
+            .filter(System.user_id.is_(None))
             .filter(System.scheduler_status == SystemSchedulerStatus.idle)
             .filter(System.lab_controller_id.in_([lc.id for lc in eligible_labcontrollers]))
-            .filter(LabController.disabled == False)
-            .filter(or_(System.loaned == None, System.loaned == self.recipeset.job.owner))
+            .filter(LabController.disabled == false())
+            .filter(or_(System.loan_id.is_(None), System.loaned == self.recipeset.job.owner))
         )
 
     @classmethod
@@ -3275,12 +3276,15 @@ class MachineRecipe(Recipe):
         )
         # The recipe set might be locked to a specific lab by an earlier recipe in the set.
         recipes = recipes.filter(
-            or_(RecipeSet.lab_controller == None, RecipeSet.lab_controller == system.lab_controller)
+            or_(
+                RecipeSet.lab_controller_id.is_(None),
+                RecipeSet.lab_controller == system.lab_controller,
+            )
         )
         # The recipe's distro tree must be available in the same lab as the system.
         recipes = recipes.filter(
             or_(
-                Recipe.distro_tree_id == None,
+                Recipe.distro_tree_id.is_(None),
                 LabControllerDistroTree.query.filter(
                     LabControllerDistroTree.lab_controller == system.lab_controller
                 )
@@ -3306,7 +3310,7 @@ class MachineRecipe(Recipe):
                     ),
                 )
                 .where(machine_guest_map.c.machine_recipe_id == Recipe.id)
-                .where(LabControllerDistroTree.id == None)
+                .where(LabControllerDistroTree.id.is_(None))
                 .correlate(Recipe)
                 .exists()
             )
@@ -4066,7 +4070,7 @@ class RecipeResource(DeclarativeMappedObject):
         guest_mac_query = (
             select(GuestResource.mac_address.label("mac_address"))
             .select_from(GuestResource)
-            .where(GuestResource.mac_address != None)
+            .where(GuestResource.mac_address.is_not(None))
             .join(GuestResource.recipe)
             .join(Recipe.recipeset)
             .where(not_(RecipeSet.status.in_([s for s in TaskStatus if s.finished])))
@@ -4081,7 +4085,7 @@ class RecipeResource(DeclarativeMappedObject):
         free_addr = session.scalar(
             select(left_side.c.mac_address + 1)
             .outerjoin(right_side, left_side.c.mac_address + 1 == right_side.c.mac_address)
-            .where(right_side.c.mac_address == None)
+            .where(right_side.c.mac_address.is_(None))
             .where(left_side.c.mac_address + 1 >= int(base_addr))
             .order_by(left_side.c.mac_address)
             .limit(1)

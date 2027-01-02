@@ -149,7 +149,7 @@ def log_delete(print_logs=False, dry=False, limit=None):
 
     logger.info("Fetching deleted jobs to be purged")
     with session.begin():
-        jobs = Job.query.filter(and_(Job.is_deleted, Job.purged == None)).limit(limit)
+        jobs = Job.query.filter(and_(Job.is_deleted, Job.purged.is_(None))).limit(limit)
         job_ids = [job_id for (job_id,) in jobs.with_entities(Job.id)]
     for jobid in job_ids:
         logger.info("Purging logs for deleted job %s", jobid)

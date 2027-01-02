@@ -58,7 +58,7 @@ def wait_for_animation(browser, selector):
     WebDriverWait(browser, 30).until(
         lambda browser: (
             browser.execute_script('return jQuery(%s).is(":animated")' % json.dumps(selector))
-            == False
+            is False
         )
     )
 
