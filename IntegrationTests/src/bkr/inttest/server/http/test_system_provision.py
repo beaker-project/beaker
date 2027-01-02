@@ -102,3 +102,77 @@ class ManualProvisionHTTPTest(DatabaseTestCase):
                 "key1=value1 key1=value2 key2=value key3",
                 self.system.installations[0].kernel_options,
             )
+
+    def post(self, data):
+        s = requests.Session()
+        requests_login(s, user=self.user.user_name, password="testing")
+        return s.post(get_server_base() + "systems/%s/installations/" % self.system.fqdn, json=data)
+
+    def test_returns_the_installation(self):
+        data = {
+            "distro_tree": {"id": self.distro_tree.id},
+            "ks_meta": "method=http",
+            "koptions": "console=ttyS0",
+            "koptions_post": None,
+        }
+        response = self.post(data)
+        self.assertEqual(200, response.status_code)
+        installation = response.json()
+        self.assertEqual(
+            {
+                "id",
+                "distro_tree",
+                "kernel_options",
+                "kickstart",
+                "created",
+                "rebooted",
+                "install_started",
+                "install_finished",
+                "postinstall_finished",
+                "tree_url",
+                "initrd_path",
+                "kernel_path",
+                "image_path",
+                "arch",
+                "distro_name",
+                "osmajor",
+                "osminor",
+                "variant",
+                "commands",
+            },
+            set(installation),
+        )
+        self.assertEqual(self.distro_tree.id, installation["distro_tree"]["id"])
+        self.assertEqual(self.distro_tree.arch.arch, installation["arch"])
+        self.assertIn("console=ttyS0", installation["kernel_options"])
+        self.assertIn(installation["kickstart"]["href"], installation["kernel_options"])
+        self.assertIsNone(installation["rebooted"])
+        self.assertEqual(
+            ["clear_logs", "configure_netboot"],
+            [command["action"] for command in installation["commands"]],
+        )
+
+    def test_uses_the_given_kickstart(self):
+        data = {
+            "distro_tree": {"id": self.distro_tree.id},
+            "koptions": "ks=http://example.com/ks.cfg",
+        }
+        response = self.post(data)
+        self.assertEqual(200, response.status_code)
+        self.assertIsNone(response.json()["kickstart"])
+
+    def test_rejects_wrong_distro_trees(self):
+        for data in (
+            {"distro_tree": {"id": 0}},
+            {"distro_tree": {}},
+            {"distro_tree": None},
+        ):
+            with self.subTest(data=data):
+                self.assertEqual(400, self.post(data).status_code)
+
+    def test_unknown_system(self):
+        data = {"distro_tree": {"id": self.distro_tree.id}}
+        s = requests.Session()
+        requests_login(s, user=self.user.user_name, password="testing")
+        url = get_server_base() + "systems/notexist.invalid/installations/"
+        self.assertEqual(404, s.post(url, json=data).status_code)
