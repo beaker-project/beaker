@@ -76,11 +76,13 @@ jobs:
         with:
           submodules: recursive
       - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          python-version: "3.15"
       - name: Install the locked Python packages
         run: |
-          dnf install -y gcc krb5-devel mariadb-connector-c-devel openldap-devel python3-devel
+          dnf install -y gcc krb5-devel mariadb-connector-c-devel openldap-devel
           cd IntegrationTests
-          uv sync --locked --python /usr/bin/python3
+          uv sync --locked
       - name: Wait for database
         run: |
           for i in $(seq 1 60); do
@@ -152,11 +154,13 @@ jobs:
         with:
           submodules: recursive
       - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          python-version: "3.15"
       - name: Install the locked Python packages
         run: |
-          dnf install -y gcc krb5-devel mariadb-connector-c-devel openldap-devel python3-devel
+          dnf install -y gcc krb5-devel mariadb-connector-c-devel openldap-devel
           cd IntegrationTests
-          uv sync --locked --python /usr/bin/python3
+          uv sync --locked
       - name: Wait for database
         run: |
           for i in $(seq 1 60); do

@@ -8,7 +8,7 @@ version = "29.3"
 description = "Daemons for controlling a Beaker lab"
 license = {text = "GPL-2.0-or-later"}
 authors = [{name = "Red Hat, Inc.", email = "beaker-devel@lists.fedorahosted.org"}]
-requires-python = ">=3.12"
+requires-python = ">=3.15"
 dependencies = [
     "beaker-common",
     "Flask",
@@ -22,12 +22,6 @@ dependencies = [
 classifiers = [
     "Development Status :: 5 - Production/Stable",
     "Operating System :: POSIX :: Linux",
-    "Programming Language :: Python :: 3.9",
-    "Programming Language :: Python :: 3.10",
-    "Programming Language :: Python :: 3.11",
-    "Programming Language :: Python :: 3.12",
-    "Programming Language :: Python :: 3.13",
-    "Programming Language :: Python :: 3.14",
     "Programming Language :: Python :: 3.15",
     "License :: OSI Approved :: GNU General Public License v2 or later (GPLv2+)",
 ]
