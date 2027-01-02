@@ -1118,7 +1118,7 @@ class CloneJobTest(WebDriverTestCase):
         login(b, user=user.user_name, password="password")
         b.get(get_server_base() + "jobs/clone?job_id=%s" % job.id)
         b.find_element(By.XPATH, '//title[text()="Clone Job %s"]' % job.id)
-        self.assertEqual(b.find_elements(By.ID, "job_file"), [])
+        b.find_element(By.XPATH, '//body[not(.//*[@id="job_file"])]')
         textarea = b.find_element(By.NAME, "textxml")
         xml = textarea.get_attribute("value")
         self.assertIn("&lt;before&gt; &amp; \u044f", xml)
