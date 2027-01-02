@@ -109,6 +109,7 @@ source_modules = [
 ]
 forbidden_modules = ["sqlalchemy"]
 ignored_imports = [
+    "bkr.server.distro_trees.api -> sqlalchemy",
     "bkr.server.groups.api -> sqlalchemy",
     "bkr.server.jobs.pages -> sqlalchemy",
     "bkr.server.pools.api -> sqlalchemy",

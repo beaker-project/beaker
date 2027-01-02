@@ -3,8 +3,13 @@
 
 from flask import render_template, request
 
-from bkr.server.api.distrotrees import describe_distro_tree, list_distro_trees
-from bkr.server.flask_util import convert_internal_errors
+from bkr.server.app import app
+from bkr.server.distro_trees.api import (
+    describe_distro_tree,
+    list_distro_trees,
+    load_distro_tree,
+)
+from bkr.server.flask_util import convert_internal_errors, html_page
 from bkr.server.model import LabController
 from bkr.server.search_redirects import indexed_searches, redirect_to_search, search_term
 from bkr.server.util import url
@@ -32,7 +37,9 @@ def _search_form_terms():
     ]
 
 
-def render_distro_trees_page():
+@html_page(app, "get_distro_trees")
+def distro_trees_page():
+    """Return the page with the list of distro trees."""
     with convert_internal_errors():
         terms = _search_form_terms()
     if terms:
@@ -47,7 +54,10 @@ def render_distro_trees_page():
     )
 
 
-def render_distro_tree_page(distro_tree):
+@html_page(app, "get_distro_tree")
+def distro_tree_page(distro_tree_id):
+    """Return the page of one distro tree."""
+    distro_tree = load_distro_tree(distro_tree_id)
     data = describe_distro_tree(distro_tree)
     lab_controllers = LabController.query.filter_by(removed=None).order_by(LabController.fqdn)
     return render_template(
