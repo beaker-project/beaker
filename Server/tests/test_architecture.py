@@ -45,30 +45,13 @@ SERVICES = sorted(
 
 ENDPOINTS_WITHOUT_RESPONSES = {
     "distros/api.py": ["get_distro_executed_tasks"],
-    "groups/api.py": [
-        "get_groups",
-        "create_group",
-        "get_group",
-        "update_group",
-        "delete_group",
-        "add_group_membership",
-        "remove_group_membership",
-        "exclude_user",
-        "readd_user",
-        "grant_ownership",
-        "revoke_ownership",
-        "add_permission",
-        "remove_permission",
-        "groups_typeahead",
-        "permissions_typeahead",
-    ],
     "jobs/api.py": ["submit_job"],
 }
 
 CURRENT_USER_IN_MODELS = {
     "activity.py": 2,
     "distrolibrary.py": 1,
-    "identity.py": 6,
+    "identity.py": 4,
     "inventory.py": 45,
     "scheduler.py": 11,
     "tasklibrary.py": 1,

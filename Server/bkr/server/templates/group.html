@@ -2,7 +2,7 @@
 {% block title %}{{ title }}{% endblock %}
 {% block content %}
   <script type="text/javascript">
-    var group = new Group({{ group.to_json()|tojson }}, {parse: true, url: {{ url(group.href)|tojson }}});
+    var group = new Group({{ group_data|tojson }}, {parse: true, url: {{ url(group.href)|tojson }}});
     $(function () {
         new GroupDetailsView({model: group, el: $('#group-details')});
         new GroupMembersListView({model: group, el: $('#members')});
