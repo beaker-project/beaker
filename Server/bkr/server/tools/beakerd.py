@@ -12,6 +12,7 @@ import time
 import daemon
 from daemon import pidfile
 from lockfile import pidlockfile
+from sqlalchemy import insert
 from sqlalchemy.sql.expression import and_, false, not_, or_
 
 from bkr.common import __version__
@@ -45,6 +46,7 @@ from bkr.server.model import (
     TaskStatus,
     Watchdog,
 )
+from bkr.server.model.scheduler import system_recipe_map
 from bkr.server.needpropertyxml import XmlHost
 from bkr.server.util import get_reports_engine, load_config_or_exit, log_traceback
 
@@ -159,6 +161,8 @@ def process_new_recipes(*args):
 def process_new_recipe(recipe_id):
     recipe = MachineRecipe.by_id(recipe_id)
     recipe.systems = []
+    session.flush()
+    system_ids = []
 
     # Do the query twice.
 
@@ -175,14 +179,15 @@ def process_new_recipe(recipe_id):
     # based on above queries, condition on systems but add
     # all_systems.
     log.debug("Counting candidate systems for recipe %s", recipe.id)
-    if systems.count():
+    if systems.with_entities(System.id).first():
         log.debug("Computing all candidate systems for recipe %s", recipe.id)
-        for system in all_systems:
-            # Add matched systems to recipe.
-            recipe.systems.append(system)
+        system_ids = [
+            system_id
+            for (system_id,) in all_systems.order_by(None).with_entities(System.id).distinct()
+        ]
 
     # If the recipe only matches one system then bump its priority.
-    if config.get("beaker.priority_bumping_enabled", True) and len(recipe.systems) == 1:
+    if config.get("beaker.priority_bumping_enabled", True) and len(system_ids) == 1:
         old_prio = recipe.recipeset.priority
         try:
             new_prio = TaskPriority.by_index(TaskPriority.index(old_prio) + 1)
@@ -201,7 +206,7 @@ def process_new_recipe(recipe_id):
             )
             recipe.recipeset.priority = new_prio
     recipe.virt_status = recipe.check_virtualisability()
-    if not recipe.systems and not _virt_possible(recipe):
+    if not system_ids and not _virt_possible(recipe):
         log.info("recipe ID %s moved from New to Aborted" % recipe.id)
         recipe.recipeset.abort("Recipe ID %s does not match any systems" % recipe.id)
         return
@@ -209,6 +214,13 @@ def process_new_recipe(recipe_id):
     log.info("recipe ID %s moved from New to Processed" % recipe.id)
     for guestrecipe in recipe.guests:
         guestrecipe.process()
+    if system_ids:
+        session.flush()
+        session.execute(
+            insert(system_recipe_map),
+            [{"system_id": system_id, "recipe_id": recipe.id} for system_id in system_ids],
+        )
+        session.expire(recipe, ["systems"])
 
 
 def queue_processed_recipesets(*args):
