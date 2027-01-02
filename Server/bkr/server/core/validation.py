@@ -64,10 +64,15 @@ class ApiResponse(spectree.Response):
     """The responses of an endpoint. Every endpoint can also return 400."""
 
     def __init__(
-        self, *codes: str, errors: Collection[int] = (), **models: type[BaseModel]
+        self,
+        *codes: str,
+        errors: Collection[int] = (),
+        media_type: str | None = None,
+        **models: type[BaseModel],
     ) -> None:
         problems = {"HTTP_%s" % status: ProblemResponse for status in errors}
         super().__init__(*codes, **models, **problems)
+        self.media_type = media_type
 
     def generate_spec(self, naming_strategy=_get_schema_name) -> dict[str, dict]:
         """Return the OpenAPI description, with errors as application/problem+json."""
@@ -76,6 +81,8 @@ class ApiResponse(spectree.Response):
             if int(status) >= 400:
                 content = response["content"]
                 content["application/problem+json"] = content.pop("application/json")
+            elif self.media_type is not None and int(status) == 200:
+                response["content"] = {self.media_type: {"schema": {"type": "string"}}}
         return responses
 
 
