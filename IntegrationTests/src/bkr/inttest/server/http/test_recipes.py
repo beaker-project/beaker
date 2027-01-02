@@ -532,6 +532,26 @@ class RecipeListHTTPTest(DatabaseTestCase):
         ids = self.get_ids(page_size=10)
         self.assertEqual(ids, sorted(ids, reverse=True))
 
+    def test_pages_leave_out_deleted_jobs_and_guest_recipes(self):
+        with session.begin():
+            host = data_setup.create_recipe()
+            guest = data_setup.create_guestrecipe(host=host)
+            data_setup.create_job_for_recipes([host, guest])
+            deleted = data_setup.create_recipe()
+            data_setup.create_job_for_recipes([deleted])
+            deleted.recipeset.job.deleted = utcnow()
+        expected = [host.id, self.other_recipe.id, self.recipe.id]
+        self.assertEqual(self.get_ids(page_size=3), expected)
+        self.assertEqual(
+            [self.get_ids(page_size=1, page=page) for page in (1, 2, 3)],
+            [[recipe_id] for recipe_id in expected],
+        )
+        self.assertEqual(self.get_ids(page_size=3, sort_by="id", order="desc"), expected)
+        result = self.get(page_size=1)
+        self.assertEqual(result["count"], self.get(page_size=1, q="id:[1 TO *]")["count"])
+        self.assertEqual(result["count"], len(self.get_ids(page_size=500)))
+        self.assertEqual(self.get_ids(page_size=1, page=result["count"] + 1), [])
+
     def test_deleted_jobs_and_guest_recipes_are_left_out(self):
         with session.begin():
             host = data_setup.create_recipe()

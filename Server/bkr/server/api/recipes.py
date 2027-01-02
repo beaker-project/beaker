@@ -2,13 +2,14 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 
 from flask import jsonify, request
-from sqlalchemy import not_
+from sqlalchemy import not_, select
 from sqlalchemy.orm import contains_eager, joinedload
 from sqlalchemy.orm.exc import NoResultFound
 
 from bkr.server import identity
 from bkr.server.api.executed_tasks import list_recipe_tasks, serialize_openstack_instance
 from bkr.server.app import app
+from bkr.server.database import session
 from bkr.server.flask_util import (
     BadRequest400,
     NotFound404,
@@ -86,6 +87,19 @@ def list_recipes(*criteria):
         )
         .order_by(Recipe.id.desc())
     )
+    id_query = None
+    if not criteria:
+        job_deleted = (
+            select(Job.deleted)
+            .join(Job.recipesets)
+            .where(RecipeSet.id == Recipe.recipe_set_id)
+            .scalar_subquery()
+        )
+        id_query = (
+            session.query(Recipe.id)
+            .filter(Recipe.type == "machine_recipe", job_deleted.is_(None))
+            .order_by(Recipe.id.desc())
+        )
     result = json_collection(
         query,
         columns={
@@ -98,6 +112,7 @@ def list_recipes(*criteria):
             "result": Recipe.result,
         },
         default_page_size=50,
+        id_query=id_query,
     )
     result["entries"] = [_serialize_recipe(recipe) for recipe in result["entries"]]
     return result
