@@ -306,6 +306,212 @@ class SystemPoolHTTPTest(DatabaseTestCase):
                 "Expected to find activity record for pool deletion",
             )
 
+    def login_as_owner(self):
+        s = requests.Session()
+        send_login(s, user=self.owner.user_name, password="theowner")
+        return s
+
+    def login_as_user(self):
+        s = requests.Session()
+        send_login(s, user=self.user.user_name, password="password")
+        return s
+
+    def get_pools(self, **params):
+        return requests.get(
+            get_server_base() + "pools/", params=params, headers={"Accept": "application/json"}
+        )
+
+    def get_pool_json(self, pool, session=requests):
+        response = session.get(
+            get_server_base() + pool.href.lstrip("/"), headers={"Accept": "application/json"}
+        )
+        response.raise_for_status()
+        return response.json()
+
+    def test_list_filters_by_name_and_owner(self):
+        with session.begin():
+            group_pool = data_setup.create_system_pool(owning_group=self.group)
+        for q, expected in [
+            ("name:%s" % self.pool.name, self.pool.name),
+            ("owner.user_name:%s" % self.owner.user_name, self.pool.name),
+            ("owner.group_name:%s" % self.group.group_name, group_pool.name),
+        ]:
+            with self.subTest(q=q):
+                response = self.get_pools(q=q, page_size=10)
+                response.raise_for_status()
+                self.assertEqual(response.json()["count"], 1)
+                self.assertEqual(
+                    [entry["name"] for entry in response.json()["entries"]], [expected]
+                )
+
+    def test_list_is_sorted_and_paged(self):
+        with session.begin():
+            names = [data_setup.unique_name("sorted%s") for _ in range(3)]
+            for name in names:
+                data_setup.create_system_pool(name=name, owning_user=self.user)
+        response = self.get_pools(
+            q="owner.user_name:%s" % self.user.user_name,
+            sort_by="name",
+            order="desc",
+            page_size=2,
+            page=2,
+        )
+        response.raise_for_status()
+        self.assertEqual(response.json()["count"], 3)
+        self.assertEqual([entry["name"] for entry in response.json()["entries"]], [min(names)])
+
+    def test_get_returns_all_fields(self):
+        with session.begin():
+            self.pool.description = None
+            self.pool.systems[:] = [data_setup.create_system(private=True)]
+        self.assertEqual(
+            self.get_pool_json(self.pool),
+            {
+                "id": self.pool.id,
+                "name": self.pool.name,
+                "description": None,
+                "owner": {
+                    "user_name": self.owner.user_name,
+                    "display_name": self.owner.display_name,
+                    "email_address": self.owner.email_address,
+                    "disabled": False,
+                    "removed": None,
+                },
+                "access_policy": requests.get(
+                    get_server_base() + "pools/%s/access-policy/" % self.pool.name
+                ).json(),
+                "systems": ["<restricted>"],
+                "can_edit": False,
+                "can_edit_policy": False,
+            },
+        )
+
+    def test_get_pool_owned_by_group(self):
+        with session.begin():
+            pool = data_setup.create_system_pool(owning_group=self.group)
+        self.assertEqual(
+            self.get_pool_json(pool)["owner"],
+            {
+                "id": self.group.group_id,
+                "group_name": self.group.group_name,
+                "display_name": self.group.display_name,
+                "description": self.group.description,
+                "membership_type": "normal",
+                "ldap": False,
+            },
+        )
+
+    def test_get_shows_systems_and_permissions_of_the_user(self):
+        with session.begin():
+            system = data_setup.create_system(owner=self.owner, private=True)
+            self.pool.systems[:] = [system]
+        as_user = self.get_pool_json(self.pool, self.login_as_user())
+        self.assertEqual(as_user["systems"], ["<restricted>"])
+        self.assertFalse(as_user["can_edit"])
+        as_owner = self.get_pool_json(self.pool, self.login_as_owner())
+        self.assertEqual(as_owner["systems"], [system.fqdn])
+        self.assertTrue(as_owner["can_edit"])
+        self.assertTrue(as_owner["can_edit_policy"])
+
+    def test_anonymous_cannot_change_pools(self):
+        pool_url = get_server_base() + "pools/%s/" % self.pool.name
+        for method, url, data in [
+            ("POST", get_server_base() + "pools/", {"name": "anonymous"}),
+            ("PATCH", pool_url, {"description": "anonymous"}),
+            ("DELETE", pool_url, None),
+            ("POST", pool_url + "systems/", {"fqdn": self.system.fqdn}),
+            ("DELETE", pool_url + "systems/?fqdn=" + self.system.fqdn, None),
+        ]:
+            with self.subTest(method=method, url=url):
+                self.assertEqual(requests.request(method, url, json=data).status_code, 401)
+
+    def test_other_users_cannot_change_a_pool(self):
+        s = self.login_as_user()
+        pool_url = get_server_base() + "pools/%s/" % self.pool.name
+        for method, url, data in [
+            ("PATCH", pool_url, {"description": "other"}),
+            ("POST", pool_url, {"description": "other"}),
+            ("DELETE", pool_url, None),
+            ("DELETE", pool_url + "systems/?fqdn=" + self.system.fqdn, None),
+        ]:
+            with self.subTest(method=method, url=url):
+                self.assertEqual(s.request(method, url, json=data).status_code, 403)
+
+    def test_create_rejects_bad_names(self):
+        s = self.login_as_owner()
+        for name, status in [("", 400), ("a/b", 400), (" a", 400), (self.pool.name, 409)]:
+            with self.subTest(name=name):
+                response = s.post(get_server_base() + "pools/", json={"name": name})
+                self.assertEqual(response.status_code, status)
+
+    def test_create_with_owner(self):
+        s = self.login_as_user()
+        url = get_server_base() + "pools/"
+        for owner in (
+            {"user_name": self.owner.user_name},
+            {"group_name": self.group.group_name},
+        ):
+            with self.subTest(owner=owner):
+                name = data_setup.unique_name("owned%s")
+                response = s.post(url, json={"name": name, "description": None, "owner": owner})
+                self.assertEqual(response.status_code, 201)
+                self.assertLessEqual(owner.items(), response.json()["owner"].items())
+        for owner in ({"user_name": "nosuchuser"}, {"group_name": "nosuchgroup"}):
+            with self.subTest(owner=owner):
+                response = s.post(url, json={"name": "notcreated", "owner": owner})
+                self.assertEqual(response.status_code, 400)
+                self.assertIn("No such", response.json()["detail"])
+
+    def test_create_records_activity(self):
+        name = data_setup.unique_name("recorded%s")
+        s = self.login_as_owner()
+        s.post(get_server_base() + "pools/", json={"name": name}).raise_for_status()
+        with session.begin():
+            (entry,) = SystemPool.by_name(name).activity
+            self.assertEqual(
+                (entry.user, entry.service, entry.action, entry.field_name, entry.new_value),
+                (self.owner, "HTTP", "Created", "Pool", name),
+            )
+
+    def test_rename_returns_the_new_location(self):
+        with session.begin():
+            other_pool = data_setup.create_system_pool()
+        s = self.login_as_owner()
+        url = get_server_base() + "pools/%s/" % self.pool.name
+        response = s.patch(url, json={"name": other_pool.name})
+        self.assertEqual(response.status_code, 409)
+        self.assertNotIn("Location", s.patch(url, json={"description": None}).headers)
+        new_name = data_setup.unique_name("renamed%s")
+        response = s.patch(url, json={"name": new_name})
+        self.assertEqual(response.headers["Location"], get_server_base() + "pools/%s/" % new_name)
+        self.assertIsNone(response.json()["description"])
+
+    def test_post_updates_a_pool(self):
+        response = self.login_as_owner().post(
+            get_server_base() + "pools/%s/" % self.pool.name, json={"description": "posted"}
+        )
+        response.raise_for_status()
+        self.assertEqual(response.json()["description"], "posted")
+
+    # https://bugzilla.redhat.com/show_bug.cgi?id=1206011
+    def test_delete_pool_with_uri_chars_in_name(self):
+        with session.begin():
+            pool = data_setup.create_system_pool(name="$@$#@!", owning_user=self.owner)
+        url = get_server_base() + pool.href.lstrip("/")
+        s = self.login_as_owner()
+        self.assertEqual(s.delete(url).status_code, 204)
+        response = s.delete(url)
+        self.assertEqual(response.status_code, 404)
+        self.assertEqual(response.json()["detail"], "System pool $@$#@! does not exist")
+
+    def test_remove_system_which_is_not_in_the_pool(self):
+        with session.begin():
+            system = data_setup.create_system(owner=self.owner)
+        url = get_server_base() + "pools/%s/systems/" % self.pool.name
+        s = self.login_as_owner()
+        self.assertEqual(s.delete(url, params={"fqdn": system.fqdn}).status_code, 400)
+        self.assertEqual(s.delete(url, params={"fqdn": "nosuchsystem"}).status_code, 404)
+
 
 class SystemPoolAccessPolicyHTTPTest(DatabaseTestCase):
     """
@@ -490,3 +696,103 @@ class SystemPoolAccessPolicyHTTPTest(DatabaseTestCase):
             response.json()["detail"],
             "Cannot add deleted user %s to access policy" % deleted_user.user_name,
         )
+
+    def login_as_owner(self):
+        s = requests.Session()
+        send_login(s, user=self.owner.user_name, password="theowner")
+        return s
+
+    def get_rules(self):
+        response = requests.get(get_server_base() + "pools/%s/access-policy/" % self.pool.name)
+        response.raise_for_status()
+        return [
+            (rule["permission"], rule["user"], rule["group"], rule["everybody"])
+            for rule in response.json()["rules"]
+        ]
+
+    def test_only_pool_editors_can_save_the_policy(self):
+        with session.begin():
+            user = data_setup.create_user(password="password")
+        url = get_server_base() + "pools/%s/access-policy/" % self.pool.name
+        self.assertEqual(requests.put(url, json={"rules": []}).status_code, 401)
+        s = requests.Session()
+        send_login(s, user=user.user_name, password="password")
+        self.assertEqual(s.put(url, json={"rules": []}).status_code, 403)
+
+    def test_save_returns_the_policy(self):
+        url = get_server_base() + "pools/%s/access-policy/" % self.pool.name
+        rule = {"permission": "reserve", "user": None, "group": None, "everybody": True}
+        s = self.login_as_owner()
+        for method in ("PUT", "POST"):
+            with self.subTest(method=method):
+                response = s.request(method, url, json={"rules": [rule]})
+                response.raise_for_status()
+                self.assertEqual(response.json(), requests.get(url).json())
+                self.assertEqual(self.get_rules(), [("reserve", None, None, True)])
+
+    def test_save_rejects_unknown_users_and_groups(self):
+        url = get_server_base() + "pools/%s/access-policy/" % self.pool.name
+        s = self.login_as_owner()
+        before = self.get_rules()
+        for user, group in [("nosuchuser", None), (None, "nosuchgroup")]:
+            with self.subTest(user=user, group=group):
+                rule = {"permission": "view", "user": user, "group": group, "everybody": False}
+                response = s.put(url, json={"rules": [rule]})
+                self.assertEqual(response.status_code, 400)
+                self.assertIn("No such", response.json()["detail"])
+        self.assertEqual(self.get_rules(), before)
+
+    def test_user_can_remove_their_own_edit_policy_permission(self):
+        with session.begin():
+            user = data_setup.create_user(password="password")
+            self.pool.access_policy.add_rule(SystemPermission.edit_policy, user=user)
+        s = requests.Session()
+        send_login(s, user=user.user_name, password="password")
+        pool_url = get_server_base() + "pools/%s/" % self.pool.name
+        accept_json = {"Accept": "application/json"}
+        self.assertTrue(s.get(pool_url, headers=accept_json).json()["can_edit_policy"])
+        s.put(pool_url + "access-policy/", json={"rules": []}).raise_for_status()
+        self.assertFalse(s.get(pool_url, headers=accept_json).json()["can_edit_policy"])
+
+    def test_add_rule_rejects_unknown_names(self):
+        url = get_server_base() + "pools/%s/access-policy/rules/" % self.pool.name
+        s = self.login_as_owner()
+        rule = {"permission": "view", "user": None, "group": None, "everybody": False}
+        for change in ({"user": "nosuchuser"}, {"group": "nosuchgroup"}):
+            with self.subTest(change=change):
+                response = s.post(url, json={**rule, **change})
+                self.assertEqual(response.status_code, 400)
+                self.assertIn("does not exist", response.json()["detail"])
+        response = s.post(url, json={**rule, "permission": "fly", "everybody": True})
+        self.assertEqual(response.status_code, 400)
+
+    def test_delete_rules_by_group_and_everybody(self):
+        with session.begin():
+            group = data_setup.create_group()
+            policy = self.pool.access_policy
+            policy.add_rule(SystemPermission.reserve, group=group)
+            policy.add_rule(SystemPermission.loan_self, group=group)
+            policy.add_rule(SystemPermission.control_system, group=group)
+        url = get_server_base() + "pools/%s/access-policy/rules/" % self.pool.name
+        s = self.login_as_owner()
+        params = {"permission": ["reserve", "loan_self"], "group": group.group_name}
+        self.assertEqual(s.delete(url, params=params).status_code, 204)
+        params = {"permission": "view", "everybody": "1"}
+        self.assertEqual(s.delete(url, params=params).status_code, 204)
+        self.assertCountEqual(
+            self.get_rules(),
+            [
+                ("edit_system", self.user.user_name, None, False),
+                ("control_system", None, group.group_name, False),
+            ],
+        )
+        with session.begin():
+            session.expire_all()
+            self.assertCountEqual(
+                [entry.old_value for entry in self.pool.activity if entry.action == "Removed"],
+                [
+                    "Group:%s:reserve" % group.group_name,
+                    "Group:%s:loan_self" % group.group_name,
+                    "Everybody::view",
+                ],
+            )
