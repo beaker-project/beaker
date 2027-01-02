@@ -20,6 +20,7 @@ from bkr.server.core.schemas import (
     LabControllerResponse,
     ListQuery,
     ListResponse,
+    PowerCommandResponse,
     RequestModel,
     ResponseModel,
     UserResponse,
@@ -234,18 +235,6 @@ class SystemCommandFormRequest(FormModel):
     only_if_current_user_matches: bool = False
 
 
-class PowerCommandResponse(ResponseModel):
-    id: int
-    user: UserResponse | None
-    service: str
-    submitted: AwareDatetime
-    start_time: AwareDatetime | None
-    finish_time: AwareDatetime | None
-    action: str
-    message: str | None
-    status: Literal["Queued", "Running", "Completed", "Failed", "Aborted"]
-
-
 PowerCommandListQuery = ListQuery[
     Literal[
         "id",
@@ -275,33 +264,6 @@ class ProvisionSystemRequest(RequestModel):
     koptions: str | None = None
     koptions_post: str | None = None
     reboot: bool = False
-
-
-class KickstartLinkResponse(ResponseModel):
-    id: int
-    href: str
-
-
-class InstallationResponse(ResponseModel):
-    id: int
-    created: AwareDatetime
-    distro_tree: DistroTreeNameResponse | None
-    arch: str | None
-    distro_name: str | None
-    osmajor: str | None
-    osminor: str | None
-    variant: str | None
-    tree_url: str | None
-    kernel_path: str | None
-    initrd_path: str | None
-    image_path: str | None
-    kernel_options: str | None
-    kickstart: KickstartLinkResponse | None
-    commands: list[PowerCommandResponse]
-    rebooted: AwareDatetime | None
-    install_started: AwareDatetime | None
-    install_finished: AwareDatetime | None
-    postinstall_finished: AwareDatetime | None
 
 
 _SystemSortField = Literal[
