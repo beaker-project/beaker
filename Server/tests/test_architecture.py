@@ -44,6 +44,15 @@ SERVICES = sorted(
 )
 
 ENDPOINTS_WITHOUT_RESPONSES = {
+    "activities/api.py": [
+        "get_activity",
+        "get_distro_activity",
+        "get_distro_tree_activity",
+        "get_group_activity",
+        "get_lab_controller_activity",
+        "get_systems_activity",
+        "get_system_pools_activity",
+    ],
     "distros/api.py": ["get_distro_executed_tasks"],
     "jobs/api.py": ["submit_job"],
     "pools/api.py": ["update_system_pool_post", "save_access_policy_post"],

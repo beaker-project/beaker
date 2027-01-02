@@ -59,7 +59,8 @@ if config.get("coverage", False):
 application = app
 
 # Register all routes.
-import bkr.server.activity
+import bkr.server.activities.api
+import bkr.server.activities.pages
 import bkr.server.api.csv_exports
 import bkr.server.api.csv_imports
 import bkr.server.api.distrotrees
