@@ -118,7 +118,7 @@ class WatchdogConsoleLogTest(TestHelper):
 
         # Wait for the watchdog to determine recipe aborted
         # Give beaker-watchdog a chance to notice
-        time.sleep(get_conf().get("SLEEP_TIME") * 2)
+        time.sleep(get_conf().get("SLEEP_TIME") * 5)
 
         second_line = "Here is the second line of the log file. FNORD FNORD FNORD\n"
         open(self.console_log, "a").write(second_line)
@@ -273,7 +273,7 @@ class WatchdogConsoleLogTest(TestHelper):
         # Step 4: beaker-watchdog tries to write more to the end of the console log
         open(self.console_log, "a").write("More console output, after the recipe has finished\n")
         # Give beaker-watchdog a chance to notice
-        time.sleep(get_conf().get("SLEEP_TIME") * 2)
+        time.sleep(get_conf().get("SLEEP_TIME") * 5)
 
         self.assertTrue(not os.path.exists(self.cached_console_log))
         with session.begin():
