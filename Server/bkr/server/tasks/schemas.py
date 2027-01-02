@@ -5,7 +5,13 @@ from typing import Literal
 
 from pydantic import AwareDatetime
 
-from bkr.server.core.schemas import ListQuery, ListResponse, RequestModel, ResponseModel
+from bkr.server.core.schemas import (
+    ListQuery,
+    ListResponse,
+    RequestModel,
+    ResponseModel,
+    UserResponse,
+)
 
 
 class UpdateTaskRequest(RequestModel):
@@ -31,14 +37,6 @@ class TaskSummaryResponse(ResponseModel):
     valid: bool
 
 
-class TaskUploaderResponse(ResponseModel):
-    user_name: str
-    display_name: str | None
-    email_address: str | None
-    disabled: bool
-    removed: AwareDatetime | None
-
-
 class TaskResponse(ResponseModel):
     id: int
     name: str
@@ -54,7 +52,7 @@ class TaskResponse(ResponseModel):
     update_date: AwareDatetime
     owner: str
     uploader: str | None
-    uploading_user: TaskUploaderResponse | None
+    uploading_user: UserResponse | None
     version: str
     license: str
     priority: str | None

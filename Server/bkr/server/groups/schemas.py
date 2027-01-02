@@ -5,7 +5,13 @@ from typing import Literal
 
 from pydantic import MISSING, BaseModel, ConfigDict
 
-from bkr.server.core.schemas import ListQuery, ListResponse, RequestModel, ResponseModel
+from bkr.server.core.schemas import (
+    ListQuery,
+    ListResponse,
+    RequestModel,
+    ResponseModel,
+    UserResponse,
+)
 
 MembershipType = Literal["normal", "ldap", "inverted"]
 
@@ -59,14 +65,6 @@ class GroupTypeaheadQuery(BaseModel):
     q: str | MISSING = MISSING
 
 
-class GroupUserResponse(ResponseModel):
-    user_name: str
-    display_name: str | None
-    email_address: str | None
-    disabled: bool
-    removed: str | None
-
-
 class GroupSummaryResponse(ResponseModel):
     id: int
     group_name: str
@@ -78,9 +76,9 @@ class GroupSummaryResponse(ResponseModel):
 
 class GroupResponse(GroupSummaryResponse):
     created: str | None
-    owners: list[GroupUserResponse]
-    members: list[GroupUserResponse]
-    excluded_users: list[GroupUserResponse]
+    owners: list[UserResponse]
+    members: list[UserResponse]
+    excluded_users: list[UserResponse]
     permissions: list[str]
     root_password: str | MISSING | None = MISSING
     can_edit: bool

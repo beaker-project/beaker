@@ -10,6 +10,7 @@ from bkr.server import config, identity, mail
 from bkr.server.activities.repository import ActivityRepository
 from bkr.server.app import app
 from bkr.server.core.schemas import Page
+from bkr.server.core.users import to_user_response
 from bkr.server.core.validation import ApiResponse, api
 from bkr.server.database import session
 from bkr.server.flask_util import (
@@ -36,7 +37,6 @@ from bkr.server.groups.schemas import (
     GroupTypeaheadResponse,
     GroupUserQuery,
     GroupUserRequest,
-    GroupUserResponse,
     PermissionTypeaheadEntry,
     PermissionTypeaheadResponse,
     UpdateGroupRequest,
@@ -52,16 +52,6 @@ from bkr.server.model import (
 from bkr.server.util import absolute_url
 
 log = logging.getLogger(__name__)
-
-
-def _to_user_response(user: User) -> GroupUserResponse:
-    return GroupUserResponse(
-        user_name=user.user_name,
-        display_name=user.display_name,
-        email_address=user.email_address,
-        disabled=user.disabled,
-        removed=str(user.removed) if user.removed else None,
-    )
 
 
 def _to_summary_response(group: Group) -> GroupSummaryResponse:
@@ -85,9 +75,9 @@ def to_response(group: Group, user: User | None) -> GroupResponse:
     return GroupResponse(
         **_to_summary_response(group).model_dump(),
         created=str(group.created) if group.created else None,
-        owners=[_to_user_response(owner) for owner in group.owners()],
-        members=[_to_user_response(member) for member in members],
-        excluded_users=[_to_user_response(member) for member in excluded],
+        owners=[to_user_response(owner) for owner in group.owners()],
+        members=[to_user_response(member) for member in members],
+        excluded_users=[to_user_response(member) for member in excluded],
         permissions=[permission.permission_name for permission in group.permissions],
         root_password=group.root_password if can_view_password else MISSING,
         can_edit=can_edit,
