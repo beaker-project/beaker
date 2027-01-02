@@ -133,7 +133,8 @@ import bkr.server.systems.pages
 import bkr.server.tasks.api
 import bkr.server.tasks.pages
 import bkr.server.template_context
-import bkr.server.user
+import bkr.server.users.api
+import bkr.server.users.pages
 import bkr.server.watchdogs.api
 import bkr.server.watchdogs.pages
 

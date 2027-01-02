@@ -142,7 +142,7 @@ def _current_setting(name: str) -> int | str | None:
     return item.current_value()
 
 
-class User(DeclarativeMappedObject, ActivityMixin):
+class User(AggregateRoot, DeclarativeMappedObject, ActivityMixin):
     """
     Reasonably basic User definition.
     Probably would want additional attributes.
@@ -190,7 +190,7 @@ class User(DeclarativeMappedObject, ActivityMixin):
     excluded_group_user_assocs = relationship(
         "ExcludedUserGroup", back_populates="user", cascade="all,delete-orphan"
     )
-    sshpubkeys = relationship("SSHPubKey", back_populates="user")
+    sshpubkeys = relationship("SSHPubKey", back_populates="user", cascade="all, delete-orphan")
     reservations = relationship(
         "Reservation", back_populates="user", order_by="Reservation.start_time.desc()"
     )
