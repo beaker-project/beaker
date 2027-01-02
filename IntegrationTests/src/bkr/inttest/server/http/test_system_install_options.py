@@ -178,3 +178,23 @@ class SystemInstallOptionsHTTPTest(DatabaseTestCase):
         requests_login(self.s, user, "password")
         self.assertEqual([403, 403], statuses())
         self.assertEqual(3, len(self.get()))
+
+    def test_missing_and_null_options_are_empty(self):
+        self.login()
+        response = self.put("i386", ks_meta="one", kernel_options=None)
+        self.assertEqual(200, response.status_code)
+        self.assertEqual(make_entry("one"), response.json())
+
+    def test_unknown_system(self):
+        self.login()
+        url = get_server_base() + "systems/notexist.invalid/install-options/"
+        self.assertEqual(404, self.s.get(url).status_code)
+        response = put_json(url + "i386", session=self.s, data={"ks_meta": "x"})
+        self.assertEqual(404, response.status_code)
+        self.assertEqual(404, self.s.delete(url + "i386").status_code)
+
+    def test_rejects_a_body_which_is_not_json(self):
+        self.login()
+        for path in ("i386", "i386/Opts10", "i386/Opts10/9"):
+            response = self.s.put(self.url + path, data={"ks_meta": "x"})
+            self.assertEqual(415, response.status_code, path)

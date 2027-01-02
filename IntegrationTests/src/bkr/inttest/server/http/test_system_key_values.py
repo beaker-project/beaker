@@ -131,3 +131,14 @@ class SystemKeyValuesHTTPTest(DatabaseTestCase):
         self.assertEqual(
             404, self.s.get(get_server_base() + "systems/notexist.invalid/key-values/").status_code
         )
+
+    def test_rejects_a_missing_field(self):
+        self.login()
+        for data in ({"key_name": "MODULE"}, {"key_value": "ahci"}):
+            response = post_json(self.url, session=self.s, data=data)
+            self.assertEqual(400, response.status_code, data)
+
+    def test_rejects_a_body_which_is_not_json(self):
+        self.login()
+        response = self.s.post(self.url, data={"key_name": "MODULE", "key_value": "ahci"})
+        self.assertEqual(415, response.status_code)

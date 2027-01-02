@@ -107,3 +107,19 @@ class SystemExcludedFamiliesHTTPTest(DatabaseTestCase):
         requests_login(self.s, user, "password")
         self.assertEqual(403, self.put([]).status_code)
         self.assertEqual([FAMILY, VERSION], self.get())
+
+    def test_missing_osminor_means_the_whole_family(self):
+        self.login()
+        response = self.put([{"arch": "i386", "osmajor": "ExcludedLinux2"}])
+        self.assertEqual(200, response.status_code)
+        self.assertEqual([dict(VERSION, osminor=None)], response.json()["entries"])
+
+    def test_unknown_system(self):
+        self.login()
+        url = get_server_base() + "systems/notexist.invalid/excluded-families"
+        self.assertEqual(404, self.s.get(url).status_code)
+        self.assertEqual(404, put_json(url, session=self.s, data={"entries": []}).status_code)
+
+    def test_rejects_a_body_which_is_not_json(self):
+        self.login()
+        self.assertEqual(415, self.s.put(self.url, data={"entries": "x"}).status_code)

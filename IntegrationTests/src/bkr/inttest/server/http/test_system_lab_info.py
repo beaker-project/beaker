@@ -117,3 +117,20 @@ class SystemLabInfoHTTPTest(DatabaseTestCase):
         requests_login(self.s, user, "password")
         self.assertEqual(403, self.update(weight=1).status_code)
         self.assertEqual(7, self.s.get(self.url).json()["weight"])
+
+    def test_rounds_costs(self):
+        self.login()
+        response = self.update(orig_cost=10, curr_cost=0.126)
+        self.assertEqual(200, response.status_code)
+        self.assertEqual((10, 0.13), (response.json()["orig_cost"], response.json()["curr_cost"]))
+        self.assertEqual(response.json(), self.s.get(self.url).json())
+
+    def test_unknown_system(self):
+        self.login()
+        url = get_server_base() + "systems/notexist.invalid/lab-info"
+        self.assertEqual(404, self.s.get(url).status_code)
+        self.assertEqual(404, patch_json(url, session=self.s, data={"weight": 1}).status_code)
+
+    def test_rejects_a_body_which_is_not_json(self):
+        self.login()
+        self.assertEqual(415, self.s.patch(self.url, data={"weight": 1}).status_code)
