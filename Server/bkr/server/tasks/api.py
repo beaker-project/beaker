@@ -8,6 +8,7 @@ from flask import redirect
 from bkr.server import identity
 from bkr.server.app import app
 from bkr.server.core.schemas import Page
+from bkr.server.core.users import to_user_response
 from bkr.server.core.validation import ApiResponse, api
 from bkr.server.database import session
 from bkr.server.flask_util import admin_auth_required
@@ -20,7 +21,6 @@ from bkr.server.tasks.schemas import (
     TaskListResponse,
     TaskResponse,
     TaskSummaryResponse,
-    TaskUploaderResponse,
     UpdateTaskRequest,
 )
 from bkr.server.util import absolute_url
@@ -54,16 +54,6 @@ def to_list_response(page: Page[Task], query: TaskListQuery) -> TaskListResponse
     )
 
 
-def _to_uploader_response(user: User) -> TaskUploaderResponse:
-    return TaskUploaderResponse(
-        user_name=user.user_name,
-        display_name=user.display_name,
-        email_address=user.email_address,
-        disabled=user.disabled,
-        removed=user.removed and user.removed.replace(tzinfo=UTC),
-    )
-
-
 def _to_response(task: Task) -> TaskResponse:
     return TaskResponse(
         id=task.id,
@@ -79,7 +69,7 @@ def _to_response(task: Task) -> TaskResponse:
         update_date=task.update_date.replace(tzinfo=UTC),
         owner=task.owner,
         uploader=task.uploader and task.uploader.user_name,
-        uploading_user=task.uploader and _to_uploader_response(task.uploader),
+        uploading_user=task.uploader and to_user_response(task.uploader),
         version=task.version,
         license=task.license,
         priority=task.priority,

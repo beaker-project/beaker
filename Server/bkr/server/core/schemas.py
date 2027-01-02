@@ -7,7 +7,15 @@ from datetime import datetime
 from typing import Annotated, Literal, Self
 
 import isodate
-from pydantic import MISSING, BaseModel, BeforeValidator, ConfigDict, Field, model_validator
+from pydantic import (
+    MISSING,
+    AwareDatetime,
+    BaseModel,
+    BeforeValidator,
+    ConfigDict,
+    Field,
+    model_validator,
+)
 
 
 def _parse_time(value: object) -> datetime:
@@ -60,6 +68,16 @@ class ProblemResponse(ResponseModel):
     status: int
     detail: str | MISSING = MISSING
     errors: list[FieldErrorResponse] | MISSING = MISSING
+
+
+class UserResponse(ResponseModel):
+    """A user inside another object, or in a list."""
+
+    user_name: str
+    display_name: str | None
+    email_address: str | None
+    disabled: bool
+    removed: AwareDatetime | None
 
 
 class ListQuery[SortField: str](BaseModel):

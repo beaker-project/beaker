@@ -1,6 +1,7 @@
 # Copyright Contributors to the Beaker project.
 # SPDX-License-Identifier: GPL-2.0-or-later
 
+import datetime
 from urllib.parse import unquote
 
 import requests
@@ -96,6 +97,14 @@ class GroupHTTPTest(DatabaseTestCase):
         self.assertEqual(json["membership_type"], "inverted")
         self.assertEqual(json["members"], [])
         self.assertEqual([entry["user_name"] for entry in json["excluded_users"]], [user.user_name])
+
+    def test_removed_time_of_members_has_a_timezone(self):
+        with session.begin():
+            user = data_setup.create_user()
+            user.removed = datetime.datetime(2026, 1, 31, 12, 30, 5)
+            self.group.add_member(user)
+        json = self.get_group_json(self.group)
+        self.assertIn("2026-01-31T12:30:05Z", [entry["removed"] for entry in json["members"]])
 
     def get_groups(self, **params):
         return requests.get(
