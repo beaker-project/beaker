@@ -4,7 +4,6 @@
 # (at your option) any later version.
 
 import logging
-import logging.config
 import os
 import shutil
 import signal

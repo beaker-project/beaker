@@ -11,7 +11,6 @@ from optparse import OptionParser
 from xmlrpc.server import SimpleXMLRPCDispatcher, XMLRPCDocGenerator
 
 import daemon
-import gevent
 import gevent.event
 import gevent.monkey
 import gevent.pool

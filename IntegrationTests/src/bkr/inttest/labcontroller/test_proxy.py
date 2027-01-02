@@ -6,7 +6,6 @@
 import copy
 import datetime
 import os
-import os.path
 import posixpath
 import re
 import tempfile
