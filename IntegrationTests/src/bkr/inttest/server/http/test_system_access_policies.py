@@ -177,7 +177,12 @@ class SystemAccessPolicyHTTPTest(DatabaseTestCase):
         with session.begin():
             deleted_user = data_setup.create_user()
             deleted_user.removed = utcnow()
-            bad_rule = {"user": deleted_user.user_name, "permission": "edit"}
+            bad_rule = {
+                "user": deleted_user.user_name,
+                "group": None,
+                "everybody": False,
+                "permission": "edit_system",
+            }
         s = requests.Session()
         requests_login(s, user=self.owner.user_name, password="theowner")
         # Two different APIs for manipulating access policy rules
@@ -248,3 +253,171 @@ class SystemAccessPolicyHTTPTest(DatabaseTestCase):
                 },
             ],
         )
+
+    def login_as_owner(self):
+        s = requests.Session()
+        requests_login(s, user=self.owner.user_name, password="theowner")
+        return s
+
+    def get_url(self, path="access-policy"):
+        return get_server_base() + "systems/%s/%s" % (self.system.fqdn, path)
+
+    def get_rules(self, http=requests, path="access-policy", **params):
+        response = http.get(self.get_url(path), params=params)
+        response.raise_for_status()
+        return [
+            (rule["permission"], rule["user"], rule["group"], rule["everybody"])
+            for rule in response.json()["rules"]
+        ]
+
+    def get_activity(self):
+        with session.begin():
+            session.expire_all()
+            return [
+                (entry.service, entry.action, entry.field_name, entry.old_value, entry.new_value)
+                for entry in self.system.activity
+            ]
+
+    def test_filters_rules(self):
+        with session.begin():
+            other = data_setup.create_user()
+            self.policy.add_rule(SystemPermission.loan_any, user=self.owner)
+            self.policy.add_rule(SystemPermission.loan_self, user=other)
+        mine = ("loan_any", self.owner.user_name, None, False)
+        others = ("loan_self", other.user_name, None, False)
+        group_name = self.privileged_group.group_name
+        by_group = ("edit_system", None, group_name, False)
+        s = self.login_as_owner()
+        for path in ("access-policy", "active-access-policy/"):
+            with self.subTest(path=path):
+                self.assertEqual([mine], self.get_rules(s, path, mine="True"))
+                self.assertEqual([others], self.get_rules(path=path, user=other.user_name))
+                self.assertCountEqual(
+                    [mine, others],
+                    self.get_rules(path=path, user=[self.owner.user_name, other.user_name]),
+                )
+                self.assertEqual([by_group], self.get_rules(path=path, group=group_name))
+                self.assertEqual([], self.get_rules(path=path, user="nosuchuser"))
+                params = {"user": "someone", "group": group_name}
+                response = requests.get(self.get_url(path), params=params)
+                self.assertEqual(400, response.status_code)
+                response = requests.get(self.get_url(path), params={"mine": "1"})
+                self.assertEqual(401, response.status_code)
+
+    def test_system_without_a_custom_policy(self):
+        with session.begin():
+            pool = data_setup.create_system_pool(systems=[self.system])
+            self.system.custom_access_policy = None
+            self.system.active_access_policy = pool.access_policy
+        response = requests.get(self.get_url())
+        self.assertEqual(200, response.status_code)
+        self.assertIsNone(response.json()["id"])
+        self.assertEqual([], response.json()["rules"])
+        self.assertEqual(8, len(response.json()["possible_permissions"]))
+        active = requests.get(self.get_url("active-access-policy/")).json()
+        self.assertEqual(pool.access_policy.id, active["id"])
+        rule = {"permission": "view", "user": None, "group": None, "everybody": True}
+        response = self.login_as_owner().post(self.get_url("access-policy/rules/"), json=rule)
+        self.assertEqual(204, response.status_code)
+        self.assertEqual([("view", None, None, True)], self.get_rules())
+
+    def test_save_returns_the_policy(self):
+        rule = {"permission": "reserve", "user": None, "group": None, "everybody": True}
+        s = self.login_as_owner()
+        for method in ("PUT", "POST"):
+            with self.subTest(method=method):
+                response = s.request(method, self.get_url(), json={"rules": [rule]})
+                self.assertEqual(200, response.status_code)
+                self.assertEqual(response.json(), s.get(self.get_url()).json())
+                self.assertEqual([("reserve", None, None, True)], self.get_rules(s))
+
+    def test_rejects_unknown_names(self):
+        s = self.login_as_owner()
+        before = self.get_rules()
+        for change in ({"user": "nosuchuser"}, {"group": "nosuchgroup"}):
+            with self.subTest(change=change):
+                rule = {"permission": "view", "user": None, "group": None, "everybody": False}
+                rule.update(change)
+                response = s.put(self.get_url(), json={"rules": [rule]})
+                self.assertEqual(400, response.status_code)
+                self.assertIn("No such", response.json()["detail"])
+                response = s.post(self.get_url("access-policy/rules/"), json=rule)
+                self.assertEqual(400, response.status_code)
+                self.assertIn("does not exist", response.json()["detail"])
+        self.assertEqual(before, self.get_rules())
+
+    def test_adds_a_rule(self):
+        rule = {"permission": "loan_any", "user": self.owner.user_name}
+        rule.update(group=None, everybody=False)
+        response = self.login_as_owner().post(self.get_url("access-policy/rules/"), json=rule)
+        self.assertEqual(204, response.status_code)
+        self.assertIn(("loan_any", self.owner.user_name, None, False), self.get_rules())
+        value = "User:%s:loan_any" % self.owner.user_name
+        self.assertEqual(
+            ("HTTP", "Added", "Access Policy Rule", None, value), self.get_activity()[0]
+        )
+
+    def test_deletes_rules(self):
+        with session.begin():
+            self.policy.add_rule(SystemPermission.loan_any, user=self.owner)
+            self.policy.add_rule(SystemPermission.loan_self, user=self.owner)
+        url = self.get_url("access-policy/rules/")
+        s = self.login_as_owner()
+        group_name = self.privileged_group.group_name
+        for params in (
+            {"permission": "loan_any", "user": self.owner.user_name},
+            {"permission": ["edit_system", "view"], "group": group_name},
+            {"permission": ["reserve", "loan_self"], "everybody": "1"},
+        ):
+            self.assertEqual(204, s.delete(url, params=params).status_code, params)
+        self.assertCountEqual(
+            [("view", None, None, True), ("loan_self", self.owner.user_name, None, False)],
+            self.get_rules(),
+        )
+        self.assertEqual(
+            [
+                ("HTTP", "Removed", "Access Policy Rule", "Everybody::reserve", None),
+                (
+                    "HTTP",
+                    "Removed",
+                    "Access Policy Rule",
+                    "Group:%s:edit_system" % group_name,
+                    None,
+                ),
+                (
+                    "HTTP",
+                    "Removed",
+                    "Access Policy Rule",
+                    "User:%s:loan_any" % self.owner.user_name,
+                    None,
+                ),
+            ],
+            self.get_activity()[:3],
+        )
+
+    def test_only_policy_editors_can_change_rules(self):
+        with session.begin():
+            user = data_setup.create_user(password="password")
+        other = requests.Session()
+        requests_login(other, user=user.user_name, password="password")
+        url = self.get_url("access-policy/rules/")
+        rule = {"permission": "view", "user": None, "group": None, "everybody": True}
+        params = {"permission": "view", "everybody": "1"}
+        before = self.get_rules()
+        for http, status in ((requests, 401), (other, 403)):
+            self.assertEqual(status, http.post(url, json=rule).status_code)
+            self.assertEqual(status, http.delete(url, params=params).status_code)
+        self.assertEqual(before, self.get_rules())
+
+    def test_unknown_system(self):
+        url = get_server_base() + "systems/notexist.invalid/"
+        s = self.login_as_owner()
+        rule = {"permission": "view", "user": None, "group": None, "everybody": True}
+        params = {"permission": "view", "everybody": "1"}
+        for response in (
+            s.get(url + "active-access-policy/"),
+            s.put(url + "access-policy", json={"rules": []}),
+            s.post(url + "access-policy/rules/", json=rule),
+            s.delete(url + "access-policy/rules/", params=params),
+        ):
+            self.assertEqual(404, response.status_code, response.request.method)
