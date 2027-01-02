@@ -46,7 +46,11 @@ SERVICES = sorted(
 ENDPOINTS_WITHOUT_RESPONSES = {
     "jobs/api.py": ["submit_job"],
     "pools/api.py": ["update_system_pool_post", "save_access_policy_post"],
-    "systems/api.py": ["save_system_access_policy_post"],
+    "systems/api.py": [
+        "save_system_access_policy_post",
+        "update_reservation_put",
+        "update_loan_put",
+    ],
 }
 
 CURRENT_USER_IN_MODELS = {

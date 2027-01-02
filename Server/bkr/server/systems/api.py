@@ -8,7 +8,7 @@ from decimal import Decimal
 from pydantic import MISSING
 
 from bkr.common.helpers import utcnow
-from bkr.server import identity
+from bkr.server import identity, mail
 from bkr.server.api.system_actions import _edit_access_policy_rules
 from bkr.server.api.systems import get_editable_system, get_system_by_fqdn
 from bkr.server.app import app
@@ -51,10 +51,13 @@ from bkr.server.model import (
     Provision,
     ProvisionFamily,
     ProvisionFamilyUpdate,
+    Recipe,
+    Reservation,
     System,
     SystemAccessPolicy,
     SystemAccessPolicyRule,
     SystemPermission,
+    TaskStatus,
     User,
 )
 from bkr.server.os_majors.repository import OSMajorRepository
@@ -65,21 +68,31 @@ from bkr.server.systems.schemas import (
     AccessPolicyFilterQuery,
     AddKeyValueRequest,
     AddSystemNoteRequest,
+    CurrentReservationResponse,
+    EndReservationRequest,
     ExcludedFamiliesResponse,
     ExcludedFamilyResponse,
+    GrantLoanRequest,
     KeyValueResponse,
     KeyValuesResponse,
     LabInfoResponse,
+    LoanRequest,
+    LoanResponse,
     NotifyCcResponse,
+    ProblemReportRequest,
     ReplaceExcludedFamiliesRequest,
     ReservationListQuery,
     ReservationListResponse,
     ReservationResponse,
+    ReturnedLoanResponse,
     SaveSystemInstallOptionsRequest,
     SystemInstallOptionsEntryResponse,
     SystemInstallOptionsResponse,
     SystemNoteResponse,
+    SystemReservationResponse,
+    SystemStatusResponse,
     UpdateLabInfoRequest,
+    UpdateLoanRequest,
     UpdateSystemNoteRequest,
 )
 
@@ -845,3 +858,202 @@ def delete_system_access_policy_rules(fqdn: str, query: AccessPolicyRuleQuery):
         rule.record_deletion(service="HTTP")
         policy.rules.remove(rule)
     return "", 204
+
+
+@app.route("/systems/<fqdn>/problem-reports/", methods=["POST"])
+@auth_required
+@api.validate(resp=ApiResponse("HTTP_201", errors=(401, 404, 415)))
+def report_problem(fqdn: str, json: ProblemReportRequest):
+    """
+    Submits a problem report about a system. The report is forwarded to the
+    system owner and any other addresses on the system's notification cc list.
+
+    :param fqdn: The system's fully-qualified domain name.
+    :jsonparam string message: Description of the problem being reported.
+    :jsonparam int recipe_id: Optional id of the recipe which had the problem.
+        The report includes a link to it.
+    :status 201: Problem report was created.
+    :status 400: The recipe does not exist.
+    """
+    system = get_system_by_fqdn(fqdn)
+    message = (json.message or "").strip()
+    recipe = None
+    if json.recipe_id is not None:
+        recipe = session.get(Recipe, json.recipe_id)
+        if recipe is None:
+            raise BadRequest400("Recipe not found")
+    user = identity.current.user
+    mail.system_problem_report(system, message, recipe=recipe, reporter=user)
+    system.record_activity(
+        user=user, service="HTTP", action="Reported problem", field="Status", new=message
+    )
+    return "Reported", 201
+
+
+@app.route("/systems/<fqdn>/loan-requests/", methods=["POST"])
+@auth_required
+@api.validate(resp=ApiResponse("HTTP_201", errors=(401, 404, 415)))
+def request_loan(fqdn: str, json: LoanRequest):
+    """
+    Submits a loan request for a system. The loan request is forwarded to the
+    system owner and any other addresses on the system's notification cc list
+    for their action.
+
+    :param fqdn: The system's fully-qualified domain name.
+    :jsonparam string message: Reason for the loan request.
+    :status 201: The loan request was created.
+    """
+    system = get_system_by_fqdn(fqdn)
+    message = (json.message or "").strip()
+    mail.system_loan_request(system, message, identity.current.user, system.owner.email_address)
+    return "Requested", 201
+
+
+def _to_system_reservation_response(reservation: Reservation) -> SystemReservationResponse:
+    finish_time = reservation.finish_time
+    return SystemReservationResponse(
+        type=reservation.type,
+        user=to_user_response(reservation.user),
+        start_time=reservation.start_time.replace(tzinfo=UTC),
+        finish_time=finish_time.replace(tzinfo=UTC) if finish_time else None,
+        recipe_id=reservation.recipe.id if reservation.recipe else None,
+    )
+
+
+@app.route("/systems/<fqdn>/reservations/", methods=["POST"])
+@auth_required
+@api.validate(resp=ApiResponse(HTTP_200=SystemReservationResponse, errors=(401, 403, 404)))
+def reserve(fqdn: str) -> SystemReservationResponse:
+    """
+    Reserves the system "manually" (that is, bypassing the scheduler).
+
+    :param fqdn: The system's fully-qualified domain name.
+    """
+    system = get_system_by_fqdn(fqdn)
+    with convert_internal_errors():
+        reservation = system.reserve_manually(service="HTTP", user=identity.current.user)
+    session.flush()
+    session.refresh(reservation)
+    return _to_system_reservation_response(reservation)
+
+
+@app.route("/systems/<fqdn>/reservations/+current", methods=["PATCH"])
+@auth_required
+@api.validate(resp=ApiResponse(HTTP_200=SystemReservationResponse, errors=(401, 403, 404, 415)))
+def update_reservation(fqdn: str, json: EndReservationRequest) -> SystemReservationResponse:
+    """
+    Updates the system's current reservation. The only permitted update is to
+    end the reservation (returning the system).
+
+    :param fqdn: The system's fully-qualified domain name.
+    :jsonparam string finish_time: Must be the string ``now``, indicating that
+      the reservation should end now. The system will be returned.
+    """
+    system = get_system_by_fqdn(fqdn)
+    user = identity.current.user
+    if not system.can_unreserve(user):
+        raise Forbidden403("Cannot return system")
+    reservation = system.open_reservation
+    if not reservation:
+        raise BadRequest400("System %s is not currently reserved" % fqdn)
+    with convert_internal_errors():
+        if reservation.type == "recipe":
+            recipe = reservation.recipe
+            if recipe.status != TaskStatus.reserved:
+                raise BadRequest400("Cannot return system with running R:%s" % recipe.id)
+            recipe.return_reservation()
+        else:
+            system.unreserve(service="HTTP", reservation=reservation, user=user)
+    session.flush()
+    session.refresh(reservation)
+    return _to_system_reservation_response(reservation)
+
+
+# For compat only. Separate function so that it doesn't appear in the docs.
+@app.route("/systems/<fqdn>/reservations/+current", methods=["PUT"])
+def update_reservation_put(fqdn):
+    return update_reservation(fqdn)
+
+
+def _to_loan_response(system: System) -> LoanResponse:
+    return LoanResponse(
+        recipient=system.loaned.user_name,
+        recipient_user=to_user_response(system.loaned),
+        comment=system.loan_comment,
+    )
+
+
+@app.route("/systems/<fqdn>/loans/", methods=["POST"])
+@auth_required
+@api.validate(resp=ApiResponse(HTTP_200=LoanResponse, errors=(401, 403, 404, 415)))
+def grant_loan(fqdn: str, json: GrantLoanRequest) -> LoanResponse:
+    """
+    Lends the system to the specified user, or borrows the system for
+    the current user if no other user is specified.
+
+    :param fqdn: The system's fully-qualified domain name.
+    :jsonparam object recipient: JSON object containing a ``user_name`` key
+      identifying the user to whom the loan will be granted. If this parameter
+      is ``null`` or absent, the loan is granted to the user submitting this
+      request.
+    :jsonparam string comment: Comment recorded with the loan. Used to record
+      the purpose or conditions of the loan.
+    """
+    system = get_system_by_fqdn(fqdn)
+    if json.recipient is None:
+        user_name = identity.current.user.user_name
+    elif isinstance(json.recipient, str):
+        user_name = json.recipient
+    else:
+        user_name = json.recipient.user_name
+    if not user_name:
+        raise BadRequest400("The user name of the recipient is empty")
+    with convert_internal_errors():
+        system.grant_loan(user_name, json.comment, service="HTTP")
+    return _to_loan_response(system)
+
+
+@app.route("/systems/<fqdn>/loans/+current", methods=["PATCH"])
+@auth_required
+@api.validate(resp=ApiResponse(HTTP_200=ReturnedLoanResponse, errors=(401, 403, 404, 415)))
+def update_loan(fqdn: str, json: UpdateLoanRequest) -> ReturnedLoanResponse:
+    """
+    Updates the current loan for a system. Currently, the only permitted update
+    is to end the loan.
+
+    :param fqdn: The system's fully-qualified domain name.
+    :jsonparam string finish: Must be the string ``now``, indicating that the
+      reservation should end now. The system will be returned.
+    """
+    system = get_system_by_fqdn(fqdn)
+    with convert_internal_errors():
+        system.return_loan(service="HTTP")
+    return ReturnedLoanResponse()
+
+
+# For compat only. Separate function so that it doesn't appear in the docs.
+@app.route("/systems/<fqdn>/loans/+current", methods=["PUT"])
+def update_loan_put(fqdn):
+    return update_loan(fqdn)
+
+
+def _to_current_reservation_response(system: System) -> CurrentReservationResponse:
+    response = CurrentReservationResponse(
+        user=to_user_response(system.user), user_name=system.user.user_name
+    )
+    reservation = system.open_reservation
+    if reservation and reservation.type == "recipe":
+        response.recipe_id = str(reservation.recipe.id)
+        response.start_time = "%s UTC" % reservation.recipe.start_time
+    return response
+
+
+@app.route("/systems/<fqdn>/status", methods=["GET"])
+@api.validate(resp=ApiResponse(HTTP_200=SystemStatusResponse, errors=(404,)))
+def get_system_status(fqdn: str) -> SystemStatusResponse:
+    system = get_system_by_fqdn(fqdn)
+    return SystemStatusResponse(
+        condition=system.status.value,
+        current_loan=_to_loan_response(system) if system.loaned else None,
+        current_reservation=_to_current_reservation_response(system) if system.user else None,
+    )

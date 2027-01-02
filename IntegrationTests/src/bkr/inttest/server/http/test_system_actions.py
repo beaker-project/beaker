@@ -146,8 +146,8 @@ class SystemActionsHTTPTest(DatabaseTestCase):
     def test_report_problem_with_invalid_recipe(self):
         for recipe_id, error in [
             (0, "Recipe not found"),
-            ("1", "recipe_id must be an integer"),
-            (True, "recipe_id must be an integer"),
+            ("1", "Invalid request"),
+            (True, "Invalid request"),
         ]:
             response = post_json(
                 get_server_base() + "systems/%s/problem-reports/" % self.system.fqdn,

@@ -11,7 +11,7 @@ from sqlalchemy.orm import contains_eager
 from sqlalchemy.orm.exc import NoResultFound
 
 from bkr.common.helpers import utcnow
-from bkr.server import identity, mail
+from bkr.server import identity
 from bkr.server.app import app
 from bkr.server.bexceptions import DatabaseLookupError
 from bkr.server.database import session
@@ -55,7 +55,6 @@ from bkr.server.model import (
     SystemPool,
     SystemStatus,
     SystemType,
-    TaskStatus,
     User,
     VirtResource,
 )
@@ -478,179 +477,6 @@ def update_system_post(fqdn):
     return update_system(fqdn)
 
 
-# Not sure if this is a sane API...
-@app.route("/systems/<fqdn>/problem-reports/", methods=["POST"])
-@auth_required
-def report_problem(fqdn):
-    """
-    Submits a problem report about a system. The report is forwarded to the
-    system owner and any other addresses on the system's notification cc list.
-
-    :param fqdn: The system's fully-qualified domain name.
-    :jsonparam string message: Description of the problem being reported.
-    :jsonparam int recipe_id: Optional id of the recipe which had the problem.
-        The report includes a link to it.
-    :status 201: Problem report was created.
-    :status 400: The recipe does not exist.
-    """
-    system = _get_system_by_FQDN(fqdn)
-    data = read_json_request(request)
-    message = (data.get("message") or "").strip()
-    recipe_id = data.get("recipe_id")
-    recipe = None
-    if recipe_id is not None:
-        if isinstance(recipe_id, bool) or not isinstance(recipe_id, int):
-            raise BadRequest400("recipe_id must be an integer")
-        try:
-            recipe = Recipe.by_id(recipe_id)
-        except NoResultFound:
-            raise BadRequest400("Recipe not found")
-    requester = identity.current.user
-    mail.system_problem_report(system, message, recipe=recipe, reporter=requester)
-    system.record_activity(
-        user=requester, service="HTTP", action="Reported problem", field="Status", new=message
-    )
-    # if we tracked problem reports we could return the details here
-    return "Reported", 201
-
-
-@app.route("/systems/<fqdn>/reservations/", methods=["POST"])
-@auth_required
-def reserve(fqdn):
-    """
-    Reserves the system "manually" (that is, bypassing the scheduler).
-
-    :param fqdn: The system's fully-qualified domain name.
-    """
-    system = _get_system_by_FQDN(fqdn)
-    with convert_internal_errors():
-        reservation = system.reserve_manually(service="HTTP", user=identity.current.user)
-    return jsonify(reservation.__json__())
-
-
-@app.route("/systems/<fqdn>/reservations/+current", methods=["PATCH"])
-@auth_required
-def update_reservation(fqdn):
-    """
-    Updates the system's current reservation. The only permitted update is to
-    end the reservation (returning the system).
-
-    :param fqdn: The system's fully-qualified domain name.
-    :jsonparam string finish_time: Must be the string ``now``, indicating that
-      the reservation should end now. The system will be returned.
-    """
-    system = _get_system_by_FQDN(fqdn)
-    if not system.can_unreserve(identity.current.user):
-        raise Forbidden403("Cannot return system")
-    data = read_json_request(request)
-    # This interprets both PATCH and PUT as PATCH
-    finish_time = data.get("finish_time")
-    with convert_internal_errors():
-        if finish_time == "now":
-            open_reservation = system.open_reservation
-            if not open_reservation:
-                raise BadRequest400("System %s is not currently reserved" % fqdn)
-            if open_reservation.type == "recipe":
-                recipe = open_reservation.recipe
-                if recipe.status != TaskStatus.reserved:
-                    raise BadRequest400("Cannot return system with running R:%s" % recipe.id)
-                recipe.return_reservation()
-            else:
-                system.unreserve(
-                    service="HTTP", reservation=open_reservation, user=identity.current.user
-                )
-        else:
-            raise ValueError("Reservation durations are not configurable")
-    return jsonify(open_reservation.__json__())
-
-
-# For compat only. Separate function so that it doesn't appear in the docs.
-@app.route("/systems/<fqdn>/reservations/+current", methods=["PUT"])
-def update_reservation_put(fqdn):
-    return update_reservation(fqdn)
-
-
-@app.route("/systems/<fqdn>/loan-requests/", methods=["POST"])
-@auth_required
-def request_loan(fqdn):
-    """
-    Submits a loan request for a system. The loan request is forwarded to the
-    system owner and any other addresses on the system's notification cc list
-    for their action.
-
-    :param fqdn: The system's fully-qualified domain name.
-    :jsonparam string message: Reason for the loan request.
-    :status 201: The loan request was created.
-    """
-    system = _get_system_by_FQDN(fqdn)
-    data = read_json_request(request)
-    message = (data.get("message") or "").strip()
-    requester = identity.current.user
-    to = system.owner.email_address
-    mail.system_loan_request(system, message, requester, to)
-    # if we tracked loan requests we could return the details here
-    return "Requested", 201
-
-
-@app.route("/systems/<fqdn>/loans/", methods=["POST"])
-@auth_required
-def grant_loan(fqdn):
-    """
-    Lends the system to the specified user, or borrows the system for
-    the current user if no other user is specified.
-
-    :param fqdn: The system's fully-qualified domain name.
-    :jsonparam object recipient: JSON object containing a ``user_name`` key
-      identifying the user to whom the loan will be granted. If this parameter
-      is ``null`` or absent, the loan is granted to the user submitting this
-      request.
-    :jsonparam string comment: Comment recorded with the loan. Used to record
-      the purpose or conditions of the loan.
-    """
-    system = _get_system_by_FQDN(fqdn)
-    data = read_json_request(request)
-    recipient = data.get("recipient")
-    if recipient is None:
-        user_name = identity.current.user.user_name
-    elif isinstance(recipient, str):
-        user_name = recipient
-    else:
-        user_name = recipient.get("user_name")
-    comment = data.get("comment")
-    with convert_internal_errors():
-        system.grant_loan(user_name, comment, service="HTTP")
-    return jsonify(system.get_loan_details())
-
-
-@app.route("/systems/<fqdn>/loans/+current", methods=["PATCH"])
-@auth_required
-def update_loan(fqdn):
-    """
-    Updates the current loan for a system. Currently, the only permitted update
-    is to end the loan.
-
-    :param fqdn: The system's fully-qualified domain name.
-    :jsonparam string finish: Must be the string ``now``, indicating that the
-      reservation should end now. The system will be returned.
-    """
-    system = _get_system_by_FQDN(fqdn)
-    data = read_json_request(request)
-    # This interprets both PATCH and PUT as PATCH
-    finish = data.get("finish")
-    with convert_internal_errors():
-        if finish == "now":
-            system.return_loan(service="HTTP")
-        else:
-            raise ValueError("Loan durations are not yet configurable")
-    return jsonify(system.get_loan_details())
-
-
-# For compat only. Separate function so that it doesn't appear in the docs.
-@app.route("/systems/<fqdn>/loans/+current", methods=["PUT"])
-def update_loan_put(fqdn):
-    return update_loan(fqdn)
-
-
 def _edit_access_policy_rules(object, policy, rules=None):
     if rules is None:
         rules = []
@@ -686,30 +512,6 @@ def _edit_access_policy_rules(object, policy, rules=None):
                 user=user, group=group, everybody=rule["everybody"], permission=permission
             )
             new_rule.record_creation(service="HTTP")
-
-
-@app.route("/systems/<fqdn>/status", methods=["GET"])
-def get_system_status(fqdn):
-    system = _get_system_by_FQDN(fqdn)
-    system_status = {
-        "condition": "%s" % system.status,
-        "current_loan": None,
-        "current_reservation": None,
-    }
-    if system.loaned:
-        system_status["current_loan"] = system.get_loan_details()
-    if system.user:
-        current_reservation = {
-            "user": system.user,
-            "user_name": system.user.user_name,  # for compat only
-        }
-        open_reservation = system.open_reservation
-        if open_reservation and open_reservation.type == "recipe":
-            system_recipe = open_reservation.recipe
-            current_reservation["recipe_id"] = "%s" % system_recipe.id
-            current_reservation["start_time"] = "%s UTC" % system_recipe.start_time
-        system_status["current_reservation"] = current_reservation
-    return jsonify(system_status)
 
 
 @app.route("/systems/<fqdn>/installations/", methods=["POST"])
