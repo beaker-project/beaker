@@ -570,7 +570,7 @@ class Distro(AggregateRoot, DeclarativeMappedObject, ActivityMixin):
         self.record_activity(user=user, service=service, action="Removed", field="Tag", old=tag)
 
 
-class DistroTree(DeclarativeMappedObject, ActivityMixin):
+class DistroTree(AggregateRoot, DeclarativeMappedObject, ActivityMixin):
     __tablename__ = "distro_tree"
     __table_args__ = (
         UniqueConstraint("distro_id", "arch_id", "variant"),
