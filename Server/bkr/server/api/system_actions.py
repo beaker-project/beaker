@@ -27,16 +27,12 @@ from bkr.server.flask_util import (
     json_collection,
     read_json_request,
 )
-from bkr.server.installopts import InstallOptions
-from bkr.server.kickstart import generate_kickstart
 from bkr.server.model import (
     Arch,
-    Command,
     Distro,
     DistroTree,
     Group,
     Hypervisor,
-    ImageType,
     Job,
     KernelType,
     LabController,
@@ -50,7 +46,6 @@ from bkr.server.model import (
     System,
     SystemAccessPolicy,
     SystemAccessPolicyRule,
-    SystemActivity,
     SystemPermission,
     SystemPool,
     SystemStatus,
@@ -59,7 +54,6 @@ from bkr.server.model import (
     VirtResource,
 )
 from bkr.server.power_types.repository import PowerTypeRepository
-from bkr.server.users import service as users
 from bkr.server.util import absolute_url
 
 log = logging.getLogger(__name__)
@@ -512,259 +506,6 @@ def _edit_access_policy_rules(object, policy, rules=None):
                 user=user, group=group, everybody=rule["everybody"], permission=permission
             )
             new_rule.record_creation(service="HTTP")
-
-
-@app.route("/systems/<fqdn>/installations/", methods=["POST"])
-def provision_system(fqdn):
-    """
-    Instructs Beaker to begin provisioning a system (installing an operating
-    system).
-
-    :param fqdn: The system's fully-qualified domain name.
-    :jsonparam object distro_tree: JSON object containing an ``id`` key
-      identifying the distro tree to be provisionied.
-    :jsonparam string ks_meta: Kickstart metadata variables. See
-      :ref:`kickstart-metadata`.
-    :jsonparam string koptions: Kernel options to be passed to the installer.
-      See :ref:`kernel-options`.
-    :jsonparam string koptions_post: Kernel options to be configured after
-      installation.
-    :jsonparam boolean reboot: If true, the system will be rebooted immediately
-      after the installer netboot configuration has been set up.
-    """
-    system = _get_system_by_FQDN(fqdn)
-    if not system.can_configure_netboot(identity.current.user):
-        raise Forbidden403("Cannot provision system")
-    data = read_json_request(request)
-    with convert_internal_errors():
-        if not data["distro_tree"] or "id" not in data["distro_tree"]:
-            raise BadRequest400("No distro tree specified")
-        distro_tree = DistroTree.by_id(data["distro_tree"]["id"])
-        user = identity.current.user
-        if users.is_root_password_expired(session, user):
-            raise Forbidden403(
-                "Your root password has expired, you must change or clear it in order to provision."
-            )
-        install_options = system.manual_provision_install_options(distro_tree).combined_with(
-            InstallOptions.from_strings(
-                data.get("ks_meta"), data.get("koptions"), data.get("koptions_post")
-            )
-        )
-        installation = distro_tree.create_installation_from_tree()
-        installation.tree_url = distro_tree.url_in_lab(lab_controller=system.lab_controller)
-        installation.system = system
-        session.add(installation)
-
-        ks_keyword = install_options.ks_meta.get("ks_keyword", "inst.ks")
-        if ks_keyword not in install_options.kernel_options:
-            kickstart = generate_kickstart(
-                install_options=install_options,
-                distro_tree=distro_tree,
-                system=system,
-                user=user,
-                installation=installation,
-            )
-            install_options.kernel_options[ks_keyword] = kickstart.link
-        else:
-            kickstart = None
-        by_kernel = (
-            ImageType.uimage
-            if system.kernel_type and system.kernel_type.uboot
-            else ImageType.kernel
-        )
-        by_initrd = (
-            ImageType.uinitrd
-            if system.kernel_type and system.kernel_type.uboot
-            else ImageType.initrd
-        )
-        kernel_type = system.kernel_type or KernelType.by_name("default")
-        installation.kernel_path = distro_tree.image_by_type(by_kernel, kernel_type).path
-        installation.initrd_path = distro_tree.image_by_type(by_initrd, kernel_type).path
-        installation.kernel_options = install_options.kernel_options_str
-        installation.rendered_kickstart = kickstart
-        system.configure_netboot(installation=installation, service="HTTP")
-        system.record_activity(
-            user=identity.current.user,
-            service="HTTP",
-            action="Provision",
-            field="Distro Tree",
-            new=str(distro_tree),
-        )
-        if data.get("reboot"):
-            system.action_power(action="reboot", installation=installation, service="HTTP")
-    session.flush()  # to get an id
-    return jsonify(installation.__json__())
-
-
-@app.route("/systems/<fqdn>/commands/", methods=["GET"])
-def get_system_command_queue(fqdn):
-    """
-    Returns a pageable JSON collection of the power commands for a system.
-    Refer to :ref:`pageable-json-collections`.
-
-    The following fields are supported for filtering and sorting:
-
-    ``id``
-        ID of the power command.
-    ``user``
-        Username of the user who performed the action.
-    ``user.user_name``
-        Username of the user who performed the action.
-    ``user.email_address``
-        Email address of the user who performed the action.
-    ``user.display_name``
-        Full display name of the user who performed the action.
-    ``service``
-        Service through which the power command was submitted. Usually this is
-        ``XMLRPC``, ``HTTP``, or ``Scheduler``.
-    ``submitted``
-        Timestamp at which the command was submitted (enqueued).
-    ``start_time``
-        Timestamp at which the command started running. This is ``null`` for
-        commands which are still queued.
-    ``finish_time``
-        Timestamp at which the command finished. This is ``null`` for commands
-        which are still queued or which were aborted due to a problem with
-        command processing.
-    ``action``
-        Power action to be performed: ``on``, ``off``, ``interrupt``,
-        ``clear_netboot``, ``configure_netboot``, ``truncate_logs``.
-    ``status``
-        Status of this command: ``Queued``, ``Running``, ``Completed``,
-        ``Failed``, ``Aborted``.
-    ``message``
-        If the command is failed or aborted, the message gives further
-        information. For queued, running, and completed commands the message is
-        empty.
-    """
-    system = _get_system_by_FQDN(fqdn)
-    query = system.dyn_command_queue
-    # outerjoin user for sorting/filtering and also for eager loading
-    query = query.outerjoin(Command.user).options(contains_eager(Command.user))
-    json_result = json_collection(
-        query,
-        columns={
-            "id": Command.id,
-            "user": User.user_name,
-            "user.user_name": User.user_name,
-            "user.email_address": User.email_address,
-            "user.display_name": User.display_name,
-            "service": Command.service,
-            "submitted": Command.queue_time,
-            "start_time": Command.start_time,
-            "finish_time": Command.finish_time,
-            "action": Command.action,
-            "message": Command.error_message,
-            "status": Command.status,
-        },
-    )
-    return jsonify(json_result)
-
-
-@app.route("/systems/<fqdn>/commands/", methods=["POST"])
-@auth_required
-def system_command(fqdn):
-    """
-    Queues a power command for a system. After a command is queued the lab
-    controller will pick it up and execute it.
-
-    :param fqdn: The system's fully-qualified domain name.
-    :jsonparam string action: Action to be queued: ``on``, ``off``,
-      ``interrupt``, ``clear_netboot``.
-    :jsonparam bool only_if_current_user_matches: Queue a power command only
-      if the current user matches the system user.
-    """
-    system = _get_system_by_FQDN(fqdn)
-    if not system.lab_controller:
-        raise BadRequest400("System is not attached to a lab controller")
-    if not system.can_power(identity.current.user):
-        raise Forbidden403("You do not have permission to control this system")
-    # We accept JSON or form-encoded for convenience
-    if request.json:
-        if "only_if_current_user_matches" in request.json and (
-            request.json["only_if_current_user_matches"]
-            and system.user is not None
-            and system.user != identity.current.user
-        ):
-            raise Forbidden403("You are not the current user of the system")
-        if "action" not in request.json:
-            raise BadRequest400("Missing action key")
-        action = request.json["action"]
-    elif request.form:
-        if "action" not in request.form:
-            raise BadRequest400("Missing action parameter")
-        action = request.form["action"]
-    else:
-        raise UnsupportedMediaType415
-    if action == "reboot":
-        raise BadRequest400(
-            '"reboot" is not a valid power command, send "off" followed by "on" instead'
-        )
-    if action in ["on", "off", "interrupt"]:
-        if not system.power:
-            raise BadRequest400("System is not configured for power support")
-        command = system.action_power(service="HTTP", action=action)
-    elif action == "clear_netboot":
-        command = system.clear_netboot(service="HTTP")
-    else:
-        raise BadRequest400("Unknown action %r" % action)
-    session.flush()  # for created attribute
-    return jsonify(command.__json__())
-
-
-@app.route("/systems/<fqdn>/activity/", methods=["GET"])
-def get_system_activity(fqdn):
-    """
-    Returns a pageable JSON collection of the historical activity records for
-    a system. Refer to :ref:`pageable-json-collections`.
-
-    The following fields are supported for filtering and sorting:
-
-    ``id``
-        ID of the activity.
-    ``user``
-        Username of the user who performed the action.
-    ``user.user_name``
-        Username of the user who performed the action.
-    ``user.email_address``
-        Email address of the user who performed the action.
-    ``user.display_name``
-        Full display name of the user who performed the action.
-    ``service``
-        Service through which the action was performed. Usually this is
-        ``XMLRPC``, ``WEBUI``, ``HTTP``, or ``Scheduler``.
-    ``created``
-        Timestamp at which the activity was recorded.
-    ``action``
-        Action which was recorded.
-    ``field_name``
-        Field in the system data which was affected by the action.
-    ``old_value``
-        Previous value of the field before the action was performed (if applicable).
-    ``new_value``
-        New value of the field after the action was performed (if applicable).
-    """
-    system = _get_system_by_FQDN(fqdn)
-    query = system.dyn_activity
-    # outerjoin user for sorting/filtering and also for eager loading
-    query = query.outerjoin(SystemActivity.user).options(contains_eager(SystemActivity.user))
-    json_result = json_collection(
-        query,
-        columns={
-            "id": SystemActivity.id,
-            "user": User.user_name,
-            "user.user_name": User.user_name,
-            "user.email_address": User.email_address,
-            "user.display_name": User.display_name,
-            "service": SystemActivity.service,
-            "created": SystemActivity.created,
-            "field_name": SystemActivity.field_name,
-            "action": SystemActivity.action,
-            "old_value": SystemActivity.old_value,
-            "new_value": SystemActivity.new_value,
-        },
-    )
-    return jsonify(json_result)
 
 
 @app.route("/systems/<fqdn>/executed-tasks/", methods=["GET"])

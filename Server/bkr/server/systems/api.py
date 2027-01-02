@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 
 from collections.abc import Callable, Iterable
-from datetime import UTC
+from datetime import UTC, datetime
 from decimal import Decimal
 
 from pydantic import MISSING
@@ -16,6 +16,7 @@ from bkr.server.core.access_policies import (
     to_access_policy_response,
     to_filtered_access_policy_response,
 )
+from bkr.server.core.distro_trees import to_distro_tree_name_response
 from bkr.server.core.schemas import (
     AccessPolicyResponse,
     AccessPolicyRuleQuery,
@@ -26,6 +27,7 @@ from bkr.server.core.schemas import (
 from bkr.server.core.users import to_user_response
 from bkr.server.core.validation import ApiResponse, api
 from bkr.server.database import session
+from bkr.server.distro_trees.repository import DistroTreeRepository
 from bkr.server.flask_util import (
     BadRequest400,
     Forbidden403,
@@ -35,12 +37,19 @@ from bkr.server.flask_util import (
     convert_internal_errors,
 )
 from bkr.server.groups.repository import GroupRepository
+from bkr.server.installopts import InstallOptions
 from bkr.server.key_types.repository import KeyRepository
+from bkr.server.kickstart import generate_kickstart
 from bkr.server.model import (
     Arch,
+    Command,
+    DistroTree,
     ExcludeOSMajor,
     ExcludeOSVersion,
     Group,
+    ImageType,
+    Installation,
+    KernelType,
     Key,
     Key_Value_Int,
     Key_Value_String,
@@ -63,7 +72,7 @@ from bkr.server.model import (
 from bkr.server.os_majors.repository import OSMajorRepository
 from bkr.server.os_versions.repository import OSVersionRepository
 from bkr.server.systems import queries
-from bkr.server.systems.queries import ReservationItem
+from bkr.server.systems.queries import CommandItem, ReservationItem
 from bkr.server.systems.schemas import (
     AccessPolicyFilterQuery,
     AddKeyValueRequest,
@@ -73,19 +82,27 @@ from bkr.server.systems.schemas import (
     ExcludedFamiliesResponse,
     ExcludedFamilyResponse,
     GrantLoanRequest,
+    InstallationResponse,
     KeyValueResponse,
     KeyValuesResponse,
+    KickstartLinkResponse,
     LabInfoResponse,
     LoanRequest,
     LoanResponse,
     NotifyCcResponse,
+    PowerCommandListQuery,
+    PowerCommandListResponse,
+    PowerCommandResponse,
     ProblemReportRequest,
+    ProvisionSystemRequest,
     ReplaceExcludedFamiliesRequest,
     ReservationListQuery,
     ReservationListResponse,
     ReservationResponse,
     ReturnedLoanResponse,
     SaveSystemInstallOptionsRequest,
+    SystemCommandFormRequest,
+    SystemCommandRequest,
     SystemInstallOptionsEntryResponse,
     SystemInstallOptionsResponse,
     SystemNoteResponse,
@@ -95,6 +112,7 @@ from bkr.server.systems.schemas import (
     UpdateLoanRequest,
     UpdateSystemNoteRequest,
 )
+from bkr.server.users import service as users
 
 _INSTALL_OPTIONS = ("ks_meta", "kernel_options", "kernel_options_post")
 _COSTS = ("orig_cost", "curr_cost")
@@ -1057,3 +1075,216 @@ def get_system_status(fqdn: str) -> SystemStatusResponse:
         current_loan=_to_loan_response(system) if system.loaned else None,
         current_reservation=_to_current_reservation_response(system) if system.user else None,
     )
+
+
+def _to_utc(time: datetime | None) -> datetime | None:
+    return time.replace(tzinfo=UTC) if time else None
+
+
+def _to_power_command_response(command: Command | CommandItem) -> PowerCommandResponse:
+    return PowerCommandResponse(
+        id=command.id,
+        user=to_user_response(command.user) if command.user else None,
+        service=command.service,
+        submitted=command.queue_time.replace(tzinfo=UTC),
+        start_time=_to_utc(command.start_time),
+        finish_time=_to_utc(command.finish_time),
+        action=command.action,
+        message=command.error_message,
+        status=command.status.value,
+    )
+
+
+def _to_installation_response(installation: Installation) -> InstallationResponse:
+    distro_tree = installation.distro_tree
+    kickstart = installation.rendered_kickstart
+    commands = sorted(installation.commands, key=lambda command: command.id)
+    return InstallationResponse(
+        id=installation.id,
+        created=installation.created.replace(tzinfo=UTC),
+        distro_tree=to_distro_tree_name_response(distro_tree) if distro_tree else None,
+        arch=installation.arch.arch if installation.arch else None,
+        distro_name=installation.distro_name,
+        osmajor=installation.osmajor,
+        osminor=installation.osminor,
+        variant=installation.variant,
+        tree_url=installation.tree_url,
+        kernel_path=installation.kernel_path,
+        initrd_path=installation.initrd_path,
+        image_path=installation.image_path,
+        kernel_options=installation.kernel_options,
+        kickstart=KickstartLinkResponse(id=kickstart.id, href=kickstart.link)
+        if kickstart
+        else None,
+        commands=[_to_power_command_response(command) for command in commands],
+        rebooted=_to_utc(installation.rebooted),
+        install_started=_to_utc(installation.install_started),
+        install_finished=_to_utc(installation.install_finished),
+        postinstall_finished=_to_utc(installation.postinstall_finished),
+    )
+
+
+def _provision(
+    system: System, distro_tree: DistroTree, options: InstallOptions, user: User
+) -> Installation:
+    installation = distro_tree.create_installation_from_tree()
+    installation.tree_url = distro_tree.url_in_lab(lab_controller=system.lab_controller)
+    installation.system = system
+    session.add(installation)
+
+    ks_keyword = options.ks_meta.get("ks_keyword", "inst.ks")
+    if ks_keyword not in options.kernel_options:
+        kickstart = generate_kickstart(
+            install_options=options,
+            distro_tree=distro_tree,
+            system=system,
+            user=user,
+            installation=installation,
+        )
+        options.kernel_options[ks_keyword] = kickstart.link
+    else:
+        kickstart = None
+    uses_uboot = system.kernel_type and system.kernel_type.uboot
+    by_kernel = ImageType.uimage if uses_uboot else ImageType.kernel
+    by_initrd = ImageType.uinitrd if uses_uboot else ImageType.initrd
+    kernel_type = system.kernel_type or KernelType.by_name("default")
+    installation.kernel_path = distro_tree.image_by_type(by_kernel, kernel_type).path
+    installation.initrd_path = distro_tree.image_by_type(by_initrd, kernel_type).path
+    installation.kernel_options = options.kernel_options_str
+    installation.rendered_kickstart = kickstart
+    system.configure_netboot(installation=installation, service="HTTP")
+    system.record_activity(
+        user=user,
+        service="HTTP",
+        action="Provision",
+        field="Distro Tree",
+        new=str(distro_tree),
+    )
+    return installation
+
+
+@app.route("/systems/<fqdn>/installations/", methods=["POST"])
+@auth_required
+@api.validate(resp=ApiResponse(HTTP_200=InstallationResponse, errors=(401, 403, 404, 415)))
+def provision_system(fqdn: str, json: ProvisionSystemRequest) -> InstallationResponse:
+    """
+    Instructs Beaker to begin provisioning a system (installing an operating
+    system).
+
+    :param fqdn: The system's fully-qualified domain name.
+    :jsonparam object distro_tree: JSON object containing an ``id`` key
+      identifying the distro tree to be provisionied.
+    :jsonparam string ks_meta: Kickstart metadata variables. See
+      :ref:`kickstart-metadata`.
+    :jsonparam string koptions: Kernel options to be passed to the installer.
+      See :ref:`kernel-options`.
+    :jsonparam string koptions_post: Kernel options to be configured after
+      installation.
+    :jsonparam boolean reboot: If true, the system will be rebooted immediately
+      after the installer netboot configuration has been set up.
+    """
+    system = get_system_by_fqdn(fqdn)
+    user = identity.current.user
+    if not system.can_configure_netboot(user):
+        raise Forbidden403("Cannot provision system")
+    distro_tree = DistroTreeRepository(session).get(json.distro_tree.id)
+    if distro_tree is None:
+        raise BadRequest400("Distro tree not found")
+    if users.is_root_password_expired(session, user):
+        raise Forbidden403(
+            "Your root password has expired, you must change or clear it in order to provision."
+        )
+    with convert_internal_errors():
+        options = system.manual_provision_install_options(distro_tree).combined_with(
+            InstallOptions.from_strings(json.ks_meta, json.koptions, json.koptions_post)
+        )
+        installation = _provision(system, distro_tree, options, user)
+        if json.reboot:
+            system.action_power(action="reboot", installation=installation, service="HTTP")
+    session.flush()
+    session.expire_all()
+    return _to_installation_response(installation)
+
+
+@app.route("/systems/<fqdn>/commands/", methods=["GET"])
+@api.validate(resp=ApiResponse(HTTP_200=PowerCommandListResponse, errors=(404,)))
+def get_system_command_queue(fqdn: str, query: PowerCommandListQuery) -> PowerCommandListResponse:
+    """
+    Returns a pageable JSON collection of the power commands for a system.
+    Refer to :ref:`pageable-json-collections`.
+
+    The following fields are supported for filtering and sorting:
+
+    ``id``
+        ID of the power command.
+    ``user``
+        Username of the user who performed the action.
+    ``user.user_name``
+        Username of the user who performed the action.
+    ``user.email_address``
+        Email address of the user who performed the action.
+    ``user.display_name``
+        Full display name of the user who performed the action.
+    ``service``
+        Service through which the power command was submitted. Usually this is
+        ``XMLRPC``, ``HTTP``, or ``Scheduler``.
+    ``submitted``
+        Timestamp at which the command was submitted (enqueued).
+    ``start_time``
+        Timestamp at which the command started running. This is ``null`` for
+        commands which are still queued.
+    ``finish_time``
+        Timestamp at which the command finished. This is ``null`` for commands
+        which are still queued or which were aborted due to a problem with
+        command processing.
+    ``action``
+        Power action to be performed: ``on``, ``off``, ``interrupt``,
+        ``clear_netboot``, ``configure_netboot``, ``truncate_logs``.
+    ``status``
+        Status of this command: ``Queued``, ``Running``, ``Completed``,
+        ``Failed``, ``Aborted``.
+    ``message``
+        If the command is failed or aborted, the message gives further
+        information. For queued, running, and completed commands the message is
+        empty.
+    """
+    page = queries.list_commands(session, query, get_system_by_fqdn(fqdn))
+    return PowerCommandListResponse.from_page(
+        [_to_power_command_response(command) for command in page.entries], page, query
+    )
+
+
+@app.route("/systems/<fqdn>/commands/", methods=["POST"])
+@auth_required
+@api.validate(resp=ApiResponse(HTTP_200=PowerCommandResponse, errors=(401, 403, 404, 415)))
+def system_command(
+    fqdn: str, json: SystemCommandRequest, form: SystemCommandFormRequest
+) -> PowerCommandResponse:
+    """
+    Queues a power command for a system. After a command is queued the lab
+    controller will pick it up and execute it.
+
+    :param fqdn: The system's fully-qualified domain name.
+    :jsonparam string action: Action to be queued: ``on``, ``off``,
+      ``interrupt``, ``clear_netboot``.
+    :jsonparam bool only_if_current_user_matches: Queue a power command only
+      if the current user matches the system user.
+    """
+    system = get_system_by_fqdn(fqdn)
+    user = identity.current.user
+    if not system.lab_controller:
+        raise BadRequest400("System is not attached to a lab controller")
+    if not system.can_power(user):
+        raise Forbidden403("You do not have permission to control this system")
+    body = json or form
+    if body.only_if_current_user_matches and system.user is not None and system.user != user:
+        raise Forbidden403("You are not the current user of the system")
+    if body.action == "clear_netboot":
+        command = system.clear_netboot(service="HTTP")
+    elif system.power:
+        command = system.action_power(service="HTTP", action=body.action)
+    else:
+        raise BadRequest400("System is not configured for power support")
+    session.flush()
+    session.refresh(command)
+    return _to_power_command_response(command)

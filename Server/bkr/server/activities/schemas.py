@@ -159,6 +159,15 @@ LabControllerActivityListQuery = ListQuery[
     Literal[ActivitySortField, "lab_controller", "lab_controller.fqdn"]
 ]
 SystemActivityListQuery = ListQuery[Literal[ActivitySortField, "system", "system.fqdn"]]
+OneSystemActivityListQuery = ListQuery[
+    Literal[
+        ActivitySortField,
+        "user",
+        "user.user_name",
+        "user.email_address",
+        "user.display_name",
+    ]
+]
 PoolActivityListQuery = ListQuery[
     Literal[
         ActivitySortField,

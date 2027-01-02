@@ -140,7 +140,7 @@ class System_History_List(BeakerCommand):
             response.raise_for_status()
             result = response.json()
             for entry in result["entries"]:
-                created = datetime.strptime(entry["created"], "%Y-%m-%d %H:%M:%S")
+                created = datetime.fromisoformat(entry["created"]).replace(tzinfo=None)
                 if created >= since:
                     history.append(
                         {

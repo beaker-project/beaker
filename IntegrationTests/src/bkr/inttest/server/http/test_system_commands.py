@@ -175,7 +175,7 @@ class SystemCommandsHTTPTest(DatabaseTestCase):
                 [queued] = requests.get(
                     self.get_url(), params={"q": "id:%s" % command["id"]}
                 ).json()["entries"]
-                self.assertEqual(action, queued["action"])
+                self.assertEqual(command, queued)
 
     def test_rejects_wrong_commands(self):
         s = self.login_as_owner()
@@ -209,6 +209,11 @@ class SystemCommandsHTTPTest(DatabaseTestCase):
         response = self.login_as_owner().post(self.get_url(), json=data)
         self.assertEqual(403, response.status_code)
         self.assertIn("You are not the current user of the system", response.text)
+
+    def test_form_can_require_to_be_the_current_user(self):
+        data = {"action": "on", "only_if_current_user_matches": "true"}
+        response = self.login_as_owner().post(self.get_url(), data=data)
+        self.assertEqual(403, response.status_code)
 
     def test_unknown_system(self):
         url = get_server_base() + "systems/notexist.invalid/commands/"

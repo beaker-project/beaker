@@ -70,29 +70,18 @@ class SystemActivityHTTPTest(DatabaseTestCase):
     """
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1193746
-    def test_enforced_pagination_redirect(self):
+    def test_returns_at_most_500_entries(self):
         with session.begin():
             system = data_setup.create_system()
-            # need >500 activity rows to trigger forced pagination
             for _ in range(501):
                 system.record_activity(service="testdata", field="nonsense", action="poke")
-        original_url = get_server_base() + "systems/%s/activity/?q=action:poke" % system.fqdn
-        expected_redirect = (
-            get_server_base() + "systems/%s/activity/?q=action:poke&page_size=20" % system.fqdn
-        )
-        response = requests.get(
-            original_url, allow_redirects=False, headers={"Accept": "application/json"}
-        )
-        self.assertEqual(response.status_code, 302)
-        self.assertEqual(response.headers["Location"], expected_redirect)
-        # For completeness, the same thing with no query params.
-        original_url = get_server_base() + "systems/%s/activity/" % system.fqdn
-        expected_redirect = get_server_base() + "systems/%s/activity/?page_size=20" % system.fqdn
-        response = requests.get(
-            original_url, allow_redirects=False, headers={"Accept": "application/json"}
-        )
-        self.assertEqual(response.status_code, 302)
-        self.assertEqual(response.headers["Location"], expected_redirect)
+        url = get_server_base() + "systems/%s/activity/" % system.fqdn
+        for params in ({}, {"q": "action:poke"}, {"page_size": 1000}):
+            with self.subTest(params=params):
+                response = requests.get(url, params=params, allow_redirects=False)
+                self.assertEqual(200, response.status_code)
+                self.assertEqual(501, response.json()["count"])
+                self.assertEqual(500, len(response.json()["entries"]))
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1401964
     def test_filter_by_activity_id_range(self):

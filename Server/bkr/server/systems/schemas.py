@@ -6,6 +6,8 @@ from typing import Annotated, Literal, Self
 from pydantic import MISSING, AwareDatetime, BaseModel, ConfigDict, Field, model_validator
 
 from bkr.server.core.schemas import (
+    DistroTreeNameResponse,
+    FormModel,
     ListQuery,
     ListResponse,
     RequestModel,
@@ -210,3 +212,83 @@ class SystemStatusResponse(ResponseModel):
     condition: Literal["Automated", "Broken", "Manual", "Removed"]
     current_loan: LoanResponse | None
     current_reservation: CurrentReservationResponse | None
+
+
+class SystemCommandRequest(RequestModel):
+    action: Literal["on", "off", "interrupt", "clear_netboot"]
+    only_if_current_user_matches: bool = False
+
+
+class SystemCommandFormRequest(FormModel):
+    action: Literal["on", "off", "interrupt", "clear_netboot"]
+    only_if_current_user_matches: bool = False
+
+
+class PowerCommandResponse(ResponseModel):
+    id: int
+    user: UserResponse | None
+    service: str
+    submitted: AwareDatetime
+    start_time: AwareDatetime | None
+    finish_time: AwareDatetime | None
+    action: str
+    message: str | None
+    status: Literal["Queued", "Running", "Completed", "Failed", "Aborted"]
+
+
+PowerCommandListQuery = ListQuery[
+    Literal[
+        "id",
+        "user",
+        "user.user_name",
+        "user.email_address",
+        "user.display_name",
+        "service",
+        "submitted",
+        "start_time",
+        "finish_time",
+        "action",
+        "message",
+        "status",
+    ]
+]
+PowerCommandListResponse = ListResponse[PowerCommandResponse]
+
+
+class ProvisionDistroTreeRequest(RequestModel):
+    id: int
+
+
+class ProvisionSystemRequest(RequestModel):
+    distro_tree: ProvisionDistroTreeRequest
+    ks_meta: str | None = None
+    koptions: str | None = None
+    koptions_post: str | None = None
+    reboot: bool = False
+
+
+class KickstartLinkResponse(ResponseModel):
+    id: int
+    href: str
+
+
+class InstallationResponse(ResponseModel):
+    id: int
+    created: AwareDatetime
+    distro_tree: DistroTreeNameResponse | None
+    arch: str | None
+    distro_name: str | None
+    osmajor: str | None
+    osminor: str | None
+    variant: str | None
+    tree_url: str | None
+    kernel_path: str | None
+    initrd_path: str | None
+    image_path: str | None
+    kernel_options: str | None
+    kickstart: KickstartLinkResponse | None
+    commands: list[PowerCommandResponse]
+    rebooted: AwareDatetime | None
+    install_started: AwareDatetime | None
+    install_finished: AwareDatetime | None
+    postinstall_finished: AwareDatetime | None

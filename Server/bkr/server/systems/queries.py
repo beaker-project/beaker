@@ -13,8 +13,16 @@ from sqlalchemy.sql import select
 from bkr.server.core.paging import paginate
 from bkr.server.core.schemas import Page
 from bkr.server.database import AnySession
-from bkr.server.model import Reservation, System, SystemPool, SystemResource, User
-from bkr.server.systems.schemas import ReservationListQuery
+from bkr.server.model import (
+    Command,
+    CommandStatus,
+    Reservation,
+    System,
+    SystemPool,
+    SystemResource,
+    User,
+)
+from bkr.server.systems.schemas import PowerCommandListQuery, ReservationListQuery
 
 type _ReservationRow = Row[int, int, str, str, datetime, str, str]
 
@@ -106,3 +114,61 @@ def list_open_reservations(
         related_columns={"pools": (System.pools, SystemPool.name)},
     )
     return Page(_to_reservation_items(session, page.entries), page.count, page.page, page.page_size)
+
+
+_COMMAND_COLUMNS = {
+    "id": Command.id,
+    "user": User.user_name,
+    "user.user_name": User.user_name,
+    "user.email_address": User.email_address,
+    "user.display_name": User.display_name,
+    "service": Command.service,
+    "submitted": Command.queue_time,
+    "start_time": Command.start_time,
+    "finish_time": Command.finish_time,
+    "action": Command.action,
+    "message": Command.error_message,
+    "status": Command.status,
+}
+
+
+@dataclass(frozen=True)
+class CommandItem:
+    id: int
+    user: User | None
+    service: str
+    queue_time: datetime
+    start_time: datetime | None
+    finish_time: datetime | None
+    action: str
+    error_message: str | None
+    status: CommandStatus
+
+
+def list_commands(
+    session: AnySession, query: PowerCommandListQuery, system: System
+) -> Page[CommandItem]:
+    """Return one page of the power commands of the system, newest first."""
+    statement = (
+        select(
+            Command.id,
+            User,
+            Command.service,
+            Command.queue_time,
+            Command.start_time,
+            Command.finish_time,
+            Command.action,
+            Command.error_message,
+            Command.status,
+        )
+        .outerjoin(Command.user)
+        .where(Command.system == system)
+    )
+    return paginate(
+        session,
+        statement,
+        _COMMAND_COLUMNS,
+        query,
+        lambda row: CommandItem(*row),
+        default_order=[Command.queue_time.desc(), Command.id.desc()],
+    )
