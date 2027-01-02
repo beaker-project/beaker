@@ -174,3 +174,19 @@ class SystemActionsHTTPTest(DatabaseTestCase):
         self.check_mail(
             rcpts, raw_msg, "loan-request", payload, "Loan request for %s" % self.system.fqdn
         )
+
+    def test_message_can_be_null(self):
+        for path in ("problem-reports", "loan-requests"):
+            _, raw_msg = self.post_and_capture_mail(path, None)
+            self.assertIn(self.system.fqdn, raw_msg)
+
+    def test_messages_need_a_login_and_a_system(self):
+        for path in ("problem-reports", "loan-requests"):
+            url = get_server_base() + "systems/%s/%s/"
+            data = {"message": "hello"}
+            response = post_json(url % (self.system.fqdn, path), data=data)
+            self.assertEqual(401, response.status_code, path)
+            response = post_json(
+                url % ("notexist.invalid", path), session=self.requests_session, data=data
+            )
+            self.assertEqual(404, response.status_code, path)

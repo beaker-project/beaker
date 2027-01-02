@@ -206,3 +206,62 @@ class SystemLoanPermissionsHTTPTest(DatabaseTestCase):
         response = self.lend({"user_name": loanee_name}, as_user=self.user)
         self.assertEqual(response.status_code, 400)
         self.assertIn("user name %s is invalid" % loanee_name, response.text)
+
+    def test_returns_the_loan(self):
+        response = self.lend({"user_name": self.user.user_name}, "be careful")
+        self.assertEqual(200, response.status_code)
+        loan = response.json()
+        self.assertEqual({"recipient", "recipient_user", "comment"}, set(loan))
+        self.assertEqual(self.user.user_name, loan["recipient"])
+        self.assertEqual(self.user.user_name, loan["recipient_user"]["user_name"])
+        self.assertEqual("be careful", loan["comment"])
+        response = self.return_loan(as_user=self.user)
+        self.assertEqual(200, response.status_code)
+        self.assertEqual({}, response.json())
+
+    def test_recipient_can_be_a_name_or_missing(self):
+        url = get_server_base() + "systems/%s/loans/" % self.system.fqdn
+        user_name = self.user.user_name
+        owner_name = self.owner.user_name
+        s = requests.Session()
+        requests_login(s, user=owner_name, password="password")
+        for data, recipient in (
+            ({"recipient": user_name}, user_name),
+            ({"recipient": None, "comment": None}, owner_name),
+            ({"comment": "mine"}, owner_name),
+        ):
+            with self.subTest(data=data):
+                response = s.post(url, json=data)
+                self.assertEqual(200, response.status_code)
+                self.assertEqual(recipient, response.json()["recipient"])
+                s.patch(url + "+current", json={"finish": "now"}).raise_for_status()
+
+    def test_old_clients_return_a_loan_with_put(self):
+        self.lend({"user_name": self.user.user_name}).raise_for_status()
+        s = requests.Session()
+        requests_login(s, user=self.user.user_name, password="password")
+        url = get_server_base() + "systems/%s/loans/+current" % self.system.fqdn
+        self.assertEqual(200, s.put(url, json={"finish": "now"}).status_code)
+        self.check_loaned_to(None)
+
+    def test_cannot_change_the_end_of_a_loan(self):
+        self.lend({"user_name": self.user.user_name}).raise_for_status()
+        s = requests.Session()
+        requests_login(s, user=self.user.user_name, password="password")
+        url = get_server_base() + "systems/%s/loans/+current" % self.system.fqdn
+        for finish in ("2030-01-01", None):
+            self.assertEqual(400, s.patch(url, json={"finish": finish}).status_code, finish)
+        self.check_loaned_to(self.user)
+
+    def test_loans_need_a_login_and_a_system(self):
+        url = get_server_base() + "systems/%s/loans/"
+        s = requests.Session()
+        requests_login(s)
+        for http, fqdn, status in (
+            (requests, self.system.fqdn, 401),
+            (s, "notexist.invalid", 404),
+        ):
+            response = http.post(url % fqdn, json={"recipient": None})
+            self.assertEqual(status, response.status_code)
+            response = http.patch(url % fqdn + "+current", json={"finish": "now"})
+            self.assertEqual(status, response.status_code)

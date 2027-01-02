@@ -37,6 +37,32 @@ class SystemStatusHTTPTest(DatabaseTestCase):
         self.assertEqual(loan_info["recipient_user"]["user_name"], "wolfman")  # Beaker 19
         self.assertEqual(loan_info["comment"], "For evil purposes")
 
+    def test_free_system(self):
+        with session.begin():
+            system = data_setup.create_system(status=SystemStatus.broken)
+        response = requests.get(get_server_base() + "systems/%s/status" % system.fqdn)
+        self.assertEqual(
+            {"condition": "Broken", "current_loan": None, "current_reservation": None},
+            response.json(),
+        )
+
+    def test_system_reserved_by_a_recipe(self):
+        with session.begin():
+            recipe = data_setup.create_recipe()
+            data_setup.create_job_for_recipes([recipe])
+            data_setup.mark_recipe_running(recipe)
+            system = recipe.resource.system
+            start_time = "%s UTC" % recipe.start_time.replace(microsecond=0)
+        response = requests.get(get_server_base() + "systems/%s/status" % system.fqdn)
+        reservation = response.json()["current_reservation"]
+        self.assertEqual({"user", "user_name", "recipe_id", "start_time"}, set(reservation))
+        self.assertEqual(str(recipe.id), reservation["recipe_id"])
+        self.assertEqual(start_time, reservation["start_time"])
+
+    def test_unknown_system(self):
+        response = requests.get(get_server_base() + "systems/notexist.invalid/status")
+        self.assertEqual(404, response.status_code)
+
 
 class SystemActivityHTTPTest(DatabaseTestCase):
     """
