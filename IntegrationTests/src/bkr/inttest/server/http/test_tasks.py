@@ -3,6 +3,7 @@
 
 from datetime import datetime
 from importlib.resources import files
+from urllib.parse import parse_qs, urlsplit
 
 import requests
 from sqlalchemy.sql import func
@@ -509,8 +510,54 @@ class ExecutedTasksHTTPTest(DatabaseTestCase):
                     self.assertEqual(ids[::-1], found)
                     self.assertEqual(ids, self.get_ids(recipe_task_id=ids, sort_by=name))
 
+    def test_old_search_links_keep_the_ids(self):
+        response = requests.get(
+            get_server_base() + "tasks/executed",
+            params={"task": "/x", "job_id": ["", "12", "34"], "task_id": ""},
+            headers={"Accept": "text/html"},
+            allow_redirects=False,
+        )
+        self.assertEqual(302, response.status_code)
+        query = parse_qs(urlsplit(response.headers["Location"]).query)
+        self.assertEqual(["12,34"], query["job_id"])
+        self.assertNotIn("task_id", query)
+
+    def test_old_search_links_can_be_empty(self):
+        kept = {"q": ["name:/x"], "page": ["2"], "sort_by": ["id"], "job_id": ["12", "34"]}
+        for params, expected in (
+            ({"task": "", "result": ""}, {}),
+            ({"arch_id": "0", "is_failed": "", **kept}, kept),
+        ):
+            with self.subTest(params=params):
+                response = requests.get(
+                    get_server_base() + "tasks/executed",
+                    params=params,
+                    headers={"Accept": "text/html"},
+                )
+                self.assertEqual(200, response.status_code)
+                self.assertEqual([302], [step.status_code for step in response.history])
+                query = parse_qs(urlsplit(response.url).query)
+                self.assertEqual(expected, query)
+
     def test_rejects_ids_which_are_not_numbers(self):
         self.assertEqual(400, self.get(job_id="x").status_code)
+
+    def test_rejects_invalid_query_parameters(self):
+        for params in ({"sort_by": "color"}, {"order": "up"}, {"page": 0}, {"color": "red"}):
+            with self.subTest(params=params):
+                self.assertEqual(400, self.get(**params).status_code)
+
+    def test_every_page_has_the_count(self):
+        ids = [recipe.tasks[0].id for recipe in self.recipes]
+        result = self.get(recipe_task_id=ids, page_size=1).json()
+        self.assertEqual((3, 1, 1), (result["count"], result["page"], result["page_size"]))
+        everything = self.get(page_size=1).json()["count"]
+        with session.begin():
+            self.recipes[0].recipeset.job.deleted = datetime(2026, 1, 1)
+        self.assertEqual(2, self.get(recipe_task_id=ids, page_size=1).json()["count"])
+        self.assertEqual(
+            everything - len(self.recipes[0].tasks), self.get(page_size=1).json()["count"]
+        )
 
 
 class TaskByNameHTTPTest(DatabaseTestCase):

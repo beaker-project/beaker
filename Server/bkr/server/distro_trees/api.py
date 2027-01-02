@@ -7,7 +7,6 @@ from datetime import UTC
 from flask import Response
 
 from bkr.server import identity
-from bkr.server.api.executed_tasks import list_executed_tasks
 from bkr.server.app import app
 from bkr.server.core.schemas import Page
 from bkr.server.core.validation import ApiResponse, api
@@ -31,7 +30,7 @@ from bkr.server.flask_util import (
     admin_auth_required,
     convert_internal_errors,
 )
-from bkr.server.model import DistroTree, LabController, Recipe, User
+from bkr.server.model import DistroTree, LabController, User
 from bkr.server.rpc.distrotrees import DistroTrees as DistroTreesRPC
 
 
@@ -174,12 +173,6 @@ def remove_distro_tree_location(distro_tree_id: int, location_id: int):
     )
     distro_tree.lab_controller_assocs.remove(location)
     return "", 204
-
-
-@app.route("/distrotrees/<int:distro_tree_id>/executed-tasks/", methods=["GET"])
-def get_distro_tree_executed_tasks(distro_tree_id: int):
-    distro_tree = load_distro_tree(distro_tree_id)
-    return list_executed_tasks(Recipe.distro_tree == distro_tree)
 
 
 def _create_yum_config(distro_tree_id: int, query: YumConfigQuery) -> Response:
