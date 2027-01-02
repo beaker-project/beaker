@@ -36,10 +36,13 @@ line-length = 100
 extend-exclude = ["Server/assets"]
 
 [tool.ruff.lint]
+preview = true
+explicit-preview-rules = true
 select = [
-    "B006", "B011", "B020", "B026", "B034", "DTZ003", "DTZ004", "E713", "E714", "E722", "E9", "F",
-    "G010", "I", "PIE", "PLE", "PLR1711", "PLR5501", "PLW0108", "PLW0128", "RET502", "RET505",
-    "RET506", "RET507", "RET508", "RUF019", "RUF021", "RUF022", "SIM905", "SIM910", "UP", "W605",
+    "B006", "B011", "B020", "B026", "B034", "CPY001", "DTZ003", "DTZ004", "E713", "E714", "E722",
+    "E9", "F", "G010", "I", "PIE", "PLE", "PLR1711", "PLR5501", "PLW0108", "PLW0128", "RET502",
+    "RET505", "RET506", "RET507", "RET508", "RUF019", "RUF021", "RUF022", "SIM905", "SIM910", "UP",
+    "W605",
 ]
 ignore = ["F403", "F405", "F841", "PIE810", "UP028", "UP030", "UP031"]
 
@@ -47,6 +50,10 @@ ignore = ["F403", "F405", "F841", "PIE810", "UP028", "UP030", "UP031"]
 "Server/bkr/server/wsgi.py" = ["F401"]
 "Server/bkr/server/model/__init__.py" = ["F401"]
 "Server/bkr/server/tools/log_delete.py" = ["F401"]
+
+[tool.ruff.lint.flake8-copyright]
+min-file-size = 1
+notice-rgx = "# Copyright Contributors to the Beaker project\\.\n# SPDX-License-Identifier: GPL-2\\.0-or-later\n"
 
 [tool.ruff.lint.isort]
 known-first-party = ["bkr"]
