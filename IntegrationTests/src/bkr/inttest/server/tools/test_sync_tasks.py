@@ -8,6 +8,8 @@ import sys
 import sysconfig
 from importlib.resources import files
 
+from sqlalchemy import true
+
 from bkr.common.helpers import ensure_str
 from bkr.inttest import DatabaseTestCase, Process, get_server_base
 from bkr.server.database import session
@@ -87,7 +89,7 @@ class TestTaskLibrarySync(DatabaseTestCase):
         task_sync = TaskLibrarySync(get_server_base())
         old_tasks, new_tasks = task_sync.tasks()
         with session.begin():
-            tasks = Task.query.filter(Task.valid == True).all()
+            tasks = Task.query.filter(Task.valid == true()).all()
             self.assertEqual(len(old_tasks), len(tasks))
             self.assertEqual(len(new_tasks), 0)
 
@@ -150,7 +152,7 @@ class TestTaskLibrarySync(DatabaseTestCase):
         # is not present locally (vice-versa is not true), so it works for
         # us here
         with session.begin():
-            tasks = Task.query.filter(Task.valid == True).all()
+            tasks = Task.query.filter(Task.valid == true()).all()
         for task in tasks:
             self.assertRegexpMatchesIn(
                 "Getting task XML for %s from %s" % (task.name, remote.rstrip("/")), out

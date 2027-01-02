@@ -50,10 +50,7 @@ select = [
     "CPY001",  # https://docs.astral.sh/ruff/rules/missing-copyright-notice/
     "DTZ003",  # https://docs.astral.sh/ruff/rules/call-datetime-utcnow/
     "DTZ004",  # https://docs.astral.sh/ruff/rules/call-datetime-utcfromtimestamp/
-    "E713",    # https://docs.astral.sh/ruff/rules/not-in-test/
-    "E714",    # https://docs.astral.sh/ruff/rules/not-is-test/
-    "E722",    # https://docs.astral.sh/ruff/rules/bare-except/
-    "E9",      # https://docs.astral.sh/ruff/rules/#pycodestyle-e-w
+    "E",       # https://docs.astral.sh/ruff/rules/#pycodestyle-e-w
     "F",       # https://docs.astral.sh/ruff/rules/#pyflakes-f
     "FLY",     # https://docs.astral.sh/ruff/rules/#flynt-fly
     "FURB",    # https://docs.astral.sh/ruff/rules/#refurb-furb
@@ -77,6 +74,8 @@ select = [
     "YTT",     # https://docs.astral.sh/ruff/rules/#flake8-2020-ytt
 ]
 ignore = [
+    "E402",    # https://docs.astral.sh/ruff/rules/module-import-not-at-top-of-file/
+    "E501",    # https://docs.astral.sh/ruff/rules/line-too-long/
     "F403",    # https://docs.astral.sh/ruff/rules/star-import/
     "F405",    # https://docs.astral.sh/ruff/rules/possibly-undefined-name-with-star-import/
     "RUF012",  # https://docs.astral.sh/ruff/rules/mutable-class-default/
@@ -90,6 +89,7 @@ unfixable = [
 ]
 
 [tool.ruff.lint.per-file-ignores]
+"Client/src/bkr/client/wizard.py" = ["E101"]
 "IntegrationTests/src/bkr/inttest/labcontroller/test_pxemenu.py" = ["W291"]
 "Server/bkr/server/wsgi.py" = ["F401"]
 "Server/bkr/server/model/__init__.py" = ["F401"]

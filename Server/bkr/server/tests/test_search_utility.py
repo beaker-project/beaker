@@ -79,7 +79,7 @@ class LuceneQueryTest(unittest.TestCase):
         clause = lucene_to_sqlalchemy(
             "-user_name:rmancy", {"user_name": User.user_name}, [User.user_name]
         )
-        self.assert_clause_equals(clause, or_(User.user_name != "rmancy", User.user_name == None))
+        self.assert_clause_equals(clause, or_(User.user_name != "rmancy", User.user_name.is_(None)))
         clause = lucene_to_sqlalchemy(
             "-rmancy",
             {"user_name": User.user_name, "display_name": User.display_name},
@@ -88,8 +88,8 @@ class LuceneQueryTest(unittest.TestCase):
         self.assert_clause_equals(
             clause,
             and_(
-                or_(User.user_name != "rmancy", User.user_name == None),
-                or_(User.display_name != "rmancy", User.display_name == None),
+                or_(User.user_name != "rmancy", User.user_name.is_(None)),
+                or_(User.display_name != "rmancy", User.display_name.is_(None)),
             ),
         )
         clause = lucene_to_sqlalchemy(
@@ -279,11 +279,11 @@ class LuceneQueryTest(unittest.TestCase):
         clause = lucene_to_sqlalchemy("user:*", {"user": User.user_name}, [User.user_name])
         self.assert_clause_equals(clause, User.user_name != "")
         clause = lucene_to_sqlalchemy("-user:*", {"user": User.user_name}, [User.user_name])
-        self.assert_clause_equals(clause, or_(User.user_name == "", User.user_name == None))
+        self.assert_clause_equals(clause, or_(User.user_name == "", User.user_name.is_(None)))
         clause = lucene_to_sqlalchemy("memory:*", {"memory": System.memory}, [System.memory])
-        self.assert_clause_equals(clause, System.memory != None)
+        self.assert_clause_equals(clause, System.memory.is_not(None))
         clause = lucene_to_sqlalchemy("status:*", {"status": System.status}, [System.status])
-        self.assert_clause_equals(clause, System.status != None)
+        self.assert_clause_equals(clause, System.status.is_not(None))
 
     def test_partial_columns(self):
         columns = {"fqdn": System.fqdn, "vendor": System.vendor}

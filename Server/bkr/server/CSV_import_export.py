@@ -637,10 +637,10 @@ class CSV_Exclude(CSV):
         self.fqdn = exclude.system.fqdn
         self.arch = exclude.arch
         self.excluded = True
-        if type(exclude) == ExcludeOSMajor:
+        if isinstance(exclude, ExcludeOSMajor):
             self.family = exclude.osmajor
             self.update = None
-        if type(exclude) == ExcludeOSVersion:
+        if isinstance(exclude, ExcludeOSVersion):
             self.family = exclude.osversion.osmajor
             self.update = exclude.osversion.osminor
 

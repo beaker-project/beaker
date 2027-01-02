@@ -161,7 +161,7 @@ def users_typeahead():
         users = User.list_by_name(request.args["q"], find_anywhere=False, find_ldap_users=ldap)
     else:
         # not sure if this is wise, the response may be several hundred KB...
-        users = User.query.filter(User.removed == None).with_entities(
+        users = User.query.filter(User.removed.is_(None)).with_entities(
             User.user_name, User.display_name
         )
     data = [

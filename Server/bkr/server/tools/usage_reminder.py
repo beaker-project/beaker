@@ -116,7 +116,7 @@ class BeakerUsage:
             .join(Reservation.system)
             .join(waiting_recipes, Reservation.system_id == waiting_recipes.c.id)
             .filter(Reservation.start_time <= (utcnow() - timedelta(days=self.reservation_length)))
-            .filter(Reservation.finish_time == None)
+            .filter(Reservation.finish_time.is_(None))
             .with_entities(
                 Reservation.start_time, waiting_recipes.c.waiting_recipes_count, System.fqdn
             )

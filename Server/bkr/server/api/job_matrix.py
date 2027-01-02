@@ -64,7 +64,7 @@ def list_job_whiteboards(q=None):
     """Return the whiteboards of the newest jobs, optionally only those containing q."""
     query = (
         session.query(Job.whiteboard)
-        .filter(not_(Job.is_deleted), Job.whiteboard != None)
+        .filter(not_(Job.is_deleted), Job.whiteboard.is_not(None))
         .group_by(Job.whiteboard)
         .order_by(func.max(Job.id).desc())
     )

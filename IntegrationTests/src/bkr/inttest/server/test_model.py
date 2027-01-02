@@ -1270,16 +1270,16 @@ class TestDistroTree:
         session.flush()
 
         assert distro_tree.url_in_lab(self.lc) == "ftp://unimportant"
-        assert distro_tree.url_in_lab(other_lc) == None
+        assert distro_tree.url_in_lab(other_lc) is None
         with pytest.raises(ValueError):
             distro_tree.url_in_lab(other_lc, required=True)
         assert distro_tree.url_in_lab(self.lc, scheme="ftp") == "ftp://unimportant"
-        assert distro_tree.url_in_lab(self.lc, scheme="http") == None
+        assert distro_tree.url_in_lab(self.lc, scheme="http") is None
         with pytest.raises(ValueError):
             distro_tree.url_in_lab(self.lc, scheme="http", required=True)
 
         assert distro_tree.url_in_lab(self.lc, scheme=["http", "ftp"]) == "ftp://unimportant"
-        assert distro_tree.url_in_lab(self.lc, scheme=["http", "nfs"]) == None
+        assert distro_tree.url_in_lab(self.lc, scheme=["http", "nfs"]) is None
         with pytest.raises(ValueError):
             distro_tree.url_in_lab(self.lc, scheme=["http", "nfs"], required=True)
 
@@ -1467,7 +1467,7 @@ class TestGroup:
         assert group.users == [User.by_user_name("dcallagh")]
         assert group.activity[0].action == "Added"
         assert group.activity[0].field_name == "User"
-        assert group.activity[0].old_value == None
+        assert group.activity[0].old_value is None
         assert group.activity[0].new_value == "dcallagh"
         assert group.activity[0].service == "LDAP"
 
@@ -1490,11 +1490,11 @@ class TestGroup:
         assert group.activity[1].action == "Removed"
         assert group.activity[1].field_name == "User"
         assert group.activity[1].old_value == "billybob"
-        assert group.activity[1].new_value == None
+        assert group.activity[1].new_value is None
         assert group.activity[1].service == "LDAP"
         assert group.activity[2].action == "Added"
         assert group.activity[2].field_name == "User"
-        assert group.activity[2].old_value == None
+        assert group.activity[2].old_value is None
         assert group.activity[2].new_value == "dcallagh"
         assert group.activity[2].service == "LDAP"
 

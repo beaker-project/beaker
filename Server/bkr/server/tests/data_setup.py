@@ -932,18 +932,7 @@ def mark_recipe_tasks_finished(
             )
         ]
 
-    if not server_log:
-        rt_log = lambda: LogRecipeTask(path="tasks", filename="dummy.txt")
-    else:
-        rt_log = lambda: LogRecipeTask(
-            server="http://dummy-archive-server/beaker/", path="tasks", filename="dummy.txt"
-        )
-    if not server_log:
-        rtr_log = lambda: LogRecipeTaskResult(path="/", filename="result.txt")
-    else:
-        rtr_log = lambda: LogRecipeTaskResult(
-            server="http://dummy-archive-server/beaker/", path="/", filename="result.txt"
-        )
+    log_kwargs = {"server": "http://dummy-archive-server/beaker/"} if server_log else {}
 
     for recipe_task in recipe.tasks[:num_tasks]:
         if recipe_task.start_time is None:
@@ -953,9 +942,9 @@ def mark_recipe_tasks_finished(
                 path=recipe_task.name, result=result, log="(%s)" % result, score=0
             )
             rtr.start_time = start_time
-            rtr.logs = [rtr_log()]
+            rtr.logs = [LogRecipeTaskResult(path="/", filename="result.txt", **log_kwargs)]
             recipe_task.results.append(rtr)
-        recipe_task.logs = [rt_log()]
+        recipe_task.logs = [LogRecipeTask(path="tasks", filename="dummy.txt", **log_kwargs)]
         recipe_task.finish_time = finish_time
         recipe_task._change_status(task_status)
         recipe.recipeset.job._mark_dirty()
@@ -1159,9 +1148,11 @@ def playback_task_results(task, xmltask):
 def playback_job_results(job, xmljob):
     for i, xmlrecipeset in enumerate(xmljob.xpath("recipeSet")):
         for j, xmlrecipe in enumerate(xmlrecipeset.xpath("recipe")):
-            for l, xmlguest in enumerate(xmlrecipe.xpath("guestrecipe")):
+            for guest_index, xmlguest in enumerate(xmlrecipe.xpath("guestrecipe")):
                 for k, xmltask in enumerate(xmlguest.xpath("task")):
-                    playback_task_results(job.recipesets[i].recipes[j].guests[l].tasks[k], xmltask)
+                    playback_task_results(
+                        job.recipesets[i].recipes[j].guests[guest_index].tasks[k], xmltask
+                    )
                     job.update_status()
             for k, xmltask in enumerate(xmlrecipe.xpath("task")):
                 playback_task_results(job.recipesets[i].recipes[j].tasks[k], xmltask)

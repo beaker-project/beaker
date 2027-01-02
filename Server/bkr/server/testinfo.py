@@ -324,8 +324,8 @@ class Parser:
     def _handle_unique_list(
         self, fileFieldName, dictFieldName, value, validator=None, split_at=" "
     ):
-        l = getattr(self.info, dictFieldName)
-        if l:
+        existing = getattr(self.info, dictFieldName)
+        if existing:
             self.handle_error("%s field already defined" % fileFieldName)
             return
         items = value.split(split_at)
@@ -337,9 +337,9 @@ class Parser:
                         % (item, fileFieldName, validator.message())
                     )
                     continue
-                l.append(item)
+                existing.append(item)
         else:
-            l.extend(items)
+            existing.extend(items)
 
     def handle_name(self, key, value):
         self.__unique_field(key, "test_name", value)

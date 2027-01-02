@@ -45,7 +45,7 @@ class _LuceneTermQuery:
         if self.text == "*":
             if _is_text(column):
                 return column != ""
-            return column != None
+            return column.is_not(None)
         try:
             value = _lucene_coerce_for_column(column, self.text)
         except ValueError:
@@ -113,7 +113,7 @@ def _negate_lucene_query(lucene_query, chain):
     clause = not_(_apply_lucene_query(lucene_query, chain))
     if isinstance(chain, tuple):
         return clause
-    return or_(clause, chain == None)
+    return or_(clause, chain.is_(None))
 
 
 _lucene_query_pattern = re.compile(

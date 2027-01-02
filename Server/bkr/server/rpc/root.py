@@ -15,7 +15,7 @@ class Root:
 
     @expose
     def lab_controllers(self):
-        query = LabController.query.filter(LabController.removed == None)
+        query = LabController.query.filter(LabController.removed.is_(None))
         return [lc.fqdn for lc in query]
 
     @expose

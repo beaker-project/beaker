@@ -5,7 +5,7 @@ from datetime import datetime
 
 from sqlalchemy import Column, Integer, Unicode
 from sqlalchemy.orm import class_mapper, dynamic_loader, relationship
-from sqlalchemy.sql import and_
+from sqlalchemy.sql import and_, true
 
 from bkr.server.bexceptions import (
     BX,
@@ -149,7 +149,7 @@ class_mapper(Group).add_properties(
             User,
             secondary=UserGroup.__table__,
             viewonly=True,
-            primaryjoin=and_(UserGroup.group_id == Group.group_id, UserGroup.is_owner == True),
+            primaryjoin=and_(UserGroup.group_id == Group.group_id, UserGroup.is_owner == true()),
         ),
     }
 )

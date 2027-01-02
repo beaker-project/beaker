@@ -397,7 +397,7 @@ class User(DeclarativeMappedObject, ActivityMixin):
         # They may still be listed in ldap though.
         db_users = [
             (user.user_name, user.display_name)
-            for user in cls.query.filter(f).filter(User.removed == None)
+            for user in cls.query.filter(f).filter(User.removed.is_(None))
         ]
         return list(set(db_users + ldap_users))
 

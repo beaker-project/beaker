@@ -118,7 +118,7 @@ class ElementWrapper:
 
     def __init__(self, wrappedEl, subclassDict=None):
         self.wrappedEl = wrappedEl
-        if self.subclassDict == None:
+        if self.subclassDict is None:
             self.subclassDict = subclassDict
 
     def __repr__(self):
@@ -394,9 +394,9 @@ class XmlPool(ElementWrapper):
         # - '!=' - search for system which is member of any pool
         # - '==' - search for system which is not member of any pool
         elif op == "__eq__":
-            query = System.pools == None
+            query = not_(System.pools.any())
         else:
-            query = System.pools != None
+            query = System.pools.any()
         return (joins, query)
 
 
@@ -455,7 +455,7 @@ class XmlAutoProv(ElementWrapper):
         query = None
         if value:
             joins = joins.join(System.power)
-            query = System.lab_controller != None
+            query = System.lab_controller_id.is_not(None)
         return (joins, query)
 
 

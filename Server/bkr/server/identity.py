@@ -220,7 +220,7 @@ class CurrentIdentity:
 
     @property
     def anonymous(self):
-        return self.user == None
+        return self.user is None
 
     @property
     def proxied_by_user(self):

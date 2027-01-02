@@ -697,7 +697,7 @@ class TestViewJob(WebDriverTestCase):
         # So we have to resort to poll-waiting on the database instead.
         def _is_not_reviewed():
             with session.begin():
-                return recipe.get_reviewed_state(owner) == False
+                return not recipe.get_reviewed_state(owner)
 
         wait_for_condition(_is_not_reviewed)
 
