@@ -7,7 +7,6 @@ import logging
 import os
 import unittest
 import uuid
-from unittest import mock
 
 import lxml.etree
 import netaddr
@@ -15,7 +14,7 @@ from sqlalchemy import insert, select, text
 from sqlalchemy.orm.exc import NoResultFound
 
 from bkr.common.helpers import utcnow
-from bkr.server import config, dynamic_virt
+from bkr.server import config
 from bkr.server.database import get_engine, session
 from bkr.server.model import (
     Arch,
@@ -46,7 +45,6 @@ from bkr.server.model import (
     LogRecipeTask,
     LogRecipeTaskResult,
     MachineRecipe,
-    OpenStackRegion,
     OSMajor,
     OSMajorInstallOptions,
     OSVersion,
@@ -1002,9 +1000,14 @@ def mark_recipe_scheduled(
                 if not floating_ip:
                     floating_ip = netaddr.IPAddress("169.254.0.0")
                 recipe.resource = VirtResource(
-                    instance_id, network_id, subnet_id, router_id, floating_ip, lab_controller
+                    instance_id=instance_id,
+                    network_id=network_id,
+                    subnet_id=subnet_id,
+                    router_id=router_id,
+                    floating_ip=floating_ip,
+                    lab_controller=lab_controller,
+                    instance_created=utcnow(),
                 )
-                recipe.resource.instance_created = utcnow()
                 recipe.recipeset.lab_controller = lab_controller
             else:
                 if not system:
@@ -1042,7 +1045,11 @@ def mark_recipe_waiting(recipe, start_time=None, only=False, **kwargs):
     if not only:
         mark_recipe_scheduled(recipe, start_time=start_time, **kwargs)
     recipe.start_time = start_time
-    with mock.patch("bkr.server.dynamic_virt.VirtManager", autospec=True):
+    if isinstance(recipe.resource, VirtResource):
+        recipe.installation.kernel_options = "console=ttyS0"
+        recipe.installation.rebooted = utcnow()
+        recipe.initial_watchdog()
+    else:
         recipe.provision()
     if recipe.installation.commands:
         # Because we run a real beaker-provision in the dogfood tests, it will pick
@@ -1265,23 +1272,3 @@ def create_recipe_reservation(user, task_name="/distribution/reservesys", kill_t
     mark_recipe_running(recipe)
     recipe.extend(kill_time)
     return recipe
-
-
-def create_openstack_region():
-    # For now we are just assuming there is always one region.
-    region = OpenStackRegion.query.first()
-    if not region:
-        region = OpenStackRegion()
-        region.lab_controller = LabController.query.first()
-
-
-def create_keystone_trust(user):
-    trust_id = dynamic_virt.create_keystone_trust(
-        trustor_username=os.environ["OPENSTACK_DUMMY_USERNAME"],
-        trustor_password=os.environ["OPENSTACK_DUMMY_PASSWORD"],
-        trustor_project_name=os.environ["OPENSTACK_DUMMY_PROJECT_NAME"],
-        trustor_user_domain_name=os.environ.get("OPENSTACK_DUMMY_USER_DOMAIN_NAME"),
-        trustor_project_domain_name=os.environ.get("OPENSTACK_DUMMY_PROJECT_DOMAIN_NAME"),
-    )
-    user.openstack_trust_id = trust_id
-    log.debug("Created OpenStack trust %s for %s", trust_id, user)

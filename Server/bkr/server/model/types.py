@@ -151,6 +151,7 @@ class ResourceType(DeclEnum):
     guest = "guest"
 
 
+# TODO: unused since Beaker 30, remove together with recipe.virt_status
 class RecipeVirtStatus(DeclEnum):
     possible = "Possible"
     precluded = "Precluded"

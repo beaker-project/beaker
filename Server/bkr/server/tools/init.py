@@ -261,21 +261,11 @@ def populate_db(user_name=None, password=None, user_display_name=None, user_emai
             "Maximum number of days a user's root password is valid for",
             True,
         ),
-        ("guest_name_prefix", "Prefix for names of dynamic guests in OpenStack", False),
-        (
-            "guest_private_network",
-            "Network address in CIDR format for private networks of dynamic guests in OpenStack.",
-            False,
-        ),
     ]
     for name, description, numeric in config_items:
         ConfigItem.lazy_create(name=name, description=description, numeric=numeric)
     if configuration.get_current_value(session, "root_password") is None:
         configuration.set_value(session, "root_password", "beaker", user=admin.users[0])
-    if configuration.get_current_value(session, "guest_private_network") is None:
-        configuration.set_value(
-            session, "guest_private_network", "192.168.10.0/24", user=admin.users[0]
-        )
 
     session.commit()
     session.close()

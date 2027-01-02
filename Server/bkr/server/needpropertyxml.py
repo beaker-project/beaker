@@ -2,7 +2,6 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 
 import datetime
-import operator
 
 from lxml import etree
 from sqlalchemy import and_, func, not_, or_, select
@@ -158,18 +157,6 @@ class ElementWrapper:
     def filter_disk(self):
         return None
 
-    def filter_openstack_flavors(self, flavors, lab_controller):
-        return []
-
-    def virtualisable(self):
-        """
-        In addition to the flavor filtering, we have this simple boolean check as
-        an extra optimisation. This should return False if the host requirements
-        could *never* be satisfied by a dynamic virt guest. That way we can bail
-        out early and avoid going to OpenStack at all for this recipe.
-        """
-        return False
-
 
 class XmlAnd(ElementWrapper):
     subclassDict = None
@@ -193,16 +180,6 @@ class XmlAnd(ElementWrapper):
                 if query is not None:
                     queries.append(query)
         return and_(*queries)
-
-    def filter_openstack_flavors(self, flavors, lab_controller):
-        result = set(flavors)
-        for child in self:
-            child_result = child.filter_openstack_flavors(flavors, lab_controller)
-            result.intersection_update(child_result)
-        return list(result)
-
-    def virtualisable(self):
-        return all(child.virtualisable() for child in self)
 
 
 class XmlOr(ElementWrapper):
@@ -232,16 +209,6 @@ class XmlOr(ElementWrapper):
                     queries.append(query)
         return or_(*queries)
 
-    def filter_openstack_flavors(self, flavors, lab_controller):
-        result = set()
-        for child in self:
-            child_result = child.filter_openstack_flavors(flavors, lab_controller)
-            result.update(child_result)
-        return list(result)
-
-    def virtualisable(self):
-        return any(child.virtualisable() for child in self)
-
 
 class XmlNot(ElementWrapper):
     """
@@ -269,20 +236,6 @@ class XmlNot(ElementWrapper):
                 if query is not None:
                     queries.append(query)
         return not_(and_(*queries))
-
-    def filter_openstack_flavors(self, flavors, lab_controller):
-        # Acceptable flavours are any flavour which was *not* matched by the
-        # child filters.
-        result = set(flavors)
-        for child in self:
-            child_result = child.filter_openstack_flavors(flavors, lab_controller)
-            result.difference_update(child_result)
-        return list(result)
-
-    def virtualisable(self):
-        # Even if the child filters cannot be satisfied by OpenStack,
-        # the negation of them probably can be.
-        return True
 
 
 class XmlDistroArch(ElementWrapper):
@@ -475,19 +428,6 @@ class XmlHostLabController(ElementWrapper):
             query = getattr(LabController.fqdn, op)(value)
         return (joins, query)
 
-    def filter_openstack_flavors(self, flavors, lab_controller):
-        op = self.op_table[self.get_xml_attr("op", str, "==")]
-        value = self.get_xml_attr("value", str, None)
-        if not value or op == "like":
-            return []
-        matched = getattr(lab_controller.fqdn, op)(value)
-        if matched:
-            return flavors
-        return []
-
-    def virtualisable(self):
-        return True
-
 
 class XmlDistroLabController(ElementWrapper):
     """
@@ -525,21 +465,6 @@ class XmlHypervisor(ElementWrapper):
         query = getattr(func.coalesce(Hypervisor.hypervisor, ""), op)(value)
         return (joins, query)
 
-    def filter_openstack_flavors(self, flavors, lab_controller):
-        if self._matches_kvm():
-            return flavors
-        return []
-
-    def virtualisable(self):
-        return self._matches_kvm()
-
-    def _matches_kvm(self):
-        # XXX 'KVM' is hardcoded here assuming that is what OpenStack is using,
-        # but we should have a better solution
-        op = self.op_table[self.get_xml_attr("op", str, "==")]
-        value = self.get_xml_attr("value", str, "")
-        return getattr(operator, op)("KVM", value)
-
 
 class XmlSystemType(ElementWrapper):
     """
@@ -552,18 +477,6 @@ class XmlSystemType(ElementWrapper):
         if value:
             query = System.type == value
         return (joins, query)
-
-    def filter_openstack_flavors(self, flavors, lab_controller):
-        if self._matches_machine():
-            return flavors
-        return []
-
-    def virtualisable(self):
-        return self._matches_machine()
-
-    def _matches_machine(self):
-        value = self.get_xml_attr("value", str, None)
-        return value == "Machine"
 
 
 class XmlSystemStatus(ElementWrapper):
@@ -720,16 +633,6 @@ class XmlMemory(ElementWrapper):
             query = getattr(System.memory, op)(value)
         return (joins, query)
 
-    def filter_openstack_flavors(self, flavors, lab_controller):
-        op = self.op_table[self.get_xml_attr("op", str, "==")]
-        value = self.get_xml_attr("value", int, None)
-        if value:
-            flavors = [flavor for flavor in flavors if getattr(operator, op)(flavor.ram, value)]
-        return flavors
-
-    def virtualisable(self):
-        return True
-
 
 class XmlSystemOwner(ElementWrapper):
     """
@@ -835,19 +738,6 @@ class XmlCpuProcessors(ElementWrapper):
             query = getattr(Cpu.processors, op)(value)
         return (joins, query)
 
-    def filter_openstack_flavors(self, flavors, lab_controller):
-        # We treat an OpenStack flavor with N vcpus as having N single-core
-        # processors. Not sure how realistic that is but we have to pick
-        # something...
-        op = self.op_table[self.get_xml_attr("op", str, "==")]
-        value = self.get_xml_attr("value", int, None)
-        if value:
-            flavors = [flavor for flavor in flavors if getattr(operator, op)(flavor.vcpus, value)]
-        return flavors
-
-    def virtualisable(self):
-        return True
-
 
 class XmlCpuCores(ElementWrapper):
     """
@@ -862,16 +752,6 @@ class XmlCpuCores(ElementWrapper):
             joins = joins.join(System.cpu)
             query = getattr(Cpu.cores, op)(value)
         return (joins, query)
-
-    def filter_openstack_flavors(self, flavors, lab_controller):
-        op = self.op_table[self.get_xml_attr("op", str, "==")]
-        value = self.get_xml_attr("value", int, None)
-        if value:
-            flavors = [flavor for flavor in flavors if getattr(operator, op)(flavor.vcpus, value)]
-        return flavors
-
-    def virtualisable(self):
-        return True
 
 
 class XmlCpuFamily(ElementWrapper):
@@ -1039,19 +919,6 @@ class XmlArch(ElementWrapper):
                 query = not_(System.arch.any(Arch.id == arch.id))
         return (joins, query)
 
-    def filter_openstack_flavors(self, flavors, lab_controller):
-        if self._matches_x86():
-            return flavors
-        return []
-
-    def virtualisable(self):
-        return self._matches_x86()
-
-    def _matches_x86(self):
-        op = self.op_table[self.get_xml_attr("op", str, "==")]
-        value = self.get_xml_attr("value", str, None)
-        return getattr(operator, op)("x86_64", value) or getattr(operator, op)("i386", value)
-
 
 class XmlNumaNodeCount(ElementWrapper):
     """
@@ -1134,16 +1001,6 @@ class XmlDiskSize(ElementWrapper):
         if value:
             return getattr(Disk.size, op)(value)
         return None
-
-    def filter_openstack_flavors(self, flavors, lab_controller):
-        op = self.op_table[self.get_xml_attr("op", str, "==")]
-        value = self._bytes_value()
-        if value:
-            flavors = [flavor for flavor in flavors if getattr(operator, op)(flavor.disk, value)]
-        return flavors
-
-    def virtualisable(self):
-        return True
 
 
 class XmlDiskSectorSize(ElementWrapper):
@@ -1311,20 +1168,6 @@ class XmlHost(XmlAnd):
         and always use the named system.
         """
         return self.get_xml_attr("force", str, None)
-
-    def virtualisable(self):
-        if self.force:
-            return False
-        return super().virtualisable()
-
-    # Physical Beaker systems are expected to have at least one disk of a sane
-    # size, so recipes will often not bother including a requirement on disk
-    # size. But OpenStack flavors can have no disk at all or really small disk,
-    # so we filter those out here.
-    def filter_openstack_flavors(self, flavors, lab_controller):
-        result = super().filter_openstack_flavors(flavors, lab_controller)
-        # 10G is sufficient for most of current distributions supported by Beaker
-        return [flavor for flavor in result if flavor.disk >= 10]
 
 
 class XmlDistro(XmlAnd):

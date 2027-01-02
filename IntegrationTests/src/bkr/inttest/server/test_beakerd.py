@@ -7,7 +7,6 @@ import os
 import shutil
 import threading
 from importlib.resources import files
-from unittest import SkipTest
 from unittest.mock import patch
 
 import lxml.etree
@@ -21,7 +20,6 @@ from bkr.inttest.assertions import (
     assert_datetime_within,
     assert_durations_not_overlapping,
 )
-from bkr.server import config, dynamic_virt
 from bkr.server.database import session
 from bkr.server.installopts import InstallOptions
 from bkr.server.jobs.service import submit_job
@@ -44,7 +42,6 @@ from bkr.server.model import (
     Recipe,
     RecipeSet,
     RecipeTaskResult,
-    RecipeVirtStatus,
     System,
     SystemPermission,
     SystemStatus,
@@ -375,7 +372,6 @@ class TestBeakerd(DatabaseTestCase):
             j2 = data_setup.create_job_for_recipes([r2])
 
             data_setup.mark_job_queued(j1)
-            r1.virt_status = RecipeVirtStatus.precluded
             r1.systems[:] = [system]
             data_setup.mark_job_running(j2, system=system)
 
@@ -414,7 +410,6 @@ class TestBeakerd(DatabaseTestCase):
             j1 = data_setup.create_job_for_recipes([r1])
 
             data_setup.mark_job_queued(j1)
-            r1.virt_status = RecipeVirtStatus.precluded
             r1.systems[:] = [system]
 
         # Mark system broken and cancel the job
@@ -2110,152 +2105,6 @@ class TestBeakerd(DatabaseTestCase):
             self.assertEqual(msg, r2.tasks[0].results[0].log)
 
 
-@pytest.mark.real_commits
-class TestProvisionVirtRecipes(DatabaseTestCase):
-    def setUp(self):
-        if not config.get("openstack.identity_api_url"):
-            raise SkipTest("OpenStack Integration is not enabled")
-        with session.begin():
-            self.user = data_setup.create_user()
-            data_setup.create_keystone_trust(self.user)
-            self.virt_manager = dynamic_virt.VirtManager(self.user)
-            self.recipe = data_setup.create_recipe()
-            data_setup.create_job_for_recipes([self.recipe], owner=self.user)
-            # We want our test recipe to go to OpenStack, so make sure there
-            # are no shared idle systems left behind by previous tests. If
-            # there are, the scheduler will prefer to use those instead of
-            # OpenStack.
-            System.query.filter(System.status == SystemStatus.automated).update(
-                {"status": SystemStatus.removed}, synchronize_session=False
-            )
-
-    def tearDown(self):
-        with session.begin():
-            recipe = session.get_one(Recipe, self.recipe.id)
-            if recipe.resource and not recipe.resource.instance_deleted:
-                self.virt_manager.destroy_vm(recipe.resource)
-
-    def _run_beakerd_once(self):
-        beakerd.process_new_recipes()
-        beakerd.update_dirty_jobs()
-        beakerd.queue_processed_recipesets()
-        beakerd.update_dirty_jobs()
-        beakerd.provision_virt_recipes()
-        beakerd.update_dirty_jobs()
-
-    def test_openstack_instance_created(self):
-        self._run_beakerd_once()
-        with session.begin():
-            recipe = session.get_one(Recipe, self.recipe.id)
-            self.assertIsNotNone(
-                recipe.resource, "Recipe ID %s does not have a resource" % self.recipe.id
-            )
-            self.assertEqual(recipe.status, TaskStatus.installing)
-            self.assertIsNotNone(
-                recipe.resource.instance_created,
-                "Recipe ID %s resource does not have instance_created" % self.recipe.id,
-            )
-            instance = self.virt_manager.novaclient.servers.get(recipe.resource.instance_id)
-            self.assertIsNotNone(
-                instance,
-                "Instance not found for recipe ID %s, resource instance ID %s"
-                % (self.recipe.id, recipe.resource.instance_id),
-            )
-            self.assertTrue(instance.status, "ACTIVE")
-
-    # https://bugzilla.redhat.com/show_bug.cgi?id=1361936
-    def test_after_reboot_watchdog_killtime_extended_on_virt_recipes(self):
-        self._run_beakerd_once()
-        with session.begin():
-            recipe = session.get_one(Recipe, self.recipe.id)
-            self.assertEqual(recipe.status, TaskStatus.installing)
-            self.assertIsNotNone(recipe.installation.rebooted)
-            self.assertIsNotNone(recipe.watchdog.kill_time)
-            assert_datetime_within(
-                recipe.watchdog.kill_time,
-                tolerance=datetime.timedelta(seconds=10),
-                reference=utcnow() + datetime.timedelta(seconds=3000),
-            )
-
-    # https://bugzilla.redhat.com/show_bug.cgi?id=1397649
-    def test_cheapest_OpenStack_flavor_should_be_picked(self):
-        self._run_beakerd_once()
-        with session.begin():
-            recipe = session.get_one(Recipe, self.recipe.id)
-            self.assertIsNotNone(
-                recipe.resource, "Recipe ID %s does not have a resource" % self.recipe.id
-            )
-            instance = self.virt_manager.novaclient.servers.get(recipe.resource.instance_id)
-            available_flavors = self.virt_manager.available_flavors()
-            # remove the flavor that has no disk
-            # and flavor with really small disk
-            for flavor in available_flavors:
-                if flavor.disk < 10:
-                    available_flavors.remove(flavor)
-            # cheapest flavor has the smallest disk and ram
-            # id guarantees consistency of our results
-            cheapest_flavor = min(
-                available_flavors, key=lambda flavor: (flavor.ram, flavor.disk, flavor.id)
-            )
-            instance_flavor = self.virt_manager.novaclient.flavors.get(instance.flavor["id"])
-            self.assertEqual(instance_flavor.ram, cheapest_flavor.ram)
-            self.assertEqual(instance_flavor.id, cheapest_flavor.id)
-
-    # https://bugzilla.redhat.com/show_bug.cgi?id=1396851
-    def test_floating_ip_is_assigned(self):
-        if not self.virt_manager.is_create_floating_ip:
-            raise SkipTest("create_floating_ip is False")
-        self._run_beakerd_once()
-        with session.begin():
-            recipe = session.get_one(Recipe, self.recipe.id)
-            self.assertIsNotNone(
-                recipe.resource, "Recipe ID %s does not have a resource" % self.recipe.id
-            )
-            resource_instance_id = str(recipe.resource.instance_id)
-            port = self.virt_manager._get_instance_port(resource_instance_id)
-            fips = self.virt_manager.neutronclient.list_floatingips(port_id=port["id"])
-            # the port of the instance should be associated with a floating ip
-            self.assertEqual(len(fips["floatingips"]), 1)
-            self.assertEqual(
-                fips["floatingips"][0]["floating_ip_address"], str(recipe.resource.floating_ip)
-            )
-
-    def test_cleanup_openstack(self):
-        self._run_beakerd_once()
-        with session.begin():
-            recipe = session.get_one(Recipe, self.recipe.id)
-            self.assertIsNotNone(
-                recipe.resource, "Recipe ID %s does not have a resource" % self.recipe.id
-            )
-            instance = self.virt_manager.novaclient.servers.get(recipe.resource.instance_id)
-            self.assertTrue(instance.status, "ACTIVE")
-            recipe.recipeset.job.cancel()
-            recipe.recipeset.job.update_status()
-        # the instance should be deleted
-        with self.assertRaisesRegex(
-            Exception, "Instance %s could not be found" % recipe.resource.instance_id
-        ):
-            self.virt_manager.novaclient.servers.get(recipe.resource.instance_id)
-        if self.virt_manager.is_create_floating_ip:
-            from neutronclient.common.exceptions import NotFound
-
-            # the network should be deleted
-            with self.assertRaises(NotFound):
-                self.virt_manager.neutronclient.show_network(recipe.resource.network_id)
-            # the subnet should be deleted
-            with self.assertRaises(NotFound):
-                self.virt_manager.neutronclient.show_subnet(recipe.resource.subnet_id)
-            # the router should be deleted
-            with self.assertRaises(NotFound):
-                self.virt_manager.neutronclient.show_router(recipe.resource.router_id)
-            # the floating IP address should be deleted
-            self.assertFalse(
-                self.virt_manager.neutronclient.list_floatingips(
-                    floating_ip_address=recipe.resource.floating_ip
-                )["floatingips"]
-            )
-
-
 @patch("bkr.server.tools.beakerd.metrics")
 class TestBeakerdMetrics(DatabaseTestCase):
     def setUp(self):
@@ -2354,7 +2203,6 @@ class TestBeakerdMetrics(DatabaseTestCase):
         ]
         categories = [
             "all",
-            "dynamic_virt_possible",
             "by_arch.x86_64",
             "by_arch.i386",
             "by_arch.ppc",
@@ -2367,27 +2215,19 @@ class TestBeakerdMetrics(DatabaseTestCase):
             data_setup.create_system(arch=arch, lab_controller=lc, shared=True)
             dt = data_setup.create_distro_tree(arch=arch)
             recipe = data_setup.create_recipe(distro_tree=dt)
-            user = data_setup.create_user()
-            user.openstack_trust_id = "dummpy_openstack_trust_id_%s" % user
-            data_setup.create_job_for_recipes([recipe], owner=user)
+            data_setup.create_job_for_recipes([recipe])
             recipes.append(recipe)
             expected["gauges.recipes_new.all"] += 1
-            expected["gauges.recipes_new.dynamic_virt_possible"] += 1
             expected["gauges.recipes_new.by_arch.%s" % arch] += 1
         session.flush()
         beakerd.recipe_count_metrics()
         for name, value in expected.items():
             mock_metrics.measure.assert_any_call(name, value)
-        # Processing the recipes should set their virt status correctly
         mock_metrics.reset_mock()
         for category in categories:
             new = "gauges.recipes_new.%s" % category
             processed = "gauges.recipes_processed.%s" % category
-            if category != "dynamic_virt_possible":
-                expected[new], expected[processed] = 0, expected[new]
-            else:
-                # Possible virt candidates: i386, x86_64
-                expected[new], expected[processed] = 0, 2
+            expected[new], expected[processed] = 0, expected[new]
         for recipe in recipes:
             beakerd.process_new_recipe(recipe.id)
             recipe.recipeset.job.update_status()

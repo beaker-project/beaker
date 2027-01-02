@@ -36,7 +36,6 @@ from bkr.server.model import (
     DistroTree,
     Group,
     GroupMembershipType,
-    HostRequires,
     Job,
     JobCc,
     Key,
@@ -54,7 +53,6 @@ from bkr.server.model import (
     RecipeSetComment,
     RecipeTask,
     RecipeTaskResult,
-    RecipeVirtStatus,
     System,
     SystemAccessPolicy,
     SystemActivity,
@@ -1757,96 +1755,6 @@ class TestRecipe:
         session.flush()
         recipe.clear_candidate_systems()
         assert recipe.systems == []
-
-
-class TestCheckDynamicVirt:
-    @pytest.fixture(autouse=True)
-    def setup(self, rollback):
-        with session.begin():
-            self.user = data_setup.create_user()
-            self.user.openstack_trust_id = "dummpy_openstack_trust_id_%s" % self.user
-
-    def assertVirtPossible(self, recipe, msg):
-        assert recipe.check_virtualisability() == RecipeVirtStatus.possible, msg
-
-    def assertVirtPrecluded(self, recipe, msg):
-        assert recipe.check_virtualisability() == RecipeVirtStatus.precluded, msg
-
-    # Virtualisation checks added due to https://bugzilla.redhat.com/show_bug.cgi?id=902659
-    def test_virt_precluded_guest_recipes(self):
-        for arch in ["i386", "x86_64"]:
-            dt = data_setup.create_distro_tree(arch=arch)
-            job = data_setup.create_job(num_guestrecipes=1, distro_tree=dt, owner=self.user)
-            recipe = job.recipesets[0].recipes[0]
-            self.assertVirtPrecluded(recipe, "Guest recipe did not preclude virt")
-
-    def test_virt_precluded_multihost(self):
-        for arch in ["i386", "x86_64"]:
-            dt = data_setup.create_distro_tree(arch=arch)
-            recipe1 = data_setup.create_recipe(dt)
-            recipe2 = data_setup.create_recipe(dt)
-            data_setup.create_job_for_recipes([recipe1, recipe2], owner=self.user)
-            self.assertVirtPrecluded(recipe1, "Multihost recipeset did not preclude virt")
-            self.assertVirtPrecluded(recipe2, "Multihost recipeset did not preclude virt")
-
-    def test_virt_precluded_host_requires(self):
-        for arch in ["i386", "x86_64"]:
-            dt = data_setup.create_distro_tree(arch=arch)
-            recipe = data_setup.create_recipe(dt)
-            recipe.set_host_requires(
-                HostRequires("""
-                <hostRequires>
-                    <system_type op="=" value="Prototype" />
-                </hostRequires>
-            """)
-            )
-            data_setup.create_job_for_recipes([recipe], owner=self.user)
-            self.assertVirtPrecluded(recipe, "Host requires did not preclude virt")
-
-    def test_hypervisor_hostrequires_precludes_virt(self):
-        recipe = data_setup.create_recipe(arch="x86_64")
-        recipe.set_host_requires(
-            HostRequires("""
-            <hostRequires>
-                <hypervisor value="" />
-            </hostRequires>
-        """)
-        )
-        data_setup.create_job_for_recipes([recipe], owner=self.user)
-        self.assertVirtPrecluded(recipe, "<hypervisor/> did not preclude virt")
-
-    # Additional virt check due to https://bugzilla.redhat.com/show_bug.cgi?id=907307
-    def test_virt_possible_arch(self):
-        for arch in ["i386", "x86_64"]:
-            dt = data_setup.create_distro_tree(arch=arch)
-            recipe = data_setup.create_recipe(dt)
-            data_setup.create_job_for_recipes([recipe], owner=self.user)
-            self.assertVirtPossible(recipe, "virt precluded for %s" % arch)
-
-    def test_virt_precluded_unsupported_arch(self):
-        for arch in ["ppc", "ppc64", "s390", "s390x"]:
-            dt = data_setup.create_distro_tree(arch=arch)
-            recipe = data_setup.create_recipe(dt)
-            data_setup.create_job_for_recipes([recipe], owner=self.user)
-            msg = "%s did not preclude virt" % arch
-            self.assertVirtPrecluded(recipe, msg)
-
-    # https://bugzilla.redhat.com/show_bug.cgi?id=1136144
-    def test_hostRequires_force_precludes_virt(self, distro_tree):
-        recipe = data_setup.create_recipe(distro_tree)
-        recipe.set_host_requires(HostRequires.for_system("somesystem.example.invalid"))
-        data_setup.create_job_for_recipes([recipe], owner=self.user)
-        self.assertVirtPrecluded(recipe, 'force="" should preclude virt')
-
-    # https://bugzilla.redhat.com/show_bug.cgi?id=1563072
-    def test_recipe_with_invalid_custom_distro_should_not_provision(self):
-        recipe = data_setup.create_recipe(custom_distro=True)
-        # iPXE can only deal with HTTP or FTP URLs
-        recipe.installation.tree_url = "nfs://my.custom.distro.test/os/"
-        user = data_setup.create_user()
-        user.openstack_trust_id = "dummpy_openstack_trust_id_%s" % user
-        data_setup.create_job_for_recipes([recipe], owner=user)
-        self.assertVirtPrecluded(recipe, "NFS is an invalid URL")
 
 
 class TestMachineRecipe:

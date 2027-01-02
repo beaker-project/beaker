@@ -1,7 +1,6 @@
 # Copyright Contributors to the Beaker project.
 # SPDX-License-Identifier: GPL-2.0-or-later
 
-import concurrent.futures
 import logging
 import random
 import signal
@@ -14,13 +13,11 @@ import daemon
 from daemon import pidfile
 from lockfile import pidlockfile
 from sqlalchemy import delete, insert, select
-from sqlalchemy.sql.expression import and_, false, not_, or_
+from sqlalchemy.sql.expression import false, not_, or_
 
 from bkr.common import __version__
-from bkr.common.helpers import utcnow
 from bkr.log import log_to_stream, log_to_syslog
-from bkr.server import config, dynamic_virt, metrics, utilisation
-from bkr.server.configuration import service as configuration
+from bkr.server import config, metrics, utilisation
 from bkr.server.database import get_engine, query_with_lockmode, session
 from bkr.server.model import (
     Arch,
@@ -30,13 +27,11 @@ from bkr.server.model import (
     GuestResource,
     Job,
     LabController,
-    LabControllerDistroTree,
     MachineRecipe,
     Power,
     PowerType,
     Recipe,
     RecipeSet,
-    RecipeVirtStatus,
     System,
     SystemAccessPolicy,
     SystemPermission,
@@ -48,13 +43,11 @@ from bkr.server.model import (
     Watchdog,
 )
 from bkr.server.model.scheduler import system_recipe_map
-from bkr.server.needpropertyxml import XmlHost
 from bkr.server.util import get_reports_engine, load_config_or_exit, log_traceback
 
 log = logging.getLogger(__name__)
 running = True
 event = threading.Event()
-_threadpool_executor = None
 
 from optparse import OptionParser
 
@@ -81,21 +74,6 @@ def get_parser():
         help="location of config file.",
     )
     return parser
-
-
-def _virt_enabled():
-    return bool(config.get("openstack.identity_api_url"))
-
-
-def _virt_possible(recipe):
-    return _virt_enabled() and recipe.virt_status == RecipeVirtStatus.possible
-
-
-def get_virt_executor():
-    global _threadpool_executor
-    if _threadpool_executor is None:
-        _threadpool_executor = concurrent.futures.ThreadPoolExecutor(max_workers=5)
-    return _threadpool_executor
 
 
 def update_dirty_jobs():
@@ -206,8 +184,7 @@ def process_new_recipe(recipe_id):
                 new=str(new_prio),
             )
             recipe.recipeset.priority = new_prio
-    recipe.virt_status = recipe.check_virtualisability()
-    if not system_ids and not _virt_possible(recipe):
+    if not system_ids:
         log.info("recipe ID %s moved from New to Aborted" % recipe.id)
         recipe.recipeset.abort("Recipe ID %s does not match any systems" % recipe.id)
         return
@@ -215,13 +192,12 @@ def process_new_recipe(recipe_id):
     log.info("recipe ID %s moved from New to Processed" % recipe.id)
     for guestrecipe in recipe.guests:
         guestrecipe.process()
-    if system_ids:
-        session.flush()
-        session.execute(
-            insert(system_recipe_map),
-            [{"system_id": system_id, "recipe_id": recipe.id} for system_id in system_ids],
-        )
-        session.expire(recipe, ["systems"])
+    session.flush()
+    session.execute(
+        insert(system_recipe_map),
+        [{"system_id": system_id, "recipe_id": recipe.id} for system_id in system_ids],
+    )
+    session.expire(recipe, ["systems"])
 
 
 def queue_processed_recipesets(*args):
@@ -398,13 +374,7 @@ def queue_processed_recipeset(recipeset_id):
 def abort_dead_recipes(*args):
     work_done = False
     with session.begin():
-        filters = [not_(DistroTree.lab_controller_assocs.any())]
-        if _virt_enabled():
-            filters.append(
-                and_(not_(Recipe.systems.any()), Recipe.virt_status != RecipeVirtStatus.possible)
-            )
-        else:
-            filters.append(not_(Recipe.systems.any()))
+        filters = [not_(DistroTree.lab_controller_assocs.any()), not_(Recipe.systems.any())]
 
         # Following query is looking for recipes stuck in Queued state.
         # This may be caused by no longer valid distribution in Lab Controller
@@ -538,108 +508,6 @@ def schedule_recipe_on_system(recipe, system):
         log.info("recipe ID %s guest %s moved from Queued to Scheduled", recipe.id, guestrecipe.id)
 
 
-def provision_virt_recipes(*args):
-    work_done = False
-    with session.begin():
-        recipes = (
-            MachineRecipe.query.join(Recipe.recipeset)
-            .join(RecipeSet.job)
-            .join(Recipe.distro_tree)
-            .join(DistroTree.lab_controller_assocs)
-            .join(LabControllerDistroTree.lab_controller)
-            .filter(Recipe.status == TaskStatus.queued)
-            .filter(Recipe.virt_status == RecipeVirtStatus.possible)
-            .filter(LabController.disabled == false())
-            .filter(
-                or_(
-                    RecipeSet.lab_controller_id.is_(None),
-                    RecipeSet.lab_controller_id == LabController.id,
-                )
-            )
-            .order_by(RecipeSet.priority.desc(), Recipe.id.asc())
-        )
-        recipe_ids = [recipe_id for (recipe_id,) in recipes.with_entities(Recipe.id).distinct()]
-    if recipe_ids:
-        log.debug(
-            "Provisioning dynamic virt guests for recipes [%s ... %s] (%d total)",
-            recipe_ids[0],
-            recipe_ids[-1],
-            len(recipe_ids),
-        )
-    futures = [
-        get_virt_executor().submit(provision_virt_recipe, recipe_id) for recipe_id in recipe_ids
-    ]
-    if futures:
-        concurrent.futures.wait(futures)
-        work_done = True
-    return work_done
-
-
-def provision_virt_recipe(recipe_id):
-    log.debug("Attempting to provision dynamic virt guest for recipe %s", recipe_id)
-    session.begin()
-    try:
-        recipe = Recipe.by_id(recipe_id)
-        job_owner = recipe.recipeset.job.owner
-        manager = dynamic_virt.VirtManager(job_owner)
-        available_flavors = manager.available_flavors()
-        # We want them in order of smallest to largest, so that we can pick the
-        # smallest flavor that satisfies the recipe's requirements. Sorting by RAM
-        # is a decent approximation.
-        possible_flavors = XmlHost.from_string(recipe.host_requires).filter_openstack_flavors(
-            available_flavors, manager.lab_controller
-        )
-        if not possible_flavors:
-            log.info("No OpenStack flavors matched recipe %s, marking precluded", recipe.id)
-            recipe.virt_status = RecipeVirtStatus.precluded
-            return
-        # cheapest flavor has the smallest disk and ram
-        # id guarantees consistency of our results
-        flavor = min(possible_flavors, key=lambda flavor: (flavor.ram, flavor.disk, flavor.id))
-        vm_name = "%srecipe-%s" % (
-            configuration.get_current_value(session, "guest_name_prefix", default="beaker-"),
-            recipe.id,
-        )
-        log.debug("Creating VM named %s as flavor %s", vm_name, flavor)
-        vm = manager.create_vm(vm_name, flavor)
-        vm.instance_created = utcnow()
-        try:
-            recipe.createRepo()
-            recipe.clear_candidate_systems()
-            recipe.watchdog = Watchdog()
-            recipe.resource = vm
-            recipe.recipeset.lab_controller = manager.lab_controller
-            recipe.virt_status = RecipeVirtStatus.succeeded
-            recipe.schedule()
-            log.info(
-                "recipe ID %s moved from Queued to Scheduled by provision_virt_recipe", recipe.id
-            )
-            recipe.waiting()
-            recipe.provision()
-            log.info(
-                "recipe ID %s moved from Scheduled to Waiting by provision_virt_recipe", recipe.id
-            )
-        except:
-            try:
-                manager.destroy_vm(vm)
-            except Exception:
-                log.exception(
-                    "Failed to clean up VM %s during provision_virt_recipe, leaked!", vm.instance_id
-                )
-                # suppress this exception so the original one is not masked
-            raise
-        session.commit()
-    except Exception:
-        log.exception("Error in provision_virt_recipe(%s)", recipe_id)
-        session.rollback()
-        # As an added precaution, let's try and avoid this recipe in future
-        with session.begin():
-            recipe = Recipe.by_id(recipe_id)
-            recipe.virt_status = RecipeVirtStatus.failed
-    finally:
-        session.close()
-
-
 def provision_scheduled_recipesets(*args):
     """
     if All recipes in a recipeSet are in Scheduled state then move them to
@@ -726,10 +594,6 @@ def _recipe_count_metrics_for_query_grouped(name, grouping, query):
 
 def recipe_count_metrics():
     _recipe_count_metrics_for_query("all")
-    _recipe_count_metrics_for_query(
-        "dynamic_virt_possible",
-        MachineRecipe.query.filter(MachineRecipe.virt_status == RecipeVirtStatus.possible),
-    )
     _recipe_count_metrics_for_query_grouped(
         "by_arch", Arch.arch, MachineRecipe.query.join(DistroTree).join(Arch)
     )
@@ -843,9 +707,6 @@ def _main_recipes():
     if queue_processed_recipesets():
         work_done = True
         update_dirty_jobs()
-    if _virt_enabled() and provision_virt_recipes():
-        work_done = True
-        update_dirty_jobs()
     if schedule_pending_systems():
         work_done = True
         update_dirty_jobs()
@@ -912,8 +773,6 @@ def schedule():
         event.set()
         rc = 0
 
-    if _threadpool_executor:
-        _threadpool_executor.shutdown()
     main_recipes_thread.join(10)
 
     sys.exit(rc)

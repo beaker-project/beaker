@@ -3,19 +3,16 @@
 
 import uuid
 
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.schema import ForeignKey
 from sqlalchemy.types import Integer
 
 from bkr.server.model.base import DeclarativeMappedObject
-from bkr.server.model.lab import LabController
 
 from .types import UUID
 
 
-# Currently Beaker does not understand OpenStack regions, so there should only
-# be one row in this table, created by the administrator. In future this can be
-# expanded to track multiple regions associated with different lab controllers.
+# TODO: unused since Beaker 30, drop the table in a later release
 class OpenStackRegion(DeclarativeMappedObject):
     __tablename__ = "openstack_region"
     __table_args__ = {"mysql_engine": "InnoDB"}
@@ -26,6 +23,4 @@ class OpenStackRegion(DeclarativeMappedObject):
         ForeignKey("lab_controller.id", name="openstack_region_lab_controller_id_fk"),
         nullable=False,
     )
-    lab_controller = relationship(LabController, back_populates="openstack_regions")
-    # NULL ipxe_image_id means not uploaded yet
     ipxe_image_id: Mapped[uuid.UUID | None] = mapped_column(UUID)

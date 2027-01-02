@@ -151,6 +151,7 @@ class User(AggregateRoot, DeclarativeMappedObject, ActivityMixin):
         "root_password", String(255), nullable=True, default=None
     )
     rootpw_changed: Mapped[datetime | None] = mapped_column(DateTime, nullable=True, default=None)
+    # TODO: unused since Beaker 30, drop the column in a later release
     openstack_trust_id: Mapped[str | None] = mapped_column(Unicode(4000))
     use_old_job_page: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     notify_job_completion: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
@@ -378,12 +379,6 @@ class User(AggregateRoot, DeclarativeMappedObject, ActivityMixin):
         """
         # Users are not allowed to change their own usernames.
         return user.is_admin()
-
-    def can_edit_keystone_trust(self, user):
-        """
-        Is the given user permitted to change this user's OpenStack Keystone trust?
-        """
-        return bool(get("openstack.identity_api_url")) and self.can_edit(user)
 
     _password_context = passlib.context.CryptContext(
         schemes=["pbkdf2_sha512", "hex_sha1"],
