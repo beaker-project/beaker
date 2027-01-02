@@ -1,11 +1,15 @@
 # Copyright Contributors to the Beaker project.
 # SPDX-License-Identifier: GPL-2.0-or-later
 
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import AwareDatetime
+from pydantic import MISSING, AwareDatetime, Field
 
-from bkr.server.core.schemas import ListQuery, ListResponse, ResponseModel
+from bkr.server.core.schemas import ListQuery, ListResponse, RequestModel, ResponseModel
+
+InstallOption = Annotated[str, Field(max_length=1024)]
+Cost = Annotated[float, Field(gt=-(10**14), lt=10**14, allow_inf_nan=False)]
+Measure = Annotated[int, Field(gt=-(10**10), lt=10**10)]
 
 
 class ReservationResponse(ResponseModel):
@@ -21,3 +25,79 @@ class ReservationResponse(ResponseModel):
 
 ReservationListQuery = ListQuery[Literal["id", "fqdn", "loaned_to", "started_at", "user", "type"]]
 ReservationListResponse = ListResponse[ReservationResponse]
+
+
+class ExcludedFamilyRequest(RequestModel):
+    """An OS version, or the whole family if the osminor is null."""
+
+    arch: str
+    osmajor: str
+    osminor: str | None = None
+
+
+class ReplaceExcludedFamiliesRequest(RequestModel):
+    entries: list[ExcludedFamilyRequest]
+
+
+class ExcludedFamilyResponse(ResponseModel):
+    arch: str
+    osmajor: str
+    osminor: str | None
+
+
+class ExcludedFamiliesResponse(ResponseModel):
+    entries: list[ExcludedFamilyResponse]
+
+
+class SaveSystemInstallOptionsRequest(RequestModel):
+    ks_meta: InstallOption | None = None
+    kernel_options: InstallOption | None = None
+    kernel_options_post: InstallOption | None = None
+
+
+class SystemInstallOptionsEntryResponse(ResponseModel):
+    """The options of an arch, of a family if it has an osmajor, or of one OS version."""
+
+    arch: str
+    osmajor: str | None
+    osminor: str | None
+    ks_meta: str
+    kernel_options: str
+    kernel_options_post: str
+
+
+class SystemInstallOptionsResponse(ResponseModel):
+    entries: list[SystemInstallOptionsEntryResponse]
+
+
+class AddKeyValueRequest(RequestModel):
+    key_name: str
+    key_value: str | int
+
+
+class KeyValueResponse(ResponseModel):
+    id: str
+    key_name: str
+    key_value: str | int
+
+
+class KeyValuesResponse(ResponseModel):
+    entries: list[KeyValueResponse]
+
+
+class UpdateLabInfoRequest(RequestModel):
+    orig_cost: Cost | MISSING | None = MISSING
+    curr_cost: Cost | MISSING | None = MISSING
+    dimensions: Annotated[str, Field(max_length=255)] | MISSING | None = MISSING
+    weight: Measure | MISSING | None = MISSING
+    wattage: Measure | MISSING | None = MISSING
+    cooling: Measure | MISSING | None = MISSING
+
+
+class LabInfoResponse(ResponseModel):
+    orig_cost: float | None
+    curr_cost: float | None
+    dimensions: str | None
+    weight: int | None
+    wattage: int | None
+    cooling: int | None

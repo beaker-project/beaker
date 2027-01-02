@@ -198,3 +198,8 @@ class SystemInstallOptionsHTTPTest(DatabaseTestCase):
         for path in ("i386", "i386/Opts10", "i386/Opts10/9"):
             response = self.s.put(self.url + path, data={"ks_meta": "x"})
             self.assertEqual(415, response.status_code, path)
+
+    def test_rejects_unknown_fields(self):
+        self.login()
+        self.assertEqual(400, self.put("i386", ks_meta="x", color="red").status_code)
+        self.assertEqual([], self.get())

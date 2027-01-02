@@ -68,10 +68,6 @@ import bkr.server.api.jobs
 import bkr.server.api.recipes
 import bkr.server.api.reserve_workflow
 import bkr.server.api.system_actions
-import bkr.server.api.system_excluded_families
-import bkr.server.api.system_install_options
-import bkr.server.api.system_key_values
-import bkr.server.api.system_lab_info
 import bkr.server.api.systems
 import bkr.server.api.task_xml
 import bkr.server.api.tasks

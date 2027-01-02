@@ -1,7 +1,7 @@
 # Copyright Contributors to the Beaker project.
 # SPDX-License-Identifier: GPL-2.0-or-later
 
-from sqlalchemy.orm import joinedload
+from sqlalchemy.orm import contains_eager, joinedload
 from sqlalchemy.sql import select
 
 from bkr.server.core.repository import Repository
@@ -30,3 +30,10 @@ class OSVersionRepository(Repository[OSVersion]):
         osversion = OSVersion.lazy_create(osmajor=osmajor, osminor=osminor)
         self.get_for_update(osversion.id)
         return osversion
+
+    def list_all(self) -> list[OSVersion]:
+        """Return all OS versions with their OS majors."""
+        statement = (
+            select(OSVersion).join(OSVersion.osmajor).options(contains_eager(OSVersion.osmajor))
+        )
+        return list(self.session.scalars(statement))
