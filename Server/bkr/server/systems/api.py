@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 
 from collections.abc import Callable, Iterable, Sequence
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, timedelta
 from decimal import Decimal
 
 from flask import redirect
@@ -22,14 +22,18 @@ from bkr.server.core.access_policies import (
     to_filtered_access_policy_response,
 )
 from bkr.server.core.distro_trees import to_distro_tree_name_response
+from bkr.server.core.installations import to_installation_response, to_power_command_response
 from bkr.server.core.lab_controllers import to_lab_controller_response
 from bkr.server.core.schemas import (
     AccessPolicyResponse,
     AccessPolicyRuleQuery,
     AddAccessPolicyRuleRequest,
+    InstallationResponse,
     Page,
+    PowerCommandResponse,
     SaveAccessPolicyRequest,
 )
+from bkr.server.core.times import to_utc
 from bkr.server.core.users import to_user_response
 from bkr.server.core.validation import ApiResponse, api
 from bkr.server.database import session
@@ -49,7 +53,6 @@ from bkr.server.key_types.repository import KeyRepository
 from bkr.server.kickstart import generate_kickstart
 from bkr.server.model import (
     Arch,
-    Command,
     Cpu,
     Disk,
     DistroTree,
@@ -85,7 +88,7 @@ from bkr.server.model import (
 from bkr.server.os_majors.repository import OSMajorRepository
 from bkr.server.os_versions.repository import OSVersionRepository
 from bkr.server.systems import queries
-from bkr.server.systems.queries import CommandItem, ReservationItem
+from bkr.server.systems.queries import ReservationItem
 from bkr.server.systems.schemas import (
     AccessPolicyFilterQuery,
     ActiveAccessPolicyResponse,
@@ -101,17 +104,14 @@ from bkr.server.systems.schemas import (
     ExcludedFamilyResponse,
     GrantLoanRequest,
     HardwareScanResponse,
-    InstallationResponse,
     KeyValueResponse,
     KeyValuesResponse,
-    KickstartLinkResponse,
     LabInfoResponse,
     LoanRequest,
     LoanResponse,
     NotifyCcResponse,
     PowerCommandListQuery,
     PowerCommandListResponse,
-    PowerCommandResponse,
     ProblemReportRequest,
     ProvisionSystemRequest,
     ReplaceExcludedFamiliesRequest,
@@ -1102,53 +1102,6 @@ def get_system_status(fqdn: str) -> SystemStatusResponse:
     )
 
 
-def _to_utc(time: datetime | None) -> datetime | None:
-    return time.replace(tzinfo=UTC) if time else None
-
-
-def _to_power_command_response(command: Command | CommandItem) -> PowerCommandResponse:
-    return PowerCommandResponse(
-        id=command.id,
-        user=to_user_response(command.user) if command.user else None,
-        service=command.service,
-        submitted=command.queue_time.replace(tzinfo=UTC),
-        start_time=_to_utc(command.start_time),
-        finish_time=_to_utc(command.finish_time),
-        action=command.action,
-        message=command.error_message,
-        status=command.status.value,
-    )
-
-
-def _to_installation_response(installation: Installation) -> InstallationResponse:
-    distro_tree = installation.distro_tree
-    kickstart = installation.rendered_kickstart
-    commands = sorted(installation.commands, key=lambda command: command.id)
-    return InstallationResponse(
-        id=installation.id,
-        created=installation.created.replace(tzinfo=UTC),
-        distro_tree=to_distro_tree_name_response(distro_tree) if distro_tree else None,
-        arch=installation.arch.arch if installation.arch else None,
-        distro_name=installation.distro_name,
-        osmajor=installation.osmajor,
-        osminor=installation.osminor,
-        variant=installation.variant,
-        tree_url=installation.tree_url,
-        kernel_path=installation.kernel_path,
-        initrd_path=installation.initrd_path,
-        image_path=installation.image_path,
-        kernel_options=installation.kernel_options,
-        kickstart=KickstartLinkResponse(id=kickstart.id, href=kickstart.link)
-        if kickstart
-        else None,
-        commands=[_to_power_command_response(command) for command in commands],
-        rebooted=_to_utc(installation.rebooted),
-        install_started=_to_utc(installation.install_started),
-        install_finished=_to_utc(installation.install_finished),
-        postinstall_finished=_to_utc(installation.postinstall_finished),
-    )
-
-
 def _provision(
     system: System, distro_tree: DistroTree, options: InstallOptions, user: User
 ) -> Installation:
@@ -1228,7 +1181,7 @@ def provision_system(fqdn: str, json: ProvisionSystemRequest) -> InstallationRes
             system.action_power(action="reboot", installation=installation, service="HTTP")
     session.flush()
     session.expire_all()
-    return _to_installation_response(installation)
+    return to_installation_response(installation)
 
 
 @app.route("/systems/<fqdn>/commands/", methods=["GET"])
@@ -1275,7 +1228,7 @@ def get_system_command_queue(fqdn: str, query: PowerCommandListQuery) -> PowerCo
     """
     page = queries.list_commands(session, query, get_system_by_fqdn(fqdn))
     return PowerCommandListResponse.from_page(
-        [_to_power_command_response(command) for command in page.entries], page, query
+        [to_power_command_response(command) for command in page.entries], page, query
     )
 
 
@@ -1312,7 +1265,7 @@ def system_command(
         raise BadRequest400("System is not configured for power support")
     session.flush()
     session.refresh(command)
-    return _to_power_command_response(command)
+    return to_power_command_response(command)
 
 
 def _to_cpu_summary_response(cpu: Cpu) -> CpuSummaryResponse:
@@ -1355,8 +1308,8 @@ def _to_system_summary_response(system: System, user: User | None) -> SystemSumm
         power_type=system.power.power_type.name if system.power else None,
         notes=[note.text for note in system.notes if not note.deleted],
         added_at=system.date_added.replace(tzinfo=UTC),
-        inventoried_at=_to_utc(system.date_lastcheckin),
-        reserved_at=_to_utc(reservation.start_time) if reservation else None,
+        inventoried_at=to_utc(system.date_lastcheckin),
+        reserved_at=to_utc(reservation.start_time) if reservation else None,
         is_free=system.is_free(user) if user else None,
         cpu=_to_cpu_summary_response(system.cpu) if system.cpu else None,
     )
@@ -1528,7 +1481,7 @@ def to_system_details_response(system: System, user: User | None) -> SystemDetai
             "has_power": bool(system.power and system.power.power_type),
             "has_console": False,
             "created_date": system.date_added.replace(tzinfo=UTC),
-            "hardware_scan_date": _to_utc(system.date_lastcheckin),
+            "hardware_scan_date": to_utc(system.date_lastcheckin),
             "in_progress_scan": scan and _to_hardware_scan_response(scan),
             "hypervisor": system.hypervisor and system.hypervisor.hypervisor,
             "possible_hypervisors": list(choices.hypervisors),
