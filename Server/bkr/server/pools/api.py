@@ -3,8 +3,7 @@
 
 import re
 
-from flask import jsonify, request
-from sqlalchemy.orm import contains_eager
+from pydantic import MISSING
 from sqlalchemy.orm.exc import NoResultFound
 
 from bkr.common.helpers import utcnow
@@ -13,18 +12,25 @@ from bkr.server.activities.repository import ActivityRepository
 from bkr.server.api.system_actions import _edit_access_policy_rules, _get_system_by_FQDN
 from bkr.server.app import app
 from bkr.server.bexceptions import DatabaseLookupError
+from bkr.server.core.access_policies import to_access_policy_response
+from bkr.server.core.groups import to_group_summary_response
+from bkr.server.core.schemas import (
+    AccessPolicyResponse,
+    AccessPolicyRuleQuery,
+    AddAccessPolicyRuleRequest,
+    Page,
+    SaveAccessPolicyRequest,
+)
+from bkr.server.core.users import to_user_response
+from bkr.server.core.validation import ApiResponse, api
 from bkr.server.database import session
 from bkr.server.flask_util import (
     BadRequest400,
     Conflict409,
     Forbidden403,
-    MethodNotAllowed405,
     NotFound404,
-    UnsupportedMediaType415,
     auth_required,
     convert_internal_errors,
-    json_collection,
-    read_json_request,
 )
 from bkr.server.model import (
     Activity,
@@ -37,31 +43,58 @@ from bkr.server.model import (
     User,
 )
 from bkr.server.pools.repository import SystemPoolRepository
+from bkr.server.pools.schemas import (
+    AddPoolSystemRequest,
+    CreatePoolRequest,
+    PoolListQuery,
+    PoolListResponse,
+    PoolOwnerRequest,
+    PoolOwningGroupRequest,
+    PoolResponse,
+    PoolSystemQuery,
+    PoolTypeaheadEntry,
+    PoolTypeaheadQuery,
+    PoolTypeaheadResponse,
+    UpdatePoolRequest,
+)
 from bkr.server.util import absolute_url
 
 
-def list_pools():
-    query = SystemPool.query.order_by(SystemPool.name)
-    # join User and Group for sorting/filtering and also for eager loading
-    query = (
-        query.outerjoin(SystemPool.owning_user)
-        .options(contains_eager(SystemPool.owning_user))
-        .outerjoin(SystemPool.owning_group)
-        .options(contains_eager(SystemPool.owning_group))
+def to_response(pool: SystemPool, user: User | None) -> PoolResponse:
+    """Return the pool as a response body, with the permissions of the user."""
+    owner = None
+    if pool.owning_user:
+        owner = to_user_response(pool.owning_user)
+    elif pool.owning_group:
+        owner = to_group_summary_response(pool.owning_group)
+    return PoolResponse(
+        id=pool.id,
+        name=pool.name,
+        description=pool.description,
+        owner=owner,
+        access_policy=to_access_policy_response(pool.access_policy),
+        systems=[
+            system.fqdn
+            if (system.visible_to_user(user) if user else system.visible_to_anonymous)
+            else "<restricted>"
+            for system in pool.systems
+        ],
+        can_edit=user is not None and pool.can_edit(user),
+        can_edit_policy=user is not None and pool.can_edit_policy(user),
     )
-    return json_collection(
-        query,
-        columns={
-            "id": SystemPool.id,
-            "name": SystemPool.name,
-            "owner.user_name": User.user_name,
-            "owner.group_name": Group.group_name,
-        },
-    )
+
+
+def to_list_response(
+    page: Page[SystemPool], query: PoolListQuery, user: User | None
+) -> PoolListResponse:
+    """Return the page as a response body."""
+    entries = [to_response(pool, user) for pool in page.entries]
+    return PoolListResponse.from_page(entries, page, query)
 
 
 @app.route("/pools/", methods=["GET"])
-def get_pools():
+@api.validate(resp=ApiResponse(HTTP_200=PoolListResponse))
+def get_pools(query: PoolListQuery) -> PoolListResponse:
     """
     Returns a pageable JSON collection of system pools in Beaker.
     Refer to :ref:`pageable-json-collections`.
@@ -79,23 +112,27 @@ def get_pools():
         Name of the pool's owning group (if the pool is owned by a group rather
         than by a user).
     """
-    return jsonify(list_pools())
+    page = SystemPoolRepository(session).list(query)
+    return to_list_response(page, query, identity.current.user)
 
 
 _typeahead_split_pattern = re.compile(r"[-\s]+")
 
 
 @app.route("/pools/+typeahead")
-def pools_typeahead():
-    if "q" in request.args:
-        pools = SystemPool.query.filter(SystemPool.name.like("%%%s%%" % request.args["q"]))
-    else:
-        pools = SystemPool.query
-    data = [
-        {"name": pool.name, "tokens": _typeahead_split_pattern.split(pool.name.strip())}
-        for pool in pools.with_entities(SystemPool.name)
-    ]
-    return jsonify(data=data)
+@api.validate(resp=ApiResponse(HTTP_200=PoolTypeaheadResponse))
+def pools_typeahead(query: PoolTypeaheadQuery) -> PoolTypeaheadResponse:
+    pools = SystemPool.query
+    if query.q is not MISSING:
+        pools = pools.filter(SystemPool.name.like("%%%s%%" % query.q))
+    return PoolTypeaheadResponse(
+        data=[
+            PoolTypeaheadEntry(
+                name=pool.name, tokens=_typeahead_split_pattern.split(pool.name.strip())
+            )
+            for pool in pools.with_entities(SystemPool.name)
+        ]
+    )
 
 
 def get_pool_by_name(pool_name, lockmode=False):
@@ -107,45 +144,36 @@ def get_pool_by_name(pool_name, lockmode=False):
 
 
 @app.route("/pools/<pool_name>/", methods=["GET"])
-def get_pool(pool_name):
+@api.validate(resp=ApiResponse(HTTP_200=PoolResponse, errors=(404,)))
+def get_pool(pool_name: str) -> PoolResponse:
     """
     Provides detailed information about a system pool in JSON format.
 
     :param pool_name: System pool's name.
     """
-    pool = get_pool_by_name(pool_name)
-    return jsonify(pool.__json__())
+    return to_response(get_pool_by_name(pool_name), identity.current.user)
 
 
-def _get_owner(data):
-    if data is None:
-        data = {}
-    user_name = data.get("user_name")
-    group_name = data.get("group_name")
-    if user_name and group_name:
-        raise Forbidden403("System pool can have either an user or a group as owner")
-    if user_name:
-        owner = User.by_user_name(user_name)
-        if owner is None:
-            raise BadRequest400("No such user %s" % user_name)
-        if owner.removed:
-            raise BadRequest400("System pool cannot be owned by deleted user %s" % owner.user_name)
-        owner_type = "user"
-    if group_name:
+def _get_owner(owner: PoolOwnerRequest) -> User | Group:
+    if isinstance(owner, PoolOwningGroupRequest):
         try:
-            owner = Group.by_name(group_name)
+            return Group.by_name(owner.group_name)
         except NoResultFound:
-            raise BadRequest400("No such group %r" % group_name)
-        owner_type = "group"
-    return owner, owner_type
+            raise BadRequest400("No such group %r" % owner.group_name)
+    user = User.by_user_name(owner.user_name)
+    if user is None:
+        raise BadRequest400("No such user %s" % owner.user_name)
+    if user.removed:
+        raise BadRequest400("System pool cannot be owned by deleted user %s" % user.user_name)
+    return user
 
 
 @app.route("/pools/", methods=["POST"])
 @auth_required
-def create_pool():
+@api.validate(resp=ApiResponse(HTTP_201=PoolResponse, errors=(401, 409, 415)))
+def create_pool(json: CreatePoolRequest):
     """
     Creates a new system pool in Beaker. The request must be
-    :mimetype:`application/x-www-form-urlencoded` or
     :mimetype:`application/json`.
 
     :jsonparam string name: Name for the system pool.
@@ -155,53 +183,28 @@ def create_pool():
 
     :status 201: The system pool was successfully created.
     """
-    owner = None
-    description = None
     u = identity.current.user
-    if request.json:
-        if "name" not in request.json:
-            raise BadRequest400("Missing pool name key")
-        new_name = request.json["name"]
-        if "owner" in request.json:
-            owner = request.json["owner"]
-        if "description" in request.json:
-            description = request.json["description"]
-    elif request.form:
-        if "name" not in request.form:
-            raise BadRequest400("Missing pool name parameter")
-        new_name = request.form["name"]
-        if "owner" in request.form:
-            owner = request.form["owner"]
-        if "description" in request.form:
-            description = request.form["description"]
-    else:
-        raise UnsupportedMediaType415
     with convert_internal_errors():
-        if SystemPool.query.filter(SystemPool.name == new_name).count() != 0:
-            raise Conflict409("System pool with name '%s' already exists" % new_name)
-        pool = SystemPool(name=new_name, description=description)
-        if owner:
-            owner, owner_type = _get_owner(owner)
-            if owner_type == "user":
-                pool.owning_user = owner
-            else:
-                pool.owning_group = owner
+        if SystemPool.query.filter(SystemPool.name == json.name).count() != 0:
+            raise Conflict409("System pool with name '%s' already exists" % json.name)
+        pool = SystemPool(name=json.name, description=json.description)
+        owner = _get_owner(json.owner) if json.owner else u
+        if isinstance(owner, User):
+            pool.owning_user = owner
         else:
-            pool.owning_user = u
+            pool.owning_group = owner
         # new systems pool are visible to everybody by default
         pool.access_policy = SystemAccessPolicy()
         SystemPoolRepository(session).add(pool)
         pool.access_policy.add_rule(SystemPermission.view, everybody=True)
         pool.record_activity(user=u, service="HTTP", action="Created", field="Pool", new=str(pool))
-    response = jsonify(pool.__json__())
-    response.status_code = 201
-    response.headers.add("Location", absolute_url(pool.href))
-    return response
+    return to_response(pool, u), 201, {"Location": absolute_url(pool.href)}
 
 
 @app.route("/pools/<pool_name>/", methods=["PATCH"])
 @auth_required
-def update_pool(pool_name):
+@api.validate(resp=ApiResponse(HTTP_200=PoolResponse, errors=(401, 403, 404, 409, 415)))
+def update_pool(pool_name: str, json: UpdatePoolRequest):
     """
     Updates attributes of an existing system pool. The request body must be a JSON
     object containing one or more of the following keys.
@@ -217,7 +220,6 @@ def update_pool(pool_name):
     pool = get_pool_by_name(pool_name)
     if not pool.can_edit(identity.current.user):
         raise Forbidden403("Cannot edit system pool")
-    data = read_json_request(request)
 
     # helper for recording activity below
     def record_activity(field, old, new, action="Changed"):
@@ -226,31 +228,23 @@ def update_pool(pool_name):
         )
 
     with convert_internal_errors():
-        renamed = False
-        if "name" in data:
-            new_name = data["name"]
-            if new_name != pool.name:
-                if SystemPool.query.filter(SystemPool.name == new_name).count():
-                    raise Conflict409("System pool %s already exists" % new_name)
-                record_activity("Name", pool.name, new_name)
-                pool.name = new_name
-                renamed = True
-        if "description" in data:
-            new_description = data["description"]
-            if new_description != pool.description:
-                record_activity("Description", pool.description, new_description)
-                pool.description = new_description
-        if "owner" in data:
-            new_owner, owner_type = _get_owner(data["owner"])
-            if owner_type == "user":
+        headers = {}
+        if json.name is not MISSING and json.name != pool.name:
+            if SystemPool.query.filter(SystemPool.name == json.name).count():
+                raise Conflict409("System pool %s already exists" % json.name)
+            record_activity("Name", pool.name, json.name)
+            pool.name = json.name
+            headers["Location"] = absolute_url(pool.href)
+        if json.description is not MISSING and json.description != pool.description:
+            record_activity("Description", pool.description, json.description)
+            pool.description = json.description
+        if json.owner is not MISSING:
+            new_owner = _get_owner(json.owner)
+            if isinstance(new_owner, User):
                 pool.change_owner(user=new_owner)
             else:
                 pool.change_owner(group=new_owner)
-
-    response = jsonify(pool.__json__())
-    if renamed:
-        response.headers.add("Location", absolute_url(pool.href))
-    return response
+    return to_response(pool, identity.current.user), 200, headers
 
 
 # For compat only. Separate function so that it doesn't appear in the docs.
@@ -261,7 +255,8 @@ def update_system_pool_post(pool_name):
 
 @app.route("/pools/<pool_name>/systems/", methods=["POST"])
 @auth_required
-def add_system_to_pool(pool_name):
+@api.validate(resp=ApiResponse("HTTP_204", errors=(401, 403, 404, 415)))
+def add_system_to_pool(pool_name: str, json: AddPoolSystemRequest):
     """
     Add a system to a system pool
 
@@ -270,14 +265,11 @@ def add_system_to_pool(pool_name):
 
     """
     u = identity.current.user
-    data = read_json_request(request)
     pool = get_pool_by_name(pool_name, lockmode="update")
-    if "fqdn" not in data:
-        raise BadRequest400("System FQDN not specified")
     try:
-        system = System.by_fqdn(data["fqdn"], u)
+        system = System.by_fqdn(json.fqdn, u)
     except DatabaseLookupError:
-        raise BadRequest400("System '%s' does not exist" % data["fqdn"])
+        raise BadRequest400("System '%s' does not exist" % json.fqdn)
     if pool not in system.pools:
         if pool.can_edit(u) and system.can_edit(u):
             system.record_activity(
@@ -301,7 +293,8 @@ def add_system_to_pool(pool_name):
 
 @app.route("/pools/<pool_name>/systems/", methods=["DELETE"])
 @auth_required
-def remove_system_from_pool(pool_name):
+@api.validate(resp=ApiResponse("HTTP_204", errors=(401, 403, 404)))
+def remove_system_from_pool(pool_name: str, query: PoolSystemQuery):
     """
     Remove a system from a system pool
 
@@ -309,10 +302,7 @@ def remove_system_from_pool(pool_name):
     :queryparam fqdn: System's fully-qualified domain name
 
     """
-    if "fqdn" not in request.args:
-        raise MethodNotAllowed405
-    fqdn = request.args["fqdn"]
-    system = _get_system_by_FQDN(fqdn)
+    system = _get_system_by_FQDN(query.fqdn)
     u = identity.current.user
     pool = get_pool_by_name(pool_name, lockmode="update")
     if pool in system.pools:
@@ -346,38 +336,20 @@ def remove_system_from_pool(pool_name):
 
 
 @app.route("/pools/<pool_name>/access-policy/", methods=["GET"])
-def get_access_policy(pool_name):
+@api.validate(resp=ApiResponse(HTTP_200=AccessPolicyResponse, errors=(404,)))
+def get_access_policy(pool_name: str) -> AccessPolicyResponse:
     """
     Get access policy for pool
 
     :param pool_name: System pool's name.
     """
-    pool = get_pool_by_name(pool_name)
-    rules = pool.access_policy.rules
-    return jsonify(
-        {
-            "id": pool.access_policy.id,
-            "rules": [
-                {
-                    "id": rule.id,
-                    "user": rule.user.user_name if rule.user else None,
-                    "group": rule.group.group_name if rule.group else None,
-                    "everybody": rule.everybody,
-                    "permission": str(rule.permission),
-                }
-                for rule in rules
-            ],
-            "possible_permissions": [
-                {"value": str(permission), "label": str(permission.label)}
-                for permission in SystemPermission
-            ],
-        }
-    )
+    return to_access_policy_response(get_pool_by_name(pool_name).access_policy)
 
 
-@app.route("/pools/<pool_name>/access-policy/", methods=["POST", "PUT"])
+@app.route("/pools/<pool_name>/access-policy/", methods=["PUT"])
 @auth_required
-def save_access_policy(pool_name):
+@api.validate(resp=ApiResponse(HTTP_200=AccessPolicyResponse, errors=(401, 403, 404, 415)))
+def save_access_policy(pool_name: str, json: SaveAccessPolicyRequest) -> AccessPolicyResponse:
     """
     Updates the access policy for a system pool.
 
@@ -389,14 +361,20 @@ def save_access_policy(pool_name):
     pool = get_pool_by_name(pool_name)
     if not pool.can_edit_policy(identity.current.user):
         raise Forbidden403("Cannot edit system pool policy")
-    data = read_json_request(request)
-    _edit_access_policy_rules(pool, pool.access_policy, data["rules"])
-    return jsonify(pool.access_policy.__json__())
+    _edit_access_policy_rules(pool, pool.access_policy, [rule.model_dump() for rule in json.rules])
+    return to_access_policy_response(pool.access_policy)
+
+
+# For compat only. Separate function so that it doesn't appear in the docs.
+@app.route("/pools/<pool_name>/access-policy/", methods=["POST"])
+def save_access_policy_post(pool_name):
+    return save_access_policy(pool_name)
 
 
 @app.route("/pools/<pool_name>/access-policy/rules/", methods=["POST"])
 @auth_required
-def add_access_policy_rule(pool_name):
+@api.validate(resp=ApiResponse("HTTP_204", errors=(401, 403, 404, 415)))
+def add_access_policy_rule(pool_name: str, json: AddAccessPolicyRuleRequest):
     """
     Adds a new rule to the access policy for a system pool. Each rule in the policy
     grants a permission to a single user, a group of users, or to everybody.
@@ -409,30 +387,24 @@ def add_access_policy_rule(pool_name):
     if not pool.can_edit_policy(identity.current.user):
         raise Forbidden403("Cannot edit system pool policy")
     policy = pool.access_policy
-    rule = read_json_request(request)
-    if rule.get("user", None):
-        user = User.by_user_name(rule["user"])
+    user = None
+    group = None
+    if json.user:
+        user = User.by_user_name(json.user)
         if not user:
-            raise BadRequest400("User '%s' does not exist" % rule["user"])
+            raise BadRequest400("User '%s' does not exist" % json.user)
         if user.removed:
             raise BadRequest400("Cannot add deleted user %s to access policy" % user.user_name)
-    else:
-        user = None
-
-    if rule.get("group", None):
+    if json.group:
         try:
-            group = Group.by_name(rule["group"])
+            group = Group.by_name(json.group)
         except NoResultFound:
-            raise BadRequest400("Group '%s' does not exist" % rule["group"])
-    else:
-        group = None
-
-    try:
-        permission = SystemPermission.from_string(rule["permission"])
-    except ValueError:
-        raise BadRequest400("Invalid permission")
+            raise BadRequest400("Group '%s' does not exist" % json.group)
     new_rule = policy.add_rule(
-        user=user, group=group, everybody=rule["everybody"], permission=permission
+        user=user,
+        group=group,
+        everybody=json.everybody,
+        permission=SystemPermission(json.permission),
     )
     pool.record_activity(
         user=identity.current.user,
@@ -446,7 +418,8 @@ def add_access_policy_rule(pool_name):
 
 @app.route("/pools/<pool_name>/access-policy/rules/", methods=["DELETE"])
 @auth_required
-def delete_access_policy_rules(pool_name):
+@api.validate(resp=ApiResponse("HTTP_204", errors=(401, 403, 404)))
+def delete_access_policy_rules(pool_name: str, query: AccessPolicyRuleQuery):
     """
     Deletes one or more matching rules from a system pool's access policy.
 
@@ -460,28 +433,17 @@ def delete_access_policy_rules(pool_name):
         raise Forbidden403("Cannot edit system policy")
 
     policy = pool.access_policy
-    query = SystemAccessPolicyRule.query.filter(SystemAccessPolicyRule.policy == policy)
-    if "permission" in request.args:
-        query = query.filter(
-            SystemAccessPolicyRule.permission.in_(
-                request.args.getlist("permission", type=SystemPermission.from_string)
-            )
-        )
+    rules = SystemAccessPolicyRule.query.filter(
+        SystemAccessPolicyRule.policy == policy,
+        SystemAccessPolicyRule.permission.in_([SystemPermission(p) for p in query.permission]),
+    )
+    if query.user is not MISSING:
+        rules = rules.join(SystemAccessPolicyRule.user).filter(User.user_name.in_(query.user))
+    elif query.group is not MISSING:
+        rules = rules.join(SystemAccessPolicyRule.group).filter(Group.group_name.in_(query.group))
     else:
-        raise MethodNotAllowed405
-    if "user" in request.args:
-        query = query.join(SystemAccessPolicyRule.user).filter(
-            User.user_name.in_(request.args.getlist("user"))
-        )
-    elif "group" in request.args:
-        query = query.join(SystemAccessPolicyRule.group).filter(
-            Group.group_name.in_(request.args.getlist("group"))
-        )
-    elif "everybody" in request.args:
-        query = query.filter(SystemAccessPolicyRule.everybody)
-    else:
-        raise MethodNotAllowed405
-    for rule in query:
+        rules = rules.filter(SystemAccessPolicyRule.everybody)
+    for rule in rules:
         rule.record_deletion(service="HTTP")
         policy.rules.remove(rule)
     return "", 204
@@ -489,7 +451,8 @@ def delete_access_policy_rules(pool_name):
 
 @app.route("/pools/<pool_name>/", methods=["DELETE"])
 @auth_required
-def delete_pool(pool_name):
+@api.validate(resp=ApiResponse("HTTP_204", errors=(401, 403, 404)))
+def delete_pool(pool_name: str):
     """
     Deletes a system pool
 

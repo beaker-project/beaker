@@ -512,6 +512,43 @@ class SystemPoolHTTPTest(DatabaseTestCase):
         self.assertEqual(s.delete(url, params={"fqdn": system.fqdn}).status_code, 400)
         self.assertEqual(s.delete(url, params={"fqdn": "nosuchsystem"}).status_code, 404)
 
+    def test_list_returns_the_same_fields_as_get(self):
+        with session.begin():
+            group_pool = data_setup.create_system_pool(owning_group=self.group)
+        for pool in (self.pool, group_pool):
+            with self.subTest(pool=pool.name):
+                response = self.get_pools(q="name:%s" % pool.name)
+                response.raise_for_status()
+                self.assertEqual(response.json()["entries"], [self.get_pool_json(pool)])
+
+    def test_invalid_requests_are_rejected(self):
+        s = self.login_as_owner()
+        url = get_server_base() + "pools/"
+        pool_url = url + "%s/" % self.pool.name
+        for params in ({"sort_by": "description"}, {"order": "up"}, {"page": 0}, {"color": "red"}):
+            with self.subTest(params=params):
+                self.assertEqual(self.get_pools(**params).status_code, 400)
+        both_owners = {
+            "user_name": self.user.user_name,
+            "group_name": self.group.group_name,
+        }
+        for method, request_url, data in [
+            ("POST", url, {"description": "no name"}),
+            ("POST", url, {"name": "invalid", "color": "red"}),
+            ("POST", url, {"name": "invalid", "owner": both_owners}),
+            ("PATCH", pool_url, {"name": None}),
+            ("PATCH", pool_url, {"owner": None}),
+            ("PATCH", pool_url, {"owner": {}}),
+            ("PATCH", pool_url, {"owner": both_owners}),
+            ("POST", pool_url + "systems/", {"system": self.system.fqdn}),
+            ("DELETE", pool_url + "systems/", None),
+        ]:
+            with self.subTest(method=method, url=request_url, data=data):
+                response = s.request(method, request_url, json=data)
+                self.assertEqual(response.status_code, 400)
+                self.assertEqual(response.headers["Content-Type"], "application/problem+json")
+        self.assertEqual(s.post(url, data={"name": "form"}).status_code, 415)
+
 
 class SystemPoolAccessPolicyHTTPTest(DatabaseTestCase):
     """
@@ -626,11 +663,14 @@ class SystemPoolAccessPolicyHTTPTest(DatabaseTestCase):
         response = post_json(
             get_server_base() + "pools/%s/access-policy/rules/" % self.pool.name,
             session=s,
-            data={"rule": {}},
+            data={"permission": "view", "everybody": True},
         )
         self.assertEqual(response.status_code, 403)
         # attempt to remove
-        response = s.delete(get_server_base() + "pools/%s/access-policy/rules/" % self.pool.name)
+        response = s.delete(
+            get_server_base() + "pools/%s/access-policy/rules/" % self.pool.name,
+            params={"permission": "view", "everybody": "1"},
+        )
         self.assertEqual(response.status_code, 403)
 
     def test_add_policy_rule(self):
@@ -672,7 +712,7 @@ class SystemPoolAccessPolicyHTTPTest(DatabaseTestCase):
         with session.begin():
             deleted_user = data_setup.create_user()
             deleted_user.removed = utcnow()
-            bad_rule = {"user": deleted_user.user_name, "permission": "edit"}
+            bad_rule = {"user": deleted_user.user_name, "permission": "edit_system"}
         s = requests.Session()
         send_login(s, user=self.owner.user_name, password="theowner")
         # Two different APIs for manipulating access policy rules
@@ -796,3 +836,27 @@ class SystemPoolAccessPolicyHTTPTest(DatabaseTestCase):
                     "Everybody::view",
                 ],
             )
+
+    def test_invalid_rules_are_rejected(self):
+        url = get_server_base() + "pools/%s/access-policy/" % self.pool.name
+        s = self.login_as_owner()
+        before = self.get_rules()
+        for rule in (
+            {"everybody": True},
+            {"permission": "fly", "everybody": True},
+            {"permission": "view"},
+            {"permission": "view", "user": "someone", "group": "somegroup"},
+            {"permission": "view", "user": "someone", "everybody": True},
+        ):
+            with self.subTest(rule=rule):
+                self.assertEqual(s.put(url, json={"rules": [rule]}).status_code, 400)
+                self.assertEqual(s.post(url + "rules/", json=rule).status_code, 400)
+        for params in (
+            {},
+            {"everybody": "1"},
+            {"permission": "view"},
+            {"permission": "fly", "everybody": "1"},
+        ):
+            with self.subTest(params=params):
+                self.assertEqual(s.delete(url + "rules/", params=params).status_code, 400)
+        self.assertEqual(self.get_rules(), before)

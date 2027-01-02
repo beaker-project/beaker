@@ -32,6 +32,16 @@ def _parse_time(value: object) -> datetime:
 
 RequestTime = Annotated[datetime, BeforeValidator(_parse_time)]
 MembershipType = Literal["normal", "ldap", "inverted"]
+AccessPermission = Literal[
+    "view",
+    "view_power",
+    "edit_policy",
+    "edit_system",
+    "loan_any",
+    "loan_self",
+    "control_system",
+    "reserve",
+]
 
 
 class RequestModel(BaseModel):
@@ -90,6 +100,67 @@ class GroupSummaryResponse(ResponseModel):
     description: str | None
     membership_type: MembershipType
     ldap: bool
+
+
+class AddAccessPolicyRuleRequest(RequestModel):
+    """A new rule for one user, one group or everybody."""
+
+    permission: AccessPermission
+    user: str | None = None
+    group: str | None = None
+    everybody: bool = False
+
+    @model_validator(mode="after")
+    def _check_subject(self) -> Self:
+        if [bool(self.user), bool(self.group), self.everybody].count(True) != 1:
+            raise ValueError("Set exactly one of user, group and everybody")
+        return self
+
+
+class AccessPolicyRuleRequest(AddAccessPolicyRuleRequest):
+    """A rule of a whole policy. A rule with an id is kept, one without is new."""
+
+    id: int | MISSING = MISSING
+
+
+class SaveAccessPolicyRequest(RequestModel):
+    rules: list[AccessPolicyRuleRequest]
+
+
+class AccessPolicyRuleQuery(BaseModel):
+    """Selects the rules with one of the permissions for the users, groups or everybody."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    permission: list[AccessPermission]
+    user: list[str] | MISSING = MISSING
+    group: list[str] | MISSING = MISSING
+    everybody: str | MISSING = MISSING
+
+    @model_validator(mode="after")
+    def _check_subject(self) -> Self:
+        if self.user is MISSING and self.group is MISSING and self.everybody is MISSING:
+            raise ValueError("Set user, group or everybody")
+        return self
+
+
+class AccessPolicyRuleResponse(ResponseModel):
+    id: int
+    user: str | None
+    group: str | None
+    everybody: bool
+    permission: AccessPermission
+
+
+class AccessPermissionResponse(ResponseModel):
+    value: AccessPermission
+    label: str
+
+
+class AccessPolicyResponse(ResponseModel):
+    id: int
+    rules: list[AccessPolicyRuleResponse]
+    possible_permissions: list[AccessPermissionResponse]
 
 
 class ListQuery[SortField: str](BaseModel):

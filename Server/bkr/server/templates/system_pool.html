@@ -2,7 +2,7 @@
 {% block title %}{{ title }}{% endblock %}
 {% block content %}
   <script type="text/javascript">
-    var system_pool = new SystemPool({{ system_pool|tojson }}, {parse: true, url: {{ url(system_pool.href)|tojson }}});
+    var system_pool = new SystemPool({{ pool_data|tojson }}, {parse: true, url: {{ url(system_pool.href)|tojson }}});
     $(function () {
         new SystemPoolInfo({model: system_pool, el: $('#system-pool-info')});
         new SystemPoolSystemsView({model: system_pool, el: $('#systems')});
