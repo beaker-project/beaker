@@ -83,7 +83,7 @@ class GridTest(WebDriverTestCase):
         self.create_activity_pages(5)
         self.go_to_activity_grid()
         for number in range(1, 6):
-            self.check_page_text_is_shown(number, True if number == 1 else False)
+            self.check_page_text_is_shown(number, number == 1)
 
     def test_no_ellipsis_with_six_pages(self):
         # We're expecting 1 2 3 4 5 6 and no ellipsis.

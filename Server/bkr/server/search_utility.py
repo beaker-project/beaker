@@ -96,10 +96,7 @@ class _LuceneRangeQuery:
             else:
                 if isinstance(end_value, datetime.datetime):
                     end_value = end_value.replace(hour=23, minute=59, second=59)
-                if self.end_inclusive:
-                    end_clause = column <= end_value
-                else:
-                    end_clause = column < end_value
+                end_clause = column <= end_value if self.end_inclusive else column < end_value
         return and_(start_clause, end_clause)
 
 

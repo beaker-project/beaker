@@ -33,7 +33,7 @@ class GroupModifyTest(ClientTestCase):
     def check_notification(self, user, group, action):
         captured_mails = mail_capture_thread.stop_capturing()
         self.assertEqual(len(captured_mails), 1)
-        sender, rcpts, raw_msg = captured_mails[0]
+        _sender, rcpts, raw_msg = captured_mails[0]
         self.assertEqual(rcpts, [user.email_address])
         msg = email.message_from_string(raw_msg)
         self.assertEqual(msg["To"], user.email_address)

@@ -118,10 +118,7 @@ def json_collection(
         sort_columns = total_columns[request.args["sort_by"]]
         if not isinstance(sort_columns, tuple):
             sort_columns = (sort_columns,)
-        if request.args.get("order") == "desc":
-            sort_order = "desc"
-        else:
-            sort_order = "asc"
+        sort_order = "desc" if request.args.get("order") == "desc" else "asc"
         result["order"] = sort_order
         query = query.order_by(None)
         for sort_column in sort_columns:

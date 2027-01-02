@@ -871,9 +871,7 @@ class Job(AggregateRoot, TaskBase, ActivityMixin):
         if self.deleted:
             return False
         expire_in_days = self.retention_tag.expire_in_days
-        if expire_in_days and self.completed_n_days_ago(expire_in_days):
-            return True
-        return False
+        return bool(expire_in_days and self.completed_n_days_ago(expire_in_days))
 
     @is_expired.expression
     def is_expired(cls):
@@ -1080,15 +1078,11 @@ class Job(AggregateRoot, TaskBase, ActivityMixin):
         return urllib.parse.quote("/jobs/%s" % self.id)
 
     def is_owner(self, user):
-        if self.owner == user:
-            return True
-        return False
+        return self.owner == user
 
     @hybrid_property
     def is_deleted(self):
-        if self.deleted:
-            return True
-        return False
+        return bool(self.deleted)
 
     @is_deleted.expression
     def is_deleted(cls):
@@ -1260,9 +1254,7 @@ class Job(AggregateRoot, TaskBase, ActivityMixin):
 
     def can_comment(self, user):
         """Returns True iff the given user can comment on this job."""
-        if user is None:
-            return False
-        return True  # anyone can comment on any job
+        return user is not None  # anyone can comment on any job
 
     def can_waive(self, user=None):
         """Returns True iff the given user can waive recipe sets in this job."""
@@ -1276,9 +1268,8 @@ class Job(AggregateRoot, TaskBase, ActivityMixin):
         """
         if user is None:
             return False
-        if self.group:
-            if self.group in user.groups:
-                return True
+        if self.group and self.group in user.groups:
+            return True
         return self.is_owner(user) or user.is_admin() or self.submitter == user
 
     cc = association_proxy("_job_ccs", "email_address")
@@ -1474,9 +1465,7 @@ class RecipeSet(TaskBase, ActivityMixin):
         self.waived = waived
 
     def is_owner(self, user):
-        if self.owner == user:
-            return True
-        return False
+        return self.owner == user
 
     def can_comment(self, user):
         """Returns True iff the given user can comment on this recipe set."""
@@ -1525,18 +1514,17 @@ class RecipeSet(TaskBase, ActivityMixin):
         for r in self.machine_recipes:
             recipeSet.append(r.to_xml(clone, include_enclosing_job=False, **kwargs))
 
-        if not clone:
-            if self.comments:
-                comments = etree.Element("comments")
-                for c in self.comments:
-                    comments.append(
-                        E.comment(
-                            c.comment,
-                            user=c.user.user_name,
-                            created=c.created.strftime("%Y-%m-%d %H:%M:%S"),
-                        )
+        if not clone and self.comments:
+            comments = etree.Element("comments")
+            for c in self.comments:
+                comments.append(
+                    E.comment(
+                        c.comment,
+                        user=c.user.user_name,
+                        created=c.created.strftime("%Y-%m-%d %H:%M:%S"),
                     )
-                recipeSet.append(comments)
+                )
+            recipeSet.append(comments)
 
         if include_enclosing_job:
             job = self.job._create_job_elem(clone)
@@ -1962,9 +1950,7 @@ class Recipe(TaskBase, ActivityMixin):
 
     @property
     def is_deleted(self):
-        if self.recipeset.job.is_deleted:
-            return True
-        return False
+        return bool(self.recipeset.job.is_deleted)
 
     def clone_link(self):
         """return link to clone this recipe"""
@@ -2678,10 +2664,7 @@ class Recipe(TaskBase, ActivityMixin):
         """
         Method for exporting Recipe status for TaskWatcher
         """
-        if self.resource:
-            worker = {"name": self.resource.fqdn}
-        else:
-            worker = None
+        worker = {"name": self.resource.fqdn} if self.resource else None
         return {
             "id": "R:%s" % self.id,
             "worker": worker,
@@ -2844,10 +2827,7 @@ class Recipe(TaskBase, ActivityMixin):
         RecipeReviewedState.lazy_create(recipe=self, user=user, reviewed=reviewed)
 
     def initial_watchdog(self):
-        if self.first_task.task:
-            initial_watchdog = self.first_task.task.avg_time + 1800
-        else:
-            initial_watchdog = 1800
+        initial_watchdog = self.first_task.task.avg_time + 1800 if self.first_task.task else 1800
         self.extend(initial_watchdog)
 
     def __json__(self):
@@ -3412,10 +3392,7 @@ class RecipeTask(TaskBase):
         not given it defaults to the fetch URL combined with the subdir (if any).
         """
         if name is None:
-            if subdir:
-                name = "%s %s" % (url, subdir)
-            else:
-                name = url
+            name = "%s %s" % (url, subdir) if subdir else url
         return cls(name=name, fetch_url=url, fetch_subdir=subdir, params=list(params), role=role)
 
     @validates("task")
@@ -3708,10 +3685,7 @@ class RecipeTask(TaskBase):
         # backwards compatible "hack" for the same MySQL 5.x behaviour.
         if isinstance(score, str):
             number_match = re.match(r"-?\d+(\.\d+)?", score)
-            if not number_match:
-                score = 0
-            else:
-                score = round(Decimal(number_match.group()))
+            score = 0 if not number_match else round(Decimal(number_match.group()))
         if score is not None:
             score = min(score, RecipeTaskResult.max_score)
         recipeTaskResult = RecipeTaskResult(
@@ -3730,10 +3704,7 @@ class RecipeTask(TaskBase):
         """
         Method for exporting Task status for TaskWatcher
         """
-        if self.resource:
-            worker = {"name": self.resource.fqdn}
-        else:
-            worker = None
+        worker = {"name": self.resource.fqdn} if self.resource else None
         return {
             "id": "T:%s" % self.id,
             "worker": worker,

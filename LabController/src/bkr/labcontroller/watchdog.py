@@ -198,7 +198,7 @@ def main():
         help="run in foreground (do not spawn a daemon)",
     )
     parser.add_option("-p", "--pid-file", help="specify a pid file")
-    (opts, args) = parser.parse_args()
+    (opts, _args) = parser.parse_args()
     if opts.config:
         load_conf(opts.config)
     logging.getLogger().setLevel(logging.DEBUG)

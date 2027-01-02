@@ -72,7 +72,7 @@ def update_products_from_json(json_file):
 
 def main():
     parser = get_parser()
-    opts, args = parser.parse_args()
+    opts, _args = parser.parse_args()
 
     if not opts.productfile and not opts.producturl:
         parser.error("Specify product data to load using --product-file or --product-url")

@@ -152,11 +152,8 @@ def absolute_url(tgpath, tgparams=None, scheme=None, labdomain=False, webpath=Tr
         # System hostname is cheap to look up (no DNS calls) but there is no
         # requirement that it be fully qualified.
         kernel_hostname = socket.gethostname()
-        if "." in kernel_hostname:
-            host_port = kernel_hostname
-        else:
-            # Last resort, let glibc do a DNS lookup through search domains etc.
-            host_port = socket.getfqdn()
+        # Last resort, let glibc do a DNS lookup through search domains etc.
+        host_port = kernel_hostname if "." in kernel_hostname else socket.getfqdn()
 
     # TODO support relative paths
     theurl = url(tgpath, tgparams, **kw)

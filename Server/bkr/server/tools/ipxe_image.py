@@ -116,7 +116,7 @@ def main():
         default="public",
     )
     parser.set_defaults(debug=False, upload=True)
-    options, args = parser.parse_args()
+    options, _args = parser.parse_args()
     load_config_or_exit(options.config_file)
     log_to_stream(sys.stderr, level=logging.DEBUG if options.debug else logging.WARNING)
 

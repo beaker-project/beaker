@@ -49,9 +49,7 @@ class Auth:
         Renew session, here to support the login method
         that was migrated from kobo.
         """
-        if identity.current.anonymous:
-            return True
-        return False
+        return bool(identity.current.anonymous)
 
     @expose
     def login_password(self, username, password, proxy_user=None):

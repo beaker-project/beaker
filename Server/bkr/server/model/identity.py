@@ -356,7 +356,7 @@ class User(DeclarativeMappedObject, ActivityMixin):
             if len(objects) > 1:
                 return None
             attrs = objects[0][1]
-            if "uid" not in attrs.keys() or "cn" not in attrs.keys() or "mail" not in attrs.keys():
+            if "uid" not in attrs or "cn" not in attrs or "mail" not in attrs:
                 log.debug("Missing attribute for this LDAP user %s ", user_name)
                 return None
             # LDAP normalization rules means that we might have found a user
@@ -408,18 +408,14 @@ class User(DeclarativeMappedObject, ActivityMixin):
         """
         if user.is_admin():
             return True
-        if user == self:
-            return True
-        return False
+        return user == self
 
     def can_rename(self, user):
         """
         Is the given user permitted to change this user's username?
         """
-        if user.is_admin():
-            return True
         # Users are not allowed to change their own usernames.
-        return False
+        return user.is_admin()
 
     def can_edit_keystone_trust(self, user):
         """
@@ -461,9 +457,7 @@ class User(DeclarativeMappedObject, ActivityMixin):
                 return False
         if user.is_admin():
             return True
-        if user == self:
-            return True
-        return False
+        return user == self
 
     def check_password(self, raw_password):
         # Empty passwords are not accepted.
@@ -559,10 +553,7 @@ class User(DeclarativeMappedObject, ActivityMixin):
     @hybrid_method
     def in_group(self, check_groups):
         my_groups = [group.group_name for group in self.groups]
-        for my_g in check_groups:
-            if my_g in my_groups:
-                return True
-        return False
+        return any(my_g in my_groups for my_g in check_groups)
 
     @in_group.inplace.expression
     @classmethod
@@ -577,9 +568,7 @@ class User(DeclarativeMappedObject, ActivityMixin):
             permission = Permission.by_name(requested_permission)
         except NoResultFound:
             permission = None
-        if permission in self.permissions:
-            return True
-        return False
+        return permission in self.permissions
 
     @property
     def groups(self):
@@ -751,9 +740,8 @@ class Group(AggregateRoot, DeclarativeMappedObject, ActivityMixin):
 
     def can_remove_member(self, user, member_id):
         if user.is_admin():
-            if self.group_name == "admin":
-                if len(self.users) == 1:
-                    return False
+            if self.group_name == "admin" and len(self.users) == 1:
+                return False
         else:
             group_owners = self.owners()
             if len(group_owners) == 1 and group_owners[0].user_id == int(member_id):
@@ -920,7 +908,7 @@ class Group(AggregateRoot, DeclarativeMappedObject, ActivityMixin):
         if not result:
             log.warning("LDAP group %s not found in LDAP directory", self.group_name)
             return []
-        dn, attrs = result[0]  # should never be more than one result
+        _dn, attrs = result[0]  # should never be more than one result
         users = []
         for username in attrs.get("memberUid", []):
             log.debug("LDAP group %s has member %s", self.group_name, username)
@@ -931,10 +919,7 @@ class Group(AggregateRoot, DeclarativeMappedObject, ActivityMixin):
 
     @validates("group_name", "display_name")
     def validate_name(self, key, name):
-        if key == "group_name":
-            text = "name"
-        else:
-            text = "display name"
+        text = "name" if key == "group_name" else "display name"
         if not name:
             raise ValueError("Group %s cannot be empty" % text)
         if name != name.strip():

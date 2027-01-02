@@ -92,7 +92,7 @@ def _remove(user, method, **kw):
         pool.change_owner(user=newowner, service=method)
     # Remove the user from all groups
     for group in user.groups:
-        if not group.membership_type == GroupMembershipType.inverted:
+        if group.membership_type != GroupMembershipType.inverted:
             group.remove_member(user=user, agent=identity.current.user, service=method)
     # Finally remove the user
     user.removed = utcnow()

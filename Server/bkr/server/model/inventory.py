@@ -576,7 +576,7 @@ class System(DeclarativeMappedObject, ActivityMixin):
 
         host_requires = xmldoc.createElement("hostRequires")
         xmland = xmldoc.createElement("and")
-        for key in fields.keys():
+        for key in fields:
             require = xmldoc.createElement(key)
             require.setAttribute("op", "=")
             value = getattr(self, fields[key], None) or ""
@@ -789,10 +789,7 @@ class System(DeclarativeMappedObject, ActivityMixin):
         If user is None, only includes systems which anonymous users are
         allowed to see.
         """
-        if user is None:
-            clause = cls.visible_to_anonymous
-        else:
-            clause = cls.visible_to_user(user)
+        clause = cls.visible_to_anonymous if user is None else cls.visible_to_user(user)
         return (
             cls.query.outerjoin(System.lab_controller)
             .outerjoin(System.active_access_policy)
@@ -1084,11 +1081,10 @@ class System(DeclarativeMappedObject, ActivityMixin):
             return True
         if user.is_admin():
             return True
-        if self.active_access_policy and self.active_access_policy.grants(
-            user, SystemPermission.edit_policy
-        ):
-            return True
-        return False
+        return bool(
+            self.active_access_policy
+            and self.active_access_policy.grants(user, SystemPermission.edit_policy)
+        )
 
     @hybrid_method
     def can_edit(self, user):
@@ -1101,11 +1097,10 @@ class System(DeclarativeMappedObject, ActivityMixin):
             return True
         if user.is_admin():
             return True
-        if self.active_access_policy and self.active_access_policy.grants(
-            user, SystemPermission.edit_system
-        ):
-            return True
-        return False
+        return bool(
+            self.active_access_policy
+            and self.active_access_policy.grants(user, SystemPermission.edit_system)
+        )
 
     @can_edit.expression
     def can_edit(cls, user):
@@ -1125,12 +1120,13 @@ class System(DeclarativeMappedObject, ActivityMixin):
             return True
         if user.is_admin():
             return True
-        if (
-            self.active_access_policy
-            and self.active_access_policy.grants(user, SystemPermission.edit_system)
-        ) or self.active_access_policy.grants(user, SystemPermission.view_power):
-            return True
-        return False
+        return bool(
+            (
+                self.active_access_policy
+                and self.active_access_policy.grants(user, SystemPermission.edit_system)
+            )
+            or self.active_access_policy.grants(user, SystemPermission.view_power)
+        )
 
     @can_view_power.expression
     def can_view_power(cls, user):
@@ -1155,11 +1151,10 @@ class System(DeclarativeMappedObject, ActivityMixin):
         if user.is_admin():
             return True
         # Anyone else needs the "loan_any" permission
-        if self.active_access_policy and self.active_access_policy.grants(
-            user, SystemPermission.loan_any
-        ):
-            return True
-        return False
+        return bool(
+            self.active_access_policy
+            and self.active_access_policy.grants(user, SystemPermission.loan_any)
+        )
 
     def can_borrow(self, user):
         """
@@ -1171,13 +1166,11 @@ class System(DeclarativeMappedObject, ActivityMixin):
             return True
         # "loan_self" only lets you take an unloaned system and update the
         # details on a loan already granted to you
-        if (
+        return bool(
             (not self.loaned or self.loaned == user)
             and self.active_access_policy
             and self.active_access_policy.grants(user, SystemPermission.loan_self)
-        ):
-            return True
-        return False
+        )
 
     def can_return_loan(self, user):
         """
@@ -1207,14 +1200,13 @@ class System(DeclarativeMappedObject, ActivityMixin):
         if self.loaned and self.loaned == user:
             return True
         # Anyone else needs the "reserve" permission
-        if self.active_access_policy and self.active_access_policy.grants(
-            user, SystemPermission.reserve
-        ):
-            return True
         # Beaker admins can effectively reserve any system, but need to
         # grant themselves the appropriate permissions first (or loan the
         # system to themselves)
-        return False
+        return bool(
+            self.active_access_policy
+            and self.active_access_policy.grants(user, SystemPermission.reserve)
+        )
 
     @can_reserve.expression
     def can_reserve(cls, user):
@@ -1263,11 +1255,10 @@ class System(DeclarativeMappedObject, ActivityMixin):
         if user.in_group(["lab_controller"]):
             return True
         # Anyone else needs the "control_system" permission
-        if self.active_access_policy and self.active_access_policy.grants(
-            user, SystemPermission.control_system
-        ):
-            return True
-        return False
+        return bool(
+            self.active_access_policy
+            and self.active_access_policy.grants(user, SystemPermission.control_system)
+        )
 
     def can_configure_netboot(self, user):
         """
@@ -1284,9 +1275,7 @@ class System(DeclarativeMappedObject, ActivityMixin):
         if self.owner == user:
             return True
         # Beaker admins can control any system
-        if user.is_admin():
-            return True
-        return False
+        return bool(user.is_admin())
 
     def get_loan_details(self):
         """Returns details of the loan as a dict"""
@@ -1506,10 +1495,7 @@ class System(DeclarativeMappedObject, ActivityMixin):
         return 0
 
     def updateHypervisor(self, hypervisor):
-        if hypervisor:
-            hvisor = Hypervisor.by_name(hypervisor)
-        else:
-            hvisor = None
+        hvisor = Hypervisor.by_name(hypervisor) if hypervisor else None
         if self.hypervisor != hvisor:
             self.record_activity(
                 user=identity.current.user,
@@ -2049,13 +2035,12 @@ class System(DeclarativeMappedObject, ActivityMixin):
             raise StaleSystemUserException("User %s has already reserved system %s" % (user, self))
         if not self.can_reserve(user):
             raise InsufficientSystemPermissions("User %s cannot reserve system %s" % (user, self))
-        if self.loaned:
-            # loans give exclusive rights to reserve
-            if user != self.loaned and user != self.owner:
-                raise InsufficientSystemPermissions(
-                    "User %s cannot reserve "
-                    "system %s while it is loaned to user %s" % (user, self, self.loaned)
-                )
+        # loans give exclusive rights to reserve
+        if self.loaned and user != self.loaned and user != self.owner:
+            raise InsufficientSystemPermissions(
+                "User %s cannot reserve "
+                "system %s while it is loaned to user %s" % (user, self, self.loaned)
+            )
 
     def _reserve(self, service, user, reservation_type):
         # Atomic operation to reserve the system
@@ -2398,11 +2383,10 @@ class SystemPool(DeclarativeMappedObject, ActivityMixin):
         return cls.query.filter(cls.name == pool_name).one()
 
     def has_owner(self, user):
-        if (self.owning_group and self.owning_group in user.groups) or (
-            self.owning_user and self.owning_user.user_id == user.user_id
-        ):
-            return True
-        return False
+        return bool(
+            (self.owning_group and self.owning_group in user.groups)
+            or (self.owning_user and self.owning_user.user_id == user.user_id)
+        )
 
     def can_edit(self, user):
         return self.has_owner(user=user) or user.is_admin()
@@ -2421,16 +2405,14 @@ class SystemPool(DeclarativeMappedObject, ActivityMixin):
 
     def change_owner(self, user=None, group=None, service="HTTP"):
         old_owner = self.owner
-        if user is not None:
-            if user != self.owner:
-                if self.owning_group:
-                    self.owning_group = None
-                self.owning_user = user
-        if group is not None:
-            if group != self.owner:
-                if self.owning_user:
-                    self.owning_user = None
-                self.owning_group = group
+        if user is not None and user != self.owner:
+            if self.owning_group:
+                self.owning_group = None
+            self.owning_user = user
+        if group is not None and group != self.owner:
+            if self.owning_user:
+                self.owning_user = None
+            self.owning_group = group
         if old_owner != self.owner:
             self.record_activity(
                 user=identity.current.user,
@@ -2665,10 +2647,7 @@ class SystemAccessPolicyRule(DeclarativeMappedObject):
         return None
 
     def record_creation(self, service="WEBUI"):
-        if self.policy.system_pool:
-            object = self.policy.system_pool
-        else:
-            object = self.policy.system
+        object = self.policy.system_pool or self.policy.system
         object.record_activity(
             user=identity.current.user,
             service=service,
@@ -2678,10 +2657,7 @@ class SystemAccessPolicyRule(DeclarativeMappedObject):
         )
 
     def record_deletion(self, service="WEBUI"):
-        if self.policy.system_pool:
-            object = self.policy.system_pool
-        else:
-            object = self.policy.system
+        object = self.policy.system_pool or self.policy.system
         object.record_activity(
             user=identity.current.user,
             service=service,

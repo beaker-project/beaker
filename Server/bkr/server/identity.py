@@ -98,7 +98,7 @@ def check_authentication():
 
     if "REMOTE_USER" in flask.request.environ:
         # strip realm if present
-        user_name, _, realm = flask.request.environ["REMOTE_USER"].partition("@")
+        user_name, _, _realm = flask.request.environ["REMOTE_USER"].partition("@")
         user = User.by_user_name(ensure_text(user_name, "utf8"))
         if user is None and config.get("identity.autocreate", True):
             # handle automatic user creation if possible

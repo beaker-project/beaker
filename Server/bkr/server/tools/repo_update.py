@@ -154,7 +154,7 @@ def update_repos(baseurl, basepath):
 
 def main():
     parser = get_parser()
-    opts, args = parser.parse_args()
+    opts, _args = parser.parse_args()
     configfile = opts.configfile
     baseurl = opts.baseurl
     # The base URL is always a directory with a trailing slash
@@ -162,10 +162,7 @@ def main():
         baseurl += "/"
     load_config_or_exit(configfile)
     log_to_stream(sys.stderr, level=logging.DEBUG if opts.debug else logging.WARNING)
-    if opts.basepath:
-        basepath = opts.basepath
-    else:
-        basepath = get("basepath.harness")
+    basepath = opts.basepath or get("basepath.harness")
     sys.exit(update_repos(baseurl=baseurl, basepath=basepath))
 
 

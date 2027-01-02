@@ -1,6 +1,7 @@
 # Copyright Contributors to the Beaker project.
 # SPDX-License-Identifier: GPL-2.0-or-later
 
+import contextlib
 import os
 import subprocess
 import sys
@@ -125,10 +126,8 @@ class TestTaskLibrarySync(DatabaseTestCase):
         bad_task = "thisisnotreal.rpm"
         bad_task_url = "%s%s" % ("http://x.example.com/", bad_task)
         task_rpm_disk = os.path.join(task_sync.tasklib.rpmspath, good_task)
-        try:
+        with contextlib.suppress(Exception):
             task_sync.sync_tasks([good_task_url, bad_task_url])
-        except Exception:
-            pass
         with session.begin():
             tasks = Task.query.filter(Task.rpm == good_task).all()
             self.assertEqual(len(tasks), 1)

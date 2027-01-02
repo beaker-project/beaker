@@ -97,7 +97,7 @@ def main(argv=None):
         help="Set a limit on the number of jobs whose logs will be deleted",
     )
     parser.set_defaults(verbose=False, debug=False, dry_run=False)
-    options, args = parser.parse_args(argv)
+    options, _args = parser.parse_args(argv)
     load_config_or_exit(options.config)
 
     # urllib3 installs a NullHandler, we can just remove it and let the messages propagate

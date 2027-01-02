@@ -1,6 +1,7 @@
 # Copyright Contributors to the Beaker project.
 # SPDX-License-Identifier: GPL-2.0-or-later
 
+import contextlib
 import logging
 
 from flask import jsonify, render_template, request
@@ -192,10 +193,8 @@ def update_labcontroller(fqdn):
         new_fqdn = data.get("fqdn", fqdn)
         if labcontroller.fqdn != new_fqdn:
             lc = None
-            try:
+            with contextlib.suppress(NoResultFound):
                 lc = LabController.by_name(new_fqdn)
-            except NoResultFound:
-                pass
             if lc is not None:
                 raise BadRequest400("FQDN %s already in use" % new_fqdn)
 

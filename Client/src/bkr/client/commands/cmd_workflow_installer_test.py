@@ -90,11 +90,10 @@ class SkipBlockExtension(Extension):
         in_endblock = False
 
         for token in stream:
-            if token.type == "block_begin":
-                if stream.current.value == "block":
-                    block_level += 1
-                    if stream.look().value in self.skip_blocks:
-                        skip_level = block_level
+            if token.type == "block_begin" and stream.current.value == "block":
+                block_level += 1
+                if stream.look().value in self.skip_blocks:
+                    skip_level = block_level
 
             if token.value == "endblock":
                 in_endblock = True
@@ -102,13 +101,12 @@ class SkipBlockExtension(Extension):
             if skip_level == 0:
                 yield token
 
-            if token.type == "block_end":
-                if in_endblock:
-                    in_endblock = False
-                    block_level -= 1
+            if token.type == "block_end" and in_endblock:
+                in_endblock = False
+                block_level -= 1
 
-                    if skip_level == block_level + 1:
-                        skip_level = 0
+                if skip_level == block_level + 1:
+                    skip_level = 0
 
 
 def generateKickstart(template_file, args):

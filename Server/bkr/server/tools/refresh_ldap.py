@@ -31,7 +31,7 @@ def main():
     parser.add_option("-c", "--config", metavar="FILENAME", help="Read configuration from FILENAME")
     parser.add_option("--debug", action="store_true", help="Print debugging messages to stderr")
     parser.set_defaults(debug=False)
-    options, args = parser.parse_args()
+    options, _args = parser.parse_args()
     load_config_or_exit(options.config)
     log_to_stream(sys.stderr, level=logging.DEBUG if options.debug else logging.WARNING)
 

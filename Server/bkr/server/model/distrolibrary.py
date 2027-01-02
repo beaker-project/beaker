@@ -387,7 +387,7 @@ class OSMajor(AggregateRoot, DeclarativeMappedObject):
 
     @property
     def name(self):
-        name, version = split_osmajor_name_version(self.osmajor)
+        name, _version = split_osmajor_name_version(self.osmajor)
         return name
 
     @property
@@ -397,7 +397,7 @@ class OSMajor(AggregateRoot, DeclarativeMappedObject):
         Note that this is not an int because it may be 'rawhide'!
         """
         # This property is called number to avoid confusion with OSVersion.
-        name, version = split_osmajor_name_version(self.osmajor)
+        _name, version = split_osmajor_name_version(self.osmajor)
         return version
 
     @staticmethod

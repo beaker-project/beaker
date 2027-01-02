@@ -50,7 +50,7 @@ class SystemLoanHTTPTest(DatabaseTestCase):
         self.assertEqual(response.status_code, 200)
         captured_mails = mail_capture_thread.stop_capturing()
         self.assertEqual(len(captured_mails), 1)
-        sender, rcpts, raw_msg = captured_mails[0]
+        _sender, rcpts, raw_msg = captured_mails[0]
         msg = email.message_from_string(raw_msg)
         self.assertEqual(["mturnbull@gov.au"], rcpts)
         self.assertEqual("mturnbull@gov.au", msg["To"])
@@ -79,7 +79,7 @@ class SystemLoanHTTPTest(DatabaseTestCase):
         self.assertEqual(response.status_code, 200)
         captured_mails = mail_capture_thread.stop_capturing()
         self.assertEqual(len(captured_mails), 1)
-        sender, rcpts, raw_msg = captured_mails[0]
+        _sender, rcpts, raw_msg = captured_mails[0]
         msg = email.message_from_string(raw_msg)
         self.assertEqual(["mturnbull@gov.au"], rcpts)
         self.assertEqual("mturnbull@gov.au", msg["To"])

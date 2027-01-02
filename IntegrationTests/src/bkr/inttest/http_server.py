@@ -76,7 +76,7 @@ class Application:
                 start_response("200 OK", response_headers)
                 return [listing]
             response_headers.append(("Content-Length", str(os.path.getsize(localpath))))
-            mimetype, encoding = mimetypes.guess_type(localpath)
+            mimetype, _encoding = mimetypes.guess_type(localpath)
             response_headers.append(("Content-Type", mimetype or "application/octet-stream"))
             start_response("200 OK", response_headers)
             return wsgiref.util.FileWrapper(open(localpath, "rb"))

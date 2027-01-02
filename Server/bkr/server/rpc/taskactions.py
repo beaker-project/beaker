@@ -73,7 +73,7 @@ class TaskActions:
         :type include_logs: bool
         """
         task_type, task_id = taskid.split(":")
-        if task_type.upper() in self.task_types.keys():
+        if task_type.upper() in self.task_types:
             try:
                 task = self.task_types[task_type.upper()].by_id(task_id)
             except InvalidRequestError:
@@ -118,7 +118,7 @@ class TaskActions:
         :type msg: string
         """
         task_type, task_id = taskid.split(":")
-        if task_type.upper() in self.stoppable_task_types.keys():
+        if task_type.upper() in self.stoppable_task_types:
             try:
                 task = self.stoppable_task_types[task_type.upper()].by_id(int(task_id))
             except (InvalidRequestError, ValueError):

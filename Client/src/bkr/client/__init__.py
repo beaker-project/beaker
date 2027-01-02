@@ -157,7 +157,7 @@ class BeakerCommand(Command):
         for task in args:
             if ":" not in task:
                 self.parser.error('Invalid taskspec %r: see "Specifying tasks" in bkr(1)' % task)
-            type, id = task.split(":", 1)
+            type, _id = task.split(":", 1)
             if type not in self.t_id_types:
                 self.parser.error(
                     "Unrecognised type %s in taskspec %r: "
@@ -775,11 +775,7 @@ class BeakerBase:
 
     def toxml(self, prettyxml=False, **kwargs):
         """return xml of job"""
-        if prettyxml:
-            myxml = self.node.toprettyxml()
-        else:
-            myxml = self.node.toxml()
-        return myxml
+        return self.node.toprettyxml() if prettyxml else self.node.toxml()
 
 
 class BeakerJob(BeakerBase):

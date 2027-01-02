@@ -177,9 +177,9 @@ class CommandQueuePoller(ProxyHelper):
             elif command["action"] == "reboot":
                 # For backwards compatibility only. The server now splits
                 # reboots into 'off' followed by 'on'.
-                handle_power(self.conf, dict(list(command.items()) + [("action", "off")]))
+                handle_power(self.conf, {**command, "action": "off"})
                 time.sleep(5)
-                handle_power(self.conf, dict(list(command.items()) + [("action", "on")]))
+                handle_power(self.conf, {**command, "action": "on"})
             elif command["action"] == "clear_logs":
                 handle_clear_logs(self.conf, command)
             elif command["action"] == "configure_netboot":
@@ -351,7 +351,7 @@ def main():
         help="run in foreground (do not spawn a daemon)",
     )
     parser.add_option("-p", "--pid-file", help="specify a pid file")
-    (opts, args) = parser.parse_args()
+    (opts, _args) = parser.parse_args()
     if opts.config:
         load_conf(opts.config)
     logging.getLogger().setLevel(logging.DEBUG)

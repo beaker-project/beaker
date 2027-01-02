@@ -80,7 +80,7 @@ class HTTPKickstartTest(unittest.TestCase):
             f.write(ensure_binary(result))
             f.flush()
 
-            out, err = subprocess.Popen(
+            out, _err = subprocess.Popen(
                 ["/bin/sh", f.name], stdout=subprocess.PIPE, stderr=subprocess.STDOUT
             ).communicate()
         self.assertIn(expected_file_contents, ensure_str(out))

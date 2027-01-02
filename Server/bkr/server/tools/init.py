@@ -1,6 +1,7 @@
 # Copyright Contributors to the Beaker project.
 # SPDX-License-Identifier: GPL-2.0-or-later
 
+import contextlib
 import errno
 import logging
 import re
@@ -320,11 +321,9 @@ def upgrade_db(engine):
                     "up to 0.11 before running beaker-init)"
                 )
             logger.info("Treating unstamped database as version %s" % rev)
-            try:
+            # In alembic 0.7, we donnot need to stamp.
+            with contextlib.suppress(AttributeError):
                 context._update_current_rev(None, rev)
-            except AttributeError:
-                # In alembic 0.7, we donnot need to stamp.
-                pass
         return context.script._upgrade_revs("head", rev)
 
     run_alembic_operation(engine, upgrade)
@@ -473,14 +472,12 @@ def process_is_alive(pid):
         if e.errno == errno.ENOENT:
             return False
         raise
-    if process_name != "beaker-init":
-        return False
-    return True
+    return process_name == "beaker-init"
 
 
 def main():
     parser = get_parser()
-    opts, args = parser.parse_args()
+    opts, _args = parser.parse_args()
     load_config_or_exit(opts.configfile)
     if opts.check and opts.background:
         parser.error("--check --background makes no sense, how will you know the result?")

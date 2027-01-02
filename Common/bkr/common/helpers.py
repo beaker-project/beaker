@@ -1,6 +1,7 @@
 # Copyright Contributors to the Beaker project.
 # SPDX-License-Identifier: GPL-2.0-or-later
 
+import contextlib
 import fcntl
 import os
 import tempfile
@@ -105,11 +106,9 @@ class AtomicFileReplacement:
         temp_info = self._temp_info
         if temp_info is None:
             return
-        f, fd, temp_path = temp_info
-        try:
+        _f, _fd, temp_path = temp_info
+        with contextlib.suppress(OSError):
             os.unlink(temp_path)
-        except OSError:
-            pass
         self._temp_info = None
 
     def replace_dest(self):

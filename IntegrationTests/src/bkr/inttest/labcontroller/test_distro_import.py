@@ -52,7 +52,7 @@ class DistroImportTest(LabControllerTestCase):
             import_args,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
-            env=dict(list(os.environ.items()) + [("PYTHONUNBUFFERED", "1")]),
+            env={**os.environ, "PYTHONUNBUFFERED": "1"},
         )
         stdout, stderr = p.communicate()
         stderr = ensure_text(stderr, errors="replace")
@@ -63,7 +63,7 @@ class DistroImportTest(LabControllerTestCase):
         return trees, stderr
 
     def import_trees(self, additional_import_args):
-        trees, stderr = self._run_import([*_command, "--debug", "--json"] + additional_import_args)
+        trees, stderr = self._run_import([*_command, "--debug", "--json", *additional_import_args])
         # check logging is working correctly
         self.assertIn("Attempting to import: ", stderr)
         # return dumped JSON tree info

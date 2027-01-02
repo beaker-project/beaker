@@ -96,7 +96,7 @@ def find_column_type(table, column):
 def add_enum_value(table, column, value, **kwargs):
     existing_type = find_column_type(table, column)
     existing_enum_values = list(existing_type.enums)
-    new_enum_values = existing_enum_values + [value]
+    new_enum_values = [*existing_enum_values, value]
     op.alter_column(
         table, column, existing_type=existing_type, type_=sa.Enum(*new_enum_values), **kwargs
     )

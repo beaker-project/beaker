@@ -162,8 +162,8 @@ class CSV:
         Export objects into a csv file.
         """
         header = csv.writer(file)
-        header.writerow(["csv_type"] + cls.csv_keys)
-        writer = csv.DictWriter(file, ["csv_type"] + cls.csv_keys)
+        header.writerow(["csv_type", *cls.csv_keys])
+        writer = csv.DictWriter(file, ["csv_type", *cls.csv_keys])
         for item in cls.query():
             for data in cls.to_datastruct(item):
                 data["csv_type"] = cls.csv_type
@@ -189,13 +189,10 @@ class CSV:
         Import data from CSV file into Objects
         """
         csv_object = getattr(system, csv_type, None)
-        for key in data.keys():
+        for key in data:
             if key in cls.csv_keys:
                 current_data = getattr(csv_object, key, None)
-                if data[key]:
-                    newdata = smart_bool(data[key])
-                else:
-                    newdata = None
+                newdata = smart_bool(data[key]) if data[key] else None
                 if str(newdata) != str(current_data):
                     system.record_activity(
                         user=identity.current.user,
@@ -235,12 +232,9 @@ class CSV_System(CSV):
         """
         Import data from CSV file into System Objects
         """
-        for key in data.keys():
+        for key in data:
             if key in cls.reg_keys and key != "id":
-                if data[key]:
-                    newdata = smart_bool(data[key])
-                else:
-                    newdata = None
+                newdata = smart_bool(data[key]) if data[key] else None
                 current_data = getattr(system, key, None)
                 if str(newdata) != str(current_data):
                     setattr(system, key, newdata)
@@ -422,7 +416,7 @@ class CSV_System(CSV):
 
 
 class CSV_System_id(CSV_System):
-    reg_keys = ["id"] + CSV_System.reg_keys
+    reg_keys = ["id", *CSV_System.reg_keys]
     csv_keys = reg_keys + CSV_System.spec_keys
 
     def __init__(self, system):
@@ -450,12 +444,9 @@ class CSV_Power(CSV):
         if not csv_object:
             csv_object = Power()
             system.power = csv_object
-        for key in data.keys():
+        for key in data:
             if key in cls.reg_keys:
-                if data[key]:
-                    newdata = smart_bool(data[key])
-                else:
-                    newdata = None
+                newdata = smart_bool(data[key]) if data[key] else None
                 current_data = getattr(csv_object, key, None)
                 if str(newdata) != str(current_data):
                     system.record_activity(
@@ -810,7 +801,7 @@ class CSV_Install(CSV):
         }
         yield datastruct
         if self.install.provision_families:
-            for family in self.install.provision_families.keys():
+            for family in self.install.provision_families:
                 prov_family = self.install.provision_families[family]
                 datastruct["family"] = family
                 datastruct["ks_meta"] = prov_family.ks_meta or ""
@@ -818,7 +809,7 @@ class CSV_Install(CSV):
                 datastruct["kernel_options_post"] = prov_family.kernel_options_post or ""
                 yield datastruct
                 if prov_family.provision_family_updates:
-                    for update in prov_family.provision_family_updates.keys():
+                    for update in prov_family.provision_family_updates:
                         prov_update = prov_family.provision_family_updates[update]
                         datastruct["update"] = update.osminor
                         datastruct["ks_meta"] = prov_update.ks_meta or ""

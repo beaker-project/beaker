@@ -841,10 +841,9 @@ def _main_recipes():
     if queue_processed_recipesets():
         work_done = True
         update_dirty_jobs()
-    if _virt_enabled():
-        if provision_virt_recipes():
-            work_done = True
-            update_dirty_jobs()
+    if _virt_enabled() and provision_virt_recipes():
+        work_done = True
+        update_dirty_jobs()
     if schedule_pending_systems():
         work_done = True
         update_dirty_jobs()
@@ -924,7 +923,7 @@ def sigterm_handler(signal, frame):
 
 def main():
     parser = get_parser()
-    opts, args = parser.parse_args()
+    opts, _args = parser.parse_args()
 
     load_config_or_exit(opts.configfile)
 

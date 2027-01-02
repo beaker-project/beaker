@@ -202,10 +202,7 @@ class XmlAnd(ElementWrapper):
         return list(result)
 
     def virtualisable(self):
-        for child in self:
-            if not child.virtualisable():
-                return False
-        return True
+        return all(child.virtualisable() for child in self)
 
 
 class XmlOr(ElementWrapper):
@@ -243,10 +240,7 @@ class XmlOr(ElementWrapper):
         return list(result)
 
     def virtualisable(self):
-        for child in self:
-            if child.virtualisable():
-                return True
-        return False
+        return any(child.virtualisable() for child in self)
 
 
 class XmlNot(ElementWrapper):
@@ -619,10 +613,7 @@ class XmlLastInventoried(ElementWrapper):
         op = self.op_table[self.get_xml_attr("op", str, "==")]
         value = self.get_xml_attr("value", str, None)
 
-        if value:
-            clause = date_filter(col, op, value)
-        else:
-            clause = getattr(col, op)(None)
+        clause = date_filter(col, op, value) if value else getattr(col, op)(None)
 
         return (joins, clause)
 
@@ -1019,10 +1010,7 @@ class XmlCpuFlag(ElementWrapper):
         if value:
             joins = joins.join(System.cpu)
             query = getattr(CpuFlag.flag, equal)(value)
-            if op == "__ne__":
-                query = not_(Cpu.flags.any(query))
-            else:
-                query = Cpu.flags.any(query)
+            query = not_(Cpu.flags.any(query)) if op == "__ne__" else Cpu.flags.any(query)
         return (joins, query)
 
 

@@ -54,7 +54,7 @@ def get_dict_value(dictionary, key):
     except KeyError:
         if isinstance(key, str):
             matches = []
-            for pattern in dictionary.keys():
+            for pattern in dictionary:
                 if pattern == "*" or not isinstance(pattern, str):
                     # exclude '*', because it would match every time
                     continue
@@ -231,10 +231,7 @@ class PyConfigParser(dict):
         """
         Return a NUMBER token value.
         """
-        if self._tok_value.find(".") != -1:
-            result = float(self._tok_value)
-        else:
-            result = int(self._tok_value)
+        result = float(self._tok_value) if self._tok_value.find(".") != -1 else int(self._tok_value)
 
         if negative:
             return -result

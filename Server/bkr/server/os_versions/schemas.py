@@ -11,11 +11,11 @@ InstallOptionString = Annotated[str, Field(max_length=1024)]
 
 
 class UpdateOSVersionRequest(RequestModel):
-    arches: list[str] | None | MISSING = MISSING
+    arches: list[str] | MISSING | None = MISSING
 
 
 class UpdateOSMajorRequest(RequestModel):
-    alias: Annotated[str, Field(max_length=25)] | None | MISSING = MISSING
+    alias: Annotated[str, Field(max_length=25)] | MISSING | None = MISSING
 
 
 class InstallOptionsEntry(RequestModel):

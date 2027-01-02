@@ -232,7 +232,7 @@ def get_parser():
 def main():
 
     parser = get_parser()
-    (options, args) = parser.parse_args()
+    (options, _args) = parser.parse_args()
 
     # Sanity check
     if options.remote is None:
@@ -258,10 +258,7 @@ def main():
             )
 
         proceed = input("Proceed with task addition? (y/n) ")
-        if proceed.lower() == "y":
-            proceed = True
-        else:
-            proceed = False
+        proceed = proceed.lower() == "y"
     else:
         proceed = True
 

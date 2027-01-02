@@ -51,10 +51,7 @@ def has_initial_sublist(larger, prefix):
     *larger*. Like .startswith() for lists."""
     if len(prefix) > len(larger):
         return False
-    for i, value in enumerate(prefix):
-        if larger[i] != value:
-            return False
-    return True
+    return all(larger[i] == value for i, value in enumerate(prefix))
 
 
 def sql_dump(filename):
@@ -378,14 +375,13 @@ class MigrationTest(DatabaseTestCase):
                 # may be left over from 0.14
                 if "shared" in actual_columns:
                     actual_columns.remove("shared")
-            elif table_name == "system_group":
+            elif table_name == "system_group" and "admin" in actual_columns:
                 # may be left over from 0.14
-                if "admin" in actual_columns:
-                    actual_columns.remove("admin")
+                actual_columns.remove("admin")
             self.assertCountEqual(expected_columns, actual_columns)
-            for column_name in metadata.tables[table_name].columns.keys():
+            for column_name, column in metadata.tables[table_name].columns.items():
                 self.assert_columns_equivalent(
-                    metadata.tables[table_name].columns[column_name],
+                    column,
                     self.migration_metadata.tables[table_name].columns[column_name],
                 )
             expected_indexes = self.find_expected_indexes_for_table(metadata.tables[table_name])
@@ -400,25 +396,23 @@ class MigrationTest(DatabaseTestCase):
                     for name, cols in actual_indexes.items()
                     if cols != ["distro_tree_id"]
                 }
-            if table_name == "virt_resource":
-                if "ix_virt_resource_mac_address" in actual_indexes:
-                    # may be left over from 0.16
-                    del actual_indexes["ix_virt_resource_mac_address"]
+            if table_name == "virt_resource" and "ix_virt_resource_mac_address" in actual_indexes:
+                # may be left over from 0.16
+                del actual_indexes["ix_virt_resource_mac_address"]
             # These may exist for unknown hysterical raisins (commit 520b4ddd)
-            if table_name == "log_recipe":
-                if "recipe_id_id" in actual_indexes:
-                    del actual_indexes["recipe_id_id"]
-            if table_name == "log_recipe_task":
-                if "recipe_task_id_id" in actual_indexes:
-                    del actual_indexes["recipe_task_id_id"]
-            if table_name == "log_recipe_task_result":
-                if "recipe_task_result_id_id" in actual_indexes:
-                    del actual_indexes["recipe_task_result_id_id"]
+            if table_name == "log_recipe" and "recipe_id_id" in actual_indexes:
+                del actual_indexes["recipe_id_id"]
+            if table_name == "log_recipe_task" and "recipe_task_id_id" in actual_indexes:
+                del actual_indexes["recipe_task_id_id"]
+            if (
+                table_name == "log_recipe_task_result"
+                and "recipe_task_result_id_id" in actual_indexes
+            ):
+                del actual_indexes["recipe_task_result_id_id"]
             # This was accidentally created in 0.7.1 upgrade (commit 75a9bea9)
             # but it serves no purpose so we aren't adding it
-            if table_name == "task":
-                if "priority" in actual_indexes:
-                    del actual_indexes["priority"]
+            if table_name == "task" and "priority" in actual_indexes:
+                del actual_indexes["priority"]
             # For now, we are ignoring differences in index names. That's
             # because we have a lot of cases where the SA generated name is
             # ix_<table>_<col> and that will appear in a fresh schema, but an
@@ -477,14 +471,14 @@ class MigrationTest(DatabaseTestCase):
                     table.primary_key.columns.values(), constraint.columns.values()
                 ):
                     continue
-                name = constraint.name or list(constraint.columns.values())[0].name
+                name = constraint.name or next(iter(constraint.columns.values())).name
                 expected_indexes[name] = cols
         # Similarly, if we have defined a foreign key without an
         # explicit index, InnoDB creates one implicitly.
         for fk in table.foreign_keys:
             if any(index_cols[0] == fk.parent.name for index_cols in expected_indexes.values()):
                 continue
-            if list(table.primary_key.columns.values())[0] == fk.parent:
+            if next(iter(table.primary_key.columns.values())) == fk.parent:
                 continue
             expected_indexes[fk.name or fk.parent.name] = [fk.parent.name]
         return expected_indexes
@@ -606,7 +600,7 @@ class MigrationTest(DatabaseTestCase):
             "group1": "group1",
             "group2": "group2",
         }
-        for pool in expected_system_pool_owners.keys():
+        for pool in expected_system_pool_owners:
             p = self.migration_session.query(SystemPool).filter(SystemPool.name == pool).one()
             self.assertEqual(
                 p.owning_group,
@@ -618,7 +612,7 @@ class MigrationTest(DatabaseTestCase):
             "test1.fqdn.name": ["group1"],
             "test2.fqdn.name": ["group2"],
         }
-        for system in expected_system_pools_map.keys():
+        for system in expected_system_pools_map:
             s = self.migration_session.query(System).filter(System.fqdn == system).one()
             self.assertCountEqual([p.name for p in s.pools], expected_system_pools_map[system])
 

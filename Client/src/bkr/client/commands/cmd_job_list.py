@@ -206,9 +206,8 @@ class Job_List(BeakerCommand):
         if minid or maxid:
             if (minid and minid <= 0) or (maxid and maxid <= 0):
                 self.parser.error("Please specify a non zero positive Job ID")
-            if minid and maxid:
-                if maxid < minid:
-                    self.parser.error("Max Job ID should be greater than or equal to min Job ID")
+            if minid and maxid and maxid < minid:
+                self.parser.error("Max Job ID should be greater than or equal to min Job ID")
 
         if complete_days is not None and complete_days < 1:
             self.parser.error("Please pass a positive integer to completeDays")

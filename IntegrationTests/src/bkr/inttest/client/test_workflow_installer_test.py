@@ -35,7 +35,7 @@ class WorkflowInstallerTest(ClientTestCase):
                 self.task.name,
             ]
         )
-        out, err = p.communicate()
+        out, _err = p.communicate()
         self.assertEqual(p.returncode, 0)
         self.assertIn("key --skip", out)
         self.assertIn("Submitted:", out)
@@ -60,6 +60,6 @@ class WorkflowInstallerTest(ClientTestCase):
                 "--dryrun",
             ]
         )
-        out, err = p.communicate()
+        out, _err = p.communicate()
         self.assertEqual(p.returncode, 0)
         self.assertEqual("", out)

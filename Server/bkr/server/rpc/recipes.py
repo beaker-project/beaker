@@ -228,9 +228,9 @@ class Recipes:
         try:
             recipe = Recipe.by_id(recipe_id)
         except InvalidRequestError:
-            raise BX(f"Invalid Recipe ID {recipe_id}")  # noqa: F821
+            raise BX(f"Invalid Recipe ID {recipe_id}")
         if not recipe.installation:
-            raise BX(f"Recipe {recipe_id} not provisioned yet")  # noqa: F821
+            raise BX(f"Recipe {recipe_id} not provisioned yet")
 
         return recipe.abort("Installation failed")
 
