@@ -87,7 +87,8 @@ import bkr.server.distro_tags.api
 import bkr.server.distro_tags.pages
 import bkr.server.distros.api
 import bkr.server.distros.pages
-import bkr.server.group
+import bkr.server.groups.api
+import bkr.server.groups.pages
 import bkr.server.job_matrix
 import bkr.server.jobs.api
 import bkr.server.jobs.pages
