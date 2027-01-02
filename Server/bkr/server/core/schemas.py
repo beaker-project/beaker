@@ -102,6 +102,12 @@ class GroupSummaryResponse(ResponseModel):
     ldap: bool
 
 
+class OpenStackInstanceResponse(ResponseModel):
+    id: str
+    floating_ip: str
+    url: str | None
+
+
 class AddAccessPolicyRuleRequest(RequestModel):
     """A new rule for one user, one group or everybody."""
 

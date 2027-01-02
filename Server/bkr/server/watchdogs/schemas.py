@@ -5,13 +5,12 @@ from typing import Literal
 
 from pydantic import AwareDatetime
 
-from bkr.server.core.schemas import ListQuery, ListResponse, ResponseModel
-
-
-class OpenStackInstanceResponse(ResponseModel):
-    id: str
-    floating_ip: str
-    url: str | None
+from bkr.server.core.schemas import (
+    ListQuery,
+    ListResponse,
+    OpenStackInstanceResponse,
+    ResponseModel,
+)
 
 
 class WatchdogResponse(ResponseModel):
