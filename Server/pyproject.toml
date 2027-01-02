@@ -200,7 +200,6 @@ allowed_importers = [
 ignored_imports = [
     "bkr.server.*.repository -> bkr.server.core.schemas",
     "bkr.server.api.reserve_workflow -> bkr.server.jobs.schemas",
-    "bkr.server.recipes -> bkr.server.jobs.schemas",
     "bkr.server.reserve_system -> bkr.server.systems.schemas",
     "bkr.server.system_list -> bkr.server.systems.schemas",
 ]

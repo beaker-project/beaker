@@ -1778,7 +1778,9 @@ class Recipe(TaskBase, ActivityMixin):
     status: Mapped[TaskStatus] = mapped_column(
         TaskStatus.db_type(), nullable=False, default=TaskStatus.new, index=True
     )
-    reservation_request = relationship(RecipeReservationRequest, uselist=False)
+    reservation_request = relationship(
+        RecipeReservationRequest, uselist=False, cascade="all, delete-orphan"
+    )
     start_time: Mapped[datetime | None] = mapped_column(DateTime, index=True)
     finish_time: Mapped[datetime | None] = mapped_column(DateTime)
     _host_requires: Mapped[str | None] = mapped_column(UnicodeText())

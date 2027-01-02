@@ -1,36 +1,23 @@
 # Copyright Contributors to the Beaker project.
 # SPDX-License-Identifier: GPL-2.0-or-later
 
-import lxml.etree
-from flask import jsonify, make_response, render_template, request
+from flask import jsonify, render_template, request
 from flask import redirect as flask_redirect
-from pydantic import MISSING
 from sqlalchemy.orm.exc import NoResultFound
 
 from bkr.server import identity
 from bkr.server.api.recipes import list_possible_systems, list_recipes
 from bkr.server.app import app
-from bkr.server.bexceptions import BeakerException
-from bkr.server.core.validation import ApiResponse, api
-from bkr.server.database import session
 from bkr.server.flask_util import (
-    BadRequest400,
     Forbidden403,
     NotFound404,
     auth_required,
     convert_internal_errors,
     read_json_request,
     request_wants_json,
-    stringbool,
 )
-from bkr.server.jobs.schemas import UpdateReservationRequest, UpdateReservationResponse
-from bkr.server.junitxml import recipe_to_junit_xml
 from bkr.server.model import (
     Recipe,
-    RecipeReservationRequest,
-    RecipeResource,
-    ReservationDuration,
-    TaskBase,
     TaskStatus,
 )
 from bkr.server.search_redirects import indexed_searches, redirect_to_search, search_term
@@ -128,36 +115,6 @@ def get_recipe(id):
     )
 
 
-@app.route("/recipes/<int:id>.xml", methods=["GET"])
-def recipe_xml(id):
-    """
-    Returns the recipe in Beaker results XML format.
-
-    :status 200: The recipe xml file was successfully generated.
-    """
-    recipe = _get_recipe_by_id(id)
-    include_logs = request.args.get("include_logs", type=stringbool, default=True)
-    xmlstr = lxml.etree.tostring(
-        recipe.to_xml(clone=False, include_logs=include_logs), pretty_print=True, encoding="utf8"
-    )
-    response = make_response(xmlstr)
-    response.status_code = 200
-    response.headers.add("Content-Type", "text/xml; charset=utf-8")
-    return response
-
-
-@app.route("/recipes/<int:id>.junit.xml", methods=["GET"])
-def recipe_junit_xml(id):
-    """
-    Returns the recipe in JUnit-compatible XML format.
-    """
-    recipe = _get_recipe_by_id(id)
-    response = make_response(recipe_to_junit_xml(recipe))
-    response.status_code = 200
-    response.headers.add("Content-Type", "text/xml; charset=utf-8")
-    return response
-
-
 def _record_activity(recipe, field, old, new, action="Changed"):
     recipe.record_activity(
         user=identity.current.user, service="HTTP", action=action, field=field, old=old, new=new
@@ -190,138 +147,3 @@ def update_recipe(id):
         if "reviewed" in data:
             recipe.set_reviewed_state(identity.current.user, bool(data["reviewed"]))
     return jsonify(recipe.__json__())
-
-
-@app.route("/recipes/<int:id>/logs/<path:path>", methods=["GET"])
-def get_recipe_log(id, path):
-    """
-    Redirects to the actual storage location for the requested recipe log.
-
-    :param id: Recipe's id.
-    :param path: Log path.
-    """
-    recipe = _get_recipe_by_id(id)
-    for log in recipe.logs:
-        if log.combined_path == path:
-            return flask_redirect(log.absolute_url, code=307)
-    return NotFound404("Recipe log %s for recipe %s not found" % (path, id))
-
-
-def _to_reservation_response(
-    reservation: RecipeReservationRequest | None,
-) -> UpdateReservationResponse:
-    values = reservation or RecipeReservationRequest(ReservationDuration())
-    return UpdateReservationResponse(
-        id=values.id,
-        recipe_id=values.recipe_id,
-        reserve=reservation is not None,
-        duration=values.duration,
-        when=values.when,
-    )
-
-
-@app.route("/recipes/<int:id>/reservation-request", methods=["PATCH"])
-@auth_required
-@api.validate(resp=ApiResponse(HTTP_200=UpdateReservationResponse, errors=(401, 403, 404, 415)))
-def update_reservation_request(
-    id: int, json: UpdateReservationRequest
-) -> UpdateReservationResponse:
-    """Change whether the system is reserved at the end of the recipe.
-
-    The duration is in seconds, null is the default. The system is reserved when the
-    recipe is Aborted (onabort), also when the result is Fail (onfail), also when it is
-    Warn (onwarn), or after every result (always).
-    """
-    recipe = _get_recipe_by_id(id)
-    if not recipe.can_update_reservation_request(identity.current.user):
-        raise Forbidden403("Cannot update the reservation request of recipe %s" % recipe.id)
-    with convert_internal_errors():
-        if json.reserve:
-            existing = recipe.reservation_request
-            old_duration = existing.duration if existing else None
-            old_condition = existing.when if existing else None
-            if not existing:
-                recipe.reservation_request = RecipeReservationRequest(ReservationDuration())
-            if json.duration is not MISSING:
-                duration = ReservationDuration.from_seconds(json.duration)
-                recipe.reservation_request.set_duration(duration)
-                _record_activity(recipe, "Reservation Request", old_duration, duration.seconds)
-            if json.when is not MISSING:
-                recipe.reservation_request.set_when(json.when)
-                _record_activity(recipe, "Reservation Condition", old_condition, json.when)
-            session.flush()  # to ensure the id is populated
-            return _to_reservation_response(recipe.reservation_request)
-        if recipe.reservation_request:
-            session.delete(recipe.reservation_request)
-            _record_activity(
-                recipe, "Reservation Request", recipe.reservation_request.duration, None
-            )
-        return _to_reservation_response(None)
-
-
-def _extend_watchdog(recipe_id, data):
-    recipe = _get_recipe_by_id(recipe_id)
-    kill_time = data.get("kill_time")
-    with convert_internal_errors():
-        seconds = recipe.extend(kill_time)
-    return jsonify({"seconds": seconds})
-
-
-@app.route("/recipes/<recipe_id>/watchdog", methods=["POST"])
-@auth_required
-def extend_watchdog(recipe_id):
-    """
-    Extend the watchdog for a recipe.
-
-    :param recipe_id: The id of the recipe.
-    :jsonparam string kill_time: Time in seconds to extend the watchdog by.
-    """
-    data = read_json_request(request)
-    return _extend_watchdog(recipe_id, data)
-
-
-@app.route("/recipes/by-taskspec/<taskspec>/watchdog", methods=["POST"])
-@auth_required
-def extend_watchdog_by_taskspec(taskspec):
-    """
-    Extend the watchdog for a recipe identified by a taskspec. The valid type
-    of a taskspec is either R(recipe) or T(recipe-task).
-    See :ref:`Specifying tasks <taskspec>` in :manpage:`bkr(1)`.
-
-    :param taskspec: A taskspec argument that identifies a recipe or recipe task.
-    :jsonparam string kill_time: Time in seconds to extend the watchdog by.
-    """
-    if not taskspec.startswith(("R", "T")):
-        raise BadRequest400("Taskspec type must be one of [R, T]")
-
-    try:
-        obj = TaskBase.get_by_t_id(taskspec)
-    except BeakerException as exc:
-        raise NotFound404(str(exc))
-
-    recipe = obj if isinstance(obj, Recipe) else obj.recipe
-    data = read_json_request(request)
-    return _extend_watchdog(recipe.id, data)
-
-
-@app.route("/recipes/by-fqdn/<fqdn>/watchdog", methods=["POST"])
-@auth_required
-def extend_watchdog_by_fqdn(fqdn):
-    """
-    Extend the watchdog for a recipe that is running on the system.
-
-    :param fqdn: The system's fully-qualified domain name.
-    :jsonparam string kill_time: Time in seconds to extend the watchdog by.
-    """
-    try:
-        recipe = (
-            Recipe.query.join(Recipe.watchdog)
-            .join(Recipe.resource)
-            .filter(RecipeResource.fqdn == fqdn)
-            .filter(Recipe.status == TaskStatus.running)
-            .one()
-        )
-    except NoResultFound:
-        raise NotFound404("Cannot find any recipe running on %s" % fqdn)
-    data = read_json_request(request)
-    return _extend_watchdog(recipe.id, data)
