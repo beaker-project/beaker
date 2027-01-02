@@ -9,7 +9,8 @@ from sqlalchemy.orm.exc import NoResultFound
 from bkr.server import config, identity, mail
 from bkr.server.activities.repository import ActivityRepository
 from bkr.server.app import app
-from bkr.server.core.schemas import Page
+from bkr.server.core.groups import to_group_summary_response
+from bkr.server.core.schemas import GroupSummaryResponse, Page
 from bkr.server.core.users import to_user_response
 from bkr.server.core.validation import ApiResponse, api
 from bkr.server.database import session
@@ -31,7 +32,6 @@ from bkr.server.groups.schemas import (
     GroupListResponse,
     GroupPermissionQuery,
     GroupResponse,
-    GroupSummaryResponse,
     GroupTypeaheadEntry,
     GroupTypeaheadQuery,
     GroupTypeaheadResponse,
@@ -54,17 +54,6 @@ from bkr.server.util import absolute_url
 log = logging.getLogger(__name__)
 
 
-def _to_summary_response(group: Group) -> GroupSummaryResponse:
-    return GroupSummaryResponse(
-        id=group.group_id,
-        group_name=group.group_name,
-        display_name=group.display_name,
-        description=group.description,
-        membership_type=group.membership_type.value,
-        ldap=group.membership_type == GroupMembershipType.ldap,
-    )
-
-
 def to_response(group: Group, user: User | None) -> GroupResponse:
     """Return the group as a response body, with the permissions of the user."""
     inverted = group.membership_type == GroupMembershipType.inverted
@@ -73,7 +62,7 @@ def to_response(group: Group, user: User | None) -> GroupResponse:
     can_edit = user is not None and group.can_edit(user)
     can_view_password = can_edit or (user is not None and user in group.users)
     return GroupResponse(
-        **_to_summary_response(group).model_dump(),
+        **to_group_summary_response(group).model_dump(),
         created=str(group.created) if group.created else None,
         owners=[to_user_response(owner) for owner in group.owners()],
         members=[to_user_response(member) for member in members],
@@ -170,7 +159,7 @@ def create_group(json: CreateGroupRequest):
             group.refresh_ldap_members()
         else:  # LDAP groups don't have any owners
             group.add_member(user, is_owner=True, agent=identity.current.user)
-    return _to_summary_response(group), 201, {"Location": absolute_url(group.href)}
+    return to_group_summary_response(group), 201, {"Location": absolute_url(group.href)}
 
 
 def get_group_by_name(group_name, lockmode=False):

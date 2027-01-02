@@ -6,14 +6,14 @@ from typing import Literal
 from pydantic import MISSING, BaseModel, ConfigDict
 
 from bkr.server.core.schemas import (
+    GroupSummaryResponse,
     ListQuery,
     ListResponse,
+    MembershipType,
     RequestModel,
     ResponseModel,
     UserResponse,
 )
-
-MembershipType = Literal["normal", "ldap", "inverted"]
 
 
 class CreateGroupRequest(RequestModel):
@@ -63,15 +63,6 @@ class GroupTypeaheadQuery(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     q: str | MISSING = MISSING
-
-
-class GroupSummaryResponse(ResponseModel):
-    id: int
-    group_name: str
-    display_name: str | None
-    description: str | None
-    membership_type: MembershipType
-    ldap: bool
 
 
 class GroupResponse(GroupSummaryResponse):
