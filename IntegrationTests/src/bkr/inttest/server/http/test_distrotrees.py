@@ -197,6 +197,16 @@ class DistroTreesHTTPTest(DatabaseTestCase):
         self.assertEqual(2, result["count"])
         self.assertEqual([self.old.id], [entry["id"] for entry in result["entries"]])
 
+    def test_rejects_invalid_query_parameters(self):
+        for params in ({"sort_by": "tags"}, {"order": "up"}, {"page": 0}, {"color": "red"}):
+            with self.subTest(params=params):
+                response = requests.get(
+                    get_server_base() + "distrotrees/",
+                    params=params,
+                    headers={"Accept": "application/json"},
+                )
+                self.assertEqual(400, response.status_code)
+
     def test_first_page_of_all_trees_has_the_newest_tree(self):
         with session.begin():
             self.new.date_created = datetime(2100, 1, 1)
@@ -312,7 +322,11 @@ class DistroTreeHTTPTest(DatabaseTestCase):
                     self.s.get(url),
                     self.s.get(url + "/executed-tasks/"),
                     patch_json(url, session=self.s, data={"ks_meta": "x"}),
-                    post_json(url + "/lab-controllers/", session=self.s, data={"url": "http://x/"}),
+                    post_json(
+                        url + "/lab-controllers/",
+                        session=self.s,
+                        data={"lab_controller": self.lc.fqdn, "url": "http://x/"},
+                    ),
                     self.s.delete(url + "/lab-controllers/1"),
                 )
             ],
@@ -342,8 +356,11 @@ class DistroTreeHTTPTest(DatabaseTestCase):
 
     def test_rejects_invalid_install_options(self):
         requests_login(self.s)
-        response = patch_json(self.url, session=self.s, data={"ks_meta": 1})
-        self.assertEqual(400, response.status_code)
+        for data in ({"ks_meta": 1}, {"ks_meta": "x", "variant": "Server"}):
+            with self.subTest(data=data):
+                response = patch_json(self.url, session=self.s, data=data)
+                self.assertEqual(400, response.status_code)
+        self.assertEqual("no_debug_repos", self.get()["ks_meta"])
 
     def test_keeps_install_options_which_are_not_sent(self):
         requests_login(self.s)

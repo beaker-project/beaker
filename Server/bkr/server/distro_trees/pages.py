@@ -3,12 +3,13 @@
 
 from flask import render_template, request
 
+from bkr.server import identity
 from bkr.server.app import app
-from bkr.server.distro_trees.api import (
-    describe_distro_tree,
-    list_distro_trees,
-    load_distro_tree,
-)
+from bkr.server.core.validation import pages
+from bkr.server.database import session
+from bkr.server.distro_trees.api import load_distro_tree, to_details_response, to_list_response
+from bkr.server.distro_trees.repository import DistroTreeRepository
+from bkr.server.distro_trees.schemas import DistroTreeListQuery
 from bkr.server.flask_util import convert_internal_errors, html_page
 from bkr.server.model import LabController
 from bkr.server.search_redirects import indexed_searches, redirect_to_search, search_term
@@ -44,11 +45,18 @@ def distro_trees_page():
         terms = _search_form_terms()
     if terms:
         return redirect_to_search(terms)
+    return _render_distro_trees_page()
+
+
+@pages.validate()
+def _render_distro_trees_page(query: DistroTreeListQuery):
+    query = query.with_default_page_size(20)
+    page = DistroTreeRepository(session).list(query)
     return render_template(
         "backgrid.html",
         title="Distro Trees",
         grid_collection_type="DistroTrees",
-        grid_collection_data=list_distro_trees(),
+        grid_collection_data=to_list_response(page, query).model_dump(mode="json"),
         grid_collection_url=url("/distrotrees/"),
         grid_view_type="DistroTreesView",
     )
@@ -58,13 +66,13 @@ def distro_trees_page():
 def distro_tree_page(distro_tree_id):
     """Return the page of one distro tree."""
     distro_tree = load_distro_tree(distro_tree_id)
-    data = describe_distro_tree(distro_tree)
+    data = to_details_response(distro_tree, identity.current.user)
     lab_controllers = LabController.query.filter_by(removed=None).order_by(LabController.fqdn)
     return render_template(
         "distrotree.html",
         value=distro_tree,
-        distro_tree=data,
+        distro_tree=data.model_dump(mode="json"),
         distro_tree_url=url("/distrotrees/%s" % distro_tree.id),
-        can_edit=data["can_edit"],
+        can_edit=data.can_edit,
         lab_controllers=[lab_controller.fqdn for lab_controller in lab_controllers],
     )
