@@ -699,9 +699,14 @@ class RecipeSetHTTPTest(DatabaseTestCase):
         self.assertEqual(host["t_id"], recipe.t_id)
         self.assertEqual(host["job_id"], job.t_id)
         self.assertEqual(host["whiteboard"], "host")
-        self.assertEqual(host["resource"]["type"], "system")
-        self.assertEqual(host["resource"]["fqdn"], system.fqdn)
-        self.assertEqual(host["resource"]["system"]["fqdn"], system.fqdn)
+        self.assertEqual(
+            host["resource"],
+            {
+                "type": "system",
+                "fqdn": system.fqdn,
+                "system": {"id": system.id, "fqdn": system.fqdn},
+            },
+        )
         self.assertEqual(
             host["partitions"], [{"name": "/home", "type": "part", "size": "5", "fs": "ext4"}]
         )
@@ -766,7 +771,7 @@ class RecipeSetHTTPTest(DatabaseTestCase):
     def test_invalid_recipeset_update(self):
         s = requests.Session()
         requests_login(s, user=self.owner, password="theowner")
-        for data in ({"priority": "Bogus"}, {"waived": "true"}):
+        for data in ({"priority": "Bogus"}, {"waived": "true"}, {"waved": True}):
             for id in (self.job.recipesets[0].id, "by-taskspec/" + self.job.t_id):
                 with self.subTest(data=data, id=id):
                     response = patch_json(

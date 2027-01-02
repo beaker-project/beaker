@@ -8,12 +8,16 @@ from importlib.resources import files
 from flask import Response, jsonify, request
 from flask.typing import ResponseReturnValue
 from lxml import etree
+from pydantic import MISSING
 
 from bkr.common.bexceptions import BX
 from bkr.server import identity
 from bkr.server.app import app
 from bkr.server.bexceptions import BeakerException, DatabaseLookupError
+from bkr.server.core.distro_trees import to_distro_tree_name_response
 from bkr.server.core.errors import DomainError
+from bkr.server.core.installations import to_installation_response
+from bkr.server.core.times import to_utc
 from bkr.server.core.users import to_user_response
 from bkr.server.core.validation import ApiResponse, api
 from bkr.server.database import session
@@ -24,7 +28,6 @@ from bkr.server.flask_util import (
     UnsupportedMediaType415,
     auth_required,
     convert_internal_errors,
-    read_json_request,
     stringbool,
 )
 from bkr.server.jobs import service
@@ -32,21 +35,53 @@ from bkr.server.jobs.schemas import (
     AddCommentRequest,
     CommentResponse,
     CommentsResponse,
+    GuestResourceResponse,
+    PossibleSystemResponse,
+    RecipeLogResponse,
+    RecipeNameResponse,
+    RecipePartitionResponse,
+    RecipeRepoResponse,
+    RecipeSetGuestRecipeResponse,
+    RecipeSetMachineRecipeResponse,
+    RecipeSetResponse,
+    RecipeSystemResponse,
+    RecipeTaskDetailsResponse,
+    RecipeTaskLibraryResponse,
+    RecipeTaskParamResponse,
+    RecipeTaskResponse,
+    RecipeTaskResultResponse,
     SubmitInventoryJobRequest,
     SubmitInventoryJobResponse,
+    SystemResourceResponse,
     UpdateJobRequest,
     UpdateJobResponse,
+    UpdateRecipeSetRequest,
     UpdateRecipeSetStatusRequest,
+    UpdateReservationResponse,
+    VirtResourceResponse,
 )
 from bkr.server.jobs.xml import parse_job_xml
 from bkr.server.model import (
+    GuestRecipe,
     Job,
+    LogRecipe,
+    LogRecipeTask,
+    LogRecipeTaskResult,
+    MachineRecipe,
+    Recipe,
+    RecipeReservationRequest,
+    RecipeResource,
     RecipeSet,
     RecipeSetComment,
+    RecipeTask,
+    RecipeTaskResult,
+    SystemResource,
     TaskBase,
     TaskPriority,
+    User,
+    VirtResource,
 )
-from bkr.server.util import absolute_url, parse_untrusted_xml
+from bkr.server.util import absolute_url, parse_untrusted_xml, url
 
 log = logging.getLogger(__name__)
 
@@ -167,58 +202,267 @@ def get_recipeset_definition(id: int) -> Response:
     return _definition_response(_get_recipeset(id))
 
 
+def _to_comment_response(comment: RecipeSetComment) -> CommentResponse:
+    return CommentResponse(
+        id=comment.id,
+        user=to_user_response(comment.user),
+        comment=comment.comment,
+        created=comment.created.replace(tzinfo=UTC),
+    )
+
+
+def _to_log_response(
+    log_file: LogRecipe | LogRecipeTask | LogRecipeTaskResult,
+) -> RecipeLogResponse:
+    return RecipeLogResponse(
+        id=log_file.id,
+        path=log_file.combined_path,
+        href=url(log_file.href),
+        start_time=to_utc(log_file.start_time),
+    )
+
+
+def _to_result_response(result: RecipeTaskResult, user: User | None) -> RecipeTaskResultResponse:
+    return RecipeTaskResultResponse(
+        id=result.id,
+        path=result.path,
+        message=result.log,
+        result=result.result,
+        score=None if result.score is None else float(result.score),
+        start_time=to_utc(result.start_time),
+        logs=[_to_log_response(log_file) for log_file in result.logs],
+        comments=[_to_comment_response(comment) for comment in result.comments],
+        can_comment=result.can_comment(user),
+    )
+
+
+def _to_task_response(task: RecipeTask, user: User | None) -> RecipeTaskResponse:
+    distro_tree = task.recipe.distro_tree
+    return RecipeTaskResponse(
+        id=task.id,
+        t_id=task.t_id,
+        recipe_id=task.recipe_id,
+        name=task.name,
+        version=task.version,
+        role=task.role,
+        status=task.status,
+        result=task.result,
+        is_finished=task.is_finished(),
+        start_time=to_utc(task.start_time),
+        finish_time=to_utc(task.finish_time),
+        fetch_url=task.fetch_url,
+        fetch_subdir=task.fetch_subdir,
+        params=[
+            RecipeTaskParamResponse(id=param.id, name=param.name, value=param.value)
+            for param in task.params
+        ],
+        task=RecipeTaskLibraryResponse(id=task.task.id, name=task.task.name) if task.task else None,
+        distro_tree=to_distro_tree_name_response(distro_tree) if distro_tree else None,
+        logs=[_to_log_response(log_file) for log_file in task.logs],
+        comments=[_to_comment_response(comment) for comment in task.comments],
+        can_comment=task.can_comment(user),
+    )
+
+
+def _to_task_details_response(task: RecipeTask, user: User | None) -> RecipeTaskDetailsResponse:
+    return RecipeTaskDetailsResponse(
+        **dict(_to_task_response(task, user)),
+        results=[_to_result_response(result, user) for result in task.results],
+    )
+
+
+def _to_resource_response(
+    resource: RecipeResource,
+) -> SystemResourceResponse | GuestResourceResponse | VirtResourceResponse:
+    if isinstance(resource, SystemResource):
+        return SystemResourceResponse(
+            type="system",
+            fqdn=resource.fqdn,
+            system=RecipeSystemResponse(id=resource.system.id, fqdn=resource.system.fqdn),
+        )
+    if isinstance(resource, VirtResource):
+        return VirtResourceResponse(
+            type="virt",
+            fqdn=resource.fqdn,
+            instance_id=str(resource.instance_id),
+            floating_ip=str(resource.floating_ip) if resource.floating_ip else None,
+            instance_created=to_utc(resource.instance_created),
+            instance_deleted=to_utc(resource.instance_deleted),
+        )
+    return GuestResourceResponse(type="guest", fqdn=resource.fqdn)
+
+
+def _to_reservation_response(
+    reservation: RecipeReservationRequest | None,
+) -> UpdateReservationResponse:
+    if reservation is None:
+        return UpdateReservationResponse.model_validate(RecipeReservationRequest.empty_json())
+    return UpdateReservationResponse(
+        id=reservation.id,
+        recipe_id=reservation.recipe_id,
+        reserve=True,
+        duration=reservation.duration,
+        when=reservation.when,
+    )
+
+
+def _get_recipe_fields(recipe: Recipe, user: User | None) -> dict[str, object]:
+    distro_tree, installation = recipe.distro_tree, recipe.installation
+    resource, time_remaining = recipe.resource, recipe.time_remaining
+    is_waiting = recipe.is_finished() and not recipe.recipeset.is_finished()
+    return {
+        "id": recipe.id,
+        "t_id": recipe.t_id,
+        "recipe_id": recipe.id,
+        "job_id": recipe.recipeset.job.t_id,
+        "position_in_job": recipe.position_in_job,
+        "whiteboard": recipe.whiteboard,
+        "role": recipe.role,
+        "status": recipe.status,
+        "result": recipe.result,
+        "is_finished": recipe.is_finished(),
+        "is_deleted": recipe.is_deleted,
+        "reviewed": recipe.get_reviewed_state(user) if user else None,
+        "start_time": to_utc(recipe.start_time),
+        "finish_time": to_utc(recipe.finish_time),
+        "time_remaining_seconds": (
+            None if time_remaining is None else int(time_remaining.total_seconds())
+        ),
+        "distro_tree": to_distro_tree_name_response(distro_tree) if distro_tree else None,
+        "resource": _to_resource_response(resource) if resource else None,
+        "installation": to_installation_response(installation) if installation else None,
+        "logs": [_to_log_response(log_file) for log_file in recipe.logs],
+        "packages": [package.package for package in recipe.custom_packages],
+        "repos": [RecipeRepoResponse(name=repo.name, url=repo.url) for repo in recipe.repos],
+        "partitions": [
+            RecipePartitionResponse.model_validate(partition)
+            for partition in recipe._parse_partitions()
+        ],
+        "ks_appends": [ks_append.ks_append for ks_append in recipe.ks_appends],
+        "ks_meta": recipe.ks_meta,
+        "kernel_options": recipe.kernel_options,
+        "kernel_options_post": recipe.kernel_options_post,
+        "possible_systems": [PossibleSystemResponse(fqdn=system.fqdn) for system in recipe.systems],
+        "reservation_request": _to_reservation_response(recipe.reservation_request),
+        "reservation_held_by_recipes": [
+            RecipeNameResponse(id=other.id, t_id=other.t_id, whiteboard=other.whiteboard)
+            for other in recipe.recipeset.recipes
+            if is_waiting and not other.is_finished()
+        ],
+        "can_edit": user is not None and recipe.can_edit(user),
+        "can_comment": recipe.can_comment(user),
+        "can_set_reviewed_state": user is not None,
+        "can_update_reservation_request": (
+            user is not None and recipe.can_update_reservation_request(user)
+        ),
+        "clone_href": recipe.clone_link(),
+        "ntasks": recipe.ntasks,
+        "ptasks": recipe.ptasks,
+        "wtasks": recipe.wtasks,
+        "ftasks": recipe.ftasks,
+        "ktasks": recipe.ktasks,
+        "ttasks": recipe.ttasks,
+    }
+
+
+def _to_guest_recipe_response(
+    recipe: GuestRecipe, user: User | None
+) -> RecipeSetGuestRecipeResponse:
+    return RecipeSetGuestRecipeResponse.model_validate(
+        {
+            **_get_recipe_fields(recipe, user),
+            "guestname": recipe.guestname,
+            "guestargs": recipe.guestargs,
+            "tasks": [_to_task_details_response(task, user) for task in recipe.tasks],
+        }
+    )
+
+
+def _to_machine_recipe_response(
+    recipe: MachineRecipe, user: User | None
+) -> RecipeSetMachineRecipeResponse:
+    return RecipeSetMachineRecipeResponse.model_validate(
+        {
+            **_get_recipe_fields(recipe, user),
+            "guest_recipes": [_to_guest_recipe_response(guest, user) for guest in recipe.guests],
+            "tasks": [_to_task_response(task, user) for task in recipe.tasks],
+        }
+    )
+
+
+def _to_recipeset_response(recipeset: RecipeSet, user: User | None) -> RecipeSetResponse:
+    return RecipeSetResponse(
+        id=recipeset.id,
+        t_id=recipeset.t_id,
+        status=recipeset.status,
+        priority=recipeset.priority,
+        waived=recipeset.waived,
+        queue_time=recipeset.queue_time.replace(tzinfo=UTC),
+        is_finished=recipeset.is_finished(),
+        can_cancel=user is not None and recipeset.can_cancel(user),
+        can_change_priority=user is not None and recipeset.can_change_priority(user),
+        can_comment=recipeset.can_comment(user),
+        can_waive=user is not None and recipeset.can_waive(user),
+        allowed_priorities=recipeset.allowed_priorities(user),
+        possible_priorities=list(TaskPriority),
+        comments=[_to_comment_response(comment) for comment in recipeset.comments],
+        clone_href=recipeset.clone_link(),
+        ntasks=recipeset.ntasks,
+        ptasks=recipeset.ptasks,
+        wtasks=recipeset.wtasks,
+        ftasks=recipeset.ftasks,
+        ktasks=recipeset.ktasks,
+        ttasks=recipeset.ttasks,
+        machine_recipes=[
+            _to_machine_recipe_response(recipe, user) for recipe in recipeset.machine_recipes
+        ],
+    )
+
+
 @app.route("/recipesets/<int:id>", methods=["GET"])
-def get_recipeset(id):
+@api.validate(resp=ApiResponse(HTTP_200=RecipeSetResponse, errors=(404,)))
+def get_recipeset(id: int) -> RecipeSetResponse:
     """
     Provides detailed information about a recipe set in JSON format.
 
     :param id: ID of the recipe set.
     """
-    recipeset = _get_recipeset(id)
-    return jsonify(recipeset.__json__())
+    return _to_recipeset_response(_get_recipeset(id), identity.current.user)
 
 
-def _update_recipeset(recipeset, data=None):
-    if not data:
-        data = {}
+def _update_recipeset(recipeset: RecipeSet, changes: UpdateRecipeSetRequest) -> None:
+    user = identity.current.user
 
-    def record_activity(field, old=None, new=None, action="Changed"):
+    def record_activity(field: str, old: str, new: str) -> None:
         recipeset.record_activity(
-            user=identity.current.user, service="HTTP", action=action, field=field, old=old, new=new
+            user=user, service="HTTP", action="Changed", field=field, old=old, new=new
         )
 
-    with convert_internal_errors():
-        if "priority" in data:
-            priority = TaskPriority.from_string(data["priority"])
-            if priority != recipeset.priority:
-                if not recipeset.can_change_priority(identity.current.user):
-                    raise Forbidden403("Cannot change recipe set %s priority" % recipeset.id)
-                allowed = recipeset.allowed_priorities(identity.current.user)
-                if priority not in allowed:
-                    raise Forbidden403(
-                        "Cannot set recipe set %s priority to %s, "
-                        "permitted priorities are: %s"
-                        % (recipeset.id, priority, " ".join(str(pri) for pri in allowed))
-                    )
-                record_activity("Priority", old=recipeset.priority.value, new=priority.value)
-                recipeset.priority = priority
-        if "waived" in data:
-            if not isinstance(data["waived"], bool):
-                raise ValueError("waived key must be true or false")
-            waived = data["waived"]
-            if waived != recipeset.waived:
-                if not recipeset.can_waive(identity.current.user):
-                    raise Forbidden403("Cannot waive recipe set %s" % recipeset.id)
-                record_activity("Waived", old=str(recipeset.waived), new=str(waived))
-                recipeset.waived = waived
+    priority, waived = changes.priority, changes.waived
+    if priority is not MISSING and priority != recipeset.priority:
+        if not recipeset.can_change_priority(user):
+            raise Forbidden403("Cannot change recipe set %s priority" % recipeset.id)
+        allowed = recipeset.allowed_priorities(user)
+        if priority not in allowed:
+            raise Forbidden403(
+                "Cannot set recipe set %s priority to %s, permitted priorities are: %s"
+                % (recipeset.id, priority, " ".join(str(pri) for pri in allowed))
+            )
+        record_activity("Priority", old=recipeset.priority.value, new=priority.value)
+        recipeset.priority = priority
+    if waived is not MISSING and waived != recipeset.waived:
+        if not recipeset.can_waive(user):
+            raise Forbidden403("Cannot waive recipe set %s" % recipeset.id)
+        record_activity("Waived", old=str(recipeset.waived), new=str(waived))
+        recipeset.waived = waived
 
 
 @app.route("/recipesets/<int:id>", methods=["PATCH"])
 @auth_required
-def update_recipeset(id):
+@api.validate(resp=ApiResponse(HTTP_200=RecipeSetResponse, errors=(401, 403, 404, 415)))
+def update_recipeset(id: int, json: UpdateRecipeSetRequest) -> RecipeSetResponse:
     """
-    Updates the attributes of a recipe set. The request must be
-    :mimetype:`application/json`.
+    Updates the attributes of a recipe set.
 
     :param id: ID of the recipe set.
     :jsonparam string priority: Priority for the recipe set. Must be one of
@@ -230,19 +474,18 @@ def update_recipeset(id):
       of its result.
     """
     recipeset = _get_recipeset(id)
-    data = read_json_request(request)
-    _update_recipeset(recipeset, data)
-    return jsonify(recipeset.__json__())
+    _update_recipeset(recipeset, json)
+    return _to_recipeset_response(recipeset, identity.current.user)
 
 
 @app.route("/recipesets/by-taskspec/<taskspec>", methods=["PATCH"])
 @auth_required
-def update_recipeset_by_taskspec(taskspec):
+@api.validate(resp=ApiResponse("HTTP_204", errors=(401, 403, 404, 415)))
+def update_recipeset_by_taskspec(taskspec: str, json: UpdateRecipeSetRequest) -> tuple[str, int]:
     """
     Updates the attributes of a recipe set identified by a taskspec. The valid type
     of a taskspec is either J(job) or RS(recipe-set). If a taskspec format is
-    J:<id>, all the recipe sets in this job will be updated. The request must be
-    :mimetype:`application/json`.
+    J:<id>, all the recipe sets in this job will be updated.
 
     :param taskspec: A taskspec argument that identifies a job or recipe set.
     :jsonparam string priority: Priority for the recipe set. Must be one of
@@ -259,13 +502,12 @@ def update_recipeset_by_taskspec(taskspec):
         obj = TaskBase.get_by_t_id(taskspec)
     except BeakerException as exc:
         raise NotFound404(str(exc))
-    data = read_json_request(request)
     if isinstance(obj, Job):
-        for rs in obj.recipesets:
-            _update_recipeset(rs, data)
+        for recipeset in obj.recipesets:
+            _update_recipeset(recipeset, json)
     elif isinstance(obj, RecipeSet):
-        _update_recipeset(obj, data)
-    return jsonify(obj.__json__())
+        _update_recipeset(obj, json)
+    return "", 204
 
 
 @app.route("/recipesets/<int:id>/status", methods=["POST"])
@@ -291,15 +533,6 @@ def update_recipeset_status(id: int, json: UpdateRecipeSetStatusRequest) -> tupl
         )
         recipeset.cancel(msg=json.msg or None)
     return "", 204
-
-
-def _to_comment_response(comment: RecipeSetComment) -> CommentResponse:
-    return CommentResponse(
-        id=comment.id,
-        user=to_user_response(comment.user),
-        comment=comment.comment,
-        created=comment.created.replace(tzinfo=UTC),
-    )
 
 
 @app.route("/recipesets/<int:id>/comments/", methods=["GET"])

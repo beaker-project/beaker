@@ -5,8 +5,15 @@ from typing import Annotated, Literal
 
 from pydantic import MISSING, AwareDatetime, BeforeValidator, Field
 
-from bkr.server.core.schemas import FormModel, RequestModel, ResponseModel, UserResponse
-from bkr.server.model import RecipeReservationCondition, TaskPriority
+from bkr.server.core.schemas import (
+    DistroTreeNameResponse,
+    FormModel,
+    InstallationResponse,
+    RequestModel,
+    ResponseModel,
+    UserResponse,
+)
+from bkr.server.model import RecipeReservationCondition, TaskPriority, TaskResult, TaskStatus
 
 
 class UpdateJobRequest(RequestModel):
@@ -179,3 +186,212 @@ class CommentResponse(ResponseModel):
 
 class CommentsResponse(ResponseModel):
     entries: list[CommentResponse]
+
+
+class UpdateRecipeSetRequest(RequestModel):
+    """The new values of a recipe set, a field which is not sent is not changed."""
+
+    priority: Annotated[TaskPriority, Field(strict=False)] | MISSING = MISSING
+    waived: bool | MISSING = MISSING
+
+
+class RecipeLogResponse(ResponseModel):
+    """A log of a recipe, a task or a result."""
+
+    id: int
+    path: str
+    href: str
+    start_time: AwareDatetime | None
+
+
+class RecipeTaskParamResponse(ResponseModel):
+    id: int
+    name: str | None
+    value: str | None
+
+
+class RecipeTaskLibraryResponse(ResponseModel):
+    """The task in the task library."""
+
+    id: int
+    name: str
+
+
+class RecipeTaskResultResponse(ResponseModel):
+    id: int
+    path: str | None
+    message: str | None
+    result: TaskResult
+    score: float | None
+    start_time: AwareDatetime | None
+    logs: list[RecipeLogResponse]
+    comments: list[CommentResponse]
+    can_comment: bool
+
+
+class RecipeTaskResponse(ResponseModel):
+    id: int
+    t_id: str
+    recipe_id: int
+    name: str
+    version: str | None
+    role: str | None
+    status: TaskStatus
+    result: TaskResult
+    is_finished: bool
+    start_time: AwareDatetime | None
+    finish_time: AwareDatetime | None
+    fetch_url: str | None
+    fetch_subdir: str
+    params: list[RecipeTaskParamResponse]
+    task: RecipeTaskLibraryResponse | None
+    distro_tree: DistroTreeNameResponse | None
+    logs: list[RecipeLogResponse]
+    comments: list[CommentResponse]
+    can_comment: bool
+
+
+class RecipeTaskDetailsResponse(RecipeTaskResponse):
+    """A task with its results."""
+
+    results: list[RecipeTaskResultResponse]
+
+
+class RecipeSystemResponse(ResponseModel):
+    id: int
+    fqdn: str
+
+
+class SystemResourceResponse(ResponseModel):
+    """The Beaker system which runs the recipe."""
+
+    type: Literal["system"]
+    fqdn: str | None
+    system: RecipeSystemResponse
+
+
+class GuestResourceResponse(ResponseModel):
+    """The virtual machine which runs a guest recipe."""
+
+    type: Literal["guest"]
+    fqdn: str | None
+
+
+class VirtResourceResponse(ResponseModel):
+    """The OpenStack instance which ran the recipe in Beaker 29 or older."""
+
+    type: Literal["virt"]
+    fqdn: str | None
+    instance_id: str
+    floating_ip: str | None
+    instance_created: AwareDatetime | None
+    instance_deleted: AwareDatetime | None
+
+
+RecipeResourceResponse = Annotated[
+    SystemResourceResponse | GuestResourceResponse | VirtResourceResponse,
+    Field(discriminator="type"),
+]
+
+
+class RecipeRepoResponse(ResponseModel):
+    name: str | None
+    url: str | None
+
+
+class RecipePartitionResponse(ResponseModel):
+    name: str
+    type: str
+    size: str
+    fs: str | MISSING = MISSING
+
+
+class PossibleSystemResponse(ResponseModel):
+    fqdn: str
+
+
+class RecipeNameResponse(ResponseModel):
+    id: int
+    t_id: str
+    whiteboard: str | None
+
+
+class RecipeFieldsResponse(ResponseModel):
+    """The fields which machine recipes and guest recipes have."""
+
+    id: int
+    t_id: str
+    recipe_id: int
+    job_id: str
+    position_in_job: int
+    whiteboard: str | None
+    role: str | None
+    status: TaskStatus
+    result: TaskResult
+    is_finished: bool
+    is_deleted: bool
+    reviewed: bool | None
+    start_time: AwareDatetime | None
+    finish_time: AwareDatetime | None
+    time_remaining_seconds: int | None
+    distro_tree: DistroTreeNameResponse | None
+    resource: RecipeResourceResponse | None
+    installation: InstallationResponse | None
+    logs: list[RecipeLogResponse]
+    packages: list[str]
+    repos: list[RecipeRepoResponse]
+    partitions: list[RecipePartitionResponse]
+    ks_appends: list[str | None]
+    ks_meta: str | None
+    kernel_options: str | None
+    kernel_options_post: str | None
+    possible_systems: list[PossibleSystemResponse]
+    reservation_request: UpdateReservationResponse
+    reservation_held_by_recipes: list[RecipeNameResponse]
+    can_edit: bool
+    can_comment: bool
+    can_set_reviewed_state: bool
+    can_update_reservation_request: bool
+    clone_href: str
+    ntasks: int | None
+    ptasks: int | None
+    wtasks: int | None
+    ftasks: int | None
+    ktasks: int | None
+    ttasks: int | None
+
+
+class RecipeSetGuestRecipeResponse(RecipeFieldsResponse):
+    guestname: str | None
+    guestargs: str | None
+    tasks: list[RecipeTaskDetailsResponse]
+
+
+class RecipeSetMachineRecipeResponse(RecipeFieldsResponse):
+    guest_recipes: list[RecipeSetGuestRecipeResponse]
+    tasks: list[RecipeTaskResponse]
+
+
+class RecipeSetResponse(ResponseModel):
+    id: int
+    t_id: str
+    status: TaskStatus
+    priority: TaskPriority
+    waived: bool
+    queue_time: AwareDatetime
+    is_finished: bool
+    can_cancel: bool
+    can_change_priority: bool
+    can_comment: bool
+    can_waive: bool
+    allowed_priorities: list[TaskPriority]
+    possible_priorities: list[TaskPriority]
+    comments: list[CommentResponse]
+    clone_href: str
+    ntasks: int | None
+    ptasks: int | None
+    wtasks: int | None
+    ftasks: int | None
+    ktasks: int | None
+    ttasks: int | None
+    machine_recipes: list[RecipeSetMachineRecipeResponse]
