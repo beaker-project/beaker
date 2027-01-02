@@ -113,6 +113,46 @@ class SystemActivityHTTPTest(DatabaseTestCase):
         self.assertIn(included_activity.id, results)
         self.assertNotIn(excluded_activity.id, results)
 
+    def test_lists_activity(self):
+        with session.begin():
+            user = data_setup.create_user()
+            system = data_setup.create_system()
+            other_system = data_setup.create_system()
+            other_system.record_activity(service="testdata", field="nonsense", action="other")
+            system.record_activity(
+                user=user, service="testdata", field="Lender", action="b", new="x"
+            )
+            system.record_activity(service="testdata", field="nonsense", action="c", old="y")
+            system.record_activity(service="testdata", field="nonsense", action="a")
+        url = get_server_base() + "systems/%s/activity/" % system.fqdn
+        for params, expected in (
+            ({}, ["a", "c", "b"]),
+            ({"page_size": 2, "page": 2}, ["b"]),
+            ({"sort_by": "action"}, ["a", "b", "c"]),
+            ({"sort_by": "id", "order": "desc"}, ["a", "c", "b"]),
+            ({"q": "user:%s" % user.user_name}, ["b"]),
+            ({"q": "user.user_name:%s" % user.user_name}, ["b"]),
+            ({"q": "field_name:Lender"}, ["b"]),
+            ({"q": "old_value:y"}, ["c"]),
+            ({"q": "action:other"}, []),
+        ):
+            with self.subTest(params=params):
+                response = requests.get(url, params=params)
+                self.assertEqual(200, response.status_code)
+                entries = response.json()["entries"]
+                self.assertEqual(expected, [entry["action"] for entry in entries])
+        response = requests.get(url, params={"q": "action:b"}).json()
+        self.assertEqual(1, response["count"])
+        [entry] = response["entries"]
+        self.assertEqual(user.user_name, entry["user"]["user_name"])
+        self.assertEqual({"fqdn": system.fqdn}, entry["system"])
+        self.assertEqual("system_activity", entry["type"])
+        self.assertEqual("x", entry["new_value"])
+
+    def test_activity_of_unknown_system(self):
+        response = requests.get(get_server_base() + "systems/notexist.invalid/activity/")
+        self.assertEqual(404, response.status_code)
+
 
 class SystemRenameHTTPTest(DatabaseTestCase):
     """
