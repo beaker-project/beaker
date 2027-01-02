@@ -116,7 +116,7 @@ window.SystemPoolAccessPolicy = Backbone.Model.extend({
     save_access_policy: function (options) {
         var model = this;
         options = options || {};
-        return this.save()
+        return this.save(null, {attrs: this.pick('rules')})
             // to refresh the can_edit_policy attribute
             .then(function () { return model.system_pool.fetch(); })
             .done(function (data, status, jqxhr) {
