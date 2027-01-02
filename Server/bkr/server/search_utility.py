@@ -7,7 +7,6 @@ import datetime
 import decimal
 import re
 
-import sqlalchemy
 import sqlalchemy.types
 from sqlalchemy import and_, not_, or_
 from sqlalchemy.sql.expression import false, true

@@ -21,7 +21,6 @@ import gevent
 import gevent.event
 import gevent.hub
 import gevent.monkey
-import gevent.socket
 from daemon import pidfile
 
 from bkr.common.helpers import SensitiveUnicode
