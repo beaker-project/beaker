@@ -464,7 +464,7 @@ class XmlHostLabController(ElementWrapper):
     Pick a system from this lab controller
     """
 
-    op_table = {"=": "__eq__", "==": "__eq__", "!=": "__ne__"}
+    op_table = {"=": "__eq__", "==": "__eq__", "like": "like", "!=": "__ne__"}
 
     def filter(self, joins):
         op = self.op_table[self.get_xml_attr("op", str, "==")]
@@ -478,7 +478,7 @@ class XmlHostLabController(ElementWrapper):
     def filter_openstack_flavors(self, flavors, lab_controller):
         op = self.op_table[self.get_xml_attr("op", str, "==")]
         value = self.get_xml_attr("value", str, None)
-        if not value:
+        if not value or op == "like":
             return []
         matched = getattr(lab_controller.fqdn, op)(value)
         if matched:

@@ -689,6 +689,22 @@ class SystemFilteringTest(DatabaseTestCase):
             absent=[excluded],
         )
 
+    # https://github.com/beaker-project/beaker/issues/218
+    def test_labcontroller_like(self):
+        bos = data_setup.create_labcontroller(fqdn="lab.bos.issue218.invalid")
+        pek = data_setup.create_labcontroller(fqdn="lab.pek.issue218.invalid")
+        included = data_setup.create_system(lab_controller=bos)
+        excluded = data_setup.create_system(lab_controller=pek)
+        self.check_filter(
+            """
+                <hostRequires>
+                    <labcontroller op="like" value="%bos%" />
+                </hostRequires>
+                """,
+            present=[included],
+            absent=[excluded],
+        )
+
     def test_arch_equal(self):
         excluded = data_setup.create_system(arch="i386")
         included = data_setup.create_system(arch="i386")
