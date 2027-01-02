@@ -142,7 +142,7 @@ def log_delete(print_logs=False, dry=False, limit=None):
         else:
             session.rollback()
         session.close()
-    except Exception as e:
+    except Exception:
         logger.exception("Exception while deleting expired jobs")
         failed = True
         session.close()
@@ -192,7 +192,7 @@ def log_delete(print_logs=False, dry=False, limit=None):
             else:
                 session.rollback()
             session.close()
-        except Exception as e:
+        except Exception:
             logger.exception("Exception while purging logs for job %s", jobid)
             failed = True
             session.close()

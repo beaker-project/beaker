@@ -470,7 +470,7 @@ class LogArchiver(ProxyHelper):
                     try:
                         os.link(mysrc, mydst)
                         trlogs.append(mylog)
-                    except OSError as e:
+                    except OSError:
                         logger.exception("Error hard-linking %s to %s", mysrc, mydst)
                         return
                 else:

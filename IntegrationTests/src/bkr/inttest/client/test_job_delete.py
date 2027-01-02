@@ -37,7 +37,7 @@ class JobDeleteTest(ClientTestCase):
             other_user = data_setup.create_user(password="asdf")
             other_job = data_setup.create_completed_job(owner=other_user)
         try:
-            out = run_client(["bkr", "job-delete", other_job.t_id], config=self.client_config)
+            run_client(["bkr", "job-delete", other_job.t_id], config=self.client_config)
             self.fail("should raise")
         except ClientError as e:
             self.assertTrue("don't have permission" in e.stderr_output)

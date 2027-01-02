@@ -270,7 +270,6 @@ class Groups:
             for usr in groupUsers:
                 if usr.user_id == user.user_id:
                     group.remove_member(user, service="XMLRPC", agent=identity.current.user)
-                    removed = user
                     mail.group_membership_notify(
                         user, group, agent=identity.current.user, action="Removed"
                     )

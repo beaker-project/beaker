@@ -75,7 +75,7 @@ class LabControllers:
 
         if "repos" in new_distro:
             for repo in new_distro["repos"]:
-                dtr = DistroTreeRepo.lazy_create(
+                DistroTreeRepo.lazy_create(
                     distro_tree=distro_tree,
                     repo_id=repo["repoid"],
                     repo_type=repo["type"],
@@ -103,7 +103,7 @@ class LabControllers:
                     kernel_type = KernelType.by_name(image["kernel_type"])
                 except ValueError:
                     continue  # ignore
-                dti = DistroTreeImage.lazy_create(
+                DistroTreeImage.lazy_create(
                     distro_tree=distro_tree,
                     image_type=image_type,
                     kernel_type=kernel_type,

@@ -303,7 +303,7 @@ class AddDistroTreeXmlRpcTest(XmlRpcTestCase):
         distro_data = self.distro_data.copy()
         # ensure osmajor already exists
         with session.begin():
-            osmajor = OSMajor.lazy_create(osmajor=distro_data["osmajor"])
+            OSMajor.lazy_create(osmajor=distro_data["osmajor"])
         # ... but osversion is new
         distro_data["osminor"] = "6969"
         self.add_distro_trees_concurrently(distro_data, distro_data)
@@ -353,7 +353,7 @@ class GetDistroTreesXmlRpcTest(XmlRpcTestCase):
             # one distro which is in the lab
             dt_in = data_setup.create_distro_tree(lab_controllers=[self.other_lc, self.lc])
             # ... and another which is not
-            dt_out = data_setup.create_distro_tree(lab_controllers=[self.other_lc])
+            data_setup.create_distro_tree(lab_controllers=[self.other_lc])
         self.server.auth.login_password(self.lc.user.user_name, "logmein")
         result = self.server.labcontrollers.get_distro_trees()
         self.assertEqual(len(result), 1)
@@ -368,9 +368,7 @@ class GetDistroTreesXmlRpcTest(XmlRpcTestCase):
                 arch="i386", lab_controllers=[self.other_lc, self.lc]
             )
             # ... and another which does not
-            dt_out = data_setup.create_distro_tree(
-                arch="ppc64", lab_controllers=[self.other_lc, self.lc]
-            )
+            data_setup.create_distro_tree(arch="ppc64", lab_controllers=[self.other_lc, self.lc])
         self.server.auth.login_password(self.lc.user.user_name, "logmein")
         result = self.server.labcontrollers.get_distro_trees({"arch": ["i386", "x86_64"]})
         self.assertEqual(len(result), 1)

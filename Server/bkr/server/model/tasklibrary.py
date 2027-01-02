@@ -226,7 +226,7 @@ class TaskLibrary:
                 f = upgrade.create_temp()
                 write_rpm(f)
                 f.flush()
-        except Exception as e:
+        except Exception:
             log.error("Error: Failed to copy task %s, aborting." % rpm_name)
             for __, atomic_file in to_sync:
                 atomic_file.destroy_temp()

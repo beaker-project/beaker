@@ -736,7 +736,7 @@ install
                 <recipeSet>
                     <recipe ks_meta="">
                         <ks_appends>
-                            {0}
+                            {}
                         </ks_appends>
                         <distroRequires>
                             <distro_name op="=" value="CentOS-Stream-10" />
@@ -748,7 +748,7 @@ install
                     </recipe>
                 </recipeSet>
             </job>
-            """.format("<ks_append>{0}</ks_append>".format("A" * 64000) * 300)
+            """.format("<ks_append>{}</ks_append>".format("A" * 64000) * 300)
             )
 
     def test_user_defined_kickstart(self):

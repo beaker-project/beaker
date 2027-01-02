@@ -137,14 +137,10 @@ class SystemUtilisationTest(DatabaseTestCase):
         data_setup.mark_recipe_running(
             data_setup.create_job().recipesets[0].recipes[0], system=recipe_system
         )
-        idle_manual_system = data_setup.create_system(lab_controller=lc, status=SystemStatus.manual)
-        idle_automated_system = data_setup.create_system(
-            lab_controller=lc, status=SystemStatus.automated
-        )
-        idle_broken_system = data_setup.create_system(lab_controller=lc, status=SystemStatus.broken)
-        idle_removed_system = data_setup.create_system(
-            lab_controller=lc, status=SystemStatus.removed
-        )
+        data_setup.create_system(lab_controller=lc, status=SystemStatus.manual)
+        data_setup.create_system(lab_controller=lc, status=SystemStatus.automated)
+        data_setup.create_system(lab_controller=lc, status=SystemStatus.broken)
+        data_setup.create_system(lab_controller=lc, status=SystemStatus.removed)
         session.flush()
 
         counts = system_utilisation_counts(System.query.filter(System.lab_controller == lc))

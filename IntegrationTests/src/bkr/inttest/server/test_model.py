@@ -1207,7 +1207,7 @@ class TestWatchdog:
     def test_not_active_watchdog_is_not_active(self, distro_tree):
         r1 = data_setup.create_recipe(distro_tree)
         r2 = data_setup.create_recipe(distro_tree)
-        job = data_setup.create_job_for_recipes([r1, r2])
+        data_setup.create_job_for_recipes([r1, r2])
         data_setup.mark_recipe_scheduled(r1)
         data_setup.mark_recipe_running(r2)
         # r2 has a kill time hence it's "active", whereas r1 has a watchdog
@@ -1872,7 +1872,6 @@ class TestMachineRecipe:
                 assert stats[arch] == expected_stats[arch]
 
         # Add some recipes
-        trees = []
         s390x = self._create_demo_recipes("s390x", 2, whiteboard)
         expected_stats["s390x"]["new"] = len(s390x)
         ppc = self._create_demo_recipes("ppc", 3, whiteboard)
@@ -2215,7 +2214,7 @@ class TestTask:
     # https://bugzilla.redhat.com/show_bug.cgi?id=915549
     def test_duplicate_task(self):
 
-        task = data_setup.create_task(name="Task1")
+        data_setup.create_task(name="Task1")
         session.flush()
         with pytest.raises(IntegrityError):
             data_setup.create_task(name="Task1")

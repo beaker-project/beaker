@@ -426,7 +426,7 @@ class SystemViewTestWD(WebDriverTestCase):
     def test_power_quiescent_default_value(self):
         with session.begin():
             lc = data_setup.create_labcontroller()
-            system = data_setup.create_system(lab_controller=lc, with_power=False)
+            data_setup.create_system(lab_controller=lc, with_power=False)
         b = self.browser
         login(b)
         self.go_to_system_view(tab="Power Settings")
@@ -718,7 +718,7 @@ class SystemViewTestWD(WebDriverTestCase):
         b = self.browser
         login(b)
         self.go_to_system_view(tab="Essentials")
-        tab = b.find_element(By.ID, "essentials")
+        b.find_element(By.ID, "essentials")
         options = BootstrapSelect(b.find_element(By.NAME, "lab_controller_id")).options
         self.assertNotIn(lab_controller.fqdn, options)
 
@@ -840,7 +840,7 @@ class SystemViewTestWD(WebDriverTestCase):
         self.go_to_system_view(tab="Excluded Families")
 
         # type a string in the filter input field
-        input_filter = b.find_element(By.CSS_SELECTOR, "div.filter input").send_keys("awe")
+        b.find_element(By.CSS_SELECTOR, "div.filter input").send_keys("awe")
         # check if the matching majors are being shown
         b.find_element(
             By.XPATH, '//div[@id="arch-i386"]//div[@data-osmajor="DansAwesomeLinux6"]/i'

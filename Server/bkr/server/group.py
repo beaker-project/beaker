@@ -417,7 +417,6 @@ def readd_user(group_name):
     :queryparam string user_name: User's username.
 
     """
-    u = identity.current.user
     group = _get_group_by_name(group_name, lockmode="update")
     if not group.can_modify_membership(identity.current.user):
         raise Forbidden403("Cannot edit membership of group %s" % group_name)
@@ -443,7 +442,6 @@ def grant_ownership(group_name):
     :jsonparam string user_name: User's username.
 
     """
-    u = identity.current.user
     data = read_json_request(request)
     group = _get_group_by_name(group_name, lockmode="update")
     if not group.can_modify_ownership(identity.current.user):

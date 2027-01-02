@@ -183,7 +183,6 @@ class TaskLibrarySync:
                 tasks_to_sync.append(remote_task_url)
 
         number_of_tasks_to_sync = len(tasks_to_sync)
-        rpms_synced = 0
         self.logger.info("Syncing %s tasks in total" % number_of_tasks_to_sync)
         try:
             self.sync_tasks(tasks_to_sync)

@@ -38,7 +38,7 @@ class SystemLoanHTTPTest(DatabaseTestCase):
         with session.begin():
             owner = data_setup.create_user(user_name="mturnbull", email_address="mturnbull@gov.au")
             system = data_setup.create_system(fqdn="lya3.aemo.com.au", owner=owner)
-            loanee = data_setup.create_user(user_name="bshorten")
+            data_setup.create_user(user_name="bshorten")
         s = requests.Session()
         requests_login(s)
         mail_capture_thread.start_capturing()

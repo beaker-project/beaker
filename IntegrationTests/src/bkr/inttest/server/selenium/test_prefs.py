@@ -36,7 +36,6 @@ class UserPrefs(WebDriverTestCase):
         with session.begin():
             submission_delegate = data_setup.create_user()
             self.user.submission_delegates[:] = [submission_delegate]
-        b = self.browser
         pane = self.go_to_prefs_tab(tab="Submission Delegates")
         delegate_field = pane.find_element(By.NAME, "user_name")
         # Add the submission delegate again
@@ -76,7 +75,6 @@ class UserPrefs(WebDriverTestCase):
     def test_adding_submission_delegate(self):
         with session.begin():
             submission_delegate = data_setup.create_user()
-        b = self.browser
         pane = self.go_to_prefs_tab(tab="Submission Delegates")
         delegate_field = pane.find_element(By.NAME, "user_name")
         delegate_field.send_keys(submission_delegate.user_name)
@@ -94,7 +92,6 @@ class UserPrefs(WebDriverTestCase):
             self.assertEqual(activity.old_value, None)
 
     def test_set_plaintext_password(self):
-        b = self.browser
         pane = self.go_to_prefs_tab(tab="Root Password")
         e = pane.find_element(By.NAME, "root_password")
         e.send_keys(self.clear_password)
@@ -109,7 +106,6 @@ class UserPrefs(WebDriverTestCase):
         self.assertTrue(sha512_crypt.verify(self.clear_password, new_hash))
 
     def test_dictionary_password_rejected(self):
-        b = self.browser
         pane = self.go_to_prefs_tab(tab="Root Password")
         e = pane.find_element(By.NAME, "root_password")
         e.send_keys("s3cr3tive")
@@ -120,7 +116,6 @@ class UserPrefs(WebDriverTestCase):
         )
 
     def test_ssh_key_allows_whitespace_in_description(self):
-        b = self.browser
         key = "ssh-rsa AAAAw00t this is my favourite key"
         pane = self.go_to_prefs_tab("SSH Public Keys")
         pane.find_element(By.NAME, "key").send_keys(key)
@@ -132,7 +127,6 @@ class UserPrefs(WebDriverTestCase):
     def test_ecdsa_ssh_key(self):
         # ecdsa-sha2-nistp521 is longer than the old 16-char keytype column,
         # which made saving the key fail with an internal server error
-        b = self.browser
         key = "ecdsa-sha2-nistp521 AAAAw00t me@example.com"
         pane = self.go_to_prefs_tab("SSH Public Keys")
         pane.find_element(By.NAME, "key").send_keys(key)
@@ -143,7 +137,6 @@ class UserPrefs(WebDriverTestCase):
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=830475
     def test_invalid_ssh_key_not_accepted(self):
-        b = self.browser
         pane = self.go_to_prefs_tab("SSH Public Keys")
         pane.find_element(By.NAME, "key").send_keys("gibberish")
         pane.find_element(By.TAG_NAME, "form").submit()
@@ -155,7 +148,6 @@ class UserPrefs(WebDriverTestCase):
     def test_set_job_completion_notify_off(self):
         with session.begin():
             self.user.notify_job_completion = True
-        b = self.browser
         pane = self.go_to_prefs_tab("Notifications")
         checkbox = pane.find_element(By.NAME, "notify_job_completion")
         self.assertTrue(checkbox.is_selected())
@@ -176,7 +168,6 @@ class UserPrefs(WebDriverTestCase):
             self.user.notify_broken_system = True
             self.user.notify_group_membership = False
             self.user.notify_reservesys = False
-        b = self.browser
         pane = self.go_to_prefs_tab("Notifications")
         checkbox_notify_job = pane.find_element(By.NAME, "notify_job_completion")
         self.assertTrue(checkbox_notify_job.is_selected())
@@ -193,7 +184,6 @@ class UserPrefs(WebDriverTestCase):
     def test_virt_set_keystone_trusts_invalid(self):
         if not config.get("openstack.identity_api_url"):
             raise SkipTest("OpenStack Integration is not enabled")
-        b = self.browser
         pane = self.go_to_prefs_tab("OpenStack Keystone Trust")
         pane.find_element(By.NAME, "openstack_username").send_keys("invalid")
         pane.find_element(By.NAME, "openstack_password").send_keys("invalid")

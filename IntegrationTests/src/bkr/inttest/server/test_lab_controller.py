@@ -10,7 +10,7 @@ class TestLabController(DatabaseTestCase):
     def setUp(self):
         self.lc_fqdn = "lab.domain.com"
         with session.begin():
-            lc = data_setup.create_labcontroller(fqdn=self.lc_fqdn)
+            data_setup.create_labcontroller(fqdn=self.lc_fqdn)
 
     def test_lookup_secret_fqdn(self):
         with session.begin():

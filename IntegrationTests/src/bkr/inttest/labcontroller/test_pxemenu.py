@@ -49,7 +49,7 @@ class PxemenuTest(LabControllerTestCase):
         with session.begin():
             lc = self.get_lc()
             tag = "test_bad_url"
-            distro_tree = data_setup.create_distro_tree(
+            data_setup.create_distro_tree(
                 osmajor="SuperBadWindows10",
                 osminor="1",
                 distro_tags=[tag],
@@ -65,7 +65,7 @@ class PxemenuTest(LabControllerTestCase):
         with session.begin():
             lc = self.get_lc()
             tag = "test_image_not_found"
-            distro_tree = data_setup.create_distro_tree(
+            data_setup.create_distro_tree(
                 osmajor="SuperBadWindows10",
                 osminor="1",
                 distro_tags=[tag],

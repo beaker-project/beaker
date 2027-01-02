@@ -183,7 +183,7 @@ class JobModifyTest(ClientTestCase):
     def test_record_retention_tag(self):
         with session.begin():
             rt = data_setup.create_retention_tag()
-        out = run_client(["bkr", "job-modify", self.job.t_id, "--retention-tag", "%s" % rt.tag])
+        run_client(["bkr", "job-modify", self.job.t_id, "--retention-tag", "%s" % rt.tag])
         self.assertEqual(self.job.activity[0].action, "Changed")
         self.assertEqual(self.job.activity[0].field_name, "Retention Tag")
         self.assertEqual(self.job.activity[0].old_value, self.job.retention_tag.tag)
@@ -191,14 +191,14 @@ class JobModifyTest(ClientTestCase):
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=995012
     def test_record_nak_job(self):
-        out = run_client(["bkr", "job-modify", self.job.t_id, "--response", "nak"])
+        run_client(["bkr", "job-modify", self.job.t_id, "--response", "nak"])
         self.assertEqual(self.job.recipesets[0].activity[0].action, "Changed")
         self.assertEqual(self.job.recipesets[0].activity[0].field_name, "Waived")
         self.assertEqual(self.job.recipesets[0].activity[0].new_value, "True")
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=995012
     def test_record_nak_rs(self):
-        out = run_client(["bkr", "job-modify", self.job.recipesets[0].t_id, "--response", "nak"])
+        run_client(["bkr", "job-modify", self.job.recipesets[0].t_id, "--response", "nak"])
         self.assertEqual(self.job.recipesets[0].activity[0].action, "Changed")
         self.assertEqual(self.job.recipesets[0].activity[0].field_name, "Waived")
         self.assertEqual(self.job.recipesets[0].activity[0].new_value, "True")

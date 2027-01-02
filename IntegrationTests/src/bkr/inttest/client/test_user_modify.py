@@ -12,7 +12,7 @@ class UserModifyTest(ClientTestCase):
             user = data_setup.create_user(password="password")
         client_config = create_client_config(username=user.user_name, password="password")
         try:
-            out = run_client(
+            run_client(
                 ["bkr", "user-modify", "--add-submission-delegate", "1thatdoesnotexist"],
                 config=client_config,
             )

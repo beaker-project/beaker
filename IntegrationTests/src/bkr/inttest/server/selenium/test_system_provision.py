@@ -51,7 +51,7 @@ class SystemProvisionWebUITest(WebDriverTestCase):
         with session.begin():
             lc = data_setup.create_labcontroller()
             system = data_setup.create_system(arch=None)
-            new_distro = data_setup.create_distro_tree(
+            data_setup.create_distro_tree(
                 distro_name="AnweshasLinux",
                 osmajor="AnweshasLinux",
                 arch="s390",

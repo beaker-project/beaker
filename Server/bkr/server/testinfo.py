@@ -398,14 +398,9 @@ class Parser:
         releases = []
         for release in value.split(" "):
             releases.append(release)
-            m = re.match("^-(.*)", release)
-            if m:
-                cleaned_release = m.group(1)
-                # print("Got negative release: %s"%cleaned_release)
+            if release.startswith("-"):
                 num_negative_releases += 1
             else:
-                cleaned_release = release
-                # print("Got positive release: %s"%release)
                 num_positive_releases += 1
 
             if num_negative_releases > 0 and num_positive_releases > 0:

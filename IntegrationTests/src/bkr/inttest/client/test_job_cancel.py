@@ -21,7 +21,7 @@ class JobCancelTest(ClientTestCase):
             self.job.group = group
             self.job.owner = user2
         client_config = create_client_config(username=user.user_name, password="password")
-        out = run_client(["bkr", "job-cancel", self.job.t_id], config=client_config)
+        run_client(["bkr", "job-cancel", self.job.t_id], config=client_config)
 
     def test_cannot_cancel_recipe(self):
         try:

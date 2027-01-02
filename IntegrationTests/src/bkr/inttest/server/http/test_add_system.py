@@ -41,7 +41,7 @@ class CreateSystemHTTPTest(DatabaseTestCase):
             "lender": "dummylender",
             "kernel_type": "highbank",
         }
-        response = post_json(get_server_base() + "systems/", session=s, data=data)
+        post_json(get_server_base() + "systems/", session=s, data=data)
         with session.begin():
             system = System.by_fqdn(fqdn, self.user)
             self.assertEqual(system.fqdn, fqdn)
@@ -67,7 +67,7 @@ class CreateSystemHTTPTest(DatabaseTestCase):
             "memory": 111111,
             "numa_nodes": 5,
         }
-        response = post_json(get_server_base() + "systems/", session=s, data=data)
+        post_json(get_server_base() + "systems/", session=s, data=data)
         with session.begin():
             system = System.by_fqdn(fqdn, self.user)
             self.assertEqual(system.fqdn, fqdn)
@@ -94,7 +94,7 @@ class CreateSystemHTTPTest(DatabaseTestCase):
             "release_action": "LeaveOn",
             "reprovision_distro_tree": {"id": self.distro_tree.id},
         }
-        response = post_json(get_server_base() + "systems/", session=s, data=data)
+        post_json(get_server_base() + "systems/", session=s, data=data)
         with session.begin():
             system = System.by_fqdn(fqdn, self.user)
             self.assertEqual(system.power.power_type.name, "apc_snmp_then_etherwake")
@@ -116,7 +116,7 @@ class CreateSystemHTTPTest(DatabaseTestCase):
             "status_reason": "Currently is broken",
             "type": "Laptop",
         }
-        response = post_json(get_server_base() + "systems/", session=s, data=data)
+        post_json(get_server_base() + "systems/", session=s, data=data)
         with session.begin():
             system = System.by_fqdn(fqdn, self.user)
             self.assertEqual(system.status, SystemStatus.broken)

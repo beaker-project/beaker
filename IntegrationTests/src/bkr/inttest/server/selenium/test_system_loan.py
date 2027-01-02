@@ -145,7 +145,7 @@ class SystemLoanTest(WebDriverTestCase):
             self.system.custom_access_policy.add_rule(
                 permission=SystemPermission.loan_self, user=user
             )
-            loanee_name = data_setup.create_user().user_name
+            data_setup.create_user()
         b = self.browser
         login(b, user=user.user_name, password="password")
         self.go_to_loan_page()

@@ -335,7 +335,6 @@ class TestRecipeView(WebDriverTestCase):
         with session.begin():
             recipe = data_setup.create_recipe()
             job = data_setup.create_job_for_recipes([recipe])
-            recipetask = recipe.tasks[0]
             job.deleted = utcnow()
         b = self.browser
         b.get(get_server_base() + "recipes/%s#task%s" % (recipe.id, recipe.tasks[0].id))
@@ -545,7 +544,7 @@ class TestRecipeView(WebDriverTestCase):
     def test_task_versions_are_shown(self):
         with session.begin():
             recipe = data_setup.create_recipe()
-            job = data_setup.create_job_for_recipes([recipe])
+            data_setup.create_job_for_recipes([recipe])
             recipetask = recipe.tasks[0]
             recipetask.version = "1.10-23"
         b = self.browser
@@ -642,7 +641,7 @@ class TestRecipeView(WebDriverTestCase):
     def test_shows_installation_tab_while_installing(self):
         with session.begin():
             recipe = data_setup.create_recipe()
-            job = data_setup.create_job_for_recipes([recipe])
+            data_setup.create_job_for_recipes([recipe])
             data_setup.mark_recipe_installing(recipe)
         b = self.browser
         go_to_recipe_view(b, recipe)
@@ -720,7 +719,7 @@ class TestRecipeView(WebDriverTestCase):
     def test_unrecognised_anchor_is_replaced_with_default(self):
         with session.begin():
             recipe = data_setup.create_recipe()
-            job = data_setup.create_job_for_recipes([recipe])
+            data_setup.create_job_for_recipes([recipe])
             data_setup.mark_recipe_installing(recipe)
         b = self.browser
         b.get(get_server_base() + "recipes/%s#no-such-anchor-exists" % recipe.id)
@@ -795,7 +794,7 @@ class TestRecipeView(WebDriverTestCase):
     def test_anonymous_can_see_recipetask_comments(self):
         with session.begin():
             recipe = data_setup.create_recipe(num_tasks=2)
-            job = data_setup.create_job_for_recipes([recipe])
+            data_setup.create_job_for_recipes([recipe])
             recipetask = recipe.tasks[0]
             # comment on first recipe task, no comments on second task
             recipetask.comments.append(
@@ -821,7 +820,7 @@ class TestRecipeView(WebDriverTestCase):
     def test_authenticated_user_can_comment_recipetask(self):
         with session.begin():
             recipe = data_setup.create_recipe()
-            job = data_setup.create_job_for_recipes([recipe])
+            data_setup.create_job_for_recipes([recipe])
             recipetask = recipe.tasks[0]
             # no special permissions required to comment
             user = data_setup.create_user(password="otheruser")
@@ -888,8 +887,6 @@ class TestRecipeView(WebDriverTestCase):
     # https://bugzilla.redhat.com/show_bug.cgi?id=1396851
     def test_virt_shows_ip_address_if_the_fqdn_can_not_be_resolved(self):
         with session.begin():
-            start_time = utcnow()
-            finish_time = start_time + datetime.timedelta(hours=1)
             recipe = data_setup.create_recipe()
             data_setup.create_job_for_recipes([recipe])
             data_setup.mark_recipe_complete(recipe, virt=True)

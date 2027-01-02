@@ -50,7 +50,7 @@ class GroupMembersTest(ClientTestCase):
     def test_escapes_uri_characters_in_group_name(self):
         bad_group_name = "!@#$%^&*()_+{}|:><?"
         with session.begin():
-            group = data_setup.create_group(group_name=bad_group_name)
+            data_setup.create_group(group_name=bad_group_name)
         out = run_client(["bkr", "group-members", bad_group_name])
         out = json.loads(out)
         self.assertEqual(len(out), 1)

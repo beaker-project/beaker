@@ -39,9 +39,7 @@ class RecipesXmlRpcTest(XmlRpcTestCase):
     # https://bugzilla.redhat.com/show_bug.cgi?id=962901
     def test_by_log_server_skips_recently_completed_recipes(self):
         with session.begin():
-            recently_completed = data_setup.create_completed_job(
-                lab_controller=self.lc, finish_time=utcnow()
-            )
+            data_setup.create_completed_job(lab_controller=self.lc, finish_time=utcnow())
             completed_yesterday = data_setup.create_completed_job(
                 lab_controller=self.lc,
                 finish_time=utcnow() - datetime.timedelta(days=1),
@@ -137,7 +135,7 @@ class RecipesXmlRpcTest(XmlRpcTestCase):
 
     def test_gets_logs(self):
         with session.begin():
-            system = data_setup.create_system(lab_controller=self.lc)
+            data_setup.create_system(lab_controller=self.lc)
             recipe = data_setup.create_recipe()
             recipe.logs.append(LogRecipe(filename="test.log"))
             data_setup.create_job_for_recipes([recipe])
