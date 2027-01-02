@@ -30,6 +30,7 @@ from bkr.server.flask_util import (
     UnsupportedMediaType415,
     auth_required,
     convert_internal_errors,
+    read_json_request,
     stringbool,
 )
 from bkr.server.jobs import service
@@ -595,6 +596,50 @@ def _record_recipe_activity(recipe: Recipe, field: str, old: object, new: object
     recipe.record_activity(
         user=identity.current.user, service="HTTP", action="Changed", field=field, old=old, new=new
     )
+
+
+def mark_reviewed(recipe: Recipe) -> None:
+    """Record that the user has seen the recipe, if it does not change any more."""
+    user = identity.current.user
+    if user and (recipe.is_finished() or recipe.status == TaskStatus.reserved):
+        recipe.set_reviewed_state(user, True)
+
+
+@app.route("/recipes/<int:id>", methods=["GET"])
+def get_recipe(id):
+    """
+    Provides detailed information about a recipe in JSON format.
+
+    :param id: Recipe's id.
+    """
+    recipe = _get_recipe(id)
+    mark_reviewed(recipe)
+    return jsonify(recipe.to_json(include_recipeset=True))
+
+
+@app.route("/recipes/<int:id>", methods=["PATCH"])
+@auth_required
+def update_recipe(id):
+    """
+    Updates the attributes of a recipe.
+
+    :param id: Recipe's id.
+    :jsonparam string whiteboard: Whiteboard of the recipe.
+    :jsonparam boolean reviewed: Whether the user has reviewed the recipe.
+    """
+    recipe = _get_recipe(id)
+    if not recipe.can_edit(identity.current.user):
+        raise Forbidden403("Cannot edit recipe %s" % recipe.id)
+    data = read_json_request(request)
+    with convert_internal_errors():
+        if "whiteboard" in data:
+            new_whiteboard = data["whiteboard"]
+            if new_whiteboard != recipe.whiteboard:
+                _record_recipe_activity(recipe, "Whiteboard", recipe.whiteboard, new_whiteboard)
+                recipe.whiteboard = new_whiteboard
+        if "reviewed" in data:
+            recipe.set_reviewed_state(identity.current.user, bool(data["reviewed"]))
+    return jsonify(recipe.__json__())
 
 
 @app.route("/recipes/<int:id>.xml", methods=["GET"])

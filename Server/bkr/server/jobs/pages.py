@@ -10,18 +10,21 @@ from sqlalchemy.orm.exc import NoResultFound
 from bkr.server import identity
 from bkr.server.api.jobs import list_jobs
 from bkr.server.app import app
+from bkr.server.database import session
 from bkr.server.flask_util import (
     BadRequest400,
     Forbidden403,
     NotFound404,
     auth_required,
     convert_internal_errors,
+    html_page,
     read_json_request,
     request_wants_json,
     stringbool,
 )
+from bkr.server.jobs.api import mark_reviewed
 from bkr.server.junitxml import job_to_junit_xml
-from bkr.server.model import Job, TaskStatus
+from bkr.server.model import Job, Recipe, TaskStatus
 from bkr.server.search_redirects import indexed_searches, redirect_to_search, search_term
 from bkr.server.util import absolute_url
 
@@ -107,6 +110,18 @@ def get_job(id):
         title=job.t_id,  # N.B. JobHeaderView in JS updates the page title
         job=job,
     )
+
+
+@html_page(app, "get_recipe")
+def recipe_page(id):
+    """Return the page of the recipe."""
+    recipe = session.get(Recipe, id)
+    if recipe is None:
+        response = redirect(absolute_url("/recipes/"))
+        response.set_cookie("tg_flash", "Invalid recipe id %s" % id)
+        return response
+    mark_reviewed(recipe)
+    return render_template("recipe.html", title=recipe.t_id, recipe=recipe)
 
 
 @app.route("/jobs/<int:id>.xml", methods=["GET"])
