@@ -31,6 +31,7 @@ def _parse_time(value: object) -> datetime:
 
 
 RequestTime = Annotated[datetime, BeforeValidator(_parse_time)]
+MembershipType = Literal["normal", "ldap", "inverted"]
 
 
 class RequestModel(BaseModel):
@@ -78,6 +79,17 @@ class UserResponse(ResponseModel):
     email_address: str | None
     disabled: bool
     removed: AwareDatetime | None
+
+
+class GroupSummaryResponse(ResponseModel):
+    """A group inside another object."""
+
+    id: int
+    group_name: str
+    display_name: str | None
+    description: str | None
+    membership_type: MembershipType
+    ldap: bool
 
 
 class ListQuery[SortField: str](BaseModel):
