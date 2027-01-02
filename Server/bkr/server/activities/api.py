@@ -1,49 +1,218 @@
 # Copyright Contributors to the Beaker project.
 # SPDX-License-Identifier: GPL-2.0-or-later
 
-from flask import jsonify, request
-from sqlalchemy.orm import contains_eager
+from datetime import UTC
 
+from bkr.server.activities.repository import ActivityRepository
+from bkr.server.activities.schemas import (
+    ActivityDistroResponse,
+    ActivityDistroTreeResponse,
+    ActivityJobResponse,
+    ActivityLabControllerResponse,
+    ActivityListQuery,
+    ActivityListResponse,
+    ActivityPoolResponse,
+    ActivityRecipeResponse,
+    ActivityRecipeSetResponse,
+    ActivityRecipeSetWithJobResponse,
+    ActivityResponse,
+    ActivitySystemResponse,
+    DistroActivityListQuery,
+    DistroActivityListResponse,
+    DistroActivityResponse,
+    DistroTreeActivityListQuery,
+    DistroTreeActivityListResponse,
+    DistroTreeActivityResponse,
+    GroupActivityListQuery,
+    GroupActivityListResponse,
+    GroupActivityResponse,
+    JobActivityResponse,
+    LabControllerActivityListQuery,
+    LabControllerActivityListResponse,
+    LabControllerActivityResponse,
+    OtherActivityResponse,
+    PoolActivityListQuery,
+    PoolActivityListResponse,
+    PoolActivityResponse,
+    RecipeActivityResponse,
+    RecipeSetActivityResponse,
+    SystemActivityListQuery,
+    SystemActivityListResponse,
+    SystemActivityResponse,
+    UserActivityResponse,
+)
 from bkr.server.app import app
-from bkr.server.flask_util import json_collection
+from bkr.server.core.groups import to_group_summary_response
+from bkr.server.core.users import to_user_response
+from bkr.server.core.validation import ApiResponse, api
+from bkr.server.database import session
 from bkr.server.model import (
     Activity,
-    Arch,
     Distro,
     DistroActivity,
-    DistroTree,
     DistroTreeActivity,
-    Group,
     GroupActivity,
-    LabController,
+    Job,
+    JobActivity,
     LabControllerActivity,
-    System,
+    RecipeActivity,
+    RecipeSetActivity,
     SystemActivity,
-    SystemPool,
     SystemPoolActivity,
-    User,
+    UserActivity,
 )
 
-# Search field mapping which applies to all activity types.
-common_activity_search_columns = {
-    "id": Activity.id,
-    "type": Activity.type,
-    "service": Activity.service,
-    "created": Activity.created,
-    "field_name": Activity.field_name,
-    "action": Activity.action,
-    "old_value": Activity.old_value,
-    "new_value": Activity.new_value,
-}
+
+def _get_common_fields(activity: Activity) -> dict[str, object]:
+    return {
+        "id": activity.id,
+        "type": activity.type,
+        "created": activity.created.replace(tzinfo=UTC),
+        "user": activity.user and to_user_response(activity.user),
+        "service": activity.service,
+        "action": activity.action,
+        "field_name": activity.field_name,
+        "old_value": activity.old_value,
+        "new_value": activity.new_value,
+    }
 
 
-def list_activity():
-    query = Activity.query.order_by(Activity.id.desc())
-    return json_collection(query, columns=common_activity_search_columns, skip_count=True)
+def _to_distro(distro: Distro) -> ActivityDistroResponse:
+    return ActivityDistroResponse(id=distro.id, name=distro.name)
+
+
+def _to_job(job: Job) -> ActivityJobResponse:
+    return ActivityJobResponse(id=job.id, t_id=job.t_id)
+
+
+def _to_distro_activity(activity: DistroActivity) -> DistroActivityResponse:
+    return DistroActivityResponse.model_validate(
+        {**_get_common_fields(activity), "distro": _to_distro(activity.object)}
+    )
+
+
+def _to_distro_tree_activity(activity: DistroTreeActivity) -> DistroTreeActivityResponse:
+    return DistroTreeActivityResponse.model_validate(
+        {
+            **_get_common_fields(activity),
+            "distro_tree": ActivityDistroTreeResponse(
+                id=activity.object.id,
+                distro=_to_distro(activity.object.distro),
+                variant=activity.object.variant,
+                arch=activity.object.arch.arch,
+            ),
+        }
+    )
+
+
+def _to_group_activity(activity: GroupActivity) -> GroupActivityResponse:
+    return GroupActivityResponse.model_validate(
+        {**_get_common_fields(activity), "group": to_group_summary_response(activity.object)}
+    )
+
+
+def _to_lab_controller_activity(activity: LabControllerActivity) -> LabControllerActivityResponse:
+    return LabControllerActivityResponse.model_validate(
+        {
+            **_get_common_fields(activity),
+            "lab_controller": ActivityLabControllerResponse(fqdn=activity.object.fqdn),
+        }
+    )
+
+
+def _to_system_activity(activity: SystemActivity) -> SystemActivityResponse:
+    return SystemActivityResponse.model_validate(
+        {
+            **_get_common_fields(activity),
+            "system": ActivitySystemResponse(fqdn=activity.object.fqdn),
+        }
+    )
+
+
+def _to_pool_activity(activity: SystemPoolActivity) -> PoolActivityResponse:
+    return PoolActivityResponse.model_validate(
+        {
+            **_get_common_fields(activity),
+            "pool": ActivityPoolResponse(id=activity.object.id, name=activity.object.name),
+        }
+    )
+
+
+def _to_user_activity(activity: UserActivity) -> UserActivityResponse:
+    return UserActivityResponse.model_validate(
+        {**_get_common_fields(activity), "object": to_user_response(activity.object)}
+    )
+
+
+def _to_job_activity(activity: JobActivity) -> JobActivityResponse:
+    return JobActivityResponse.model_validate(
+        {**_get_common_fields(activity), "job": _to_job(activity.object)}
+    )
+
+
+def _to_recipeset_activity(activity: RecipeSetActivity) -> RecipeSetActivityResponse:
+    return RecipeSetActivityResponse.model_validate(
+        {
+            **_get_common_fields(activity),
+            "recipeset": ActivityRecipeSetWithJobResponse(
+                id=activity.object.id, t_id=activity.object.t_id, job=_to_job(activity.object.job)
+            ),
+        }
+    )
+
+
+def _to_recipe_activity(activity: RecipeActivity) -> RecipeActivityResponse:
+    return RecipeActivityResponse.model_validate(
+        {
+            **_get_common_fields(activity),
+            "recipe": ActivityRecipeResponse(
+                id=activity.object.id,
+                t_id=activity.object.t_id,
+                whiteboard=activity.object.whiteboard,
+                recipeset=ActivityRecipeSetResponse(
+                    id=activity.object.recipeset.id, t_id=activity.object.recipeset.t_id
+                ),
+            ),
+        }
+    )
+
+
+def _to_response(activity: Activity) -> ActivityResponse:
+    match activity:
+        case DistroActivity():
+            return _to_distro_activity(activity)
+        case DistroTreeActivity():
+            return _to_distro_tree_activity(activity)
+        case GroupActivity():
+            return _to_group_activity(activity)
+        case LabControllerActivity():
+            return _to_lab_controller_activity(activity)
+        case SystemActivity():
+            return _to_system_activity(activity)
+        case SystemPoolActivity():
+            return _to_pool_activity(activity)
+        case UserActivity():
+            return _to_user_activity(activity)
+        case JobActivity():
+            return _to_job_activity(activity)
+        case RecipeSetActivity():
+            return _to_recipeset_activity(activity)
+        case RecipeActivity():
+            return _to_recipe_activity(activity)
+    return OtherActivityResponse.model_validate(_get_common_fields(activity))
+
+
+def list_activity(query: ActivityListQuery) -> ActivityListResponse:
+    """Return one page as a response body."""
+    page = ActivityRepository(session).list(query)
+    return ActivityListResponse.from_page(
+        [_to_response(entry) for entry in page.entries], page, query
+    )
 
 
 @app.route("/activity/", methods=["GET"])
-def get_activity():
+@api.validate(resp=ApiResponse(HTTP_200=ActivityListResponse))
+def get_activity(query: ActivityListQuery) -> ActivityListResponse:
     """
     Returns a pageable JSON collection of all activity records in Beaker.
     Refer to :ref:`pageable-json-collections`.
@@ -71,33 +240,20 @@ def get_activity():
     ``new_value``
         New value of the field after the action was performed (if applicable).
     """
-    return jsonify(list_activity())
+    return list_activity(query)
 
 
-def list_distro_activity():
-    query = DistroActivity.query.order_by(DistroActivity.id.desc())
-    # join Distro for sorting/filtering and also for eager loading
-    query = query.join(DistroActivity.object).options(contains_eager(DistroActivity.object))
-    if not request.args.get("q"):
-        # need to avoid a filesort due to MySQL picking distro as first table
-        query = query.with_hint(
-            DistroActivity.__table__, "IGNORE INDEX (ix_distro_activity_distro_id)", "mysql"
-        )
-    return json_collection(
-        query,
-        columns=dict(
-            common_activity_search_columns,
-            **{
-                "distro": Distro.name,
-                "distro.name": Distro.name,
-            },
-        ),
-        skip_count=True,
+def list_distro_activity(query: DistroActivityListQuery) -> DistroActivityListResponse:
+    """Return one page as a response body."""
+    page = ActivityRepository(session).list_distros(query)
+    return DistroActivityListResponse.from_page(
+        [_to_distro_activity(entry) for entry in page.entries], page, query
     )
 
 
 @app.route("/activity/distro", methods=["GET"])
-def get_distro_activity():
+@api.validate(resp=ApiResponse(HTTP_200=DistroActivityListResponse))
+def get_distro_activity(query: DistroActivityListQuery) -> DistroActivityListResponse:
     """
     Returns a pageable JSON collection of all distro activity records.
 
@@ -109,43 +265,20 @@ def get_distro_activity():
     ``distro.name``
         Name of the distro affected.
     """
-    return jsonify(list_distro_activity())
+    return list_distro_activity(query)
 
 
-def list_distro_tree_activity():
-    query = DistroTreeActivity.query.order_by(DistroTreeActivity.id.desc())
-    # join DistroTree, Distro, and Arch for sorting/filtering and also for eager loading
-    query = (
-        query.join(DistroTreeActivity.object)
-        .join(DistroTree.distro)
-        .join(DistroTree.arch)
-        .options(contains_eager(DistroTreeActivity.object).contains_eager(DistroTree.distro))
-        .options(contains_eager(DistroTreeActivity.object).contains_eager(DistroTree.arch))
-    )
-    if not request.args.get("q"):
-        # need to avoid a filesort due to MySQL picking distro_tree as first table
-        query = query.with_hint(
-            DistroTreeActivity.__table__,
-            "IGNORE INDEX (ix_distro_tree_activity_distro_tree_id)",
-            "mysql",
-        )
-    return json_collection(
-        query,
-        columns=dict(
-            common_activity_search_columns,
-            **{
-                "distro_tree.distro": Distro.name,
-                "distro_tree.distro.name": Distro.name,
-                "distro_tree.variant": DistroTree.variant,
-                "distro_tree.arch": Arch.arch,
-            },
-        ),
-        skip_count=True,
+def list_distro_tree_activity(query: DistroTreeActivityListQuery) -> DistroTreeActivityListResponse:
+    """Return one page as a response body."""
+    page = ActivityRepository(session).list_distro_trees(query)
+    return DistroTreeActivityListResponse.from_page(
+        [_to_distro_tree_activity(entry) for entry in page.entries], page, query
     )
 
 
 @app.route("/activity/distrotree", methods=["GET"])
-def get_distro_tree_activity():
+@api.validate(resp=ApiResponse(HTTP_200=DistroTreeActivityListResponse))
+def get_distro_tree_activity(query: DistroTreeActivityListQuery) -> DistroTreeActivityListResponse:
     """
     Returns a pageable JSON collection of all distro tree activity records.
 
@@ -161,32 +294,20 @@ def get_distro_tree_activity():
     ``distro_tree.arch``
         Arch of the tree affected.
     """
-    return jsonify(list_distro_tree_activity())
+    return list_distro_tree_activity(query)
 
 
-def list_group_activity():
-    query = GroupActivity.query.order_by(GroupActivity.id.desc())
-    # join Group for sorting/filtering and also for eager loading
-    query = query.join(GroupActivity.object).options(contains_eager(GroupActivity.object))
-    if not request.args.get("q"):
-        # need to avoid a filesort due to MySQL picking group as first table
-        query = query.with_hint(
-            GroupActivity.__table__, "IGNORE INDEX (ix_group_activity_group_id)", "mysql"
-        )
-    return json_collection(
-        query,
-        columns=dict(
-            common_activity_search_columns,
-            **{
-                "group": Group.group_name,
-                "group.group_name": Group.group_name,
-            },
-        ),
+def list_group_activity(query: GroupActivityListQuery) -> GroupActivityListResponse:
+    """Return one page as a response body."""
+    page = ActivityRepository(session).list_groups(query)
+    return GroupActivityListResponse.from_page(
+        [_to_group_activity(entry) for entry in page.entries], page, query
     )
 
 
 @app.route("/activity/group", methods=["GET"])
-def get_group_activity():
+@api.validate(resp=ApiResponse(HTTP_200=GroupActivityListResponse))
+def get_group_activity(query: GroupActivityListQuery) -> GroupActivityListResponse:
     """
     Returns a pageable JSON collection of all group activity records.
 
@@ -198,36 +319,24 @@ def get_group_activity():
     ``group.group_name``
         Name of the group affected.
     """
-    return jsonify(list_group_activity())
+    return list_group_activity(query)
 
 
-def list_lab_controller_activity():
-    query = LabControllerActivity.query.order_by(LabControllerActivity.id.desc())
-    # join LabController for sorting/filtering and also for eager loading
-    query = query.join(LabControllerActivity.object).options(
-        contains_eager(LabControllerActivity.object)
-    )
-    if not request.args.get("q"):
-        # need to avoid a filesort due to MySQL picking lab_controller as first table
-        query = query.with_hint(
-            LabControllerActivity.__table__,
-            "IGNORE INDEX (ix_lab_controller_activity_lab_controller_id)",
-            "mysql",
-        )
-    return json_collection(
-        query,
-        columns=dict(
-            common_activity_search_columns,
-            **{
-                "lab_controller": LabController.fqdn,
-                "lab_controller.fqdn": LabController.fqdn,
-            },
-        ),
+def list_lab_controller_activity(
+    query: LabControllerActivityListQuery,
+) -> LabControllerActivityListResponse:
+    """Return one page as a response body."""
+    page = ActivityRepository(session).list_lab_controllers(query)
+    return LabControllerActivityListResponse.from_page(
+        [_to_lab_controller_activity(entry) for entry in page.entries], page, query
     )
 
 
 @app.route("/activity/labcontroller", methods=["GET"])
-def get_lab_controller_activity():
+@api.validate(resp=ApiResponse(HTTP_200=LabControllerActivityListResponse))
+def get_lab_controller_activity(
+    query: LabControllerActivityListQuery,
+) -> LabControllerActivityListResponse:
     """
     Returns a pageable JSON collection of all lab controller activity records.
 
@@ -239,33 +348,22 @@ def get_lab_controller_activity():
     ``lab_controller.fqdn``
         FQDN of the lab controller affected.
     """
-    return jsonify(list_lab_controller_activity())
+    return list_lab_controller_activity(query)
 
 
-def list_systems_activity():
-    query = SystemActivity.query.order_by(SystemActivity.id.desc())
-    # join System for sorting/filtering and also for eager loading
-    query = query.join(SystemActivity.object).options(contains_eager(SystemActivity.object))
-    if not request.args.get("q"):
-        # need to avoid a filesort due to MySQL picking system as first table
-        query = query.with_hint(
-            SystemActivity.__table__, "IGNORE INDEX (ix_system_activity_system_id)", "mysql"
-        )
-    return json_collection(
-        query,
-        columns=dict(
-            common_activity_search_columns,
-            **{
-                "system": System.fqdn,
-                "system.fqdn": System.fqdn,
-            },
-        ),
-        skip_count=True,
+def list_systems_activity(query: SystemActivityListQuery) -> SystemActivityListResponse:
+    """Return one page as a response body."""
+    page = ActivityRepository(session).list_systems(query)
+    return SystemActivityListResponse.from_page(
+        [_to_system_activity(entry) for entry in page.entries], page, query
     )
 
 
 @app.route("/activity/system", methods=["GET"])
-def get_systems_activity():  # distinct from get_system_activity
+@api.validate(resp=ApiResponse(HTTP_200=SystemActivityListResponse))
+def get_systems_activity(
+    query: SystemActivityListQuery,
+) -> SystemActivityListResponse:  # distinct from get_system_activity
     """
     Returns a pageable JSON collection of all system activity records.
 
@@ -277,34 +375,20 @@ def get_systems_activity():  # distinct from get_system_activity
     ``system.fqdn``
         FQDN of the system affected.
     """
-    return jsonify(list_systems_activity())
+    return list_systems_activity(query)
 
 
-def list_system_pools_activity():
-    query = SystemPoolActivity.query.order_by(SystemPoolActivity.id.desc())
-    query = (
-        query.join(SystemPoolActivity.object)
-        .options(contains_eager(SystemPoolActivity.object))
-        .outerjoin(SystemPool.owning_user)
-        .outerjoin(SystemPool.owning_group)
-    )
-    return json_collection(
-        query,
-        columns=dict(
-            common_activity_search_columns,
-            **{
-                "pool": SystemPool.name,
-                "pool.name": SystemPool.name,
-                "pool.owner.user_name": User.user_name,
-                "pool.owner.group_name": Group.group_name,
-            },
-        ),
-        skip_count=True,
+def list_system_pools_activity(query: PoolActivityListQuery) -> PoolActivityListResponse:
+    """Return one page as a response body."""
+    page = ActivityRepository(session).list_pools(query)
+    return PoolActivityListResponse.from_page(
+        [_to_pool_activity(entry) for entry in page.entries], page, query
     )
 
 
 @app.route("/activity/pool", methods=["GET"])
-def get_system_pools_activity():
+@api.validate(resp=ApiResponse(HTTP_200=PoolActivityListResponse))
+def get_system_pools_activity(query: PoolActivityListQuery) -> PoolActivityListResponse:
     """
     Returns a pageable JSON collection of all system pool activity records.
 
@@ -323,4 +407,4 @@ def get_system_pools_activity():
         than by a user).
 
     """
-    return jsonify(list_system_pools_activity())
+    return list_system_pools_activity(query)

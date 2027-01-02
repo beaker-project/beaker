@@ -80,11 +80,6 @@ class GroupActivity(Activity):
     def object_name(self):
         return "Group: %s" % self.object.display_name
 
-    def __json__(self):
-        result = super().__json__()
-        result["group"] = self.object
-        return result
-
 
 class UserActivity(Activity):
     __tablename__ = "user_activity"
@@ -100,11 +95,6 @@ class UserActivity(Activity):
 
     def object_name(self):
         return "User: %s" % self.object.display_name
-
-    def __json__(self):
-        result = super().__json__()
-        result["object"] = self.object
-        return result
 
 
 class SubmissionDelegate(DeclarativeMappedObject):

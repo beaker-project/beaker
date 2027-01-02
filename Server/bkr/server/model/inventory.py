@@ -2290,11 +2290,6 @@ class SystemPoolActivity(Activity):
     def object_name(self):
         return "System Pool: %s" % self.object.name
 
-    def __json__(self):
-        result = super().__json__()
-        result["pool"] = self.object
-        return result
-
 
 class SystemPool(AggregateRoot, DeclarativeMappedObject, ActivityMixin):
     __tablename__ = "system_pool"
@@ -2332,31 +2327,6 @@ class SystemPool(AggregateRoot, DeclarativeMappedObject, ActivityMixin):
             self.owning_user,
             self.owning_group,
         )
-
-    def __json__(self):
-        data = {
-            "id": self.id,
-            "name": self.name,
-            "description": self.description,
-            "owner": self.owner,
-            "access_policy": self.access_policy,
-        }
-        if identity.current.user:
-            user = identity.current.user
-            data["can_edit"] = self.can_edit(user)
-            data["can_edit_policy"] = self.can_edit_policy(user)
-            data["systems"] = [
-                system.fqdn if system.visible_to_user(user) else "<restricted>"
-                for system in self.systems
-            ]
-        else:
-            data["can_edit"] = False
-            data["can_edit_policy"] = False
-            data["systems"] = [
-                system.fqdn if system.visible_to_anonymous else "<restricted>"
-                for system in self.systems
-            ]
-        return data
 
     @validates("owning_group", "owning_user")
     def validate_owner(self, key, owner):
