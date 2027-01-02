@@ -2,8 +2,8 @@
 {% block title %}{{ title }}{% endblock %}
 {% block content %}
   <script type="text/javascript">
-    var recipe = new Recipe({{ recipe.to_json(include_recipeset=True)|tojson }},
-        {parse: true, url: {{ url(recipe.href)|tojson }}});
+    var recipe = new Recipe({{ recipe|tojson }},
+        {parse: true, url: {{ recipe_url|tojson }}});
     $(function () {
         var layout = new RecipePageLayout({model: recipe});
         $('#container').append(layout.el);

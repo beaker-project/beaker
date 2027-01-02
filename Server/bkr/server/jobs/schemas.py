@@ -3,7 +3,15 @@
 
 from typing import Annotated, Literal
 
-from pydantic import MISSING, AwareDatetime, BaseModel, BeforeValidator, ConfigDict, Field
+from pydantic import (
+    MISSING,
+    AwareDatetime,
+    BaseModel,
+    BeforeValidator,
+    ConfigDict,
+    Field,
+    RootModel,
+)
 
 from bkr.server.core.schemas import (
     DistroTreeNameResponse,
@@ -14,7 +22,13 @@ from bkr.server.core.schemas import (
     ResponseModel,
     UserResponse,
 )
-from bkr.server.model import RecipeReservationCondition, TaskPriority, TaskResult, TaskStatus
+from bkr.server.model import (
+    GroupMembershipType,
+    RecipeReservationCondition,
+    TaskPriority,
+    TaskResult,
+    TaskStatus,
+)
 
 
 class UpdateJobRequest(RequestModel):
@@ -370,7 +384,9 @@ class RecipeSetMachineRecipeResponse(RecipeFieldsResponse):
     tasks: list[RecipeTaskResponse]
 
 
-class RecipeSetResponse(ResponseModel):
+class RecipeSetFieldsResponse(ResponseModel):
+    """The fields of a recipe set without its recipes."""
+
     id: int
     t_id: str
     status: TaskStatus
@@ -392,7 +408,93 @@ class RecipeSetResponse(ResponseModel):
     ftasks: int | None
     ktasks: int | None
     ttasks: int | None
+
+
+class RecipeSetResponse(RecipeSetFieldsResponse):
     machine_recipes: list[RecipeSetMachineRecipeResponse]
+
+
+class JobGroupResponse(ResponseModel):
+    id: int
+    group_name: str
+    display_name: str | None
+    description: str | None
+    membership_type: GroupMembershipType
+    ldap: bool
+
+
+class JobRetentionTagResponse(ResponseModel):
+    tag: str
+    needs_product: bool
+
+
+class JobProductResponse(ResponseModel):
+    name: str
+
+
+class JobFieldsResponse(ResponseModel):
+    """The fields of a job without its recipe sets.
+
+    The possible retention tags and products are only sent if the user may change them.
+    """
+
+    id: int
+    t_id: str
+    submitter: UserResponse
+    owner: UserResponse
+    group: JobGroupResponse | None
+    status: TaskStatus
+    result: TaskResult
+    is_finished: bool
+    is_deleted: bool
+    whiteboard: str | None
+    cc: list[str]
+    submitted_time: AwareDatetime
+    retention_tag: str
+    product: str | None
+    recipe_count: int
+    possible_retention_tags: list[JobRetentionTagResponse] | MISSING = MISSING
+    possible_products: list[JobProductResponse] | MISSING = MISSING
+    can_cancel: bool
+    can_change_product: bool
+    can_change_retention_tag: bool
+    can_delete: bool
+    can_edit: bool
+    clone_href: str
+    ntasks: int | None
+    ptasks: int | None
+    wtasks: int | None
+    ftasks: int | None
+    ktasks: int | None
+    ttasks: int | None
+
+
+class RecipeRecipeSetResponse(RecipeSetFieldsResponse):
+    """The recipe set of a recipe, with its job."""
+
+    job: JobFieldsResponse
+
+
+class GuestRecipeResponse(RecipeSetGuestRecipeResponse):
+    hostrecipe: RecipeFieldsResponse
+    recipeset: RecipeRecipeSetResponse
+
+
+class MachineRecipeResponse(RecipeFieldsResponse):
+    guest_recipes: list[RecipeSetGuestRecipeResponse]
+    tasks: list[RecipeTaskDetailsResponse]
+    recipeset: RecipeRecipeSetResponse
+
+
+class RecipeResponse(RootModel[MachineRecipeResponse | GuestRecipeResponse]):
+    """A machine recipe, or a guest recipe with the recipe of its host."""
+
+
+class UpdateRecipeRequest(RequestModel):
+    """The new values of a recipe, a field which is not sent is not changed."""
+
+    whiteboard: str | MISSING | None = Field(default=MISSING, max_length=4096)
+    reviewed: bool | MISSING = MISSING
 
 
 class ResultsXmlQuery(BaseModel):
