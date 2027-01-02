@@ -19,10 +19,8 @@ from bkr.server.flask_util import (
     BadRequest400,
     Conflict409,
     Forbidden403,
-    MethodNotAllowed405,
     NotFound404,
     ServiceUnavailable503,
-    Unauthorised401,
     UnsupportedMediaType415,
     auth_required,
     convert_internal_errors,
@@ -653,69 +651,6 @@ def update_loan_put(fqdn):
     return update_loan(fqdn)
 
 
-def filtered_policy(policy):
-    query = SystemAccessPolicyRule.query.filter(SystemAccessPolicyRule.policy == policy)
-
-    if request.args.get("mine"):
-        if not identity.current.user:
-            raise Unauthorised401("The 'mine' access policy filter requires authentication")
-        query = query.join(SystemAccessPolicyRule.user).filter(
-            User.user_name.in_([identity.current.user.user_name])
-        )
-    elif request.args.get("user", None):
-        query = query.join(SystemAccessPolicyRule.user).filter(
-            User.user_name.in_(request.args.getlist("user"))
-        )
-    elif request.args.get("group", None):
-        query = query.join(SystemAccessPolicyRule.group).filter(
-            Group.group_name.in_(request.args.getlist("group"))
-        )
-
-    return jsonify(
-        {
-            "id": policy.id,
-            "rules": [
-                {
-                    "id": rule.id,
-                    "user": rule.user.user_name if rule.user else None,
-                    "group": rule.group.group_name if rule.group else None,
-                    "everybody": rule.everybody,
-                    "permission": str(rule.permission),
-                }
-                for rule in query
-            ],
-            "possible_permissions": [
-                {"value": str(permission), "label": str(permission.label)}
-                for permission in SystemPermission
-            ],
-        }
-    )
-
-
-@app.route("/systems/<fqdn>/access-policy", methods=["GET"])
-def get_system_access_policy(fqdn):
-    """
-    Returns the custom access policy for a system, including all the rules making up
-    the policy.
-
-    :param fqdn: The system's fully-qualified domain name.
-    """
-    # XXX need to consolidate this with SystemAccessPolicy.__json__
-    # (maybe get rid of filtering here and implement it client side instead)
-    system = _get_system_by_FQDN(fqdn)
-
-    policy = system.custom_access_policy
-    # For now, we don't distinguish between an empty policy and an absent one.
-    if not policy:
-        return jsonify(SystemAccessPolicy.empty_json())
-
-    # filtering, if any
-    if len(request.args.keys()) > 1:
-        raise BadRequest400("Only one filtering criteria allowd")
-
-    return filtered_policy(policy)
-
-
 def _edit_access_policy_rules(object, policy, rules=None):
     if rules is None:
         rules = []
@@ -753,87 +688,6 @@ def _edit_access_policy_rules(object, policy, rules=None):
             new_rule.record_creation(service="HTTP")
 
 
-@app.route("/systems/<fqdn>/access-policy", methods=["POST", "PUT"])
-@auth_required
-def save_system_access_policy(fqdn):
-    """
-    Updates the custom access policy for a system.
-
-    :param fqdn: The system's fully-qualified domain name.
-    :jsonparam array rules: List of rules to include in the new policy. This
-      replaces all existing rules in the policy. Each rule is a JSON object
-      with ``user``, ``group``, and ``everybody`` keys.
-    """
-    system = _get_system_by_FQDN(fqdn)
-    if not system.can_edit_policy(identity.current.user):
-        raise Forbidden403("Cannot edit system policy")
-    if system.custom_access_policy:
-        policy = system.custom_access_policy
-    else:
-        policy = system.custom_access_policy = SystemAccessPolicy()
-    data = read_json_request(request)
-    _edit_access_policy_rules(system, policy, data["rules"])
-
-    return jsonify(policy.__json__())
-
-
-@app.route("/systems/<fqdn>/access-policy/rules/", methods=["POST"])
-@auth_required
-def add_system_access_policy_rule(fqdn):
-    """
-    Adds a new rule to the custom access policy for a system. Each rule in the policy
-    grants a permission to a single user, a group of users, or to everybody.
-
-    :param fqdn: The system's fully-qualified domain name.
-    :jsonparam string permission: Name of the permission to grant. See
-      :ref:`system-access-policies`.
-    :jsonparam string user: User name of the user to whom the permission is
-      granted.
-    :jsonparam string group: Name of the group to which the permission is
-      granted.
-    :jsonparam bool everybody: If true, the permission is granted to everybody.
-
-    A rule can only apply to a user, or a group, or everybody, therefore the
-    ``user``, ``group``, and ``everybody`` keys are mutually exclusive. It is
-    invalid for more than one of them to be non-``null``.
-    """
-    system = _get_system_by_FQDN(fqdn)
-    if not system.can_edit_policy(identity.current.user):
-        raise Forbidden403("Cannot edit system policy")
-    if system.custom_access_policy:
-        policy = system.custom_access_policy
-    else:
-        policy = system.custom_access_policy = SystemAccessPolicy()
-    rule = read_json_request(request)
-
-    if rule["user"]:
-        user = User.by_user_name(rule["user"])
-        if not user:
-            raise BadRequest400("User '%s' does not exist" % rule["user"])
-        if user.removed:
-            raise BadRequest400("Cannot add deleted user %s to access policy" % user.user_name)
-    else:
-        user = None
-
-    if rule["group"]:
-        try:
-            group = Group.by_name(rule["group"])
-        except NoResultFound:
-            raise BadRequest400("Group '%s' does not exist" % rule["group"])
-    else:
-        group = None
-
-    try:
-        permission = SystemPermission.from_string(rule["permission"])
-    except ValueError:
-        raise BadRequest400
-    new_rule = policy.add_rule(
-        user=user, group=group, everybody=rule["everybody"], permission=permission
-    )
-    new_rule.record_creation(service="HTTP")
-    return "", 204
-
-
 @app.route("/systems/<fqdn>/status", methods=["GET"])
 def get_system_status(fqdn):
     system = _get_system_by_FQDN(fqdn)
@@ -856,77 +710,6 @@ def get_system_status(fqdn):
             current_reservation["start_time"] = "%s UTC" % system_recipe.start_time
         system_status["current_reservation"] = current_reservation
     return jsonify(system_status)
-
-
-@app.route("/systems/<fqdn>/access-policy/rules/", methods=["DELETE"])
-@auth_required
-def delete_system_access_policy_rules(fqdn):
-    """
-    Deletes one or more matching rules from a system's custom access policy.
-
-    :param fqdn: The system's fully-qualified domain name.
-    :queryparam permission: Delete rules which grant the named permission. See
-      :ref:`system-access-policies`.
-    :queryparam user: Delete rules which apply to the user with this username.
-    :queryparam group: Delete rules which apply to this group.
-    :queryparam everybody: Delete rules which apply to everybody. The value of
-      this parameter is ignored.
-    :status 204: Matching rules have been deleted.
-    :status 405: The DELETE method is not allowed with no query string
-      arguments.
-    """
-    system = _get_system_by_FQDN(fqdn)
-    if not system.can_edit_policy(identity.current.user):
-        raise Forbidden403("Cannot edit system policy")
-    if system.custom_access_policy:
-        policy = system.custom_access_policy
-    else:
-        policy = system.custom_access_policy = SystemAccessPolicy()
-    # We expect some query string args specifying which rules should be
-    # deleted. If those are not present, it's "Method Not Allowed".
-    query = SystemAccessPolicyRule.query.filter(SystemAccessPolicyRule.policy == policy)
-    if "permission" in request.args:
-        query = query.filter(
-            SystemAccessPolicyRule.permission.in_(
-                request.args.getlist("permission", type=SystemPermission.from_string)
-            )
-        )
-    else:
-        raise MethodNotAllowed405
-    if "user" in request.args:
-        query = query.join(SystemAccessPolicyRule.user).filter(
-            User.user_name.in_(request.args.getlist("user"))
-        )
-    elif "group" in request.args:
-        query = query.join(SystemAccessPolicyRule.group).filter(
-            Group.group_name.in_(request.args.getlist("group"))
-        )
-    elif "everybody" in request.args:
-        query = query.filter(SystemAccessPolicyRule.everybody)
-    else:
-        raise MethodNotAllowed405
-    for rule in query:
-        rule.record_deletion(service="HTTP")
-        session.delete(rule)
-    return "", 204
-
-
-@app.route("/systems/<fqdn>/active-access-policy/", methods=["GET"])
-def get_active_access_policy(fqdn):
-    """
-    Returns the active access policy for a system, including all the rules making up
-    the policy.
-
-    :param fqdn: The system's fully-qualified domain name.
-
-    """
-    system = _get_system_by_FQDN(fqdn)
-    policy = system.active_access_policy
-    # filtering, if any
-    if len(request.args.keys()) > 1:
-        raise BadRequest400("Only one filtering criteria allowd")
-
-    return filtered_policy(policy)
 
 
 @app.route("/systems/<fqdn>/installations/", methods=["POST"])

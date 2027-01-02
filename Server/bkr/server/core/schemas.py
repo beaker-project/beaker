@@ -164,7 +164,9 @@ class AccessPermissionResponse(ResponseModel):
 
 
 class AccessPolicyResponse(ResponseModel):
-    id: int
+    """An access policy. The id is null if the system has no policy."""
+
+    id: int | None
     rules: list[AccessPolicyRuleResponse]
     possible_permissions: list[AccessPermissionResponse]
 
