@@ -19,6 +19,7 @@ def _start_chromium():
     options = webdriver.ChromeOptions()
     options.add_argument("--headless=new")
     options.add_argument("--no-sandbox")
+    options.add_experimental_option("prefs", {"profile.password_manager_leak_detection": False})
     driver = webdriver.Chrome(options=options)
     driver.get("about:blank")
     return driver

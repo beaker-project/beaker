@@ -78,6 +78,8 @@ class HTTPSTest(unittest.TestCase):
                 "1",
                 "-subj",
                 "/CN=localhost",
+                "-addext",
+                "subjectAltName=DNS:localhost",
                 "-keyout",
                 key,
                 "-out",

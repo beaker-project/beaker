@@ -247,6 +247,13 @@ slapd_config_dir = ""
 slapd_data_dir = ""
 
 
+def _find_slapd_schema():
+    for directory in ["/etc/openldap/schema", "/etc/ldap/schema"]:
+        if os.path.isdir(directory):
+            return directory
+    raise RuntimeError("The LDAP schema files of slapd are not installed")
+
+
 def setup_slapd():
     global slapd_config_dir, slapd_data_dir
     slapd_config_dir = tempfile.mkdtemp(prefix="beaker-tests-slapd-config")
@@ -265,27 +272,25 @@ dn: cn=schema,cn=config
 objectClass: olcSchemaConfig
 cn: schema
 
-include: file:///etc/openldap/schema/core.ldif
-include: file:///etc/openldap/schema/cosine.ldif
-include: file:///etc/openldap/schema/inetorgperson.ldif
-include: file:///etc/openldap/schema/nis.ldif
+include: file://%(schema)s/core.ldif
+include: file://%(schema)s/cosine.ldif
+include: file://%(schema)s/inetorgperson.ldif
+include: file://%(schema)s/nis.ldif
 
 dn: olcDatabase=config,cn=config
 objectClass: olcDatabaseConfig
 olcDatabase: config
 olcAccess: to * by * none
 
-dn: olcDatabase=mdb,cn=config
+dn: olcDatabase=ldif,cn=config
 objectClass: olcDatabaseConfig
-objectClass: olcMdbConfig
-olcDatabase: mdb
+objectClass: olcLdifConfig
+olcDatabase: ldif
 olcSuffix: dc=example,dc=invalid
-olcDbDirectory: %s
-olcDbMaxSize: 1073741824
-olcDbIndex: objectClass eq
+olcDbDirectory: %(data)s
 olcAccess: to * by * read
 """
-        % slapd_data_dir
+        % {"schema": _find_slapd_schema(), "data": slapd_data_dir}
     )
     assert slapadd.returncode == 0
     log.info("Populating slapd data")
@@ -441,7 +446,12 @@ def setup_package():
         [
             Process(
                 "slapd",
-                args=["slapd", "-d0", "-F" + slapd_config_dir, "-hldap://127.0.0.1:3899/"],
+                args=[
+                    shutil.which("slapd") or "/usr/libexec/slapd",
+                    "-d0",
+                    "-F" + slapd_config_dir,
+                    "-hldap://127.0.0.1:3899/",
+                ],
                 listen_port=3899,
                 stop_signal=signal.SIGINT,
             ),

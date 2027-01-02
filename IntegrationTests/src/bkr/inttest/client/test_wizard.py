@@ -5,6 +5,7 @@ import os
 import os.path
 import re
 import shutil
+import sys
 import tempfile
 import textwrap
 import unittest
@@ -199,6 +200,7 @@ class TestWizard(BaseWizardTestCase):
         )
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1607515
+    @unittest.skipIf(sys.platform == "darwin", "nss_wrapper does not work on macOS")
     def test_accepts_non_ascii_gecos(self):
         uid = os.geteuid()
         passwd_file = tempfile.NamedTemporaryFile(prefix="beaker-inttest-passwd-", delete=True)
