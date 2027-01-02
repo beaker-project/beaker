@@ -176,9 +176,6 @@ name = "Only controllers use queries.py"
 type = "protected"
 protected_modules = ["bkr.server.*.queries"]
 allowed_importers = ["bkr.server.*.api", "bkr.server.*.pages", "bkr.server.*.rpc"]
-ignored_imports = [
-    "bkr.server.user -> bkr.server.configuration.queries",
-]
 
 [[tool.importlinter.contracts]]
 name = "Only the web application and pages.py use api.py"
