@@ -6,24 +6,14 @@ from typing import Annotated, Literal
 from pydantic import AwareDatetime, Field
 
 from bkr.server.core.schemas import (
+    DistroNameResponse,
+    DistroTreeNameResponse,
     GroupSummaryResponse,
     ListQuery,
     ListResponse,
     ResponseModel,
     UserResponse,
 )
-
-
-class ActivityDistroResponse(ResponseModel):
-    id: int
-    name: str
-
-
-class ActivityDistroTreeResponse(ResponseModel):
-    id: int
-    distro: ActivityDistroResponse
-    variant: str | None
-    arch: str
 
 
 class ActivityLabControllerResponse(ResponseModel):
@@ -79,12 +69,12 @@ class OtherActivityResponse(BaseActivityResponse):
 
 class DistroActivityResponse(BaseActivityResponse):
     type: Literal["distro_activity"]
-    distro: ActivityDistroResponse
+    distro: DistroNameResponse
 
 
 class DistroTreeActivityResponse(BaseActivityResponse):
     type: Literal["distro_tree_activity"]
-    distro_tree: ActivityDistroTreeResponse
+    distro_tree: DistroTreeNameResponse
 
 
 class GroupActivityResponse(BaseActivityResponse):

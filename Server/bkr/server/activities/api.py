@@ -5,8 +5,6 @@ from datetime import UTC
 
 from bkr.server.activities.repository import ActivityRepository
 from bkr.server.activities.schemas import (
-    ActivityDistroResponse,
-    ActivityDistroTreeResponse,
     ActivityJobResponse,
     ActivityLabControllerResponse,
     ActivityListQuery,
@@ -42,13 +40,16 @@ from bkr.server.activities.schemas import (
     UserActivityResponse,
 )
 from bkr.server.app import app
+from bkr.server.core.distro_trees import (
+    to_distro_name_response,
+    to_distro_tree_name_response,
+)
 from bkr.server.core.groups import to_group_summary_response
 from bkr.server.core.users import to_user_response
 from bkr.server.core.validation import ApiResponse, api
 from bkr.server.database import session
 from bkr.server.model import (
     Activity,
-    Distro,
     DistroActivity,
     DistroTreeActivity,
     GroupActivity,
@@ -77,17 +78,13 @@ def _get_common_fields(activity: Activity) -> dict[str, object]:
     }
 
 
-def _to_distro(distro: Distro) -> ActivityDistroResponse:
-    return ActivityDistroResponse(id=distro.id, name=distro.name)
-
-
 def _to_job(job: Job) -> ActivityJobResponse:
     return ActivityJobResponse(id=job.id, t_id=job.t_id)
 
 
 def _to_distro_activity(activity: DistroActivity) -> DistroActivityResponse:
     return DistroActivityResponse.model_validate(
-        {**_get_common_fields(activity), "distro": _to_distro(activity.object)}
+        {**_get_common_fields(activity), "distro": to_distro_name_response(activity.object)}
     )
 
 
@@ -95,12 +92,7 @@ def _to_distro_tree_activity(activity: DistroTreeActivity) -> DistroTreeActivity
     return DistroTreeActivityResponse.model_validate(
         {
             **_get_common_fields(activity),
-            "distro_tree": ActivityDistroTreeResponse(
-                id=activity.object.id,
-                distro=_to_distro(activity.object.distro),
-                variant=activity.object.variant,
-                arch=activity.object.arch.arch,
-            ),
+            "distro_tree": to_distro_tree_name_response(activity.object),
         }
     )
 
