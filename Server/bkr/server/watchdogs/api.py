@@ -4,13 +4,12 @@
 from datetime import UTC
 
 from bkr.server.app import app
-from bkr.server.core.schemas import Page
+from bkr.server.core.schemas import OpenStackInstanceResponse, Page
 from bkr.server.core.validation import ApiResponse, api
 from bkr.server.database import session
 from bkr.server.model import RecipeResource, VirtResource, Watchdog
 from bkr.server.watchdogs.repository import WatchdogRepository
 from bkr.server.watchdogs.schemas import (
-    OpenStackInstanceResponse,
     WatchdogListQuery,
     WatchdogListResponse,
     WatchdogResponse,
