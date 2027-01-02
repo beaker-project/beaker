@@ -270,7 +270,7 @@ def update_group(group_name):
             if new_type == GroupMembershipType.ldap and not group.can_edit_ldap(user):
                 raise BadRequest400("Cannot edit LDAP group %s" % group)
             if new_type != group.membership_type:
-                group.membership_type = new_type
+                group.set_membership_type(new_type)
     response = jsonify(group.to_json())
     if renamed:
         response.headers.add("Location", absolute_url(group.href))

@@ -548,7 +548,11 @@ class User(DeclarativeMappedObject, ActivityMixin):
         return self.user_name
 
     def is_admin(self):
-        return "admin" in [group.group_name for group in self.groups]
+        return any(
+            assoc.group.group_name == "admin"
+            and assoc.group.membership_type != GroupMembershipType.inverted
+            for assoc in self.group_user_assocs
+        )
 
     @hybrid_method
     def in_group(self, check_groups):
@@ -814,6 +818,11 @@ class Group(AggregateRoot, DeclarativeMappedObject, ActivityMixin):
                 new=description,
             )
 
+    def set_membership_type(self, membership_type):
+        if self.group_name == "admin" and membership_type == GroupMembershipType.inverted:
+            raise BX("Cannot change membership type of group 'admin' to inverted")
+        self.membership_type = membership_type
+
     def can_modify_membership(self, user):
         return self.membership_type != GroupMembershipType.ldap and self.can_edit(user)
 
@@ -832,6 +841,7 @@ class Group(AggregateRoot, DeclarativeMappedObject, ActivityMixin):
     def remove_member(self, user, service="HTTP", agent=None):
         (assoc,) = [a for a in self.user_group_assocs if a.user == user]
         self.user_group_assocs.remove(assoc)
+        user.group_user_assocs.remove(assoc)
         self.record_activity(
             user=agent, service=service, action="Removed", field="User", old=str(user), new=None
         )
@@ -1009,7 +1019,7 @@ class UserGroup(DeclarativeMappedObject):
         primary_key=True,
         index=True,
     )
-    group = relationship(Group, back_populates="user_group_assocs")
+    group = relationship(Group, back_populates="user_group_assocs", lazy="joined", innerjoin=True)
     is_owner: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
 
 

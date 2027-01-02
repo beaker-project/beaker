@@ -322,6 +322,21 @@ class GroupHTTPTest(DatabaseTestCase):
             session.expire_all()
             self.assertEqual(self.group.membership_type, GroupMembershipType.inverted)
 
+    def test_cannot_update_admin_group_to_inverted_group(self):
+        with session.begin():
+            admin_user = data_setup.create_admin(password="password")
+            admin_group = Group.by_name("admin")
+        response = self.patch_group(admin_group, {"membership_type": "inverted"}, user=admin_user)
+        assert response.status_code == 400
+        assert (
+            response.json()["detail"]
+            == "Cannot change membership type of group 'admin' to inverted"
+        )
+        with session.begin():
+            session.expire_all()
+            assert admin_group.membership_type == GroupMembershipType.normal
+            assert admin_user.is_admin()
+
     def test_cannot_update_group_with_empty_name_or_display_name(self):
         s = requests.Session()
         requests_login(s, user=self.user.user_name, password="password")

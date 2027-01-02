@@ -4,6 +4,8 @@
 import datetime
 import re
 import urllib.parse
+from collections.abc import Generator
+from contextlib import contextmanager
 from decimal import Decimal
 from importlib.resources import files
 from unittest.mock import patch
@@ -13,7 +15,7 @@ import netaddr
 import pytest
 import sqlalchemy
 from rpmrepo_metadata import RepositoryReader
-from sqlalchemy import insert
+from sqlalchemy import event, insert
 from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.sql import text
 
@@ -1394,6 +1396,25 @@ class TestOSMajor:
         assert o.install_options_by_arch[ia64].kernel_options == "serial"
 
 
+@pytest.fixture
+def count_queries():
+    @contextmanager
+    def count() -> Generator[list[str]]:
+        queries: list[str] = []
+
+        def record(conn, cursor, statement, parameters, context, executemany):
+            queries.append(statement)
+
+        engine = get_engine()
+        event.listen(engine, "before_cursor_execute", record)
+        try:
+            yield queries
+        finally:
+            event.remove(engine, "before_cursor_execute", record)
+
+    return count
+
+
 class TestUser:
     @pytest.fixture(autouse=True)
     def setup(self, rollback):
@@ -1438,6 +1459,50 @@ class TestUser:
         assert group in user1.groups
         assert inverted_group in user1.groups
         assert group in user2.groups
+
+    def test_is_admin_follows_admin_group_membership(self):
+        admin_group = Group.by_name("admin")
+        data_setup.create_group().add_member(self.user)
+        session.flush()
+        assert not self.user.is_admin()
+        admin_group.add_member(self.user)
+        session.flush()
+        assert self.user.is_admin()
+        admin_group.remove_member(self.user)
+        assert not self.user.is_admin()
+        session.flush()
+        assert not self.user.is_admin()
+        session.expire_all()
+        assert not self.user.is_admin()
+        assert self.user not in admin_group.users
+
+    def test_is_admin_ignores_inverted_groups(self):
+        Group.by_name("admin").membership_type = GroupMembershipType.inverted
+        session.flush()
+        assert not self.user.is_admin()
+
+    def test_is_admin_ignores_membership_kept_after_exclusion(self):
+        admin_group = Group.by_name("admin")
+        admin_group.add_member(self.user)
+        session.flush()
+        assert self.user.is_admin()
+        admin_group.membership_type = GroupMembershipType.inverted
+        admin_group.exclude_user(self.user)
+        session.flush()
+        session.expire_all()
+        assert [assoc.group for assoc in self.user.group_user_assocs] == [admin_group]
+        assert not self.user.is_admin()
+
+    def test_is_admin_runs_one_query(self, count_queries):
+        for _ in range(3):
+            data_setup.create_group().add_member(self.user)
+        session.flush()
+        session.expire_all()
+        assert self.user.user_id
+        with count_queries() as queries:
+            for _ in range(5):
+                assert not self.user.is_admin()
+        assert len(queries) == 1
 
 
 class TestGroup:
