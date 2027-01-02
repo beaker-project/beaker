@@ -18,13 +18,13 @@ from bkr.server.flask_util import BadRequest400, UnsupportedMediaType415, read_j
 _FORM_TYPES = ("application/x-www-form-urlencoded", "multipart/form-data")
 
 
-def _check_body(request: Request, error: Exception | None) -> None:
-    context = getattr(request, "context", None)
-    form, json = getattr(context, "form", None), getattr(context, "json", None)
-    if request.mimetype in _FORM_TYPES and (error is not None or form is not None):
+def _check_body(
+    request: Request, json: type[BaseModel] | None, form: type[BaseModel] | None
+) -> None:
+    if form is not None and request.mimetype in _FORM_TYPES:
         return
     read_json_request(request)
-    if error is None and json is None:
+    if json is None:
         raise UnsupportedMediaType415("The request body must be a form")
 
 
@@ -35,8 +35,6 @@ def _check_request(
     instance: object,
     model_adapter: object,
 ) -> None:
-    if request.method in ("PATCH", "POST", "PUT"):
-        _check_body(request, error)
     if isinstance(error, ValidationError):
         raise BadRequest400(
             "Invalid request",
@@ -87,6 +85,11 @@ class ApiPlugin(FlaskPlugin):
         assert isinstance(func, FunctionType)
         return func.__name__
 
+    def request_validation(self, request, query, json, form, headers, cookies) -> None:
+        if json is not None or form is not None:
+            _check_body(request, json, form)
+        super().request_validation(request, query, json, form, headers, cookies)
+
 
 api = SpecTree(
     "flask",
@@ -101,4 +104,10 @@ api = SpecTree(
     title="Beaker",
     version=__version__,
 )
-pages = SpecTree("flask", before=_check_request, after=_check_response, validation_error_status=400)
+pages = SpecTree(
+    "flask",
+    backend=ApiPlugin,
+    before=_check_request,
+    after=_check_response,
+    validation_error_status=400,
+)
