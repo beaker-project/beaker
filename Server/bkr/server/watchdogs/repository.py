@@ -83,7 +83,7 @@ class WatchdogRepository(Repository[Watchdog]):
         return self.session.scalars(statement).all()
 
     @staticmethod
-    def _select(lab_controller: LabController | None) -> Select[tuple[Watchdog]]:
+    def _select(lab_controller: LabController | None) -> Select[Watchdog]:
         statement = (
             select(Watchdog)
             .join(Watchdog.recipe)

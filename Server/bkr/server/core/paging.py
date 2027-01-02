@@ -18,12 +18,12 @@ type SortableColumn = InstrumentedAttribute | ColumnElement
 type RelatedColumn = tuple[QueryableAttribute, InstrumentedAttribute]
 
 
-def paginate[Columns: tuple, Entry](
+def paginate[*Columns, Entry](
     session: AnySession,
-    statement: Select[Columns],
+    statement: Select[*Columns],
     columns: Mapping[str, SortableColumn],
     query: ListQuery,
-    to_entry: Callable[[Row[Columns]], Entry],
+    to_entry: Callable[[Row[*Columns]], Entry],
     *,
     default_order: Sequence[SortableColumn],
     related_columns: Mapping[str, RelatedColumn] | None = None,

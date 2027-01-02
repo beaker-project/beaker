@@ -16,7 +16,8 @@ from bkr.server.database import AnySession
 from bkr.server.model import ConfigItem, User
 from bkr.server.model.config import ConfigValueInt, ConfigValueString
 
-type _ValueRow = tuple[int, int | str | None, datetime, datetime, str]
+type _ValueRow = Row[int, int | str | None, datetime, datetime, str]
+type _ValueSelect = Select[int, int | str | None, datetime, datetime, str]
 
 _COLUMNS = {
     "name": ConfigItem.name,
@@ -45,7 +46,7 @@ class Setting:
     next_value: SettingValue | None
 
 
-def _to_setting(row: Row[tuple[ConfigItem]]) -> Setting:
+def _to_setting(row: Row[ConfigItem]) -> Setting:
     (item,) = row
     next_value = item.next_value()
     return Setting(
@@ -66,13 +67,13 @@ def _to_setting(row: Row[tuple[ConfigItem]]) -> Setting:
     )
 
 
-def _to_value(row: Row[_ValueRow]) -> SettingValue:
+def _to_value(row: _ValueRow) -> SettingValue:
     return SettingValue(*row)
 
 
 def _select_values(
     session: AnySession, name: str
-) -> tuple[type[ConfigValueInt] | type[ConfigValueString], Select[_ValueRow]]:
+) -> tuple[type[ConfigValueInt] | type[ConfigValueString], _ValueSelect]:
     item = session.scalars(select(ConfigItem).where(ConfigItem.name == name)).one_or_none()
     if item is None:
         raise NotFoundError("Setting %s does not exist" % name)
