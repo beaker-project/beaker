@@ -4,10 +4,12 @@
 from flask import render_template, request
 
 from bkr.server import identity
-from bkr.server.api.systems import list_systems
+from bkr.server.core.validation import pages
 from bkr.server.database import session
 from bkr.server.key_types.repository import KeyRepository
 from bkr.server.search_redirects import redirect_to_search, search_term
+from bkr.server.systems.api import list_systems
+from bkr.server.systems.schemas import SystemListQuery, SystemsPageQuery
 from bkr.server.util import absolute_url, strip_webpath, url
 
 _SEARCH_FORM_FIELDS = {
@@ -101,18 +103,29 @@ def render_systems_grid(title, message=None, view_options=None, **template_vars)
     return render_template("backgrid.html", **data)
 
 
-def render_systems_page(title, scope, form_searches):
-    """Render the page listing the systems in the given scope."""
-    if form_searches:
-        return redirect_form_searches(form_searches)
+def list_page_systems(query, **params):
+    """Return the first data of the grid, with the query of its page."""
+    values = query.with_default_page_size(20).model_dump()
+    return list_systems(SystemListQuery(**values, **params)).model_dump(mode="json")
+
+
+@pages.validate()
+def _render_systems_page(title, scope, query: SystemsPageQuery):
     return render_systems_grid(
         title,
         atom_url=absolute_url(
             strip_webpath(request.path),
             tg_format="atom",
             list_tgp_order="-date_modified",
-            q=request.args.get("q"),
+            q=query.q or None,
         ),
-        grid_collection_data=list_systems(scope),
+        grid_collection_data=list_page_systems(query, scope=scope),
         grid_collection_url=url("/systems", scope=scope),
     )
+
+
+def render_systems_page(title, scope, form_searches):
+    """Render the page listing the systems in the given scope."""
+    if form_searches:
+        return redirect_form_searches(form_searches)
+    return _render_systems_page(title, scope)
