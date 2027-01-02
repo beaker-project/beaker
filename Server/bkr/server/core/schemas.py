@@ -114,6 +114,17 @@ class DistroTreeNameResponse(ResponseModel):
     arch: str
 
 
+class LabControllerResponse(ResponseModel):
+    id: int
+    fqdn: str | None
+    disabled: bool
+    is_removed: bool
+    removed: AwareDatetime | None
+    user_name: str
+    email_address: str | None
+    display_name: str | None
+
+
 class OpenStackInstanceResponse(ResponseModel):
     id: str
     floating_ip: str
