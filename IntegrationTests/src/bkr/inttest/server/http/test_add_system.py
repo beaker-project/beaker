@@ -122,3 +122,35 @@ class CreateSystemHTTPTest(DatabaseTestCase):
             self.assertEqual(system.status, SystemStatus.broken)
             self.assertEqual(system.status_reason, "Currently is broken")
             self.assertEqual(system.type, SystemType.laptop)
+
+    def add(self, **kwargs):
+        s = requests.Session()
+        requests_login(s, user=self.user, password="password")
+        return s.post(get_server_base() + "systems/", allow_redirects=False, **kwargs)
+
+    def test_redirects_to_the_new_system(self):
+        for kind in ("json", "data"):
+            with self.subTest(kind=kind):
+                fqdn = data_setup.unique_name("newsystem%s.example.com")
+                response = self.add(**{kind: {"fqdn": fqdn}})
+                self.assertEqual(302, response.status_code)
+                self.assertEqual(get_server_base() + "view/%s" % fqdn, response.headers["Location"])
+                details = requests.get(get_server_base() + "systems/%s/" % fqdn).json()
+                self.assertEqual(self.user.user_name, details["owner"]["user_name"])
+
+    def test_rejects_wrong_systems(self):
+        for kind in ("json", "data"):
+            for data in ({"fqdn": ""}, {"fqdn": "not valid?"}, {"location": "rack 1"}):
+                with self.subTest(kind=kind, data=data):
+                    self.assertEqual(400, self.add(**{kind: data}).status_code)
+        self.assertEqual(415, self.add().status_code)
+
+    def test_rejects_existing_systems(self):
+        with session.begin():
+            system = data_setup.create_system()
+        response = self.add(json={"fqdn": system.fqdn})
+        self.assertEqual(409, response.status_code)
+
+    def test_anonymous_cannot_add(self):
+        response = requests.post(get_server_base() + "systems/", json={"fqdn": "a.example.com"})
+        self.assertEqual(401, response.status_code)

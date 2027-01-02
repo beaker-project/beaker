@@ -25,6 +25,89 @@ from bkr.server.model import (
     SystemStatus,
 )
 
+_PERMISSIONS = {
+    "can_change_fqdn",
+    "can_add_to_pool",
+    "can_change_owner",
+    "can_edit_policy",
+    "can_change_notify_cc",
+    "can_change_status",
+    "can_change_type",
+    "can_change_hardware",
+    "can_change_power",
+    "can_change_notes",
+    "can_view_power",
+    "can_power",
+    "can_configure_netboot",
+    "can_take",
+    "can_return",
+    "can_borrow",
+    "can_lend",
+    "can_return_loan",
+    "can_reserve",
+}
+_DETAILS = _PERMISSIONS | {
+    "id",
+    "fqdn",
+    "lab_controller_id",
+    "possible_lab_controllers",
+    "possible_osmajors",
+    "owner",
+    "notify_cc",
+    "status",
+    "possible_statuses",
+    "status_reason",
+    "type",
+    "possible_types",
+    "arches",
+    "possible_arches",
+    "kernel_type",
+    "possible_kernel_types",
+    "location",
+    "lender",
+    "release_action",
+    "possible_release_actions",
+    "reprovision_distro_tree",
+    "has_power",
+    "has_console",
+    "created_date",
+    "hardware_scan_date",
+    "hypervisor",
+    "possible_hypervisors",
+    "model",
+    "vendor",
+    "serial_number",
+    "mac_address",
+    "memory",
+    "numa_nodes",
+    "cpu_model_name",
+    "disk_space",
+    "disk_count",
+    "queue_size",
+    "pools",
+    "disks",
+    "notes",
+    "in_progress_scan",
+    "active_access_policy",
+    "recipes_run_past_week",
+    "recipes_aborted_past_week",
+    "status_since",
+    "current_reservation",
+    "previous_reservation",
+    "current_loan",
+    "access_policy",
+    "can_remove_from_pool",
+}
+_POWER = {
+    "power_type",
+    "power_address",
+    "power_user",
+    "power_password",
+    "power_id",
+    "power_quiescent_period",
+    "possible_power_types",
+}
+
 
 class IpxeScriptHTTPTest(DatabaseTestCase):
     def setUp(self):
@@ -807,6 +890,162 @@ class SystemHTTPTest(DatabaseTestCase):
         with session.begin():
             session.expire_all()
             self.assertEqual([a.field_name for a in self.system.activity], ["power_type"])
+
+    def get_details(self, user=None):
+        s = requests.Session()
+        if user:
+            requests_login(s, user=user.user_name, password="theowner")
+        response = s.get(get_server_base() + "systems/%s/" % self.system.fqdn)
+        self.assertEqual(200, response.status_code)
+        return response.json()
+
+    def test_details_without_a_login(self):
+        details = self.get_details()
+        self.assertEqual(_DETAILS, set(details))
+        self.assertEqual(self.owner.user_name, details["owner"]["user_name"])
+        self.assertEqual(self.lab_controller.id, details["lab_controller_id"])
+        self.assertIn(
+            self.lab_controller.fqdn, [lc["fqdn"] for lc in details["possible_lab_controllers"]]
+        )
+        self.assertEqual("Automated", details["status"])
+        self.assertEqual(["i386"], details["arches"])
+        self.assertEqual("default", details["kernel_type"])
+        self.assertEqual("PowerOff", details["release_action"])
+        self.assertEqual(
+            ["Automated", "Broken", "Manual", "Removed"], sorted(details["possible_statuses"])
+        )
+        self.assertEqual({"type": "custom"}, details["active_access_policy"])
+        self.assertEqual(self.policy.id, details["access_policy"]["id"])
+        self.assertEqual(0, details["queue_size"])
+        self.assertTrue(details["has_power"])
+        for name in (
+            "current_loan",
+            "current_reservation",
+            "previous_reservation",
+            "in_progress_scan",
+            "disk_space",
+            "cpu_model_name",
+            "hardware_scan_date",
+            "reprovision_distro_tree",
+        ):
+            self.assertIsNone(details[name], name)
+        for name in _PERMISSIONS:
+            self.assertIs(False, details[name], name)
+
+    def test_details_for_the_owner(self):
+        with session.begin():
+            pool = data_setup.create_system_pool(systems=[self.system])
+            self.system.loaned = data_setup.create_user()
+            self.system.loan_comment = "for a week"
+            self.system.status = SystemStatus.manual
+            self.system.reserve_manually(service="testdata", user=self.owner)
+            self.system.reprovision_distro_tree = distro_tree = data_setup.create_distro_tree()
+        details = self.get_details(self.owner)
+        self.assertEqual(_DETAILS | _POWER, set(details))
+        self.assertEqual("ilo", details["power_type"])
+        self.assertIn("ilo", details["possible_power_types"])
+        self.assertEqual([pool.name], details["pools"])
+        self.assertEqual({pool.name: True}, details["can_remove_from_pool"])
+        self.assertEqual("for a week", details["current_loan"]["comment"])
+        self.assertEqual("manual", details["current_reservation"]["type"])
+        self.assertEqual(distro_tree.id, details["reprovision_distro_tree"]["id"])
+        self.assertIsNone(details["queue_size"])
+        for name in _PERMISSIONS - {"can_take", "can_borrow"}:
+            self.assertIs(True, details[name], name)
+
+    def test_details_without_power_settings(self):
+        with session.begin():
+            self.system = data_setup.create_system(owner=self.owner, with_power=False)
+        details = self.get_details(self.owner)
+        self.assertFalse(details["has_power"])
+        self.assertIsNone(details["power_type"])
+        self.assertEqual(5, details["power_quiescent_period"])
+
+    def test_numbers_can_be_strings(self):
+        with session.begin():
+            distro_tree = data_setup.create_distro_tree()
+        response = self.patch_system(
+            {
+                "memory": "2048",
+                "numa_nodes": "2",
+                "lab_controller_id": str(self.lab_controller.id),
+                "power_quiescent_period": "30",
+                "reprovision_distro_tree": {"id": str(distro_tree.id)},
+            }
+        )
+        self.assertEqual(200, response.status_code)
+        details = response.json()
+        self.assertEqual(2048, details["memory"])
+        self.assertEqual(2, details["numa_nodes"])
+        self.assertEqual(distro_tree.id, details["reprovision_distro_tree"]["id"])
+
+    def test_zero_is_not_an_empty_value(self):
+        response = self.patch_system({"memory": "0", "numa_nodes": "0"})
+        self.assertEqual(200, response.status_code)
+        self.assertEqual(0, response.json()["memory"])
+        self.assertEqual(0, response.json()["numa_nodes"])
+
+    def test_empty_values_are_removed(self):
+        with session.begin():
+            self.system.status = SystemStatus.broken
+            self.system.status_reason = "smoke"
+        values = {
+            "location": "rack 1",
+            "lender": "Acme",
+            "vendor": "Sinclair",
+            "model": "ZX80",
+            "serial_number": "1",
+            "mac_address": "aa",
+            "memory": 1024,
+            "numa_nodes": 1,
+            "hypervisor": "KVM",
+            "status_reason": "fire",
+        }
+        for empty in (None, ""):
+            self.patch_system(values).raise_for_status()
+            response = self.patch_system(dict.fromkeys(values, empty))
+            self.assertEqual(200, response.status_code)
+            self.assertEqual(
+                dict.fromkeys(values), {name: response.json()[name] for name in values}
+            )
+        response = self.patch_system({"lab_controller_id": "", "arches": None})
+        self.assertEqual(200, response.status_code)
+        self.assertIsNone(response.json()["lab_controller_id"])
+        self.assertEqual([], response.json()["arches"])
+
+    def test_rejects_wrong_values(self):
+        for data in (
+            {"fqdn": ""},
+            {"status": "Happy"},
+            {"type": "Toaster"},
+            {"arches": ["abacus"]},
+            {"lab_controller_id": 0, "lab_controller": {"fqdn": "notexist.invalid"}},
+            {"lab_controller_id": 99999999},
+            {"power_type": None},
+            {"power_address": ""},
+            {"power_quiescent_period": "soon"},
+            {"power_quiescent_period": -1},
+            {"release_action": "Explode"},
+            {"reprovision_distro_tree": {"id": 0}},
+            {"kernel_type": "popcorn"},
+            {"hypervisor": "notexist"},
+            {"memory": "a lot"},
+            {"numa_nodes": "a few"},
+            {"active_access_policy": {}},
+            {"active_access_policy": {"custom": False}},
+        ):
+            with self.subTest(data=data):
+                self.assertEqual(400, self.patch_system(data).status_code)
+
+    def test_updates_need_a_login_and_a_system(self):
+        url = get_server_base() + "systems/%s/"
+        data = {"location": "rack 1"}
+        self.assertEqual(401, requests.patch(url % self.system.fqdn, json=data).status_code)
+        s = requests.Session()
+        requests_login(s)
+        self.assertEqual(404, s.patch(url % "notexist.invalid", json=data).status_code)
+        self.assertEqual(404, s.get(url % "notexist.invalid").status_code)
+        self.assertEqual(200, s.post(url % self.system.fqdn, json=data).status_code)
 
 
 class ParallelCreateSystemHTTPTest(DatabaseTestCase):
