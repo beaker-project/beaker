@@ -204,3 +204,36 @@ class SystemNotifyCcHTTPTest(DatabaseTestCase):
             self.assertEqual(self.system.cc, [])
             self.check_activity(self.system.activity[0], "Removed", "deckard@police.gov", None)
             self.check_activity(self.system.activity[1], "Removed", "roy.baty@pkd.com", None)
+
+    def test_same_change_twice_is_recorded_once(self):
+        with session.begin():
+            self.system.cc = []
+        for method, expected in (
+            ("PUT", ["roy.baty@pkd.com"]),
+            ("PUT", ["roy.baty@pkd.com"]),
+            ("DELETE", []),
+            ("DELETE", []),
+        ):
+            self.assertEqual(expected, self.change_cc(method, "roy.baty@pkd.com"))
+        with session.begin():
+            session.expire_all()
+            self.assertEqual(
+                ["Removed", "Added"], [activity.action for activity in self.system.activity]
+            )
+
+    def test_only_editors_can_change_cc(self):
+        url = get_server_base() + "systems/%s/cc/roy.baty@pkd.com"
+        with session.begin():
+            user = data_setup.create_user(password="password")
+        other_session = requests.Session()
+        requests_login(other_session, user, "password")
+        for method in ("PUT", "DELETE"):
+            self.assertEqual(
+                401, requests.request(method, url % self.system.fqdn).status_code, method
+            )
+            self.assertEqual(
+                403, other_session.request(method, url % self.system.fqdn).status_code, method
+            )
+            self.assertEqual(
+                404, self.requests_session.request(method, url % "notexist.invalid").status_code
+            )
